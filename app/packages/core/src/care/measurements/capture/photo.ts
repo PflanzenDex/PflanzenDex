@@ -10,8 +10,9 @@ import {
   timeZoneField,
 } from "../../../kernel";
 import type { ErrorDetail, Result } from "../../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
+import type { SpecimenStore } from "../../../collection";
 import { dateField } from "../../shared/fields";
+import { FUTURE_DATE, openSpecimen } from "../edit/guard";
 import type { MeasurementRow, MeasurementStore } from "../types";
 
 /**
@@ -85,16 +86,12 @@ async function findTarget(
   userId: string,
   input: Target,
 ): Promise<Result<MeasurementRow>> {
-  const specimen = await deps.specimens.find(userId, input.specimenId);
-  if (!specimen) return failed(appError("specimen.not_found"));
-  if (specimen.status === SPECIMEN_STATUS_ARCHIVED) return failed(appError("specimen.archived"));
+  const open = await openSpecimen(deps.specimens, userId, input.specimenId);
+  if (!open.ok) return open;
   const today = localToday(deps.clock(), input.timeZone);
   const date = input.date ?? today;
-  if (date > today)
-    return failed(
-      appError("input.invalid", { details: [{ field: "date", code: "input.invalid" }] }),
-    );
-  const measurement = await deps.measurements.findOnDate(userId, specimen.id, date);
+  if (date > today) return FUTURE_DATE;
+  const measurement = await deps.measurements.findOnDate(userId, input.specimenId, date);
   return measurement ? ok(measurement) : failed(appError("measurement.not_found"));
 }
 

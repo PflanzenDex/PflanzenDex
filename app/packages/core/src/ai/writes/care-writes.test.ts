@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SWITCH, TREATMENT_LIMITS, treatmentCompleteSchema } from "../../care";
-import { appError, failed, ok, type Result } from "../../kernel";
+import { appError, failed, idField, ok, shape, timeZoneField, type Result } from "../../kernel";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts } from "../drafts";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import { InMemoryTreatmentPort } from "./test-helpers";
-import { CARE_WRITES, MOVED_MAX, TREATED_MAX } from "./specs/care-write-specs";
+import { CARE_WRITES } from "./specs/care-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
 import type { TreatmentItem } from "./treatment-ref";
 import {
@@ -112,12 +111,9 @@ describe("US-KI-14 the care writes in core", () => {
     for (const w of CARE_WRITES) expect([w, AI_OPERATION_CLASSES[w]]).toEqual([w, "write"]);
   });
 
-  it("US-KI-14 FR-KI-20 the list bounds are the ones of the operations", () => {
-    expect([TREATED_MAX, MOVED_MAX]).toEqual([TREATMENT_LIMITS.specimens, MAX_SWITCH]);
-  });
-
   it("US-KI-14 FR-KI-17 a tick-off takes the treatment by reference and no date", () => {
-    const json = writeInputSchema("complete_treatment", treatmentCompleteSchema);
+    const check = shape({ id: idField("id"), timeZone: timeZoneField("timeZone") });
+    const json = writeInputSchema("complete_treatment", check);
     expect(Object.keys(json["properties"] as object)).toEqual(["treatment", "timeZone"]);
     expect(json["required"]).toEqual(["treatment", "timeZone"]);
   });

@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { CARE_WRITES, InMemoryObjectStore, MEDIA_LIMITS, thumbnailName } from "@pflanzendex/core";
+import {
+  CARE_WRITES,
+  InMemoryObjectStore,
+  MAX_SWITCH,
+  MEDIA_LIMITS,
+  thumbnailName,
+  TREATMENT_LIMITS,
+} from "@pflanzendex/core";
 import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "../../app";
-import { measurementPurgeHandlers } from "../../care";
-import { createSharpProcessor } from "../../media";
+import { createApp } from "./app";
+import { measurementPurgeHandlers } from "./care";
+import { createSharpProcessor } from "./media";
 import {
   ai,
   clientApp,
@@ -15,7 +22,7 @@ import {
   web,
   type ClientApp,
   type Json,
-} from "./client-writes-test-helpers";
+} from "./ai/drafts/client-writes-test-helpers";
 
 // US-KI-14: the care through the MCP write tools: treatments, care phase moves and the photo of a measurement (real
 // PostgreSQL, real image processing, in-memory object store).
@@ -528,5 +535,19 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
     expect((await post(ai(subA), "plan_treatment")).status).toBe(413);
     // Without a valid token nothing of the message is read.
     expect((await post("nobody", "attach_measurement_photo")).status).toBe(401);
+  });
+});
+
+describe("US-KI-14 FR-KI-20 the lists of the care tools take as many plants as the operations", () => {
+  it.each([
+    ["plan_treatment", TREATMENT_LIMITS.specimens, { reason: "x", date: "2026-11-05" }],
+    ["confirm_care_phase_move", MAX_SWITCH, { timeZone: TZ }],
+  ])("FR-KI-20 %s takes %i references and refuses one more", async (name, max, rest) => {
+    const list = async (length: number) =>
+      (await tool(subA, name, { specimens: Array(length).fill(B.blue.id), ...rest })).body["error"][
+        "code"
+      ];
+    // Within the bound the references are resolved (and here not found); above it none is.
+    expect([await list(max), await list(max + 1)]).toEqual(["specimen.not_found", "input.invalid"]);
   });
 });

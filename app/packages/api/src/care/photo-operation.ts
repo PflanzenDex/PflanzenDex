@@ -24,7 +24,7 @@ export interface PhotoPlace {
 }
 
 /** The hash of a file: the repeat guard compares it, not megabytes of bytes (US-QS-03). */
-export const digestOf = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const digestOf = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /**
  * The photo of a measurement (US-WAC-06), built once: the app's upload route and the AI client's write tool run this same
