@@ -182,6 +182,10 @@ export default defineConfig({
             { name: "start", tags: ["$initial"], test: (id) => !id.includes("service-worker") },
           ],
         },
+        // The start chunk lists the files of every lazy page, so a name costs it bytes (QG-U6, issue 3392). The two
+        // chunks that the UI gates wait for by their address (`screens.json`, `bottom-bar-labels.spec.ts`) keep theirs.
+        chunkFileNames: ({ name }) =>
+          `assets/${/^(signed-in-frame|hint-note)$/.test(name) ? "[name]-" : ""}[hash].js`,
       },
     },
   },
