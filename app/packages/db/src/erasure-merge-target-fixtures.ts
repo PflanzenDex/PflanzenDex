@@ -133,3 +133,46 @@ export function mergeWithoutTarget(owner: Pool, operator: string, caseId: string
     c.query("update review_case set status = 'merged' where id = $1", [caseId]),
   );
 }
+
+/** A row of the job queue as the job runner leaves it: a dead or queued job, its failure text and its age in days. */
+export interface JobSeed {
+  readonly id: string;
+  readonly type: string;
+  readonly dedupeKey: string | null;
+  readonly payload: { readonly [key: string]: unknown };
+  readonly status: "dead" | "queued";
+  readonly lastError: string | null;
+  readonly createdDaysAgo: number;
+  readonly finishedDaysAgo: number | null;
+}
+
+/** Inserts a job row (the queue table belongs to the jobs module, so its SQL sits in this fixture, not in a module). */
+export async function insertJob(admin: Pool, job: JobSeed): Promise<void> {
+  await admin.query(
+    `insert into job (id, type, dedupe_key, payload, status, attempts, max_attempts, last_error, created_at, finished_at)
+     values ($1, $2, $3, $4::jsonb, $5, $6, 5, $7,
+             now() - make_interval(days => $8::int),
+             case when $9::int is null then null else now() - make_interval(days => $9::int) end)`,
+    [
+      job.id,
+      job.type,
+      job.dedupeKey,
+      JSON.stringify(job.payload),
+      job.status,
+      job.status === "queued" ? 0 : 5,
+      job.lastError,
+      job.createdDaysAgo,
+      job.finishedDaysAgo,
+    ],
+  );
+}
+
+/** The status, attempts and finish time of a job row. */
+export async function jobStatus(admin: Pool, id: string) {
+  return (
+    await admin.query<{ status: string; attempts: number; finished_at: Date | null }>(
+      "select status, attempts, finished_at from job where id = $1",
+      [id],
+    )
+  ).rows[0];
+}

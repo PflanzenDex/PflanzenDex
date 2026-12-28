@@ -453,3 +453,11 @@ IDs are never renumbered.
 - **Fix:** Create a `FOR SELECT TO current_user USING (true)` policy on the referenced table before the validation and drop it in the same migration (as `0040`). Test the migration on a database that already holds hidden referenced rows.
 - **Can it become a gate?** Not yet: it needs a fixture database with hidden rows for every constraint.
 - **Source:** Security review of PR #3366 (#3352), US-DEV-07.
+
+## PF-056 A row rule hides a merged row from the owner's DELETE, which skips it without an error
+
+- **Symptom:** The erasure of a keeper whose own species proposal was merged into another species ends `dead` with `update or delete on table "review_case" violates RESTRICT setting of foreign key constraint "species_object_kind_id_fkey"`, although the delete of the species reported no error.
+- **Cause:** A DELETE finds its target rows through the SELECT rules. The `visible` rule of `species` hides a merged row from every role, so `delete from species where id = any(...)` matches zero rows and raises nothing. The review case that the species names is then deleted and the foreign key refuses it. A test database with no merged row never shows it.
+- **Fix:** Give the table owner a SELECT policy that matches what the delete's own policy allows, limited to the erasure switch `app.erasing` (`erasure_own_merged`, migration 0041). Test the erasure on a database that holds a merged row of the account.
+- **Can it become a gate?** Not yet: it needs a fixture with a hidden row for every delete in an erasure.
+- **Source:** Issue #3369, US-ACC-04 (the same erasure as PR #3366, issue #3352).
