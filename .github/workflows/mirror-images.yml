@@ -2,7 +2,7 @@
 # image of the UI gates, Keycloak and Postgres are copied from their registries to ghcr.io/pflanzendex/ with
 # `docker buildx imagetools create`: the manifest is copied, not rebuilt, so the digest stays the same. CI (ui-shard, ds-snapshots,
 # nightly, auth-state) pulls the copy first and falls back to the original registry when the copy is missing or fails
-# (app/tools/workflow/worktree/image-pull.mjs). The database services of the jobs still pull Postgres from its registry. The images
+# (app/tools/workflow/worktree/image-pull.mjs); `make ci-db-up` does the same for the database of a job (issue 3383). The images
 # come from the files that pin them (pnpm-workspace.yaml for the Playwright version, config/dev/compose.yaml for Keycloak,
 # config/deploy/docker-compose.yml for Postgres), so the original registries are read only when one of these files changes on `dev`.
 # After the first copy of an image the owner makes its package readable for this repository (package settings, "Manage Actions

@@ -12,7 +12,7 @@ ifneq ($(origin FRESH),undefined)
 FRESH_GIVEN := yes
 endif
 unexport FRESH
-# Test database (E-01: PostgreSQL in Docker). In CI the workflow provides it as a service.
+# Test database (E-01: PostgreSQL in Docker). In CI the workflow starts it with `make ci-db-up`.
 # In a worktree (US-DEV-08) .env.worktree supplies its own port; otherwise the fixed port 54329 is used.
 -include .env.worktree
 # The e2e ports of this worktree (US-DEV-08, issue 1745): the Playwright targets and the Lighthouse runs read E2E_WEB_PORT and
@@ -35,7 +35,7 @@ AUTH_DIR := $(dir $(abspath $(shell git rev-parse --git-common-dir)))$(APP)/conf
 AUTH_COMPOSE := docker compose -f $(AUTH_DIR)/compose.yaml --env-file $(AUTH_DIR)/.env
 
 .DEFAULT_GOAL := help
-.PHONY: device-check device-check-filters help setup dev lint format typecheck test test-changed coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-state auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run missing-release news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
+.PHONY: device-check device-check-filters help setup dev lint format typecheck test test-changed coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-state auth-down start stop backup restore-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run missing-release news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
 
 # Pull request and issue reads and writes over REST (US-DEV-13): plain targets, so the permission rules can allow them without
 # `gh api`, which stays out of the allow list. Code: app/tools/workflow/actions/issue/rest-cli.mjs.
@@ -199,17 +199,22 @@ docs-check: ## Lint markdown and check relative links (QG-U2)
 # Docker host: DROP DATABASE forced a checkpoint that took 18-19 s, up to 12 s of it the disk sync, past the 10 s limit of the
 # afterAll hook of the API suite. With the three settings off a checkpoint takes 0.1 s and the API suite 31 s instead of 46-65 s.
 # The settings are applied after every start, so a container that `docker start` reuses gets them too: ALTER SYSTEM writes
-# postgresql.auto.conf, and all three are reloadable (no restart). CI does not call this target; its jobs with a Postgres
-# service call `ci-db-tune` right after checkout, which sets the same three on the service container (issue 1698).
+# postgresql.auto.conf, and all three are reloadable (no restart). CI does not call this target; its jobs with a
+# database call `ci-db-up` right after checkout (issue 3383) and then `ci-db-tune`, which sets the same three (issue 1698).
 db-up: ## Start the test database (PostgreSQL 18 in Docker) unless it is running; fsync, synchronous_commit and full_page_writes off on every start (issue 1636)
 	@docker start $(DB_CONTAINER) >/dev/null 2>&1 || docker run -d --name $(DB_CONTAINER) --memory "$$RAW_DB_MEMORY" --label "pflanzendex.worktree=$(CURDIR)" \
 		-e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pflanzendex_test -p 127.0.0.1:$(DB_PORT):5432 postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58 >/dev/null
 	@until docker exec $(DB_CONTAINER) pg_isready -q -h 127.0.0.1 -d pflanzendex_test; do sleep 1; done
 	@docker exec $(DB_CONTAINER) psql -U postgres -q -v ON_ERROR_STOP=1 -c "alter system set fsync = off" -c "alter system set synchronous_commit = off" -c "alter system set full_page_writes = off" -c "select pg_reload_conf()" >/dev/null
 
-# CI only (issue 1698). The service container is found by its published port: the runner may have no psql, and right after
+# CI only (issue 3383), instead of a `services:` container, whose image GitHub pulls from Docker Hub in every job without a
+# fallback: the pinned Postgres comes from the GHCR mirror (GATE_IMAGE_MIRROR) first, then from Docker Hub with timeout and retry.
+ci-db-up: ## CI only (US-QG-02, issue 3383): starts the Postgres of a CI job (image from the GHCR mirror first, Docker Hub as the fallback) and returns when it answers
+	@cd $(APP) && node tools/workflow/worktree/ci-database.mjs $(DB_PORT)
+
+# CI only (issue 1698). The database container is found by its published port: the runner may have no psql, and right after
 # checkout there is no node_modules, so the recipe uses docker alone. It fails unless exactly one container publishes the port.
-ci-db-tune: ## CI only (US-QG-02, issue 1698): the Postgres service of a CI job runs with fsync, synchronous_commit and full_page_writes off, as db-up does locally (issue 1636); the database is throwaway; fails when the database refuses
+ci-db-tune: ## CI only (US-QG-02, issue 1698): the Postgres of a CI job (ci-db-up) runs with fsync, synchronous_commit and full_page_writes off, as db-up does locally (issue 1636); the database is throwaway; fails when the database refuses
 	@set -- $$(docker ps -q --filter publish=$(DB_PORT)); [ $$# -eq 1 ] || { echo "ci-db-tune: expected one container that publishes port $(DB_PORT), found $$#" >&2; exit 1; }; id=$$1; \
 	docker exec "$$id" psql -U postgres -q -v ON_ERROR_STOP=1 -c "alter system set fsync = off" -c "alter system set synchronous_commit = off" -c "alter system set full_page_writes = off" -c "select pg_reload_conf()" >/dev/null && n=0 && \
 	while [ "$$(docker exec "$$id" psql -U postgres -tAc "show fsync")" != off ]; do n=$$((n + 1)); [ $$n -lt 10 ] || { echo "ci-db-tune: the database does not report fsync off after $$n checks" >&2; exit 1; }; sleep 0.2; done && \

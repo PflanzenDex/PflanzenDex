@@ -31,19 +31,11 @@ jobs:
       packages: read
     env:
       GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 25
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - run: make ci-db-up
       - run: make ci-db-tune
       - name: Log in to the image mirror
         env:

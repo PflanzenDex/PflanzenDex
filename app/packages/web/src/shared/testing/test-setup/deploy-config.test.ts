@@ -353,7 +353,9 @@ describe("TE-03 · container privileges and pinned images (#761, NFR-10)", () =>
         m[0],
       ]),
     );
-    expect(refs.length).toBeGreaterThanOrEqual(8);
+    // The CI jobs take PostgreSQL from the pin of docker-compose.yml (`make ci-db-up`, issue 3383), so no workflow names an image.
+    expect(refs.filter(([file]) => file === "ci" || file === "nightly")).toEqual([]);
+    expect(refs.length).toBeGreaterThanOrEqual(4);
     for (const [file, ref] of refs)
       expect(ref, `${file}: ${ref}`).toMatch(/^[a-z/]+:v?\d+\.\d+[\w.-]*@sha256:[0-9a-f]{64}$/);
   });
@@ -569,10 +571,9 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     const majors = texts.flatMap((text) =>
       [...text.matchAll(/postgres:(\d+)[.\d]*-alpine/g)].map((m) => m[1]),
     );
-    // 13 references: the two shard jobs of the UI gates became one job `ui-shard` with one PostgreSQL service (US-QG-01); the
-    // nightly jobs `nightly-a11y` and `nightly-a11y-report` each start one (US-QG-02). The one-shots of the stack are one
-    // image (db-init, TE-21): Alpine with the PostgreSQL client, no server image (issue 2856).
-    expect(majors).toHaveLength(12);
+    // 3 references: the stack, the restore test and `make db-up`. The CI jobs read the pin of the stack (`make ci-db-up`, issue
+    // 3383). The one-shots of the stack are one image (db-init, TE-21): Alpine with the PostgreSQL client, no server image (issue 2856).
+    expect(majors).toHaveLength(3);
     expect(new Set(majors)).toEqual(new Set(["18"]));
   });
 
