@@ -7,6 +7,11 @@ vi.mock("../../../account/invitation-page/invitation-page", () => {
   loaded.pages.push("invitation");
   return { InvitationPage: () => null };
 });
+vi.mock("../../../account/views/account-pages", () => {
+  loaded.pages.push("account-pages");
+  return {};
+});
+
 vi.mock("../../flows/onboarding/today-intro/today-intro", () => {
   loaded.pages.push("today-intro");
   return { TodayIntro: () => null };
@@ -76,6 +81,11 @@ describe("#451 · DS-08 the entry bundle stays small", () => {
   it("#451 the invitation page (forms and validation) loads only when the invitation code is asked for", async () => {
     await import("../../frame/app/app");
     expect(loaded.pages).not.toContain("invitation");
+  });
+
+  it("US-QS-07 · DS-08 · QG-U6 the loaders of the pages of Konto and Betreiber load only when such a page opens", async () => {
+    await import("../../frame/app/app");
+    expect(loaded.pages).not.toContain("account-pages");
   });
 
   it("US-QS-16 · QG-U6 the onboarding parts of Heute (guide with its forms) load only when Heute opens", async () => {

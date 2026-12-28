@@ -1,25 +1,27 @@
 // Public interface of the `account` module (ADR 0003): sign-in, session, account view.
 import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
-/** Ids and lazy pages that only "Konto" uses: their own module, so the first load keeps none of them (DS-08). */
-export {
-  KeeperStyleQuestion,
-  PROFILE_LAYER,
-  ProfilePage,
-  SETTINGS_LAYER,
-  SettingsPage,
-} from "./views/account-pages";
+
+/**
+ * The `?sheet=` ids of the two settings layers that are filled in (US-QS-17, US-QS-15); the other topics are pages. Defined
+ * here, a light constant, so the Konto area reads them without loading the settings page (the page is a lazy part).
+ * The form of the profile is no settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
+ */
+export const SETTINGS_LAYER = {
+  wishlist: "wishlist",
+  light: "light",
+} as const;
+/** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
+export const PROFILE_LAYER = "profile";
 export { PRIVACY_SWITCH_ADDRESS } from "./settings-page/privacy-switch-address";
 // The rows of "Betreiber" while its page loads: the start frame draws the same body (issue 2230).
 export { OperatorRouteBody } from "./operator/operator-page/operator-page.skeleton";
-export const OperatorPage = lazyPage(() =>
-  import("./operator/operator-page/operator-page").then((m) => ({ default: m.OperatorPage })),
-);
-/** The read views below "Betreiber" (`/operator/zahlen`, `/operator/einstieg`, `/operator/fristen`), pages of their own. */
-export const OperatorSectionPage = lazyPage(() =>
-  import("./operator/operator-section/operator-section").then((m) => ({
-    default: m.OperatorSectionPage,
-  })),
-);
+/** The pages of "Konto", "Betreiber" and the onboarding load in two steps: the list of their loaders, then the page. */
+const pages = () => import("./views/account-pages");
+export const SettingsPage = lazyPage(() => pages().then((m) => m.loadSettingsPage()));
+export const ProfilePage = lazyPage(() => pages().then((m) => m.loadProfilePage()));
+export const KeeperStyleQuestion = lazyPage(() => pages().then((m) => m.loadKeeperStyleQuestion()));
+export const OperatorPage = lazyPage(() => pages().then((m) => m.loadOperatorPage()));
+export const OperatorSectionPage = lazyPage(() => pages().then((m) => m.loadOperatorSectionPage()));
 export { AppError, Loading, Welcome } from "./views/views";
 export { apiUrl } from "./api/account-api";
 export { keptSub, likelySignedIn } from "./api/sign-in-client";

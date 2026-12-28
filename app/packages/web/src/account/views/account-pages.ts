@@ -1,34 +1,26 @@
-import { lazyPage } from "@/shared/platform/routing/lazy-page/lazy-page";
-
 /**
- * The ids and the lazy pages that only "Konto" and the onboarding use (the public names are in `../index.ts`). They are a
- * module of their own: a module that the first load needs for one export is in the first load as a whole (DS-08, QG-U6).
+ * The loaders of the pages that only "Konto", "Betreiber" and the onboarding open (the pages are declared in
+ * `../index.ts`). `../index.ts` reaches this module with `import()` only: a list of the files of a page travels with the
+ * module that asks for it, and here no first view pays for these lists (DS-08, QG-U6, issue 3392).
  */
 
-/**
- * The `?sheet=` ids of the two settings layers that are filled in (US-QS-17, US-QS-15); the other topics are pages. Defined
- * here, a light constant, so the Konto area reads them without loading the settings page (the page is a lazy part).
- * The form of the profile is no settings group: it is the layer of the page "Profil" (`PROFILE_LAYER`, issue 2014).
- */
-export const SETTINGS_LAYER = {
-  wishlist: "wishlist",
-  light: "light",
-} as const;
-/** The `?sheet=` id of the form that "Bearbeiten" opens on the page "Profil" (US-ACC-02, issue 2014). */
-export const PROFILE_LAYER = "profile";
+export const loadSettingsPage = () =>
+  import("../settings-page/settings-page").then((m) => ({ default: m.SettingsPage }));
 
-export const SettingsPage = lazyPage(() =>
-  import("../settings-page/settings-page").then((m) => ({ default: m.SettingsPage })),
-);
-
-/** Parts of "Konto" only: they load with their section (DS-08, QG-U6). */
-export const ProfilePage = lazyPage(() =>
-  import("../profile-page/profile-page").then((m) => ({ default: m.ProfilePage })),
-);
+export const loadProfilePage = () =>
+  import("../profile-page/profile-page").then((m) => ({ default: m.ProfilePage }));
 
 /** The question after the first plant (US-ONB-03): its code loads only when the first plant was saved (DS-08). */
-export const KeeperStyleQuestion = lazyPage(() =>
+export const loadKeeperStyleQuestion = () =>
   import("../settings-page/keeper-style/keeper-style").then((m) => ({
     default: m.KeeperStyleQuestion,
-  })),
-);
+  }));
+
+export const loadOperatorPage = () =>
+  import("../operator/operator-page/operator-page").then((m) => ({ default: m.OperatorPage }));
+
+/** The read views below "Betreiber" (`/operator/zahlen`, `/operator/einstieg`, `/operator/fristen`), pages of their own. */
+export const loadOperatorSectionPage = () =>
+  import("../operator/operator-section/operator-section").then((m) => ({
+    default: m.OperatorSectionPage,
+  }));
