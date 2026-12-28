@@ -2,6 +2,7 @@
 import { isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
+import { LIGHT_WRITES } from "./specs/light-write-specs";
 import { CREATE_WRITE, SPECIMEN_WRITES, WATERING_WRITE } from "./specs/specimen-write-specs";
 
 export type DraftNameSource = Pick<
@@ -63,16 +64,27 @@ const PLACE_CHANGES: Readonly<Record<string, "locations" | "zones">> = {
   update_light_zone: "zones",
 };
 
-/** The drafts of a changed location or light zone with its current name; each list is read once and only if needed. */
+const PLACE_WRITES: ReadonlySet<string> = new Set(LIGHT_WRITES);
+const contentOf = (draft: AiDraft) =>
+  (draft.content ?? {}) as { id?: unknown; lightZoneId?: unknown };
+/** The light zone a drafted location gets; without one, or with `null` for "none", there is no name to read. */
+const zoneIdOf = (draft: AiDraft) =>
+  PLACE_WRITES.has(draft.type) ? (contentOf(draft).lightZoneId ?? undefined) : undefined;
+
+/**
+ * The drafts of locations and light zones with the current name of the changed one and the name of the light zone a
+ * location gets, so the keeper reads every value before adopting it (KI-R3); each list is read once and only if needed.
+ */
 async function withPlaceNames(source: DraftNameSource, userId: string, drafts: Drafts) {
   const lists = new Set(drafts.flatMap((d) => PLACE_CHANGES[d.type] ?? []));
+  if (drafts.some((d) => zoneIdOf(d) !== undefined)) lists.add("zones");
   const read = await Promise.all([...lists].map((list) => source[list](userId)));
   const names = new Map<unknown, string>(read.flat().map((p) => [p.id, p.name]));
-  return drafts.map((d) =>
-    PLACE_CHANGES[d.type]
-      ? { ...d, placeName: names.get((d.content as { id?: unknown } | null)?.id) ?? null }
-      : d,
-  );
+  return drafts.map((d) => ({
+    ...d,
+    ...(PLACE_CHANGES[d.type] ? { placeName: names.get(contentOf(d).id) ?? null } : {}),
+    ...(zoneIdOf(d) === undefined ? {} : { lightZoneName: names.get(zoneIdOf(d)) ?? null }),
+  }));
 }
 
 /**

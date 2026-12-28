@@ -268,6 +268,21 @@ describe("US-KI-15 with 'create drafts' only", () => {
     ]);
   });
 
+  it("US-KI-15 KI-R3 the inbox carries every value a draft sets, the light zone by its name", async () => {
+    const zone = { lightZone: "2", name: "Süd", luxCeiling: 1, ppfd: null, daylight: false };
+    await tool(subD, "update_light_zone", zone, DRAFT);
+    await tool(subD, "create_location", { name: "Neu", kind: "outdoor", lightZone: "3" }, DRAFT);
+    const [location, changed] = (await call(web(subD), "GET", "/ai/drafts")).body["drafts"];
+    expect(location).toMatchObject({
+      content: { name: "Neu", kind: "outdoor", lightZoneId: D.lamp["id"] },
+      lightZoneName: "Lampe dora",
+    });
+    expect(changed).toMatchObject({
+      placeName: "Fenster dora",
+      content: { name: "Süd", luxCeiling: 1, ppfd: null, daylight: false },
+    });
+  });
+
   it("US-KI-15 a change drafted for a location that is gone is refused on adoption and stays open", async () => {
     const r = await tool(subD, "update_location", { location: "Regal dora", name: "Bad" }, DRAFT);
     await call(web(subD), "DELETE", `/locations/${D.shelf["id"]}`);

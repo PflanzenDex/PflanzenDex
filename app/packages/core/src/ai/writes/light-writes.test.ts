@@ -181,6 +181,37 @@ describe("US-KI-15 light writes in core", () => {
   });
 });
 
+describe("US-KI-15 KI-R3 the inbox names the light zone a drafted location gets", () => {
+  it("US-KI-15 on a create and on a change; none for 'no zone', unknown for a zone that is not the account's (P-04)", async () => {
+    const { deps } = setup();
+    const stored = async (userId: string, type: string, content: object) =>
+      deps.drafts.create(
+        userId,
+        {
+          connectionId: uuid(900),
+          type,
+          reference: null,
+          content,
+          contentKey: JSON.stringify(content),
+          source: "write",
+        },
+        now,
+      );
+    const names = async (userId: string) =>
+      (await aiDrafts({ drafts: deps.drafts, plants: deps.source }, userId, now)).map(
+        (d) => d.lightZoneName,
+      );
+    const at = { name: "Neu", kind: "indoor" };
+    await stored("anna", "create_location", { ...at, lightZoneId: uuid(1) });
+    await stored("anna", "update_location", { id: uuid(10), lightZoneId: uuid(2) });
+    await stored("anna", "update_location", { id: uuid(10), lightZoneId: null });
+    await stored("anna", "create_location", at);
+    expect(await names("anna")).toEqual([undefined, undefined, "Fenster", "Anzucht"]);
+    await stored("ben", "create_location", { ...at, lightZoneId: uuid(1) });
+    expect(await names("ben")).toEqual([null]);
+  });
+});
+
 describe("US-KI-15 P-10 a change keeps what the client did not name", () => {
   const stored = { name: "Regal", kind: "indoor", lightZoneId: uuid(2) };
   function change(current: Readonly<Record<string, unknown>> | null) {

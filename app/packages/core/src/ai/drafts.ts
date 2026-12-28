@@ -37,6 +37,8 @@ export interface AiDraft {
   readonly speciesLatinName?: string | null;
   /** Only in the inbox, only for a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
   readonly placeName?: string | null;
+  /** Only in the inbox, only for a drafted location that gets a light zone: the name of that zone; `null` = unknown (P-08). */
+  readonly lightZoneName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */

@@ -1,16 +1,11 @@
 // The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name, the plant(s) and the day.
-import {
-  LOCATION_CHANGE_WRITE,
-  LOCATION_DEFAULT,
-  MARKER_WRITE,
-  WATERING_WRITE,
-  zoneLabel,
-} from "@pflanzendex/core";
+import { LIGHT_WRITES, LOCATION_DEFAULT, MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
+import { placeTitle } from "./drafts-section.places";
 
 const ui = texts(table);
 const NEW_LOCATION = ui("drafts.type.createLocation");
@@ -39,6 +34,7 @@ const TYPE_TEXT: Record<string, string> = {
   apply_default_light_zones: ui("drafts.type.applyDefaultLightZones"),
   apply_default_locations: `${NEW_LOCATION}: ${LOCATION_DEFAULT.name}`,
 };
+const PLACE_WRITES: ReadonlySet<string> = new Set(LIGHT_WRITES);
 const DECISION_TEXT: Record<string, string> = {
   yes: ui("drafts.decision.yes"),
   no: ui("drafts.decision.no"),
@@ -91,23 +87,6 @@ const changeTitle = (d: AiDraftRow) => {
   return judged ? `${what}, ${judged}` : what;
 };
 
-/** The location or light zone a draft changes, as the app names it; `null` = not in the account (P-04, P-08). */
-const placeText = (d: AiDraftRow) => {
-  if (d.type === LOCATION_CHANGE_WRITE) return d.placeName ?? ui("drafts.location.unknown");
-  return d.placeName ? zoneLabel(d.placeName) : ui("drafts.lightZone.unknown");
-};
-
-/** A change of a location or light zone names it, and the new name that is adopted with it (US-KI-15). */
-const placeTitle = (d: AiDraftRow) => {
-  const { name } = (d.content ?? {}) as { name?: unknown };
-  const place = placeText(d);
-  const what =
-    typeof name === "string" && name !== d.placeName
-      ? ui("drafts.place.renamed", { place, name })
-      : place;
-  return `${TYPE_TEXT[d.type] ?? d.type}: ${what}`;
-};
-
 /** The species the content of a draft names by its scientific name; a proposed species by its German name too. */
 const contentSpecies = (d: AiDraftRow) => {
   const c = (d.content ?? {}) as { latinName?: unknown; germanName?: unknown; species?: unknown };
@@ -147,7 +126,6 @@ export const title = (d: AiDraftRow) => {
   // Core `aiDrafts` sets `speciesName` for a drafted new plant only, and `plantName` for a change of a plant only.
   if (d.speciesName !== undefined) return newPlantTitle(d);
   if (d.plantName !== undefined) return changeTitle(d);
-  // `placeName` stands on a change of a location or light zone only.
-  if (d.placeName !== undefined) return placeTitle(d);
+  if (PLACE_WRITES.has(d.type)) return placeTitle(TYPE_TEXT[d.type] ?? d.type, d);
   return contentTitle(d);
 };
