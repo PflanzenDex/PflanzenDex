@@ -1,4 +1,4 @@
-// Duplicate detection (QG-K4) with Fallow `dupes`. Thresholds live once in quality-limits.json ("duplicates", FR-QG-18).
+// Duplicate detection (QG-K4) with Fallow `duplication`. Thresholds live once in quality-limits.json ("duplicates", FR-QG-18).
 // Two runs: the whole project is only reported (informational), the diff against the base is blocking (B on diff):
 // a clone group with at least `minOccurrences` instances that touches a file changed since the base fails the check.
 // Base: DUPLICATES_BASE, else origin/$GITHUB_BASE_REF (CI pull request), else origin/dev.
@@ -10,7 +10,7 @@ import { FALLOW_CONFIG } from "../check-crap.mjs";
 export function fallowArgs(limits, extra = []) {
   return [
     "fallow",
-    "dupes",
+    "duplication",
     "--config",
     FALLOW_CONFIG,
     "--min-occurrences",
@@ -30,9 +30,12 @@ export function baseRef(env) {
   return `origin/${env.GITHUB_BASE_REF || "dev"}`;
 }
 
-// Fallow's exit code does not reflect clone groups, so the verdict comes from the JSON report.
+// Fallow's exit code does not reflect clone groups, so the verdict comes from the JSON report. A report of another
+// shape throws: read as "no clones", it would pass the gate without a check (issue 3390).
 export function cloneGroups(json) {
-  return JSON.parse(json).clone_groups ?? [];
+  const { findings } = JSON.parse(json);
+  if (!Array.isArray(findings)) throw new Error("the fallow report has no list `findings`");
+  return findings.filter((f) => f.rule === "code-duplication").map((f) => f.details);
 }
 
 export function describe(groups) {

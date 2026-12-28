@@ -43,6 +43,18 @@ export function fallowArgs({ coverageDir, base }) {
   return args;
 }
 
+/**
+ * The report with the measured values of each finding, which fallow 4 keeps in `details`. A report of another shape
+ * throws: read as "no findings", it would pass the gate without a check (issue 3390).
+ */
+export function readHealth(raw) {
+  if (!Array.isArray(raw.findings)) throw new Error("the fallow report has no list `findings`");
+  const findings = raw.findings.map((finding) => finding.details);
+  if (!findings.every((f) => typeof f?.crap === "number"))
+    throw new Error("a finding in the fallow report has no `details.crap`");
+  return { ...raw, findings };
+}
+
 /** Findings with a CRAP score above the threshold, worst first. */
 export function findOffenders(report, max = MAX_CRAP) {
   return (report.findings ?? [])
@@ -126,7 +138,7 @@ function main() {
     process.exit(1);
   }
   const scope = base ? `functions in files changed vs. ${base}` : "all functions";
-  const judged = withoutUnmeasured(report, unmeasured);
+  const judged = withoutUnmeasured(readHealth(report), unmeasured);
   const offenders = findOffenders(judged);
   console.log(`CRAP (${scope}): max ${maxCrap(judged)}, limit ${MAX_CRAP}`);
   if (unmeasured.length)

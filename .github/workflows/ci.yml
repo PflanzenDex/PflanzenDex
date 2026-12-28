@@ -586,14 +586,14 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-app
       - name: Coverage inputs
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: coverage-*
           path: app/packages
           merge-multiple: true
       - name: Web test shards (the blob reports of all shards, US-QG-02)
         if: needs.app-tests-web.result == 'success'
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: web-blob-*
           # The file names differ per shard (blob-<i>-<n>.json), so one folder holds all and nothing is overwritten.
@@ -646,7 +646,7 @@ jobs:
       - name: One-screen shard reports
         if: always() && needs.ui-shard.result != 'skipped'
         continue-on-error: ${{ steps.quarantine.outputs.ui == 'true' }}
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: one-screen-shard-*
           path: app/packages/e2e/one-screen-shards
@@ -675,7 +675,7 @@ jobs:
       - name: A11y-routes shard reports
         if: always() && needs.ui-shard.result != 'skipped'
         continue-on-error: ${{ steps.quarantine.outputs.ui == 'true' }}
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: a11y-routes-shard-*
           path: app/packages/e2e/a11y-routes-shards

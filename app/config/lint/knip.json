@@ -4,11 +4,7 @@
   "ignoreBinaries": ["make"],
   "commitlint": { "config": ["config/project/commitlint.config.js"] },
   "semantic-release": { "config": ["config/project/release.config.js"] },
-  "ignoreDependencies": [
-    "@commitlint/cli",
-    "lint-staged",
-    "conventional-changelog-conventionalcommits"
-  ],
+  "ignoreDependencies": ["@commitlint/cli", "lint-staged", "semantic-release"],
   "workspaces": {
     ".": {
       "entry": ["tools/**/*.mjs!", "config/lint/modules.config.mjs!"],
