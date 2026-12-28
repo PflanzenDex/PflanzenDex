@@ -61,6 +61,7 @@ const objectOf = (b: unknown): Record<string, unknown> =>
  * Keeping the collection and its places through the AI client (US-KI-14, US-KI-15, AI token): `POST` on the paths above with `Idempotency-Key`.
  * With the right "write" the app's own operation runs at once (KI-R10) and the answer shows what changed; with "create
  * drafts" a draft of the same content arises (201) and the answer names the right to request (step-up, US-KI-07). A
+ * measurement whose quality the client declares as judged by the AI is a draft with either right (KI-R3). A
  * foreign or unknown reference answers `not_found` (P-04).
  */
 export function clientWriteRoutes(

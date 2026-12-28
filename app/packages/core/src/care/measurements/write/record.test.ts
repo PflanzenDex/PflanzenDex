@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
-import { measurementView, measurementRecord } from "../../index";
+import {
+  measurementRecord,
+  measurementRecordCheck,
+  measurementRecordSchema,
+  measurementView,
+} from "../../index";
 import { SpecimenStub, InMemoryMeasurements, speciesStub } from "../../shared/test-helpers";
 
 const E1 = "00000000-0000-4000-8000-000000000001";
@@ -85,6 +90,56 @@ describe("US-WAC-01 Messung erfassen: Eingabe", () => {
   it("accepts 0 and the grid 0.5", async () => {
     expect((await record(input({ value: 0 }))).ok).toBe(true);
     expect((await record(input({ value: 0.5 }))).ok).toBe(true);
+  });
+});
+
+describe("US-KI-14 a quality the AI judged (issue 3399)", () => {
+  it.each([
+    ["declared", { qualityJudgedByAi: true }, "ai_adopted"],
+    ["not declared", {}, "keeper"],
+    ["declared as not judged", { qualityJudgedByAi: false }, "keeper"],
+    ["empty", { qualityJudgedByAi: null }, "keeper"],
+  ])("US-KI-14 %s: the measurement stores who assessed the quality", async (_, extra, ratedBy) => {
+    const r = await record(input({ quality: "etiolated", ...extra }));
+    expect(r).toMatchObject({ ok: true, value: { quality: "etiolated", ratedBy } });
+    expect(measurements.rows).toHaveLength(1);
+  });
+
+  it.each([
+    ["without a quality", { qualityJudgedByAi: true }, "quality"],
+    ["with an empty quality", { qualityJudgedByAi: true, quality: null }, "quality"],
+    ["as a text", { qualityJudgedByAi: "true", quality: "healthy" }, "qualityJudgedByAi"],
+  ])(
+    "US-KI-14 the declaration %s is refused, names the field and writes nothing",
+    async (_, extra, field) => {
+      const r = await record(input(extra));
+      expect(r).toMatchObject({
+        ok: false,
+        error: { code: "input.invalid", details: [{ field, code: "input.invalid" }] },
+      });
+      expect(measurements.writes).toBe(0);
+    },
+  );
+
+  it("US-QS-03 a call without the declaration keeps the input it had, so an earlier key still repeats", () => {
+    const checked = measurementRecordSchema(input({ qualityJudgedByAi: false }));
+    expect(checked.ok && Object.keys(checked.value)).not.toContain("qualityJudgedByAi");
+  });
+
+  it("US-KI-14 the check before a draft refuses what the operation refuses and writes nothing", async () => {
+    const check = (who: string, extra = {}, archived: readonly string[] = []) =>
+      measurementRecordCheck({
+        specimens: new SpecimenStub({ anna: [E1], ben: [E2] }, archived),
+        clock: () => NOW,
+      })(who, input({ quality: "healthy", qualityJudgedByAi: true, ...extra }));
+    expect((await check("anna")).ok).toBe(true);
+    expect(await check("anna", { date: "2099-01-01" })).toMatchObject({
+      error: { code: "input.invalid", details: [{ field: "date" }] },
+    });
+    expect(await check("anna", {}, [E1])).toMatchObject({ error: { code: "specimen.archived" } });
+    expect(await check("ben")).toMatchObject({ error: { code: "specimen.not_found" } });
+    expect(await check("anna", { value: -1 })).toMatchObject({ error: { code: "input.invalid" } });
+    expect(measurements.writes).toBe(0);
   });
 });
 

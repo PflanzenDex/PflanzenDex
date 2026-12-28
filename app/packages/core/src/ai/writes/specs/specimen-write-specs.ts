@@ -52,8 +52,9 @@ export const SPECIMEN_WRITE_SPECS: Readonly<Record<SpecimenWrite, WriteSpec>> = 
   restore_specimen: { refs: SPECIMEN, pass: [] },
   record_measurement: {
     refs: SPECIMEN,
-    pass: ["timeZone", "date", "value", "quality", "note"],
+    pass: ["timeZone", "date", "value", "quality", "note", "qualityJudgedByAi"],
     draftDate: true,
+    judged: "qualityJudgedByAi",
   },
   record_watering: {
     refs: { specimens: { kind: "specimen", to: "specimenIds", list: true, max: WATERED_MAX } },

@@ -9,13 +9,17 @@ import type { Pool } from "pg";
 import { specimenOperations, type SpecimenOperationOptions } from "../markers/specimen-operations";
 
 /** An operation bound to the idempotency store, exactly as the route helper `write` runs it (P-03). */
-export function writeRunnerOf<E, A>(op: Operation<E, A>, pool: Pool): WriteRunner {
+export function writeRunnerOf<E, A>(
+  op: Operation<E, A> & Pick<WriteRunner, "check">,
+  pool: Pool,
+): WriteRunner {
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   return {
     name: op.name,
     schema: op.schema,
     run: (userId, input, key) =>
       execute(op, deps, { context: { userId }, input, idempotencyKey: key }),
+    ...(op.check ? { check: op.check } : {}),
   };
 }
 

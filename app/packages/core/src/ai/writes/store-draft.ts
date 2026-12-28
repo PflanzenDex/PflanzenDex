@@ -8,7 +8,7 @@ const DRAFT_SOURCE = "Eingabe über den KI-Client";
 
 /**
  * Stores the draft. An expired one still holds its key in the store, so the same content would get that draft back, which
- * nobody can adopt. With `renews` (a photo) the key then names the expired draft too, and a new draft arises (P-10). Every
+ * nobody can adopt. With `renews` (a photo, a judgement of the AI) the key then names the expired draft too, and a new draft arises (P-10). Every
  * other draft waits for issue 3405.
  */
 export async function storeDraft(
