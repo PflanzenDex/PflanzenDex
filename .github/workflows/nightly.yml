@@ -19,7 +19,7 @@ on:
 permissions:
   contents: read
 
-# Issue 3380: Keycloak and the Playwright image come from the GHCR mirror (mirror-images.yml, readable without a login); the
+# Issues 3380, 3383: Keycloak, Postgres and the Playwright image come from the GHCR mirror (mirror-images.yml, readable without a login); the
 # original registries are the fallback.
 env:
   GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
@@ -36,21 +36,13 @@ jobs:
       fail-fast: false
       matrix:
         part: [base, web, static]
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - run: make ci-db-up
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
       - if: matrix.part == 'base'
@@ -134,20 +126,12 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
           persist-credentials: false
+      - run: make ci-db-up
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
       - run: make lighthouse-signed
@@ -169,20 +153,13 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && github.ref || 'dev' }}
           persist-credentials: false
+      # Without ci-db-tune: the load measurement runs with fsync on, as production does.
+      - run: make ci-db-up
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
       - run: make perf-nightly
@@ -232,15 +209,6 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6]
     name: e2e shard ${{ matrix.shard }}
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -248,6 +216,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as the e2e job of ci.yml runs it.
+      - run: make ci-db-up
       - run: make ci-db-tune
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
@@ -335,15 +304,6 @@ jobs:
     name: a11y shard ${{ matrix.shard }}
     permissions:
       contents: read
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -351,6 +311,7 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
       # The throwaway database without fsync and Keycloak in the background, as the UI shards of ci.yml do (issues 1636, 1667).
+      - run: make ci-db-up
       - run: make ci-db-tune
       - run: make auth-up-background
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
@@ -433,21 +394,13 @@ jobs:
     permissions:
       contents: read
       issues: write
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
+      - run: make ci-db-up
       - run: make ci-db-tune
       - run: make auth-up-background
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).

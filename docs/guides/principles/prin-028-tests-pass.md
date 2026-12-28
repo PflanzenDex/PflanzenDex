@@ -23,4 +23,4 @@ Number of failing tests in the test run of each package (api, core, db, web) and
 
 ## Evidence
 
-The database tests need PostgreSQL: CI starts a service container, locally `make db-up` starts one. The gate counts failures, not the number of tests: a test that is skipped or that asserts nothing still passes. Coverage thresholds are PRIN-029.
+The database tests need PostgreSQL: CI starts one with `make ci-db-up`, locally `make db-up` starts one. The gate counts failures, not the number of tests: a test that is skipped or that asserts nothing still passes. Coverage thresholds are PRIN-029.

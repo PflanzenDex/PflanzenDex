@@ -247,21 +247,16 @@ jobs:
         part: [api, rest]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # Database tests (TE-02): real PostgreSQL as in production (E-01); same port as `make db-up`.
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    # Database tests (TE-02): real PostgreSQL as in production (E-01); same port as `make db-up`. Issue 3383: `make ci-db-up` takes
+    # its image from the GHCR mirror (readable without a login); Docker Hub is the fallback.
+    env:
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
+      - run: make ci-db-up
       - run: make ci-db-tune
       - uses: ./.github/actions/setup-app
       - run: make ci-tests-base PART=${{ matrix.part }}
@@ -410,22 +405,16 @@ jobs:
         shard: ${{ fromJSON(needs.changes.outputs.e2e-shards) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    # Issue 3383: Postgres and Keycloak come from the GHCR mirror (readable without a login), else from their registries.
     env:
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
       KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
+      - run: make ci-db-up
       - run: make ci-db-tune
       # Issue 3307: Keycloak starts from its saved state (see ui-shard) in the background, while the job installs node_modules.
       - uses: actions/cache/restore@v6
@@ -495,21 +484,12 @@ jobs:
     env:
       GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
       KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
-    services:
-      postgres:
-        image: postgres:18.7-alpine3.25@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: pflanzendex_test
-        ports: ["54329:5432"]
-        # Checked every 2 s (issue 1667): the job waits for the first healthy check before its first step.
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 25
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       # US-QG-02 (issue 1698): the throwaway database without fsync, as db-up does locally (issue 1636).
+      - run: make ci-db-up
       - run: make ci-db-tune
       # Issue 2896: the login for the mirror. A pull request from a fork has no package access: the pulls then fall back to the
       # original registry (a failed login ends nothing; the pull that needs the mirror falls back and says so in its log).

@@ -146,25 +146,36 @@ export function pinnedImages(root = appRoot) {
 }
 
 /**
- * Keycloak: with a mirror, the image of the mirror is pulled by its digest and a compose override names it; without one (or
- * when the mirror fails), compose keeps its own image (the original is pulled with timeout and retry first, in CI only).
- * Gives the extra compose arguments (`-f <override>`), empty for the original.
+ * An image that is pinned by its digest, ready to run: gives the reference that is present now. The mirror comes first (one
+ * attempt, by the same digest; a digest reference cannot be tagged as the original), then the original with timeout and retry.
+ */
+export function pulledRef(docker, image, env = process.env, log = console.error) {
+  const mirror = mirrorOf(env);
+  if (mirror) {
+    const ref = mirrorRef(image, mirror);
+    const got = isPresent(docker, ref) ? { ok: true } : pullOnce(docker, ref, pullTimeoutS(env));
+    if (got.ok) {
+      log(`image pull: ${image} from the mirror ${ref}`);
+      return ref;
+    }
+    log(`image pull: the mirror ${ref} failed (${got.reason}), falling back to ${image}`);
+  }
+  fetchImage(docker, image, { ...env, GATE_IMAGE_MIRROR: "" }, log);
+  return image;
+}
+
+/**
+ * Keycloak: with a mirror, a compose override names the image of the mirror; without one (or when the mirror fails), compose
+ * keeps its own image. Gives the extra compose arguments (`-f <override>`), empty for the original.
  */
 export function keycloakComposeArgs(docker, env = process.env, log = console.error) {
-  const mirror = mirrorOf(env);
-  if (!mirror) return [];
+  if (!mirrorOf(env)) return [];
   const { keycloak } = pinnedImages();
-  const ref = mirrorRef(keycloak, mirror);
-  const got = isPresent(docker, ref) ? { ok: true } : pullOnce(docker, ref, pullTimeoutS(env));
-  if (got.ok) {
-    log(`image pull: Keycloak from the mirror ${ref}`);
-    const file = join(mkdtempSync(join(tmpdir(), "keycloak-mirror-")), "compose.mirror.yaml");
-    writeFileSync(file, `services:\n  keycloak:\n    image: ${ref}\n`);
-    return ["-f", file];
-  }
-  log(`image pull: the mirror ${ref} failed (${got.reason}), falling back to ${keycloak}`);
-  fetchImage(docker, keycloak, { ...env, GATE_IMAGE_MIRROR: "" }, log);
-  return [];
+  const ref = pulledRef(docker, keycloak, env, log);
+  if (ref === keycloak) return [];
+  const file = join(mkdtempSync(join(tmpdir(), "keycloak-mirror-")), "compose.mirror.yaml");
+  writeFileSync(file, `services:\n  keycloak:\n    image: ${ref}\n`);
+  return ["-f", file];
 }
 
 if (isEntryPoint(import.meta.url)) {
