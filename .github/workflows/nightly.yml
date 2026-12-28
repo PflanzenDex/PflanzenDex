@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+# Issue 3380: Keycloak and the Playwright image come from the GHCR mirror (mirror-images.yml, readable without a login); the
+# original registries are the fallback.
+env:
+  GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
+
 jobs:
   # The parts of `make ci` in jobs side by side (issues 3160, 3290): in one job they ran past the 20 minutes, and the run was cut
   # in the conformance part. `base` and `web` run the two halves of `make ci-tests`, `coverage` judges the coverage of both;

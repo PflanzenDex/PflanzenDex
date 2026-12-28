@@ -127,7 +127,10 @@ export function ensureImageOnce(docker, image, env = process.env, log = console.
   }
 }
 
-/** The pinned images, read from the files that pin them: Playwright from the workspace catalog, Keycloak from the compose file. */
+/**
+ * The pinned images, read from the files that pin them: Playwright from the workspace catalog, Keycloak from the dev compose
+ * file, Postgres from the deploy compose file (issue 3380).
+ */
 export function pinnedImages(root = appRoot) {
   const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
   const version = /^\s+playwright:\s*"?([\d.]+)"?\s*$/m.exec(workspace)?.[1];
@@ -135,9 +138,11 @@ export function pinnedImages(root = appRoot) {
   const keycloak = /^\s+image:\s*(quay\.io\/keycloak\/keycloak:\S+@sha256:[0-9a-f]{64})\s*$/m.exec(
     compose,
   )?.[1];
-  if (!version || !keycloak)
-    throw new Error("image pull: the Playwright or Keycloak pin was not found");
-  return { playwright: `mcr.microsoft.com/playwright:v${version}-noble`, keycloak };
+  const deploy = readFileSync(join(root, "config/deploy/docker-compose.yml"), "utf8");
+  const postgres = /^\s+image:\s*(postgres:\S+@sha256:[0-9a-f]{64})\s*$/m.exec(deploy)?.[1];
+  if (!version || !keycloak || !postgres)
+    throw new Error("image pull: the Playwright, Keycloak or Postgres pin was not found");
+  return { playwright: `mcr.microsoft.com/playwright:v${version}-noble`, keycloak, postgres };
 }
 
 /**

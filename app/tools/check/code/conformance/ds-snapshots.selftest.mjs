@@ -36,6 +36,9 @@ const hashes = (dir) =>
           .digest("hex"),
       ]),
   );
+// Stands in for docker when a run must fail: the image is there, and every other command exits 1 like a failing `docker run`.
+const failingDocker = path.join(tmp, "failing-docker");
+fs.writeFileSync(failingDocker, '#!/bin/sh\n[ "$1" = image ]\n', { mode: 0o755 });
 const find = (dir, suffix) =>
   fs.existsSync(dir)
     ? fs
@@ -110,8 +113,8 @@ describe("QG-U5 · US-QS-07 · visual regression catches", () => {
 
 describe("QG-U5 · US-QS-07 · the catalog and a failed update (#2286)", () => {
   it("QG-U5 · US-QS-07 · the catalog is built under app/.cache, which Docker can mount on every host (#2286)", () => {
-    // docker: "false" stands in for the container run; only the catalog build is under test here.
-    const r = runCatalog({ fixtures: true, docker: "false", ...dirs("location") });
+    // failingDocker stands in for the container run; only the catalog build is under test here.
+    const r = runCatalog({ fixtures: true, docker: failingDocker, ...dirs("location") });
     assert.ok(r.catalog, "runCatalog returns the catalog it built");
     assert.ok(
       path.resolve(r.catalog).startsWith(cacheRoot + path.sep),
@@ -133,9 +136,10 @@ describe("QG-U5 · US-QS-07 · the catalog and a failed update (#2286)", () => {
     assert.equal(Object.keys(ui).length, 2);
     assert.equal(Object.keys(pages).length, 10);
     const staging = stagingDirs();
-    // docker: "false" exits 1 like a failing `docker run`: the update must not have touched the baselines.
-    const r = runCatalog({ fixtures: true, update: true, docker: "false", ...c });
+    // The container run fails (the image is there): the update must not have touched the baselines.
+    const r = runCatalog({ fixtures: true, update: true, docker: failingDocker, ...c });
     assert.notEqual(r.status, 0);
+    assert.equal(r.notStarted, undefined, "the run itself failed, not the image pull");
     assert.deepEqual(hashes(c.snapshotDir), ui);
     assert.deepEqual(hashes(c.pageSnapshotDir), pages);
     assert.deepEqual(stagingDirs(), staging, "the staging folders are removed after the run");

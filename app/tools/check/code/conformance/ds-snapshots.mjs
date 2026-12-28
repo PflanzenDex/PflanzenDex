@@ -6,8 +6,7 @@
 // DS_SNAPSHOTS_SHARD=i/n (CI, `make ds-snapshots-check SHARD=i/n`, issue 3309) runs one part: a share of the pictures, or the
 // self-test in the last part. Missing and stale baselines are judged over all stories in every share.
 // Self-test hooks (ds-snapshots.selftest.mjs): runCatalog({ fixtures, snapshotDir, storyArgs, update, docker }); `docker`
-// is the container command ("false" makes a run fail).
-import { spawnSync } from "node:child_process";
+// is the container command (a stand-in makes a run fail).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +23,7 @@ import {
   snapshotStoryIds,
 } from "./ds-snapshots.lib.mjs";
 import { runSelftest, shareOf, snapshotPart } from "./ds-snapshots.parts.mjs";
+import { failureText, runContainer } from "./ds-snapshots.run.mjs";
 import { isEntryPoint } from "../../shared/entry-point.mjs";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -119,6 +119,7 @@ function render(run) {
     seedStaging(pageSnapshotDir, staged.pageSnapshotDir, expectedPageBaselines(pages, skipped));
   }
   try {
+    const image = playwrightImage();
     const args = dockerArgs({
       ...run,
       ...(staged ?? { snapshotDir, pageSnapshotDir }),
@@ -126,11 +127,10 @@ function render(run) {
       pages: shareOf(pages, run.share),
       skipped,
       appRoot,
-      image: playwrightImage(),
+      image,
       workers: WORKERS,
     });
-    const r = spawnSync(docker, args, { stdio: "inherit" });
-    const status = r.status ?? 1;
+    const { status, notStarted } = runContainer(docker, image, args);
     if (staged && status === 0) {
       replacePngs(staged.snapshotDir, snapshotDir);
       replacePngs(staged.pageSnapshotDir, pageSnapshotDir);
@@ -142,7 +142,7 @@ function render(run) {
           ...baselineFindings(expectedPageBaselines(pages, skipped), pngs(pageSnapshotDir)),
           ...quarantineFindings(quarantine, pages),
         ];
-    return { status, findings, ids, pages };
+    return { status, notStarted, findings, ids, pages };
   } finally {
     for (const dir of Object.values(staged ?? {})) fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -176,18 +176,17 @@ function main() {
   const part = snapshotPart(update ? undefined : process.env.DS_SNAPSHOTS_SHARD);
   if (part.selftest) process.exit(runSelftest());
   const share = part.pictures;
-  const { status, findings, ids, pages } = runCatalog({ update, share });
+  const { status, notStarted, findings, ids, pages } = runCatalog({ update, share });
+  const failure = failureText({ notStarted }, path.relative(appRoot, resultsDir));
   if (update) {
+    if (notStarted) console.error(failure);
     console.log(
       `QG-U5 snapshots: ${status === 0 ? "baselines written" : "failed, the baselines are unchanged"} for ${ids.length} ui stories (app/packages/web/.storybook/snapshots) and ${pages.length} page states (.storybook/page-snapshots); review the images and commit them`,
     );
     process.exit(status);
   }
   if (findings.length > 0) console.error(findings.join("\n"));
-  if (status !== 0)
-    console.error(
-      `\nQG-U5 snapshots: screenshots differ; diff images are in ${path.relative(appRoot, resultsDir)}. If the change is intended run \`make ds-snapshots\` and commit the new baselines.`,
-    );
+  if (status !== 0) console.error(failure);
   if (status !== 0 || findings.length > 0) process.exit(1);
   console.log(
     `QG-U5 snapshots: ok (share ${share.index}/${share.total} of ${ids.length} ui stories x 2 schemes, ${pages.length} page states x 5 sizes x 2 schemes)`,

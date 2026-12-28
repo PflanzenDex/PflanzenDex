@@ -32,6 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
+      # Issue 3380: Keycloak comes from the GHCR mirror (readable without a login); the original registry is the fallback.
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
       KC_STATE_DIR: ${{ github.workspace }}/.cache/keycloak-state
     steps:
       - uses: actions/checkout@v7
