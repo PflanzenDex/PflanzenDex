@@ -32,7 +32,7 @@ const INTEGERS = new Set(["offset", "limit"]);
 function inputOf(c: Context<AiEnv>, params: Record<string, string>) {
   const query = Object.entries(c.req.query()).map(([k, v]) => [
     k,
-    INTEGERS.has(k) && /^\d{1,7}$/.test(v) ? Number(v) : v,
+    v !== undefined && INTEGERS.has(k) && /^\d{1,7}$/.test(v) ? Number(v) : v,
   ]);
   return { ...Object.fromEntries(query), ...params };
 }
