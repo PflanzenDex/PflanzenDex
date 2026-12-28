@@ -126,14 +126,15 @@ const hold = (key: string, scope: KeyScope): void => {
  *   record. The key stays until its own action is answered (a success, another refusal), `forgetRepeatKeys` or a reload.
  * - `idempotency.key_conflict` of a set-state frees the key: it only sets state, so the next tap is a fresh write.
  * - A success frees the held keys of its target that are set-state (the keeper moved on: archive, restore, archive), and
- *   its own key. An append or a create held on the target stays held: it is freed by its own answer only.
+ *   its own key when that is the key it answered: a late success of an earlier write leaves a later write's key alone.
+ *   An append or a create held on the target stays held: it is freed by its own answer only.
  * - Any other refusal frees the key of its own action only.
  */
 const settle = (key: string, r: Response<unknown, unknown>, scope: KeyScope): void => {
   const actions = held.get(scope.target);
   if (r.ok) {
-    actions?.delete(scope.action);
-    for (const [action, entry] of actions ?? []) if (!entry.adds) actions?.delete(action);
+    for (const [action, entry] of actions ?? [])
+      if (action === scope.action ? entry.key === key : !entry.adds) actions?.delete(action);
     if (actions?.size === 0) held.delete(scope.target);
     return;
   }

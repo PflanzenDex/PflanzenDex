@@ -16,6 +16,7 @@ import {
   releaseRepeatKey,
   runRepeat,
   useClearOnSignOut,
+  useHeldKeys,
   type KeyScope,
   type Response,
   type WriteOptions,
@@ -666,5 +667,26 @@ describe("US-ACC-01 a write the sign-in check could not decide keeps its key (is
     );
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
+  });
+});
+
+describe("US-QS-03 · US-QS-10 a late success frees only the key it answered", () => {
+  const save: KeyScope = { target: "page", action: "save" };
+  const lostAnswer = { ok: false as const, error: { code: "network.not_reachable", text: "x" } };
+  const done = { ok: true as const, value: undefined };
+
+  it("US-QS-03 · US-QS-10 a late success of an earlier write does not free the key a later lost answer holds for the same action", () => {
+    const { result } = renderHook(() => useHeldKeys());
+    const earlier = result.current.take(save);
+    result.current.settle("later", lostAnswer, save);
+    result.current.settle(earlier, done, save);
+    expect(result.current.take(save)).toBe("later");
+  });
+
+  it("US-QS-03 the success of the held key itself frees it: the next tap of the action takes a key of its own", () => {
+    const { result } = renderHook(() => useHeldKeys());
+    result.current.settle("held", lostAnswer, save);
+    result.current.settle("held", done, save);
+    expect(result.current.take(save)).not.toBe("held");
   });
 });

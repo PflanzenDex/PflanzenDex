@@ -4,7 +4,7 @@
 import { errorText } from "@/shared/lib/error-text";
 import { signedInSub, accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
 import { isOnline } from "@/shared/platform/browser/network";
-import type { QueuedRequest, Response } from "@/shared/data/api";
+import { newRepeatKey, type QueuedRequest, type Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
 import { entryId, forgetAll, isKept, PREFIX, read, remove, save, changed } from "./store";
 import { addWaiter, currentSub, settle, state, waitingIds } from "./state";
@@ -56,12 +56,28 @@ function listen(): void {
   );
 }
 
+/**
+ * The key a write keeps its entry under: its own key, unless an entry under it already holds another request (a second save
+ * of an action whose answer was lost takes the same held key, US-QS-03). That write gets a key of its own, so neither entry
+ * overwrites the other (US-QS-10). The same request keeps its key.
+ */
+function keyOf(sub: string, request: QueuedRequest, day: string | undefined): string {
+  const kept = read(entryId(sub, request.key));
+  const other =
+    kept !== undefined &&
+    (kept.request.method !== request.method ||
+      kept.request.url !== request.url ||
+      kept.date !== day ||
+      JSON.stringify(kept.request.body) !== JSON.stringify(request.body));
+  return other ? newRepeatKey() : request.key;
+}
+
 /** Keeps the entry and says so. A silent write (no name) says nothing (US-QS-03, P-10). */
 function keep(sub: string, write: Write): string {
   const { label } = write.request;
   const { method, url, body } = write.request;
   const day = dayOf(write.request);
-  const key = twinOf(sub, write.request, day)?.request.key ?? write.request.key;
+  const key = twinOf(sub, write.request, day)?.request.key ?? keyOf(sub, write.request, day);
   const request = { method, url, body, key };
   const id = entryId(sub, key);
   const held = read(id);
