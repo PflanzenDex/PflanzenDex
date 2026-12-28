@@ -31,6 +31,9 @@ export function HomeRedirect({ accountId }: { accountId: string }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    // The bar works while the skeleton shows. The history moves at the tap and this page leaves a moment later: a tab chosen
+    // in between stays chosen (issue 2324).
+    if (window.location.pathname !== "/") return;
     const address = startAddress(accountId, coldStart);
     if (!coldStart) {
       navigate(address, { replace: true });
