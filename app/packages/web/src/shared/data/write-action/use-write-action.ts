@@ -58,6 +58,20 @@ function useKeptKeys() {
   return useHeldKeys();
 }
 
+/**
+ * Frees the hook of one write once. A write that waits in the buffer frees it at once (US-QS-10), so its late delivery must
+ * not clear the busy state of a write that runs by then.
+ */
+const freeOnce = (busy: { current: boolean }, setRunning: (running: boolean) => void) => {
+  let freed = false;
+  return () => {
+    if (freed) return;
+    freed = true;
+    busy.current = false;
+    setRunning(false);
+  };
+};
+
 /** Tells `say` the result of a write: a success as it is, a refusal as `kind: "error"` (its text shows in place). */
 const sayResult = (say: WriteSay, r: Response<unknown>, success: string) => {
   if (r.ok) say(success);
@@ -102,6 +116,7 @@ export function useWriteAction(
   const [message, setMessage] = useState<string | null>(null);
   const [{ error, count: failures }, record] = useRefusals();
   const busy = useRef(false);
+  const [self] = useState<object>(() => ({}));
   const keys = useKeptKeys();
   const announcer = useAnnounce();
   const { start, answered, dismissRefusal } = useRefusalDismiss(record);
@@ -110,15 +125,15 @@ export function useWriteAction(
       if (busy.current) return;
       busy.current = true;
       start();
+      const free = freeOnce(busy, setRunning);
       const key = scope ? keys.take(scope) : newRepeatKey();
-      const outbox = bufferOf(announcer, { token, success, after }, onBuffered);
+      const outbox = bufferOf(announcer, { token, success, after, self, free }, onBuffered);
       const offline = !isOnline();
       if (!offline) setRunning(true);
       const tok = outbox.send && offline ? "" : await token();
       const r = tok === undefined ? NO_TOKEN : await send(tok, { key, buffer: outbox.send });
       if (scope) keys.settle(key, r, scope);
-      busy.current = false;
-      setRunning(false);
+      free();
       if (outbox.took) {
         if (!r.ok) onBuffered?.(false);
         return;
@@ -128,7 +143,7 @@ export function useWriteAction(
       else setMessage(r.ok ? success : null);
       after();
     },
-    [token, after, announcer, say, keys, start, answered],
+    [token, after, announcer, self, say, keys, start, answered],
   );
 
   const run = useCallback(

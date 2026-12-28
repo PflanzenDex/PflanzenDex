@@ -15,6 +15,7 @@ import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { AnnouncerProvider } from "../announcer/announcer";
 import { useAnnounce } from "../announcer/context";
 import { bufferWrite, deliverBuffered } from "./outbox";
+import { PREFIX } from "./store";
 import { RefusedNotices } from "./refused-notices/refused-notices";
 
 // The device is signed in as account A for every test; the account tests change it (US-QS-07).
@@ -832,5 +833,195 @@ describe("US-QS-10 · drainOutbox leaves the buffer empty for the next test (the
     expect((await second).ok).toBe(false);
     await deliverBuffered();
     expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+/** The values a page saved, in the order the server got them (`measure`'s body is `{ value }`). */
+const sentValues = (fetchFn: ReturnType<typeof serverWith>) =>
+  fetchFn.mock.calls.map(([, init]) => (JSON.parse(String(init?.body)) as { value: number }).value);
+/** The entries the buffer keeps on this device (US-QS-30). */
+const queued = () => Object.keys(window.localStorage).filter((key) => key.startsWith(PREFIX));
+/** Lets the event loop run a few turns, so a tap that the buffer answers at once has been handled. */
+const turns = async () => {
+  for (let turn = 0; turn < 5; turn++) await new Promise((done) => setTimeout(done, 0));
+};
+/** The page of the repeat tests: its one save button sends `send` of the current render. */
+const savePage = (send: WriteSend, after = vi.fn()) => (
+  <AnnouncerProvider>
+    <NoteLine />
+    <RefusedNotices />
+    <Page send={send} after={after} />
+  </AnnouncerProvider>
+);
+
+describe("US-QS-10 · US-QS-32 a second save while the first waits offline is kept", () => {
+  it("US-QS-10 · US-QS-32 a second save with other input is kept too, and the saves go out in the order they were made (X, Y, X)", async () => {
+    online(false);
+    const fetchFn = serverWith();
+    const view = render(savePage(measure(9)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    for (const [index, value] of [9, 10, 9].entries()) {
+      view.rerender(savePage(measure(value)));
+      await userEvent.click(button);
+      await waitFor(() => expect(queued()).toHaveLength(index + 1));
+    }
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(3));
+    expect(sentValues(fetchFn)).toEqual([9, 10, 9]);
+  });
+
+  it("US-QS-10 · US-QS-32 a second tap after the entry was stored adds no entry: one send, and its success runs once", async () => {
+    online(false);
+    const fetchFn = serverWith(ok());
+    const after = vi.fn();
+    render(savePage(measure(9), after));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    await userEvent.click(button);
+    await turns();
+    expect(queued()).toHaveLength(1);
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(heard()).toMatch(/^Nachträglich gesendet/));
+    expect(sentValues(fetchFn)).toEqual([9]);
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-10 · US-QS-32 the delivery of the first save leaves the busy state of a second save that runs by then alone", async () => {
+    online(false);
+    const answers = new Map<number, () => void>();
+    const fetchFn = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise<Response>((done) => {
+          const { value } = JSON.parse(String(init?.body)) as { value: number };
+          answers.set(value, () => done(ok()));
+        }),
+    );
+    vi.stubGlobal("fetch", fetchFn);
+    const view = render(savePage(measure(9)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(1));
+    // The second save runs online while the delivery of the first one is still on its way.
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("läuft")).toBeTruthy();
+    answers.get(9)?.();
+    await turns();
+    // The first delivery is answered: the second save still runs, so a tap in between sends nothing.
+    await userEvent.click(button);
+    await turns();
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("läuft")).toBeTruthy();
+    answers.get(10)?.();
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+  });
+});
+
+/** The Idempotency-Key of each request the server got, in order (US-QS-03). */
+const keysSent = (fetchFn: ReturnType<typeof serverWith>) =>
+  fetchFn.mock.calls.map(
+    ([, init]) => (init?.headers as Record<string, string>)["Idempotency-Key"],
+  );
+
+describe("US-QS-03 · US-QS-10 saves that wait after a lost online answer keep each write of their own", () => {
+  it("US-QS-03 · US-QS-10 after a lost online answer, two offline saves with other bodies are two entries, sent in order: the second gets a key of its own", async () => {
+    // The online save's answer is lost (nothing was applied): its key is held for the save action (US-QS-03).
+    const fetchFn = serverWith(lost(), ok(), ok());
+    const view = render(savePage(measure(9)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+    online(false);
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    view.rerender(savePage(measure(11)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(2));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(3));
+    expect(sentValues(fetchFn)).toEqual([9, 10, 11]);
+    const keys = keysSent(fetchFn);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("US-QS-03 · US-QS-10 a reopened sheet whose first save changes the body takes the held key, its second save gets a key of its own", async () => {
+    const fetchFn = serverWith(lost(), ok(), ok());
+    const first = render(savePage(measure(9)));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+    first.unmount();
+    online(false);
+    // The sheet is opened again: a new form, so its first save is a write of its own with the held key and another body.
+    const view = render(savePage(measure(10)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    view.rerender(savePage(measure(11)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(2));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(3));
+    expect(sentValues(fetchFn)).toEqual([9, 10, 11]);
+    const keys = keysSent(fetchFn);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it("US-QS-03 · US-QS-10 after a lost online answer, an offline save with the same body from a reopened sheet is the same write: one entry, one key", async () => {
+    const fetchFn = serverWith(lost(), ok());
+    const first = render(savePage(measure(9)));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+    first.unmount();
+    online(false);
+    const view = render(savePage(measure(9)));
+    await userEvent.click(screen.getByRole("button", { name: "Sichern" }));
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(2));
+    expect(sentValues(fetchFn)).toEqual([9, 9]);
+    const keys = keysSent(fetchFn);
+    expect(keys[1]).toBe(keys[0]);
+    view.unmount();
+  });
+
+  it("US-QS-03 · US-QS-10 after a lost online answer, saves A, B and A again offline are three entries, sent in order: the last save is not merged into A's entry", async () => {
+    const fetchFn = serverWith(lost(), ok(), ok(), ok());
+    const view = render(savePage(measure(9)));
+    const button = screen.getByRole("button", { name: "Sichern" });
+    await userEvent.click(button);
+    await waitFor(() => expect(screen.getByText("bereit")).toBeTruthy());
+    online(false);
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(1));
+    view.rerender(savePage(measure(11)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(2));
+    // The keeper reverts to the first input: it is the last save, so it goes after B and is not written over A's entry.
+    view.rerender(savePage(measure(10)));
+    await userEvent.click(button);
+    await waitFor(() => expect(queued()).toHaveLength(3));
+    online(true);
+    act(() => void window.dispatchEvent(new Event("online")));
+    await waitFor(() => expect(fetchFn).toHaveBeenCalledTimes(4));
+    expect(sentValues(fetchFn)).toEqual([9, 10, 11, 10]);
+    const keys = keysSent(fetchFn);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[0]);
+    expect(keys[3]).not.toBe(keys[2]);
   });
 });
