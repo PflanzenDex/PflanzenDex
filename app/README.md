@@ -10,7 +10,7 @@ The TypeScript monorepo: the workspace packages in `packages/`, the tools in `to
 
 ## Tooling: pnpm + Turborepo
 
-- **Package manager:** pnpm 12.29.0, pinned by `packageManager` in `package.json`. The lock file is `pnpm-lock.yaml`; the workspace file `pnpm-workspace.yaml` holds the packages, the shared versions (`catalog:`) and the build allowlist. Dependencies are strict: a package imports only what it declares, and nothing is hoisted publicly.
+- **Package manager:** pnpm 12.31.0, pinned by `packageManager` in `package.json`. The lock file is `pnpm-lock.yaml`; the workspace file `pnpm-workspace.yaml` holds the packages, the shared versions (`catalog:`) and the build allowlist. Dependencies are strict: a package imports only what it declares, and nothing is hoisted publicly.
 - **Task runner:** Turborepo 2.11.14, a root `devDependency`. `turbo.json` caches `typecheck`, `test` and `build` in `app/.cache/turbo` (gitignored). Telemetry is off and there is no remote cache.
 - **Entry point:** `make setup` installs the dependencies and the git hooks. Run `pnpm run <script>` for the scripts of this folder.
 - **Measurements** (devbox, arm64, Node 26, pnpm 12.29.0, Turborepo 2.11.14):
