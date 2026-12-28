@@ -1,6 +1,6 @@
 // What a write shows before and after (US-KI-14, FR-KI-19): the specimen as the collection shows it, the measurement it
-// recorded, the last watering of each specimen, or the changed locations or light zones (US-KI-15). Log entries name ids only; the free texts a write
-// returns are listed as data (FR-KI-07).
+// recorded, the last watering of each specimen, or the changed locations or light zones (US-KI-15). Log entries name ids
+// only; the free texts a write returns are listed as data (FR-KI-07).
 import { localToday } from "../../kernel";
 import { collectionView, type CollectionView, type SpecimenOut } from "../reads/collection/views";
 import type { CollectionReadSource } from "../reads/types";
