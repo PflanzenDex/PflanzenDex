@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   FALLOW_CONFIG,
   MAX_CRAP,
+  readHealth,
   readMaxCrap,
   mergeCoverage,
   fallowArgs,
@@ -50,6 +51,14 @@ test("a complex function without tests fails, the same one with full coverage pa
   assert.ok(crap(21, 1) <= MAX_CRAP);
 });
 
+test("QG-K3, issue 3390: the values come from `details`; a report of another shape fails instead of passing", () => {
+  const raw = { findings: [{ rule: "high-crap-score", details: finding(500) }] };
+  assert.deepEqual(readHealth(raw).findings, [finding(500)]);
+  assert.deepEqual(readHealth({ findings: [] }).findings, []);
+  assert.throws(() => readHealth({}), /no list `findings`/);
+  assert.throws(() => readHealth({ findings: [finding(500)] }), /no `details.crap`/);
+});
+
 test("maxCrap handles empty and filled reports", () => {
   assert.equal(maxCrap({ findings: [] }), 0);
   assert.equal(maxCrap({ findings: [finding(12), finding(40)] }), 40);
@@ -78,7 +87,7 @@ test("US-QG-08, issue 3136: fallow reads every source file in a folder named bui
   const tracked = run("git", ["ls-files", "packages", "tools"]).split("\n").filter(inSkippedName);
   const listed = JSON.parse(
     run("pnpm", [
-      ...["exec", "fallow", "list", "--files", "--format", "json", "--quiet"],
+      ...["exec", "fallow", "project", "info", "--files", "--format", "json", "--quiet"],
       ...["--config", FALLOW_CONFIG],
     ]),
   ).files.filter(inSkippedName);

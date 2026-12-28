@@ -1,3 +1,8 @@
 {
-  "ignorePatterns": ["!packages/*/src/**/build/**", "!tools/**/coverage/**"]
+  "ignorePatterns": ["!packages/*/src/**/build/**", "!tools/**/coverage/**"],
+  "duplication": {
+    "ignoreSymlinks": false,
+    "tests": { "ignore": false },
+    "ignore": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "**/__mocks__/**"]
+  }
 }

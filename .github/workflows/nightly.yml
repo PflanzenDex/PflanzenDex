@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
       # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
       - uses: ./.github/actions/setup-app
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: suite-coverage-*
           path: app/packages
@@ -249,7 +249,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Shard reports of this run
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           pattern: e2e-report-*
           path: ${{ runner.temp }}/e2e-current

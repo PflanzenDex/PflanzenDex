@@ -308,8 +308,8 @@ jobs:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
 
-      # tailscale/github-action v4.2.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
-      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+      # tailscale/github-action v4.4.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -514,8 +514,8 @@ jobs:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
 
-      # tailscale/github-action v4.2.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
-      - uses: tailscale/github-action@d1b6cd204f8dceda5b3eaad7f1f767be390056cd # v4.2.0
+      # tailscale/github-action v4.4.0, pinned to the commit. The node joins with the tag of the policy rule tag:ci -> deploy.
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
@@ -822,7 +822,7 @@ jobs:
       # succeeded (or the build job was skipped: no image to build): the deploy job needs them.
       - name: Read the image records
         if: ${{ always() && !cancelled() && inputs.task != 'keycloak-mcp' }}
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: image-state-*
           path: ${{ runner.temp }}/image-state
