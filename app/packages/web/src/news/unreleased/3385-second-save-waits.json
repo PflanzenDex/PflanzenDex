@@ -1,0 +1,6 @@
+{
+  "title": "Zweites Speichern ohne Netz",
+  "line": "Speicherst du ein Formular erneut, während das erste Speichern ohne Netz noch wartet, wird das zweite ebenfalls gesendet, sobald du wieder online bist, und geht nicht mehr stumm verloren.",
+  "area": "Überall",
+  "kind": "fix"
+}

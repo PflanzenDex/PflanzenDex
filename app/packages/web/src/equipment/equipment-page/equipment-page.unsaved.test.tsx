@@ -161,3 +161,47 @@ describe.each(CASES)("US-QS-32 · US-QS-10 the sheet of $form with a waiting sav
     expect(where()).toBe(c.url);
   });
 });
+
+/** The names the server got for the saves that were sent, in the order they were sent (US-QS-10). */
+const sentNames = () =>
+  server.fetchFn.mock.calls
+    .filter(([, init]) => (init?.method ?? "GET") !== "GET")
+    .map(([, init]) => (JSON.parse(String(init?.body)) as { name?: string }).name);
+
+/** Lets the buffer take a save that was tapped just now (it loads on first use). */
+const settleTap = () => new Promise((done) => setTimeout(done, 50));
+
+/** The connection is back: waits until `count` saves were sent, in order. */
+async function deliverAll(count: number) {
+  goOnline();
+  await waitFor(() => expect(sentNames()).toHaveLength(count));
+  await settleTap();
+}
+
+describe.each(CASES)(
+  "US-QS-32 · US-QS-10 the sheet of $form saved again while the first save waits",
+  (c) => {
+    it("US-QS-32 · US-QS-10 opened again with other input, the second save waits too: both are sent in order", async () => {
+      await saveOffline(c, await show(c));
+      await leaveAnyway(c);
+      const dialog = await open(c);
+      await c.fill(dialog);
+      await typeMore(dialog);
+      await userEvent.click(within(dialog).getByRole("button", { name: c.save }));
+      await settleTap();
+      await deliverAll(2);
+      expect(sentNames()).toEqual(["Schere", "Schere neu"]);
+    }, 20_000);
+
+    it("US-QS-32 · US-QS-10 opened again with the same input is a new save: two sends, not one", async () => {
+      await saveOffline(c, await show(c));
+      await leaveAnyway(c);
+      const dialog = await open(c);
+      await c.fill(dialog);
+      await userEvent.click(within(dialog).getByRole("button", { name: c.save }));
+      await settleTap();
+      await deliverAll(2);
+      expect(sentNames()).toEqual(["Schere", "Schere"]);
+    }, 20_000);
+  },
+);

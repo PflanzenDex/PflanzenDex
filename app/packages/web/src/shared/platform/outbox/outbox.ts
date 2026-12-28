@@ -3,22 +3,23 @@
 // (US-QS-03). This chunk loads on first use and with the signed-in frame (DS-08).
 import { errorText } from "@/shared/lib/error-text";
 import { signedInSub, accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
-import { currentTimeZone, todayLocal } from "@/shared/data/time-zone";
 import { isOnline } from "@/shared/platform/browser/network";
 import type { QueuedRequest, Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
-import { entryId, forgetAll, isKept, list, PREFIX, read, remove, save, changed } from "./store";
+import { entryId, forgetAll, isKept, PREFIX, read, remove, save, changed } from "./store";
 import { addWaiter, currentSub, settle, state, waitingIds } from "./state";
 import { resetNote, say, showResult, showWaiting, ui } from "./note";
 import { deliverBuffered, resetDelivery, settleHandled } from "./delivery";
 import { waitingPartner } from "./cancel-pairs";
+import { dayOf, repeatOf, twinOf } from "./repeat";
 
 export { deliverBuffered };
 
 /**
  * One write that waits (US-QS-10): the request as plain data (method, URL, body and the repeat-guard key of its action,
  * made when the write was queued), how to get the token, what it says on success and what to do after delivery.
- * `stored` is called once the entry waits, for a caller that does not wait for the delivery.
+ * `stored` is called once the entry waits, for a caller that does not wait for the delivery. `source` names the form or hook
+ * that tapped: the same request from the same source, pressed again while its entry waits, is that one entry (US-QS-10).
  */
 export type Write = {
   token: () => Promise<string | undefined>;
@@ -26,6 +27,7 @@ export type Write = {
   success: string;
   after: () => void;
   stored?: (() => void) | undefined;
+  source?: object | undefined;
 };
 
 let lastStamp = 0;
@@ -52,30 +54,6 @@ function listen(): void {
     },
     { signal },
   );
-}
-
-/** The day an entry records: today in the zone of the request, unless it names one (US-QS-30, NFR-08). */
-function dayOf(request: QueuedRequest): string | undefined {
-  const body = request.body as { date?: unknown; timeZone?: string } | undefined;
-  if (!request.day || !body || body.date !== undefined) return undefined;
-  return todayLocal(new Date(), body.timeZone ?? currentTimeZone());
-}
-
-/**
- * The waiting log entry that this press repeats: the last one that waits, with the same request and day. After a restart
- * no control knows that it was pressed, so it must not be logged twice (US-QS-30). Only the last one counts: what waits
- * behind an earlier one may have undone it. A write without a day creates or changes something and is always kept.
- */
-function twinOf(sub: string, request: QueuedRequest, day: string | undefined) {
-  if (!request.day) return undefined;
-  const last = list(sub).findLast((e) => !e.refused);
-  const same =
-    last !== undefined &&
-    last.date === day &&
-    last.request.method === request.method &&
-    last.request.url === request.url &&
-    JSON.stringify(last.request.body) === JSON.stringify(request.body);
-  return same ? last : undefined;
 }
 
 /** Keeps the entry and says so. A silent write (no name) says nothing (US-QS-03, P-10). */
@@ -112,7 +90,8 @@ function cancel(partner: string, write: Write, sub: string): Response<unknown> {
 
 /**
  * Holds a write that was tapped without a network and says so as announcement and visible note. The promise settles on
- * delivery with its answer, so the tapping hook stays busy and a second tap cannot buffer it twice (US-QS-03).
+ * delivery with its answer. The tapping hook is freed once the write waits (`stored`), so a save with other input or a
+ * form opened again goes on at once (US-QS-10); a repeat of the waiting write adds no entry and never settles (US-QS-03).
  */
 export function bufferWrite(to: Api["announce"], write: Write): Promise<Response<unknown>> {
   state.sender = { ...state.sender, announce: to };
@@ -131,9 +110,13 @@ export function bufferWrite(to: Api["announce"], write: Write): Promise<Response
   }
   const partner = waitingPartner(sub, write.request);
   if (partner) return Promise.resolve(cancel(partner.id, write, sub));
+  if (repeatOf(sub, write)) {
+    write.stored?.();
+    return new Promise<Response<unknown>>(() => undefined);
+  }
   return new Promise<Response<unknown>>((done) => {
     const id = keep(sub, write);
-    addWaiter(id, { token: write.token, after: write.after, done });
+    addWaiter(id, { token: write.token, after: write.after, done, source: write.source });
     write.stored?.();
     if (write.request.label ?? write.success) showWaiting(sub, true);
     else if (!isKept(id)) say(ui("keepOpen"), true);
