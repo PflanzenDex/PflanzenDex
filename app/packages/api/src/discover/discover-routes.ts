@@ -4,7 +4,6 @@ import {
   ZONE_FILTER_MIN,
   appError,
   isTimeZone,
-  streamRequestOf,
   suggestionStream,
   suggestions,
   type StreamDependencies,
@@ -14,7 +13,7 @@ import {
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono, type Context, type MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, write, type AuthEnv } from "../kernel";
+import { body, errorBody, streamQuery, write, type AuthEnv } from "../kernel";
 import { discoverDependencies } from "./discover-deps";
 
 /** Paths the sign-in guard (bearer token) must cover. */
@@ -52,12 +51,7 @@ export function discoverRoutes(
   const routes = new Hono<AuthEnv>();
   for (const path of DISCOVER_PATHS) routes.use(`${path}/*`, auth);
   routes.get("/discover/suggestions", async (c) => {
-    const timeZone = c.req.query("timeZone");
-    const stream = streamRequestOf({
-      deck: c.req.query("deck"),
-      limit: c.req.query("limit"),
-      hold: c.req.queries("hold"),
-    });
+    const { timeZone, stream } = streamQuery(c);
     if (!isTimeZone(timeZone)) return invalid(c, "timeZone");
     if (stream !== null) {
       if (!stream.ok) return c.json(errorBody(stream.error), 400);

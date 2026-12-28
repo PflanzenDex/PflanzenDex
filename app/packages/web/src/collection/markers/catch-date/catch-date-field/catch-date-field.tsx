@@ -1,7 +1,7 @@
 import { entityKey, useRepeatKey } from "@/shared/data";
 import { useCallback, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type Control } from "react-hook-form";
+import { type Control, type FieldPath } from "react-hook-form";
 import {
   Form,
   FormControl,
@@ -42,28 +42,37 @@ const FORM_ID = "catch-date-form";
 export const refusesCatchDate = (error: ApiError | null): boolean =>
   error?.details?.some((d) => d.field === "catchDate") ?? false;
 
-/**
- * The catch date of the new specimen (FR-BES-04): preset to the keeper's local today, never later than today. An
- * earlier date is allowed for a plant the keeper already owned. A refusal marks the field (`aria-invalid`), points
- * at the error text (`aria-describedby`) and takes the focus (see `useRefusal`).
- */
-export function CatchDateField(props: { control: Control<CreateFields>; today: string }) {
+/** The field "catchDate" of either form: its label, the date, at most today, and its hint. */
+function CatchDateInput<T extends { catchDate: string }>(props: {
+  control: Control<T>;
+  today: string;
+  hint: string;
+}) {
   return (
     <FormField
       control={props.control}
-      name="catchDate"
+      name={"catchDate" as FieldPath<T>}
       render={({ field }) => (
         <FormItem>
           <FormLabel>{tx("label")}</FormLabel>
           <FormControl>
             <DateField {...field} max={props.today} />
           </FormControl>
-          <FormDescription>{tx("newHint")}</FormDescription>
+          <FormDescription>{props.hint}</FormDescription>
           <FormMessage />
         </FormItem>
       )}
     />
   );
+}
+
+/**
+ * The catch date of the new specimen (FR-BES-04): preset to the keeper's local today, never later than today. An
+ * earlier date is allowed for a plant the keeper already owned. A refusal marks the field (`aria-invalid`), points
+ * at the error text (`aria-describedby`) and takes the focus (see `useRefusal`).
+ */
+export function CatchDateField(props: { control: Control<CreateFields>; today: string }) {
+  return <CatchDateInput {...props} hint={tx("newHint")} />;
 }
 
 /** The specimen whose catch date is being corrected (US-BES-11). */
@@ -108,22 +117,7 @@ const catchDateFields = (error: ApiError): "catchDate"[] =>
 
 /** The date field of the correction (US-BES-11): a calendar date, at most the keeper's local today. */
 function CorrectedDateField(props: { control: Control<CatchDateFields>; today: string }) {
-  return (
-    <FormField
-      control={props.control}
-      name="catchDate"
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{tx("label")}</FormLabel>
-          <FormControl>
-            <DateField {...field} max={props.today} />
-          </FormControl>
-          <FormDescription>{tx("correctHint")}</FormDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
+  return <CatchDateInput {...props} hint={tx("correctHint")} />;
 }
 
 /**

@@ -1,8 +1,8 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { settle } from "../../../display/one-screen/fit";
 import { boolCheck } from "../../check";
 import { boxesOf, shownWithin } from "../../check.page";
-import { defineFlow } from "../../flow";
+import { defineFlow, type FlowContext } from "../../flow";
 import { tried } from "../../plant/steps";
 
 // US-POK-13, SG-TOUCH-01 (issue 3008): the source GBIF of a collector card links to the species page of GBIF, and the link is at
@@ -39,48 +39,59 @@ async function withGbifKey(page: Page): Promise<void> {
   });
 }
 
+/** Opens the first card and returns its GBIF link, or nothing when a step on the way is missing. */
+async function gbifLink({ page, base, check }: FlowContext): Promise<Locator | null> {
+  await page.goto(`${base}/collection/cards`);
+  await settle(page);
+  const opened = await tried(() =>
+    page.locator("a[data-species]").first().click({ timeout: LONG_MS }),
+  );
+  check(boolCheck("card: a tile opens the card page", opened, opened ? "opened" : "missing"));
+  if (!opened) return null;
+  await settle(page);
+  const link = page.getByRole("link", { name: /^GBIF/ }).first();
+  const shown = await shownWithin(link, LONG_MS);
+  check(boolCheck("sources: GBIF is shown as a link", shown, shown ? "shown" : "missing"));
+  return shown ? link : null;
+}
+
+const px = (n: number) => `${Math.round(n)}`;
+
+/** SG-TOUCH-01: the link is at least 44 px high and wide. */
+async function touchSize({ check }: FlowContext, link: Locator): Promise<void> {
+  await link.scrollIntoViewIfNeeded({ timeout: SHORT_MS });
+  const box = (await boxesOf({ link }))["link"] ?? null;
+  const icon = (await boxesOf({ icon: link.locator("svg").first() }))["icon"] ?? null;
+  const touch = box !== null && box.width >= TOUCH_PX - 1 && box.height >= TOUCH_PX - 1;
+  const iconSize = icon === null ? "none" : `${px(icon.width)} px`;
+  check(
+    boolCheck(
+      `sources: the GBIF link is at least ${TOUCH_PX} px high and wide`,
+      touch,
+      box === null ? "not shown" : `${px(box.width)} x ${px(box.height)} px, icon ${iconSize}`,
+    ),
+  );
+}
+
 export default defineFlow({
   name: "collector-card-sources",
   title:
     "Karte Quellen: der Quellen-Link GBIF führt zur Artseite und ist mindestens 44 px hoch und breit (US-POK-13, issue 3008)",
   screen: "collection-cards",
   run: async (ctx) => {
-    const { page, base, check, shot } = ctx;
-    await withGbifKey(page);
-    await page.goto(`${base}/collection/cards`);
-    await settle(page);
-    const opened = await tried(() =>
-      page.locator("a[data-species]").first().click({ timeout: LONG_MS }),
-    );
-    check(boolCheck("card: a tile opens the card page", opened, opened ? "opened" : "missing"));
-    if (!opened) return;
-    await settle(page);
-    const link = page.getByRole("link", { name: /^GBIF/ }).first();
-    const shown = await shownWithin(link, LONG_MS);
-    check(boolCheck("sources: GBIF is shown as a link", shown, shown ? "shown" : "missing"));
-    if (!shown) return;
+    await withGbifKey(ctx.page);
+    const link = await gbifLink(ctx);
+    if (!link) return;
     const href = await link.getAttribute("href");
     const address = `https://www.gbif.org/species/${GBIF_KEY}`;
-    check(
+    ctx.check(
       boolCheck(
         `sources: the GBIF link leads to ${address}`,
         href === address,
         href ?? "no address",
       ),
     );
-    await link.scrollIntoViewIfNeeded({ timeout: SHORT_MS });
-    const box = (await boxesOf({ link }))["link"] ?? null;
-    const icon = (await boxesOf({ icon: link.locator("svg").first() }))["icon"] ?? null;
-    const touch = box !== null && box.width >= TOUCH_PX - 1 && box.height >= TOUCH_PX - 1;
-    check(
-      boolCheck(
-        `sources: the GBIF link is at least ${TOUCH_PX} px high and wide`,
-        touch,
-        box === null
-          ? "not shown"
-          : `${Math.round(box.width)} x ${Math.round(box.height)} px, icon ${icon === null ? "none" : `${Math.round(icon.width)} px`}`,
-      ),
-    );
-    await shot("collector-card-sources");
+    await touchSize(ctx, link);
+    await ctx.shot("collector-card-sources");
   },
 });

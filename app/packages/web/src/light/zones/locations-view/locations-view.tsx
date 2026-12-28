@@ -1,14 +1,10 @@
-import { useId } from "react";
 import { useWatch, type Control } from "react-hook-form";
-import { Form, FormField, FormItem, FormMessage, FormRoot } from "@/shared/ui/form";
+import { FormField, FormItem, FormMessage } from "@/shared/ui/form";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { ApiError, LightLocation, LightZone } from "../../shared/light-api/light-api";
-import { SaveBar, SelectField, useSaveForm } from "../../shared/ui/form/form";
-import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
+import { SaveForm, SelectField, useSaveForm } from "../../shared/ui/form/form";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextField } from "@/shared/ui/input";
-import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
   LOCATION_REFUSABLE,
   NAME_MAX,
@@ -142,34 +138,15 @@ export function LocationForm(props: {
     clear: !s,
   });
   const { control } = sent.form;
-  const formId = useId();
-  // Typed input that is not saved asks before the layer of the location closes (US-QS-32).
-  useUnsavedInput(sent.form.formState.isDirty);
   return (
-    <Form {...sent.form}>
-      <FormRoot
-        id={formId}
-        className="min-w-0"
-        onSubmit={sent.send}
-        aria-label={s ? ui("location.editLabel", { name: s.name }) : ui("location.createLabel")}
-      >
-        <Stack>
-          <LocationInputs control={control} zones={props.zones} note={props.zoneNote} />
-          <FormNotices
-            message={null}
-            alertText={sent.alertText}
-            alertRef={sent.alertRef}
-            onDismiss={sent.dismiss}
-          />
-          <SaveBar
-            formId={formId}
-            label={s ? ui("location.save") : ui("location.create")}
-            name={s ? undefined : ui("location.createLabel")}
-            running={sent.running}
-            onCancel={props.onCancel}
-          />
-        </Stack>
-      </FormRoot>
-    </Form>
+    <SaveForm
+      sent={sent}
+      title={s ? ui("location.editLabel", { name: s.name }) : ui("location.createLabel")}
+      label={s ? ui("location.save") : ui("location.create")}
+      name={s ? undefined : ui("location.createLabel")}
+      onCancel={props.onCancel}
+    >
+      <LocationInputs control={control} zones={props.zones} note={props.zoneNote} />
+    </SaveForm>
   );
 }

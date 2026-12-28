@@ -1,6 +1,6 @@
-import { ok } from "../../../kernel";
+import { dig, ok } from "../../../kernel";
 import type { Result, SourceClient, SourceOutcome } from "../../../kernel";
-import { dig, IUCN_CATEGORIES } from "../types";
+import { IUCN_CATEGORIES } from "../types";
 import type { IucnCategory, NatureRarity } from "../types";
 
 const isCategory = (v: unknown): v is IucnCategory =>

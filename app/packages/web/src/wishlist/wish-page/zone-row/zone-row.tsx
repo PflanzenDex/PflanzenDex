@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { zoneLabel, type Candidate, type ZoneStock } from "@pflanzendex/core";
+import { type Candidate, type ZoneStock } from "@pflanzendex/core";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { ROW } from "@/shared/lists/grouped-list/row-classes";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Select } from "@/shared/ui/select";
 import table from "../../wishlist.de.json";
+import { zoneOptions } from "./zone-options/zone-options";
 
 const t = texts(table);
 
@@ -13,9 +14,6 @@ const t = texts(table);
 const UNKNOWN = "";
 /** The value that shows a zone outside 2 to 4; it is no choice, only the true state (P-10). */
 const OUTSIDE = "outside";
-
-const plants = (n: number) =>
-  n === 1 ? t("wish.zonePlants.one") : t("wish.zonePlants.other", { n });
 
 /** What the wish stores now: its zone 2 to 4, a zone that does not count, or none (P-08). */
 const storedValue = (c: Candidate): string =>
@@ -60,11 +58,7 @@ export function ZoneRow(props: {
               {t("wish.zoneOutside")}
             </option>
           )}
-          {zones.map((z) => (
-            <option key={z.zoneId} value={z.zoneId}>
-              {zoneLabel(z.name)} — {plants(z.count)}
-            </option>
-          ))}
+          {zoneOptions(zones)}
         </Select>
       </label>
     </li>

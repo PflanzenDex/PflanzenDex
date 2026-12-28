@@ -6,6 +6,7 @@ import type { FeedClient, Fetched } from "../source/client.ts";
 import type { Candidate } from "../collect/collect.ts";
 import { readName, speciesText } from "../identity.ts";
 import type { NameParts } from "../identity.ts";
+import { rec } from "../source/json.ts";
 
 export const GBIF_MATCH = "https://api.gbif.org/v1/species/match";
 const GBIF_SPECIES = "https://api.gbif.org/v1/species";
@@ -72,9 +73,6 @@ export interface MatchRun {
 
 type Verdict = { readonly accepted: Accepted } | { readonly skip: Skip };
 
-type Rec = Record<string, unknown>;
-const rec = (v: unknown): Rec =>
-  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Rec) : {};
 const text = (v: unknown): string | null => (typeof v === "string" && v !== "" ? v : null);
 const num = (v: unknown): number | null => (typeof v === "number" ? v : null);
 

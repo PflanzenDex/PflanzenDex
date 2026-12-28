@@ -1,25 +1,13 @@
 // US-BES-12, round 6 (#2968): the row and report types of the seed writer, shared by the builder, the cache reader and the CLI.
+import type { SeedRow as CatalogSeedRow } from "@pflanzendex/db";
 import type { SpeciesRow } from "../rows/row-types.ts";
 import type { SeedSource } from "./seed-sources.ts";
 
 /** The sources of one row: one object per set single value, one array per set list value (catalog-seed-format, "Sources"). */
 export type SourceMap = Record<string, SeedSource | readonly SeedSource[]>;
 
-/** One row of a seed file, with the keys in the order of V001. */
-export interface SeedRow {
-  readonly kind: "species" | "cultivar";
-  readonly latin: string;
-  readonly species: string | null;
-  readonly cultivar: string | null;
-  readonly tradeNames: readonly string[];
-  readonly german: string | null;
-  readonly english: string | null;
-  readonly familyLatin: string | null;
-  readonly familyGerman: string | null;
-  readonly synonyms: readonly string[];
-  readonly gbifAcceptedKey: number | null;
-  readonly sources: SourceMap;
-}
+/** One row of a seed file (the row `db` reads), with the sources as the writer collects them. */
+export type SeedRow = Omit<CatalogSeedRow, "sources"> & { readonly sources: SourceMap };
 
 /** A row of the start list (V001) as far as the writer needs it: its names and its GBIF key. */
 export interface StartRow {

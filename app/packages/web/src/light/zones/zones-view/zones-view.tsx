@@ -1,16 +1,12 @@
-import { useId } from "react";
 import type { Control } from "react-hook-form";
-import { Form, FormField, FormRoot } from "@/shared/ui/form";
+import { FormField } from "@/shared/ui/form";
 import { SwitchRow } from "@/shared/lists/switch-row/switch-row";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
 import { Field } from "@/shared/ui/field";
 import type { ApiError, LightZone } from "../../shared/light-api/light-api";
-import { SaveBar, useSaveForm } from "../../shared/ui/form/form";
-import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
+import { SaveForm, useSaveForm } from "../../shared/ui/form/form";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Input, TextField } from "@/shared/ui/input";
-import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import {
   NAME_MAX,
   ZONE_REFUSABLE,
@@ -110,48 +106,29 @@ export function ZoneForm(props: { start?: LightZone; onSave: Save; onCancel?: ()
     clear: !z,
   });
   const { control } = sent.form;
-  const formId = useId();
-  // Typed input that is not saved asks before the layer of the zone closes (US-QS-32).
-  useUnsavedInput(sent.form.formState.isDirty);
   return (
-    <Form {...sent.form}>
-      <FormRoot
-        id={formId}
-        className="min-w-0"
-        onSubmit={sent.send}
-        aria-label={z ? ui("zone.editLabel", { name: z.name }) : ui("zone.createLabel")}
-      >
-        <Stack>
-          <NameAndLux control={control} />
-          <DaylightSwitch control={control} />
-          {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
-          <FormMoreFields control={control} names={["ppfd"]}>
-            <Field
-              control={control}
-              name="ppfd"
-              label={ui("zone.ppfd")}
-              optional
-              suffix={ui("zone.ppfdUnit")}
-              description={ui("zone.ppfdHelp")}
-            >
-              {(field) => <Input {...field} {...NUMERIC} />}
-            </Field>
-          </FormMoreFields>
-          <FormNotices
-            message={null}
-            alertText={sent.alertText}
-            alertRef={sent.alertRef}
-            onDismiss={sent.dismiss}
-          />
-          <SaveBar
-            formId={formId}
-            label={z ? ui("zone.save") : ui("zone.create")}
-            name={z ? undefined : ui("zone.createLabel")}
-            running={sent.running}
-            onCancel={props.onCancel}
-          />
-        </Stack>
-      </FormRoot>
-    </Form>
+    <SaveForm
+      sent={sent}
+      title={z ? ui("zone.editLabel", { name: z.name }) : ui("zone.createLabel")}
+      label={z ? ui("zone.save") : ui("zone.create")}
+      name={z ? undefined : ui("zone.createLabel")}
+      onCancel={props.onCancel}
+    >
+      <NameAndLux control={control} />
+      <DaylightSwitch control={control} />
+      {/* The PPFD is a second value of the same light: it waits behind "Mehr Angaben" and says what it is for (issue 1955). */}
+      <FormMoreFields control={control} names={["ppfd"]}>
+        <Field
+          control={control}
+          name="ppfd"
+          label={ui("zone.ppfd")}
+          optional
+          suffix={ui("zone.ppfdUnit")}
+          description={ui("zone.ppfdHelp")}
+        >
+          {(field) => <Input {...field} {...NUMERIC} />}
+        </Field>
+      </FormMoreFields>
+    </SaveForm>
   );
 }

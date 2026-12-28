@@ -4,6 +4,7 @@ import { lightNeedUnknown, type LightZone } from "../../light";
 import type { Species } from "../../catalog";
 import { cuttingLight } from "../placement/cutting-light";
 import { effectiveZone, zoneOverrides, type ZoneContext } from "../placement/effective-zone";
+import { plantsAndZones } from "../placement/plants-and-zones";
 import { speciesDisplayName } from "../shared/name";
 import { distributionHint } from "./distribution-hint";
 import type {
@@ -91,13 +92,10 @@ export async function zoneDistribution(
   deps: DistributionDependencies,
   userId: string,
 ): Promise<Distribution> {
-  const [rows, locations, allZones, profiles] = await Promise.all([
-    deps.specimens.list(userId),
+  const [{ specimens: rows, zones, profiles }, locations] = await Promise.all([
+    plantsAndZones(deps, userId),
     deps.locations.list(userId),
-    deps.zones.list(userId),
-    deps.profiles?.list(userId) ?? [],
   ]);
-  const zones = [...allZones].sort((a, b) => a.sortOrder - b.sortOrder);
   const speciesIds = [...new Set(rows.map((z) => z.speciesId))];
   const read = await deps.species.findMany(userId, speciesIds);
   const context: ZoneContext = {

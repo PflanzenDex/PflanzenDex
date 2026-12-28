@@ -18,20 +18,22 @@ import {
   type SpecimenLookup,
 } from "../types";
 
-/** An archived plant cannot be shared, and its photo cannot be switched on; withdrawing it works (US-SOZ-04, US-SOZ-14). */
-export const isArchived = (specimen: SpecimenFact) => specimen.status === SPECIMEN_STATUS_ARCHIVED;
-
 /**
  * The keeper's own specimen for a sharing write (P-04): a foreign and an unknown one get the same `specimen.not_found`,
- * so existence does not leak. An archived one is returned; each write decides what an archived plant may do.
+ * so existence does not leak. An archived plant cannot be shared, and its photo cannot be switched on: a write that
+ * `shows` something of it is refused as `specimen.archived`; withdrawing it works (US-SOZ-04, US-SOZ-14).
  */
 export async function ownSpecimen(
   specimens: SpecimenLookup,
   userId: string,
   specimenId: string,
+  shows: boolean,
 ): Promise<Result<SpecimenFact>> {
   const specimen = await specimens.find(userId, specimenId);
-  return specimen ? ok(specimen) : failed(appError("specimen.not_found"));
+  if (!specimen) return failed(appError("specimen.not_found"));
+  return shows && specimen.status === SPECIMEN_STATUS_ARCHIVED
+    ? failed(appError("specimen.archived"))
+    : ok(specimen);
 }
 
 export interface SetDependencies {
@@ -71,12 +73,10 @@ export const sharingSet = (deps: SetDependencies) =>
       photos: photosField("photos"),
     }),
     run: async ({ userId }, input) => {
-      const found = await ownSpecimen(deps.specimens, userId, input.specimenId);
+      const shared = input.share === SHARE_FRIENDS;
+      const found = await ownSpecimen(deps.specimens, userId, input.specimenId, shared);
       if (!found.ok) return found;
       const specimen = found.value;
-      if (input.share === SHARE_FRIENDS && isArchived(specimen))
-        return failed(appError("specimen.archived"));
-      const shared = input.share === SHARE_FRIENDS;
       await deps.sharing.set(userId, specimen.id, shared, shared && input.photos);
       return ok({ share: input.share, photos: shared && input.photos });
     },

@@ -1,3 +1,4 @@
+import type { Role } from "@pflanzendex/core";
 import type { Pool, PoolClient } from "pg";
 import { LONG_LIMITS, poolLimits, type DbLimits } from "./connection/limits.ts";
 import { inTransaction } from "./connection/transaction.ts";
@@ -116,4 +117,18 @@ export async function asAccount<T>(
     (before.rows[0] as { id: string }).id,
   ]);
   return result;
+}
+
+/** The roles of the account, as the database itself holds them (P-04). */
+export async function accountRoles(pool: Pool, accountId: string): Promise<readonly Role[]> {
+  const r = await withAccount(pool, accountId, (c) =>
+    c.query<{ role: Role }>("select roles_of_account() as role"),
+  );
+  return r.rows.map((z) => z.role);
+}
+
+/** Whether the account has a row at all; `sql` selects `exists(…) as found` under the row rules (NFR-12). */
+export async function hasOwnRow(pool: Pool, accountId: string, sql: string): Promise<boolean> {
+  const r = await withAccount(pool, accountId, (c) => c.query<{ found: boolean }>(sql));
+  return r.rows[0]?.found === true;
 }

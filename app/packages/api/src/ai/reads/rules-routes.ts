@@ -4,11 +4,18 @@ import {
   aiDescribeRules,
   checkSpeciesName,
   type AiLogStore,
+  type ReadCall,
+  type Result,
   type RulesSource,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, statusFor } from "../../kernel";
-import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+import { reply } from "../../kernel";
+import {
+  aiCall,
+  clientAuthentication,
+  type AiEnv,
+  type ClientGuardOptions,
+} from "../guard/client-auth";
 import { MCP_TOOL_SETS } from "../mcp/tools";
 
 /**
@@ -32,6 +39,11 @@ export function rulesSource(sources: boolean): RulesSource {
   return { areas, naming: SPECIES_NAMING_RULE, checkName: checkSpeciesName };
 }
 
+type Read = (
+  deps: { rules: RulesSource; log: AiLogStore },
+  call: ReadCall,
+) => Promise<Result<unknown>>;
+
 /**
  * The rule discovery for the AI client (US-KI-13, read right, AI token): `GET /mcp/rules` and the dry name check
  * `GET /mcp/rules/species-name?name=…`. Nothing is account data; each call is logged once (FR-KI-19).
@@ -44,17 +56,10 @@ export function clientRulesRoutes(
 ): Hono<AiEnv> {
   const client = new Hono<AiEnv>();
   const deps = { rules: rulesSource(sources), log: stores.log };
-  const route = (path: string, read: typeof aiDescribeRules | typeof aiCheckSpeciesName) =>
+  const route = (path: string, read: Read) =>
     client.get(path, clientAuthentication(guard, "read"), async (c) => {
-      const { connection, rights } = c.get("ai");
-      const r = await read(deps, {
-        userId: c.get("account").id,
-        connectionId: connection.id,
-        rights,
-        now: clock(),
-        input: c.req.query(),
-      });
-      return r.ok ? c.json(r.value as object) : c.json(errorBody(r.error), statusFor(r.error));
+      const input = c.req.query();
+      return reply(c, await read(deps, { ...aiCall(c, clock()), input }));
     });
   route("/mcp/rules", aiDescribeRules);
   route("/mcp/rules/species-name", aiCheckSpeciesName);

@@ -7,15 +7,19 @@ import {
   aiDiscoverSuggestions,
   isTimeZone,
   appError,
-  streamRequestOf,
   type AiLogStore,
   type DiscoverSource,
   type DraftStore,
   type StreamRequest,
 } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
-import { errorBody, keyMissing, statusFor } from "../../kernel";
-import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+import { errorBody, keyMissing, reply, statusFor, streamQuery } from "../../kernel";
+import {
+  aiCall,
+  clientAuthentication,
+  type AiEnv,
+  type ClientGuardOptions,
+} from "../guard/client-auth";
 
 const bad = (field: string) =>
   errorBody(appError("input.invalid", { details: [{ field, code: "input.invalid" }] }));
@@ -35,13 +39,7 @@ export function clientDiscoverRoutes(
 ): Hono<AiEnv> {
   const client = new Hono<AiEnv>();
   client.get("/mcp/discover/suggestions", clientAuthentication(guard, "read"), async (c) => {
-    const { connection, rights } = c.get("ai");
-    const timeZone = c.req.query("timeZone");
-    const stream = streamRequestOf({
-      deck: c.req.query("deck"),
-      limit: c.req.query("limit"),
-      hold: c.req.queries("hold"),
-    });
+    const { timeZone, stream } = streamQuery(c);
     const deck = Number(c.req.query("deck") ?? "1");
     const zoneQuery = c.req.query("zone");
     const zone = zoneQuery === undefined ? undefined : Number(zoneQuery);
@@ -58,26 +56,19 @@ export function clientDiscoverRoutes(
     )
       return c.json(bad("zone"), 400);
     const r = await aiDiscoverSuggestions(stores, {
-      userId: c.get("account").id,
-      connectionId: connection.id,
-      rights,
-      now: clock(),
+      ...aiCall(c, clock()),
       timeZone,
       deck,
       ...(zone === undefined ? {} : { zone }),
     });
-    return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
+    return reply(c, r);
   });
   client.post("/mcp/discover/decisions", clientAuthentication(guard, "drafts"), async (c) => {
     const key = c.req.header("idempotency-key");
     if (!key) return keyMissing(c);
-    const { connection, rights } = c.get("ai");
     const input: unknown = await c.req.json().catch(() => null);
     const r = await aiDiscoverDecide(stores, {
-      userId: c.get("account").id,
-      connectionId: connection.id,
-      rights,
-      now: clock(),
+      ...aiCall(c, clock()),
       input,
       key,
     });
@@ -100,14 +91,10 @@ async function streamAnswer(
     !(Number.isInteger(zone) && zone >= ZONE_FILTER_MIN && zone <= ZONE_FILTER_MAX)
   )
     return c.json(bad("zone"), 400);
-  const { connection, rights } = c.get("ai");
   const r = await aiDiscoverStream(stores, {
-    userId: c.get("account").id,
-    connectionId: connection.id,
-    rights,
-    now: clock(),
+    ...aiCall(c, clock()),
     timeZone: query.timeZone,
     stream: zone === undefined ? query.request : { ...query.request, zone },
   });
-  return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
+  return reply(c, r);
 }

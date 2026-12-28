@@ -2,7 +2,8 @@
 // device (`store.ts`); it is sent in order once the network is back (`delivery.ts`) with the repeat key of its action
 // (US-QS-03). This chunk loads on first use and with the signed-in frame (DS-08).
 import { errorText } from "@/shared/lib/error-text";
-import { signedInSub, accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
+import { accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
+import { keptSub } from "@/shared/platform/browser/kept-sign-in";
 import { isOnline } from "@/shared/platform/browser/network";
 import { newRepeatKey, type QueuedRequest, type Response } from "@/shared/data/api";
 import type { Api } from "@/shared/platform/announcer/context";
@@ -117,7 +118,7 @@ export function bufferWrite(to: Api["announce"], write: Write): Promise<Response
   state.sender = { ...state.sender, announce: to };
   listen();
   // A write of a tab that loaded another account, or without an account to keep it for, is refused (US-QS-07, P-04).
-  const sub = signedInSub();
+  const sub = keptSub();
   const refused =
     accountRefusal() ??
     (sub === undefined

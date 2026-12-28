@@ -10,8 +10,8 @@ import {
   type LightZone,
 } from "../../light";
 import type { Species } from "../../catalog";
-import type { CareProfileReader } from "../care-profile/care-profile-types";
-import type { SpeciesSource, SpecimenRow } from "../shared/types";
+import { plantsAndZones, type PlantsAndZonesDependencies } from "../placement/plants-and-zones";
+import type { SpeciesSource } from "../shared/types";
 import { isActive } from "../shared/types";
 
 export interface LightOverviewRow {
@@ -34,12 +34,8 @@ export interface LightOverview {
   readonly rows: readonly LightOverviewRow[];
 }
 
-interface Dependencies {
-  readonly specimens: { list(userId: string): Promise<readonly SpecimenRow[]> };
+interface Dependencies extends PlantsAndZonesDependencies {
   readonly species: Pick<SpeciesSource, "findMany">;
-  readonly zones: { list(userId: string): Promise<readonly LightZone[]> };
-  /** My care profiles (US-BES-09): their zone comes before the derived one (US-LIC-01). */
-  readonly profiles?: CareProfileReader;
 }
 
 /** What a row needs besides the species: the zones of the account, my profile zones and the position thresholds. */
@@ -84,13 +80,7 @@ export async function lightOverview(
   userId: string,
   thresholds?: PositionThresholds,
 ): Promise<LightOverview> {
-  const [specimens, allZones, profiles] = await Promise.all([
-    deps.specimens.list(userId),
-    deps.zones.list(userId),
-    deps.profiles?.list(userId) ?? [],
-  ]);
-
-  const zones = [...allZones].sort((a, b) => a.sortOrder - b.sortOrder);
+  const { specimens, zones, profiles } = await plantsAndZones(deps, userId);
   const profileZone = new Map(profiles.map((p) => [p.speciesId, p.lightZoneId] as const));
 
   // Find unique species IDs from active specimens

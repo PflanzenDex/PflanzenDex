@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useCallback, useState } from "react";
+import { useCallback, useId, useState } from "react";
 import {
   type Control,
   type DefaultValues,
@@ -12,7 +12,10 @@ import { Field } from "@/shared/ui/field";
 import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../light-api/light-api";
 import { useServerRefusal } from "@/shared/ui/form.server-refusal";
-import { useFieldForm } from "@/shared/ui/form";
+import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
 
 /**
  * A form that saves through an operation: validates with its zod schema (focus goes to the first invalid field),
@@ -57,7 +60,7 @@ export function useSaveForm<F extends FieldValues>(opts: {
  * the last field from `md`, never at the end of the scrolling content. The write needs the network (US-QS-30). `onCancel` is the
  * way out of a form that is not in a layer.
  */
-export function SaveBar(props: {
+function SaveBar(props: {
   formId: string;
   label: string;
   /** The accessible name where the visible word is shorter than the action ("Lichtzone anlegen" for "Anlegen", SG-SHEET-10). */
@@ -75,6 +78,46 @@ export function SaveBar(props: {
     >
       {props.label}
     </FormBar>
+  );
+}
+
+/**
+ * The frame of a zone or location form: the fields as children, the refusal of the save and the `SaveBar`. Typed input
+ * that is not saved asks before the layer of the form closes (US-QS-32).
+ */
+export function SaveForm<F extends FieldValues>(props: {
+  sent: ReturnType<typeof useSaveForm<F>>;
+  /** The accessible name of the form. */
+  title: string;
+  label: string;
+  name?: string | undefined;
+  onCancel?: (() => void) | undefined;
+  children: React.ReactNode;
+}) {
+  const { sent } = props;
+  const formId = useId();
+  useUnsavedInput(sent.form.formState.isDirty);
+  return (
+    <Form {...sent.form}>
+      <FormRoot id={formId} className="min-w-0" onSubmit={sent.send} aria-label={props.title}>
+        <Stack>
+          {props.children}
+          <FormNotices
+            message={null}
+            alertText={sent.alertText}
+            alertRef={sent.alertRef}
+            onDismiss={sent.dismiss}
+          />
+          <SaveBar
+            formId={formId}
+            label={props.label}
+            name={props.name}
+            running={sent.running}
+            onCancel={props.onCancel}
+          />
+        </Stack>
+      </FormRoot>
+    </Form>
   );
 }
 

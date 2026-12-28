@@ -9,7 +9,12 @@ import {
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
-import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+import {
+  aiCall,
+  clientAuthentication,
+  type AiEnv,
+  type ClientGuardOptions,
+} from "../guard/client-auth";
 
 /** The path of each write tool; a parameter is the argument of that name, an id or a readable name (FR-KI-15). */
 export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
@@ -72,13 +77,9 @@ export function clientWriteRoutes(
     client.post(path, clientAuthentication(guard, "drafts"), async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
-      const { connection, rights } = c.get("ai");
       const body = objectOf(await c.req.json().catch(() => null));
       const r = await aiClientWrite(deps, write, {
-        userId: c.get("account").id,
-        connectionId: connection.id,
-        rights,
-        now: clock(),
+        ...aiCall(c, clock()),
         input: { ...body, ...c.req.param() },
         key,
       });

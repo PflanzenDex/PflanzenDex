@@ -15,13 +15,11 @@ import {
 import { Select } from "@/shared/ui/select";
 import type { ApiError } from "../../../../shared/data";
 import { loadCard } from "../../../specimens/cards/cards-api";
-import { PlantTask, ErrorNotice } from "../../../specimens/cards/parts/parts";
+import { PlantTask, ErrorNotice, TaskFormEnd } from "../../../specimens/cards/parts/parts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { FormBar } from "@/shared/ui/form-bar";
 import { useZones } from "../../../specimens/create/use-create";
 import { SIGN_IN, type Token } from "../../../specimens/hooks/use-collection";
-import { refusalText } from "@/shared/lib/error-text";
 import { setLightZone } from "../../../specimens/model/specimens-api";
 import { zoneText } from "../../../specimens/model/text";
 import { zoneLabel } from "@pflanzendex/core";
@@ -161,19 +159,13 @@ export function LightZoneForm(props: {
         <FormRoot id={FORM_ID} onSubmit={submit} aria-label={tx("form")}>
           <Stack>
             <ZoneSelect control={form.control} zones={zones.items} />
-            {error && (
-              <ErrorNotice>
-                <p>{refusalText(error)}</p>
-              </ErrorNotice>
-            )}
-            <FormBar
+            <TaskFormEnd
+              error={error}
               formId={FORM_ID}
               confirmName={tx("submitName")}
+              label={tx("submit")}
               pending={form.formState.isSubmitting}
-              needsNetwork
-            >
-              {tx("submit")}
-            </FormBar>
+            />
           </Stack>
         </FormRoot>
       </Form>

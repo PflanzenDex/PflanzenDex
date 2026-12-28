@@ -11,7 +11,7 @@ Copies drift apart: a fix lands in one copy and not in the others. A diff gate s
 
 ## How it is measured
 
-Two numbers. (a) Clone groups with at least 3 copies that touch a file changed against the base branch: target 0. (b) Share of duplicated lines in `app/packages` measured by jscpd, against `dup.maxPercent` (1.0 in `app/config/gates/quality-limits.json`, the owner's target). DUP-2 also fails when the measured value is more than `slackPercent` (0.1) below the limit, so the limit is lowered to the measured value. US-QG-08 records a measured 0.64 % of duplicated lines.
+Two numbers. (a) Clone groups that touch a file changed against the base branch and have at least 3 copies, or 2 copies in app code (from 5 lines within `core`, `api` and `db`, from 10 lines when a copy lies in `web`; `duplicates.pairs` in `app/config/gates/quality-limits.json`): target 0. (b) Share of duplicated lines in `app/packages` measured by jscpd, against `dup.maxPercent` (1.0 in `app/config/gates/quality-limits.json`, the owner's target). DUP-2 also fails when the measured value is more than `slackPercent` (0.1) below the limit, so the limit is lowered to the measured value. US-QG-08 records a measured 0.64 % of duplicated lines.
 
 ## Checked by
 

@@ -1,7 +1,13 @@
 // The taxonomy tree as the progress reads it (US-POK-10, US-POK-11): one row per species of the tree with its family,
 // genus and order and the German name of the approved catalog. `GET /pokedex/tree` answers these rows; the rank totals
 // and the milestone groups are derived from them on demand, never stored (P-01). Unknown values stay `null` (P-08).
-import { germanFamilies, shortGermanName, type SpeciesFacts, type TaxonCardRow } from "../cards";
+import {
+  firstFactByName,
+  germanFamilies,
+  shortGermanName,
+  type SpeciesFacts,
+  type TaxonCardRow,
+} from "../cards";
 import type { MilestoneTree, TreeGroup, TreeSpecies } from "../milestones";
 import type { TreeTotals } from "./rank";
 
@@ -37,10 +43,7 @@ export function pokedexTreeOf(
   facts: readonly SpeciesFacts[],
 ): PokedexTree | null {
   if (species === null) return null;
-  const known = new Map<string, SpeciesFacts>();
-  for (const f of facts) {
-    if (!known.has(f.latinName)) known.set(f.latinName, f);
-  }
+  const known = firstFactByName(facts);
   const families = germanFamilies(facts);
   return {
     species: species

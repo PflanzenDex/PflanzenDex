@@ -1,6 +1,8 @@
 import {
   SPECIMEN_STATUS_ARCHIVED,
   SPECIMEN_STATUS_CUTTING,
+  appError,
+  friendAccount,
   isApprovedSpecies,
   sharedSpecimenName,
   speciesDisplayName,
@@ -17,9 +19,12 @@ import {
   SpeciesPostgres,
   SpecimenPostgres,
   TaxonomyPostgres,
+  type FriendsPostgres,
   type SpecimenRow,
 } from "@pflanzendex/db";
+import type { Context } from "hono";
 import type { Pool } from "pg";
+import { errorBody, statusFor, type AuthEnv } from "../../kernel";
 
 /** The catalog pictures by Latin name in one read; a name without a picture is missing from the answer (P-08). */
 function catalogPictures(pool: Pool): SharedSpeciesPictures {
@@ -118,4 +123,20 @@ export function sharingPorts(pool: Pool) {
     },
   };
   return { lookup, privacy, facts, photos, pictures: catalogPictures(pool), mine };
+}
+
+/**
+ * Runs `answer` for the account behind the friendship id `:id` (US-SOZ-04); an id that is none of my friends is 404
+ * `friend.not_found` (P-04).
+ */
+export async function forFriend(
+  c: Context<AuthEnv>,
+  friends: FriendsPostgres,
+  answer: (me: string, owner: string) => Promise<Response>,
+): Promise<Response> {
+  const me = c.get("account").id;
+  const owner = await friendAccount({ friends }, me, c.req.param("id") ?? "");
+  if (owner !== null) return answer(me, owner);
+  const error = appError("friend.not_found");
+  return c.json(errorBody(error), statusFor(error));
 }

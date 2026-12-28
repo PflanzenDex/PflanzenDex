@@ -8,6 +8,7 @@ import {
   shape,
   timeZoneField,
   choiceField,
+  type SignedInContext,
 } from "../../../../kernel";
 import {
   REPOT_PLANNER_KEEPER_SWITCH,
@@ -30,12 +31,33 @@ const schema = shape({
   timeZone: timeZoneField("timeZone"),
 });
 
+interface SignInput {
+  readonly specimenId: string;
+  readonly sign: (typeof REPOT_SIGNS)[number];
+  readonly timeZone: string;
+}
+
 /** A plant that is gone, archived or a cutting: the same refusal codes for both sign operations (US-BES-19, P-04). */
 const REFUSED: Record<SignRefusal, ReturnType<typeof appError>> = {
   not_found: appError("specimen.not_found"),
   archived: appError("specimen.archived"),
   not_a_plant: appError("specimen.not_a_plant"),
 };
+
+/** The one write of both operations: the keeper switch first, then the local day, then the store (P-12, NFR-08). */
+const writeSign =
+  (deps: SignDependencies, write: "tickSign" | "untickSign") =>
+  async ({ userId }: SignedInContext, input: SignInput) => {
+    if (await deps.keeperOff(userId))
+      return failed(
+        appError("onboarding.keeper_off", { data: { id: REPOT_PLANNER_KEEPER_SWITCH } }),
+      );
+    const day = localToday(deps.clock(), input.timeZone);
+    const r = await deps.repots[write](userId, input.specimenId, input.sign, day);
+    return typeof r === "string"
+      ? failed(REFUSED[r])
+      : ok({ specimenId: input.specimenId, signs: r });
+  };
 
 /**
  * "Ticked" on one repot observation (US-BES-19): records that the keeper saw "Wurzeln aus dem Topf", "Erde trocknet zu
@@ -47,17 +69,7 @@ export const specimenTickRepotSign = (deps: SignDependencies) =>
   defineOperation({
     name: "specimen.tick_repot_sign",
     schema,
-    run: async ({ userId }, input) => {
-      if (await deps.keeperOff(userId))
-        return failed(
-          appError("onboarding.keeper_off", { data: { id: REPOT_PLANNER_KEEPER_SWITCH } }),
-        );
-      const day = localToday(deps.clock(), input.timeZone);
-      const r = await deps.repots.tickSign(userId, input.specimenId, input.sign, day);
-      return typeof r === "string"
-        ? failed(REFUSED[r])
-        : ok({ specimenId: input.specimenId, signs: r });
-    },
+    run: writeSign(deps, "tickSign"),
   });
 
 /**
@@ -68,15 +80,5 @@ export const specimenUntickRepotSign = (deps: SignDependencies) =>
   defineOperation({
     name: "specimen.untick_repot_sign",
     schema,
-    run: async ({ userId }, input) => {
-      if (await deps.keeperOff(userId))
-        return failed(
-          appError("onboarding.keeper_off", { data: { id: REPOT_PLANNER_KEEPER_SWITCH } }),
-        );
-      const day = localToday(deps.clock(), input.timeZone);
-      const r = await deps.repots.untickSign(userId, input.specimenId, input.sign, day);
-      return typeof r === "string"
-        ? failed(REFUSED[r])
-        : ok({ specimenId: input.specimenId, signs: r });
-    },
+    run: writeSign(deps, "untickSign"),
   });

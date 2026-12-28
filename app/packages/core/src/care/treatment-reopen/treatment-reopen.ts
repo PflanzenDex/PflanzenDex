@@ -12,7 +12,8 @@ import {
   timeZoneField,
   recentWriteDay,
 } from "../../kernel";
-import { isActive, type SpecimenStore } from "../../collection";
+import type { SpecimenStore } from "../../collection";
+import { treatmentOfActivePlant } from "../treatment-data/treatment-of-active-plant";
 import type { TreatmentStore } from "../treatment-data/treatment-types";
 import type { CompleteResult } from "../treatments/treatment-complete";
 
@@ -41,12 +42,9 @@ export const treatmentReopen = (deps: ReopenDependencies) =>
     name: "treatment.reopen",
     schema,
     run: async ({ userId }, input) => {
-      const found = await deps.treatments.find(userId, input.id);
-      if (!found) return failed(appError("treatment.not_found"));
-      const specimen = await deps.specimens.find(userId, found.specimenId);
-      if (!specimen) return failed(appError("treatment.not_found"));
-      if (!isActive(specimen))
-        return failed(appError("specimen.archived", { data: { specimenId: specimen.id } }));
+      const treatment = await treatmentOfActivePlant(deps, userId, input.id);
+      if (!treatment.ok) return treatment;
+      const found = treatment.value;
       const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       if (!found.done) return ok<CompleteResult>({ treatment: found, changed: false });

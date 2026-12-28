@@ -1,6 +1,7 @@
 // Duplicate detection (QG-K4) with Fallow `duplication`. Thresholds live once in quality-limits.json ("duplicates", FR-QG-18).
-// Two runs: the whole project is only reported (informational), the diff against the base is blocking (B on diff):
-// a clone group with at least `minOccurrences` instances that touches a file changed since the base fails the check.
+// The whole project is only reported (informational), the diff against the base is blocking (B on diff): a clone group that
+// touches a file changed since the base fails the check when it has at least `minOccurrences` copies, or when two copies
+// lie in the app code named by a rule in `pairs` (issue 3396).
 // Base: DUPLICATES_BASE, else origin/$GITHUB_BASE_REF (CI pull request), else origin/dev.
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -46,7 +47,52 @@ export function describe(groups) {
   );
 }
 
-const pnpmExec = (args, stdio) => spawnSync("pnpm", ["exec", ...args], { encoding: "utf8", stdio });
+const SUPPORT_FOLDER = /\/(testing|tests|stories|fixtures)\//;
+const SUPPORT_NAME = /(^|[.-])(test|fixtures|stories|play)([.-]|$)/;
+
+/** The package whose app code holds the file; null for tests, stories, test helpers, tooling and end-to-end tests. */
+export function appPackage(file) {
+  const found = /^packages\/([^/]+)\/src\//.exec(file);
+  if (!found || SUPPORT_FOLDER.test(file) || SUPPORT_NAME.test(file.split("/").at(-1))) return null;
+  return found[1];
+}
+
+/** Whether a rule of `pairs` forbids the group: two copies in the packages of the rule, long enough for it. */
+export function isForbiddenPair(group, pairs) {
+  const packages = group.instances.map((i) => appPackage(i.file));
+  return pairs.some(
+    (rule) =>
+      group.line_count >= rule.minLines &&
+      packages.filter((name) => rule.packages.includes(name)).length >= 2,
+  );
+}
+
+/** The groups that break the rules: every group with many copies, then the forbidden pairs that are not among them. */
+export function forbiddenGroups(many, two, pairs) {
+  const place = (group) => describe([group])[0];
+  const known = new Set(many.map(place));
+  return [...many, ...two.filter((g) => isForbiddenPair(g, pairs) && !known.has(place(g)))];
+}
+
+function runFallow(limits, extra) {
+  const args = fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]);
+  const run = spawnSync("pnpm", ["exec", ...args], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  if (run.status !== 0) {
+    console.error(`QG-K4: fallow failed\n${run.stderr}`);
+    process.exit(2);
+  }
+  return cloneGroups(run.stdout);
+}
+
+/** Two runs: a run from two copies on could join copies differently, so it never replaces the run from `minOccurrences`. */
+function measure(limits, extra) {
+  const many = runFallow(limits, extra);
+  const two = runFallow({ ...limits, minOccurrences: 2 }, extra);
+  return forbiddenGroups(many, two, limits.pairs);
+}
 
 if (isEntryPoint(import.meta.url)) {
   const limits = JSON.parse(
@@ -60,26 +106,15 @@ if (isEntryPoint(import.meta.url)) {
     console.error(`QG-K4: base ${base} not found; fetch it or set DUPLICATES_BASE.`);
     process.exit(2);
   }
-  const report = (extra) =>
-    pnpmExec(
-      fallowArgs(limits, ["--format", "json", "--no-fragments", "--quiet", ...extra]),
-      "pipe",
-    );
-  const all = report([]);
-  const diff = report(["--changed-since", base]);
-  if (all.status !== 0 || diff.status !== 0) {
-    console.error(`QG-K4: fallow failed\n${all.stderr}${diff.stderr}`);
-    process.exit(2);
-  }
-  const whole = cloneGroups(all.stdout);
+  const whole = measure(limits, []);
   console.log(`QG-K4 whole project (report only): ${whole.length} clone group(s)`);
   console.log(describe(whole).join("\n"));
-  const changed = cloneGroups(diff.stdout);
+  const changed = measure(limits, ["--changed-since", base]);
   console.log(`QG-K4 changed since ${base} (blocking): ${changed.length} clone group(s)`);
   if (changed.length > 0) {
     console.error(describe(changed).join("\n"));
     console.error(
-      `QG-K4: duplicated code in changed files (at least ${limits.minOccurrences} copies). Extract it.`,
+      `QG-K4: duplicated code in changed files (${limits.minOccurrences} copies, or 2 in app code). Extract it.`,
     );
     process.exit(1);
   }

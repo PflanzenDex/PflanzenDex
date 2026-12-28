@@ -2,16 +2,11 @@
 // page (wikitext) and the Wikidata item of each article (pageprops). Article text is CC BY-SA 4.0; every link keeps
 // its page URL and the retrieval time.
 import type { FeedClient } from "../source/client.ts";
+import { list, rec, str } from "../source/json.ts";
 
 export type WikiLang = "de" | "en";
 export const WIKIPEDIA_LICENSE = "CC-BY-SA-4.0";
 const BATCH_SIZE = 50;
-
-type Rec = Record<string, unknown>;
-const rec = (v: unknown): Rec =>
-  typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Rec) : {};
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
 export const articleUrl = (lang: WikiLang, title: string): string =>
   `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_"))}`;

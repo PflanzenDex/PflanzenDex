@@ -3,18 +3,10 @@ import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useFocusBefore } from "@/shared/platform/browser/use-focus-before";
 import table from "./confirm-alert.de.json";
 
 const t = texts(table);
-
-/** The control that has the focus while the alert is not up, read in the render that opens it (before the dialog takes it). */
-function useFocusBefore(open: boolean) {
-  const before = React.useRef<HTMLElement | null>(null);
-  const was = React.useRef(false);
-  if (open && !was.current) before.current = document.activeElement as HTMLElement | null;
-  was.current = open;
-  return before;
-}
 
 /**
  * The cancel of the alert and the focus after it: the control that opened the alert, or `returnFocusTo` where that control has

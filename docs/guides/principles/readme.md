@@ -132,7 +132,7 @@ One entry per rule. The maturity is what is true on `dev` today. Every gate of `
 | PRIN-027 | Modules import only through their public interface and along the dependency matrix              | gated      |
 | PRIN-028 | Unit, integration and database tests pass in every package and in the check scripts             | gated      |
 | PRIN-029 | Test coverage per package never drops below its threshold, thresholds only rise                 | gated      |
-| PRIN-030 | A complex function must be tested, CRAP score at most 450 per function                          | gated      |
+| PRIN-030 | A complex function must be tested, CRAP score at most 110 per function                          | gated      |
 | PRIN-031 | No new copy-paste group in changed files, at most 1 % duplicated lines overall                  | gated      |
 | PRIN-032 | Every done story has a test whose name carries the story ID                                     | gated      |
 | PRIN-033 | Spec references resolve and the status counters match the stories                               | gated      |

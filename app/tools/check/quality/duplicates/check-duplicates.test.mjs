@@ -6,9 +6,81 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FALLOW_CONFIG } from "../check-crap.mjs";
-import { fallowArgs, baseRef, cloneGroups, describe } from "./check-duplicates.mjs";
+import {
+  appPackage,
+  baseRef,
+  cloneGroups,
+  describe,
+  fallowArgs,
+  forbiddenGroups,
+  isForbiddenPair,
+} from "./check-duplicates.mjs";
 
 const limits = { minOccurrences: 3, minTokens: 50, minLines: 5, mode: "exact" };
+
+const configured = JSON.parse(
+  fs.readFileSync(new URL("../../../../config/gates/quality-limits.json", import.meta.url), "utf8"),
+).duplicates;
+
+const group = (lines, ...files) => ({
+  line_count: lines,
+  instances: files.map((file) => ({ file, start_line: 1, end_line: lines })),
+});
+
+test("QG-K4, issue 3396: two copies in core, api or db are forbidden from the minimum size on", () => {
+  const { pairs, minLines } = configured;
+  const core = "packages/core/src/care/a.ts";
+  assert.equal(isForbiddenPair(group(minLines, core, "packages/core/src/swap/b.ts"), pairs), true);
+  assert.equal(isForbiddenPair(group(minLines, core, "packages/db/src/b.ts"), pairs), true);
+  assert.equal(isForbiddenPair(group(minLines, "packages/api/src/a.ts", core), pairs), true);
+  assert.equal(isForbiddenPair(group(minLines, core, core), pairs), true);
+});
+
+test("QG-K4, issue 3396: a pair with a copy in web is forbidden from 10 lines on", () => {
+  const { pairs } = configured;
+  const web = "packages/web/src/light/a.tsx";
+  for (const other of ["packages/web/src/care/b.tsx", "packages/core/src/b.ts"]) {
+    assert.equal(isForbiddenPair(group(10, web, other), pairs), true);
+    assert.equal(isForbiddenPair(group(9, web, other), pairs), false);
+  }
+});
+
+test("QG-K4, issue 3396: tests, stories, test helpers and tooling are no app code", () => {
+  const support = [
+    "packages/core/src/care/shared/test-helpers.ts",
+    "packages/core/src/equipment/record/pot/test-helpers-world.ts",
+    "packages/core/src/account/profile-test-helpers.ts",
+    "packages/db/src/erasure-catalog-fixtures.ts",
+    "packages/db/src/fixtures-named-species.ts",
+    "packages/web/src/app/stories/data/today-data.ts",
+    "packages/web/src/shared/testing/fact-rows.ts",
+    "packages/web/src/shared/testing/focus-ring/focus-ring.play.ts",
+    "packages/web/src/light/a.stories.tsx",
+    "packages/api/perf/load/measure.ts",
+    "packages/e2e/support/steps.ts",
+    "tools/check/quality/check-crap.mjs",
+  ];
+  for (const file of support) {
+    assert.equal(appPackage(file), null, file);
+    const pair = group(40, file, "packages/core/src/care/a.ts");
+    assert.equal(isForbiddenPair(pair, configured.pairs), false, file);
+  }
+  // Names that only contain such a word stay app code.
+  assert.equal(appPackage("packages/core/src/care/treatments/treatment-history.ts"), "core");
+  assert.equal(appPackage("packages/web/src/shared/display/latest.tsx"), "web");
+});
+
+test("QG-K4, issue 3396: groups with many copies always count, a group found by both runs counts once", () => {
+  const triple = group(5, "tools/a.mjs", "tools/b.mjs", "tools/c.mjs");
+  const both = group(6, ...["a", "b", "c"].map((name) => `packages/core/src/${name}.ts`));
+  const pair = group(5, "packages/core/src/a.ts", "packages/api/src/b.ts");
+  const allowed = group(5, "tools/a.mjs", "tools/b.mjs");
+  assert.deepEqual(forbiddenGroups([triple, both], [both, pair, allowed], configured.pairs), [
+    triple,
+    both,
+    pair,
+  ]);
+});
 
 test("QG-K4: thresholds from the config reach fallow", () => {
   const a = fallowArgs(limits, ["--quiet"]);
