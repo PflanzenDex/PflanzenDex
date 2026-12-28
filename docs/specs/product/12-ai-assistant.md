@@ -130,12 +130,13 @@ Acceptance criteria:
 - Per draft: adopt or discard; there is no step to change a draft (owner decision 2026-11-10: after adopting, the keeper edits the result as usual). Adopting runs through the same validating operation as the form (date local, `Assessed_By: AI suggestion accepted`). Exception: a drafted new measurement stores this value only when the client declared the quality as judged by the AI (US-KI-14).
 - A draft is never adopted automatically. Unprocessed drafts expire and remain viewable as discarded.
 - Given a draft that sets or removes a marker, when I look at it, then its type reads "Kennzeichen" and its title names the plant and the new marker, or says that the marker is removed (issue 3208). Built. The titles of the other drafts that change a plant name the plant too (US-KI-14).
-- Given a draft of a write (US-KI-14, US-KI-15), when I look at it, then it shows every value it sets before I adopt it (KI-R3, issue 3407). Built.
+- Given a draft of a write (US-KI-14, US-KI-15), when I look at it, then it shows every value it holds before I adopt it (KI-R3, issue 3407). Built.
   - The title names the entry and then each value: the location, the light zone or that the plant has no own one, the catch date, the day of a repot and its pot or that the plant sits in no recorded pot, the measured value, quality and day, and for a new plant the marker, "Steckling", the catch date, the location and the light zone.
   - Lines under the title show what is too long for it, and a screen reader reads them with "Übernehmen": the note, every plant of a watering of several, the markers that existing plants get with a new one, and what the default zones and the default location create.
   - A value the draft leaves out is not named. Two exceptions, because the operation sets them anyway: a measurement without a quality reads "gesund", and a repot without a pot says that the plant sits in no recorded pot.
   - A location, light zone, pot or plant that is not in the account reads as unknown (P-04).
 - Given a drafted photo assessment, when I look at it, then it shows the quality and the note (issue 3407). Built. Not built yet: the plant and the measurement it belongs to.
+- Not built yet: values the operation adds only when I adopt the draft are not shown: the catch date and the location of a new plant and the day of a repot, when the client left them out.
 - Not built yet: the drafts of a species profile and of a wish show only the name, not their other values.
 
 ### US-KI-10 · Log of AI actions and undo · 🟨 new

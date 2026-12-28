@@ -9,7 +9,7 @@ import type {
   ZoneStockSource,
   ProductEntry,
 } from "@pflanzendex/core";
-import { appError } from "@pflanzendex/core";
+import { appError, POT_TYPE } from "@pflanzendex/core";
 import { EquipmentPostgres, WateringPostgres, isDatabaseUnavailable } from "@pflanzendex/db";
 import { provenanceSourceFor } from "./swap";
 import { WISH_PATHS, wishRoutes } from "./wishlist";
@@ -146,7 +146,8 @@ export function aiPorts(
     photo: measurementPhotoSourceFor(pool, opt.media),
     discover: discoverSourceFor(pool, opt.zoneStock ?? zoneStockFor(pool)),
     collection: collectionReadSourceFor(pool, specimens),
-    pots: (userId: string) => new EquipmentPostgres(pool).list(userId),
+    pots: async (userId: string) =>
+      (await new EquipmentPostgres(pool).list(userId)).filter((e) => e.type === POT_TYPE),
     writes: {
       ...collectionWriteSourceFor(pool, specimens, {
         record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
