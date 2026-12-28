@@ -1,6 +1,6 @@
 import { appendFileSync } from "node:fs";
 import type { Pool } from "pg";
-import { checkDbRoles } from "@pflanzendex/db";
+import { checkDbRoles, describeTarget } from "@pflanzendex/db";
 import { applyLoad, planLoad } from "./catalog-loader.ts";
 import { START_SPECIES } from "./start-species.ts";
 import type { StartSpecies } from "./start-species.ts";
@@ -22,13 +22,6 @@ export interface CliDeps {
 
 const USAGE =
   "Usage: pnpm run catalog:load [--dry-run] [--confirm <database name>]   (env DATABASE_URL; CATALOG_LOAD_CONFIRM replaces --confirm; CATALOG_LOAD_LOG sets the log file)";
-
-/** Host and database of the URL for the summary; never the user or the password. */
-export function describeTarget(databaseUrl: string): { target: string; database: string } {
-  const url = new URL(databaseUrl);
-  const database = decodeURIComponent(url.pathname.slice(1));
-  return { target: `${url.host}/${database}`, database };
-}
 
 function option(argv: readonly string[], name: string): string | undefined {
   const i = argv.indexOf(name);

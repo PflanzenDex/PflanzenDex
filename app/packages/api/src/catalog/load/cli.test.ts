@@ -9,7 +9,7 @@ import {
   openOwnerPool,
   SpeciesPostgres,
 } from "@pflanzendex/db";
-import { describeTarget, runCatalogLoad } from "./cli.ts";
+import { runCatalogLoad } from "./cli.ts";
 import { OPERATOR_SUBJECT, START_LICENSE, START_SOURCE, prepareRecords } from "./catalog-loader.ts";
 import { START_SPECIES } from "./start-species.ts";
 import type { StartSpecies } from "./start-species.ts";
@@ -157,7 +157,6 @@ describe("US-BES-12 catalog:load, the curated start catalog (#991)", () => {
     expect(out).toContain(`Target: db.example:5432/${DATABASE}`);
     expect(out).not.toContain("secretpass");
     expect(out).not.toContain("secretuser");
-    expect(describeTarget("postgres://u:p@h:5/d")).toEqual({ target: "h:5/d", database: "d" });
   });
 
   it("US-BES-12: Given a database that was never loaded, when it is confirmed, then curated species with provenance exist and everybody finds them", async () => {
