@@ -69,7 +69,7 @@ export const CARE_WRITE_TOOLS: readonly McpTool[] = [
   attached("attach_measurement_photo", {
     title: "Attach a photo to a measurement",
     description:
-      "Attaches a photo to the measurement of a specimen on a day (record_measurement first), like the upload in the " +
+      "Attaches a photo to the measurement of a specimen on a day (record_measurement first; a drafted one only after the keeper adopted it), like the upload in the " +
       "app: at most 15 MB, turned upright, shrunk, stored without EXIF and GPS data. The measurement must exist " +
       "(measurement.not_found) and have no photo (measurement.photo_exists): only the keeper replaces one, in the app. " +
       "Send an image the keeper gave you, never a generated or a found one.",

@@ -4,6 +4,7 @@ import {
   measurementDelete,
   measurementPurgeJob,
   measurementRecord,
+  measurementRecordCheck,
   measurementRestore,
   removeImage,
   STAGED_PHOTO_PURGE_JOB,
@@ -15,14 +16,16 @@ import type { Pool } from "pg";
 
 /**
  * The measurement operation (US-WAC-01), built once: the app's route and the AI client's write tool run this same
- * operation with the same clock (KI-R10, FR-KI-14), so the checks, the error codes and the date rules are shared.
+ * operation with the same clock (KI-R10, FR-KI-14), so the checks, the error codes and the date rules are shared. `check`
+ * is what it would refuse, asked before a draft of the AI client is stored (US-KI-14).
  */
 export function measurementRecordFor(pool: Pool, clock: () => Date) {
-  return measurementRecord({
+  const deps = {
     measurements: new MeasurementsPostgres(pool),
     specimens: new SpecimenPostgres(pool),
     clock,
-  });
+  };
+  return { ...measurementRecord(deps), check: measurementRecordCheck(deps) };
 }
 
 /**

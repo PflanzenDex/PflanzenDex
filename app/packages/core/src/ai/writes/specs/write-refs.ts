@@ -24,6 +24,11 @@ export interface WriteSpec {
    * is adopted (US-KI-09, NFR-08).
    */
   readonly draftDate?: true;
+  /**
+   * The argument with which the client declares that the AI judged a value itself: with `true` the call is a draft whatever
+   * the right, because only the keeper accepts a judgement of the AI (KI-R3, US-KI-14).
+   */
+  readonly judged?: string;
   /** A change that keeps what the client leaves out (`changeRunner`): only its target is a required argument. */
   readonly keeps?: true;
 }

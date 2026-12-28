@@ -451,6 +451,24 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
     expect(store.objectCount()).toBe(objects);
   });
 
+  it("US-KI-14 issue 3399 a measurement the AI judged takes a photo only after the keeper adopted its draft", async () => {
+    const plant = await A.plant("wartet");
+    const m = await tool(subA, "record_measurement", {
+      specimen: plant.id,
+      timeZone: TZ,
+      date: TODAY,
+      value: 8,
+      quality: "healthy",
+      qualityJudgedByAi: true,
+    });
+    expect(m.body["mode"]).toBe("draft");
+    const early = await attach(subA, plant.id, await gpsPhoto(), { date: TODAY });
+    expect(early.body["error"]["code"]).toBe("measurement.not_found");
+    expect((await adopt(subA, m.body["draft"]["id"])).status).toBe(200);
+    const late = await attach(subA, plant.id, await gpsPhoto(), { date: TODAY });
+    expect(late.body["mode"]).toBe("written");
+  });
+
   it("US-KI-14 an image over the upload limit is media.too_large on the route", async () => {
     const data = "A".repeat(Math.ceil(MEDIA_LIMITS.uploadMaxBytes / 3) * 4 + 4);
     const r = await call(ai(subA), "POST", `/mcp/specimens/${A.blue.id}/measurements/photo`, {

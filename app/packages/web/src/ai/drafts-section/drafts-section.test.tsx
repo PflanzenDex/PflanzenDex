@@ -403,6 +403,22 @@ describe("US-KI-09 inbox of AI drafts", () => {
     },
   );
 
+  it.each([
+    [true, "Die Qualität hat dein KI-Client beurteilt."],
+    [false, ""],
+    [undefined, ""],
+  ])(
+    "US-KI-14 KI-R3 issue 3399 a drafted measurement says that the AI judged the quality (declared: %s)",
+    async (qualityJudgedByAi, line) => {
+      const content = { specimenId: "s1", value: 12, quality: "etiolated", qualityJudgedByAi };
+      fakeServer([row({ type: "record_measurement", plantName: "Aloe vera – rot", content })]);
+      show();
+      const adopt = await screen.findByRole("button", { name: /übernehmen$/ });
+      const id = adopt.getAttribute("aria-describedby");
+      expect(id ? document.getElementById(id)?.textContent : "").toBe(line);
+    },
+  );
+
   it("US-KI-14 issue 3233 P-04 P-08 a plant that is not in the account is said to be unknown", async () => {
     fakeServer([
       row({ id: "p1", type: "repot_specimen", plantName: null, content: { specimenId: "s1" } }),

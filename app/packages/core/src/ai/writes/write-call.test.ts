@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { idField, ok, orNull, shape, textField, timeZoneField } from "../../kernel";
+import {
+  appError,
+  failed,
+  idField,
+  ok,
+  orNull,
+  shape,
+  textField,
+  timeZoneField,
+} from "../../kernel";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import { InMemoryTreatmentPort } from "./test-helpers";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import type { SpecimenWrite } from "./specs/specimen-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
-import { aiClientWrite, type WriteCall, type WriteRunner } from "./write-call";
+import { aiClientWrite, type WriteCall } from "./write-call";
+import type { WriteRunner } from "./write-runner";
 import { writeInputSchema } from "./write-schema";
 
 const now = new Date("2026-11-02T08:00:00Z");
@@ -226,6 +236,95 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
       expect(!r.ok && r.error.code).toBe("specimen.not_found");
     }
     expect(calls).toEqual([]);
+  });
+});
+
+describe("US-KI-14 a measurement whose quality the AI judged in core (issue 3399)", () => {
+  const judged = {
+    specimen: "blau",
+    timeZone: "Europe/Berlin",
+    value: 12.5,
+    quality: "etiolated",
+    note: "blass",
+    qualityJudgedByAi: true,
+  };
+
+  it.each(["write", "drafts"] as const)(
+    "US-KI-14 with the right '%s' the declared call becomes a draft of every value and asks for no further right",
+    async (rights) => {
+      const { deps, calls } = setup();
+      const r = await aiClientWrite(deps, "record_measurement", call(judged, rights));
+      expect(r.ok && r.value).toMatchObject({ mode: "draft", created: true, waitsFor: "keeper" });
+      expect(r.ok && r.value).not.toHaveProperty("stepUp");
+      const [draft] = await deps.drafts.list("anna", now);
+      expect(draft).toMatchObject({ type: "record_measurement", reference: blue.id });
+      expect(draft?.content).toEqual({
+        specimenId: blue.id,
+        timeZone: "Europe/Berlin",
+        date: "2026-11-02",
+        value: 12.5,
+        quality: "etiolated",
+        note: "blass",
+        qualityJudgedByAi: true,
+      });
+      expect(calls).toEqual([]);
+      expect((await deps.log.list("anna", 10))[0]?.effect).toBe(`draft: ${blue.id}`);
+    },
+  );
+
+  it("US-KI-14 P-10 the same call is one open draft; after that one expired it is a new draft", async () => {
+    const { deps } = setup();
+    const input = { ...judged, date: "2026-11-01" };
+    const send = async (at: Date) => {
+      const r = await aiClientWrite(deps, "record_measurement", call(input, "write", at));
+      if (!r.ok || r.value.mode !== "draft") throw new Error("no draft");
+      return r.value;
+    };
+    const first = await send(now);
+    expect(await send(now)).toMatchObject({ created: false, draft: { id: first.draft.id } });
+    const later = await send(new Date("2026-11-20T08:00:00Z"));
+    expect(later).toMatchObject({ created: true, draft: { status: "open" } });
+    expect(later.draft.id).not.toBe(first.draft.id);
+  });
+
+  it("US-KI-14 a call that says the keeper named the quality runs at once", async () => {
+    const { deps, calls } = setup();
+    const input = { ...judged, qualityJudgedByAi: false };
+    const r = await aiClientWrite(deps, "record_measurement", call(input));
+    expect(r.ok && r.value.mode).toBe("written");
+    expect(calls).toHaveLength(1);
+    expect(await deps.drafts.list("anna", now)).toEqual([]);
+  });
+
+  it("US-KI-14 KI-R3 what the operation would refuse is no draft: the check sees the drafted day, the refusal is logged", async () => {
+    const { deps, calls } = setup();
+    const seen: unknown[] = [];
+    const writes = {
+      ...deps.writes,
+      record_measurement: {
+        ...deps.writes.record_measurement,
+        check: async (userId: string, content: unknown) => {
+          seen.push([userId, (content as { date?: unknown }).date]);
+          return failed(appError("specimen.archived"));
+        },
+      },
+    };
+    const r = await aiClientWrite({ ...deps, writes }, "record_measurement", call(judged));
+    expect(!r.ok && r.error.code).toBe("specimen.archived");
+    expect(seen).toEqual([["anna", "2026-11-02"]]);
+    expect(await deps.drafts.list("anna", now)).toEqual([]);
+    expect(calls).toEqual([]);
+    expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: specimen.archived");
+  });
+
+  it("FR-KI-23 a declared measurement of another account's specimen by id or by name stores no draft", async () => {
+    const { deps } = setup();
+    for (const specimenRef of [benPlant.id, "gelb"]) {
+      const input = { ...judged, specimen: specimenRef };
+      const r = await aiClientWrite(deps, "record_measurement", call(input));
+      expect(!r.ok && r.error.code).toBe("specimen.not_found");
+    }
+    for (const user of ["anna", "ben"]) expect(await deps.drafts.list(user, now)).toEqual([]);
   });
 });
 

@@ -507,6 +507,120 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
   });
 });
 
+describe("US-KI-14 KI-R3 a measurement whose quality the AI judged (issue 3399)", () => {
+  let plant: Json;
+  const judged = (extra: Json = {}) => ({
+    specimen: plant["id"],
+    timeZone: TZ,
+    date: "2026-11-02",
+    value: 21,
+    quality: "conspicuous",
+    note: "braune Spitzen",
+    qualityJudgedByAi: true,
+    ...extra,
+  });
+  const measured = async () =>
+    (await call(web(subA), "GET", `/specimens/${plant["id"]}/measurements`)).body[
+      "measurements"
+    ] as Json[];
+  const drafts = async (sub: string) =>
+    (await call(web(sub), "GET", "/ai/drafts")).body["drafts"] as Json[];
+  const decide = (sub: string, id: string, what: "adopt" | "discard") =>
+    call(web(sub), "POST", `/ai/drafts/${id}/${what}`, {});
+
+  beforeAll(async () => {
+    plant = (
+      await call(web(subA), "POST", "/specimens", {
+        speciesId: A.species["id"],
+        locationId: A.shelf["id"],
+        marker: "beurteilt",
+        timeZone: TZ,
+      })
+    ).body;
+  });
+
+  it.each([
+    ["write", WRITE],
+    ["create drafts", DRAFT],
+  ])(
+    "US-KI-14 US-KI-04 with '%s' it waits as a draft; adopting stores 'AI suggestion accepted'",
+    async (_, scope) => {
+      const before = await measured();
+      const value = scope === WRITE ? 21 : 22;
+      const r = await tool(subA, "record_measurement", judged({ value }), scope);
+      expect(r.error).toBe(false);
+      expect(r.body).toMatchObject({ mode: "draft", created: true, waitsFor: "keeper" });
+      expect(r.body).not.toHaveProperty("stepUp");
+      expect(await measured()).toEqual(before);
+      const { id } = r.body["draft"];
+      const row = (await drafts(subA)).find((d) => d["id"] === id);
+      expect(row?.["content"]).toEqual({
+        specimenId: plant["id"],
+        timeZone: TZ,
+        date: "2026-11-02",
+        value,
+        quality: "conspicuous",
+        note: "braune Spitzen",
+        qualityJudgedByAi: true,
+      });
+      expect((await decide(subA, id, "adopt")).status).toBe(200);
+      const stored = (await measured()).filter((m) => m["value"] === value);
+      expect(stored).toMatchObject([
+        { quality: "conspicuous", note: "braune Spitzen", ratedBy: "ai_adopted" },
+      ]);
+    },
+  );
+
+  it("US-KI-14 discarding the draft writes nothing, the value included", async () => {
+    const before = await measured();
+    const r = await tool(subA, "record_measurement", judged({ value: 23 }));
+    expect((await decide(subA, r.body["draft"]["id"], "discard")).status).toBe(200);
+    expect(await measured()).toEqual(before);
+  });
+
+  it("US-KI-14 without the declaration 'write' runs at once and a draft stores 'keeper' when it is adopted", async () => {
+    const plain = (value: number) => judged({ value, qualityJudgedByAi: false });
+    const at = await tool(subA, "record_measurement", plain(24));
+    expect(at.body).toMatchObject({ mode: "written", after: { ratedBy: "keeper" } });
+    const { qualityJudgedByAi, ...omitted } = plain(25);
+    expect(qualityJudgedByAi).toBe(false);
+    const d = await tool(subA, "record_measurement", omitted, DRAFT);
+    expect(d.body).toMatchObject({ mode: "draft", stepUp: { right: "write" } });
+    await decide(subA, d.body["draft"]["id"], "adopt");
+    expect((await measured()).find((m) => m["value"] === 25)?.["ratedBy"]).toBe("keeper");
+  });
+
+  it("US-KI-14 P-03 what the operation would refuse stores no draft and names the field", async () => {
+    const open = (await drafts(subA)).length;
+    const refused = async (extra: Json) => {
+      const { error } = (await tool(subA, "record_measurement", judged(extra))).body;
+      return [error?.["code"], error?.["details"]?.[0]?.["field"]];
+    };
+    expect(await refused({ quality: null })).toEqual(["input.invalid", "quality"]);
+    expect(await refused({ date: "2026-11-03" })).toEqual(["input.invalid", "date"]);
+    expect(await refused({ value: 0.3 })).toEqual(["input.invalid", "value"]);
+    expect(await refused({ qualityJudgedByAi: "true" })).toEqual([
+      "input.invalid",
+      "qualityJudgedByAi",
+    ]);
+    expect(await drafts(subA)).toHaveLength(open);
+  });
+
+  it("FR-KI-23 P-04 A cannot draft it on B's specimen by id or by name, and B neither sees nor adopts A's draft", async () => {
+    const before = [(await drafts(subA)).length, (await drafts(subB)).length];
+    for (const ref of [B.blue["id"], nameOf("bernd", "blau")]) {
+      const r = await tool(subA, "record_measurement", judged({ specimen: ref }));
+      expect([ref, r.body["error"]["code"]]).toEqual([ref, "specimen.not_found"]);
+    }
+    expect([(await drafts(subA)).length, (await drafts(subB)).length]).toEqual(before);
+    const own = await tool(subA, "record_measurement", judged({ value: 26 }));
+    const { id } = own.body["draft"];
+    expect((await drafts(subB)).map((d) => d["id"])).not.toContain(id);
+    expect((await decide(subB, id, "adopt")).body["error"]["code"]).toBe("ai.draft_not_found");
+    expect((await measured()).map((m) => m["value"])).not.toContain(26);
+  });
+});
+
 describe("FR-KI-23 tenant isolation of every write tool", () => {
   const specimenArgs: Record<string, Json> = {
     set_specimen_marker: { marker: "fremd" },

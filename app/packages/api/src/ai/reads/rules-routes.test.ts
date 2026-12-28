@@ -125,6 +125,20 @@ describe("US-KI-13 learn the rules before writing", () => {
     );
   });
 
+  it("US-KI-13 US-KI-14 issue 3399 the rules and the tool tell the client to declare a quality it judged itself", async () => {
+    const { body } = await tool(subA, "describe_rules");
+    const ops = (body["areas"] as Json[]).flatMap((a) => a["operations"] as Json[]);
+    const record = ops.find((o) => o["tool"] === "record_measurement") as Json;
+    const fields = record["inputSchema"]["properties"] as Json;
+    expect(fields["qualityJudgedByAi"]["description"]).toContain(
+      "true when you judged the quality",
+    );
+    expect(fields["quality"]["description"]).toContain("qualityJudgedByAi");
+    const described = MCP_TOOLS.find((t) => t.name === "record_measurement")?.description;
+    expect(described).toContain("set qualityJudgedByAi to true");
+    expect(described).toContain("also with the right 'write'");
+  });
+
   it("US-KI-13 the naming rule, every error code with its meaning, a version and a revision", async () => {
     const { body } = await tool(subA, "describe_rules");
     expect(body["naming"]).toEqual(JSON.parse(JSON.stringify(SPECIES_NAMING_RULE)));

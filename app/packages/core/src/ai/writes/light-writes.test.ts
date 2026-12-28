@@ -8,7 +8,8 @@ import { InMemoryTreatmentPort, NO_CARE_NAMES } from "./test-helpers";
 import { changeRunner } from "./change-runner";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
-import { aiClientWrite, type ClientWriteSource, type WriteRunner } from "./write-call";
+import { aiClientWrite } from "./write-call";
+import type { ClientWriteSource, WriteRunner } from "./write-runner";
 import { writeInputSchema } from "./write-schema";
 
 const now = new Date("2026-12-28T08:00:00Z");

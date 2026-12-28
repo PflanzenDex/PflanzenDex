@@ -17,8 +17,10 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement tool schema", () => {
       "value",
       "quality",
       "note",
+      "qualityJudgedByAi",
     ]);
     expect(json.required).toEqual(["specimen", "timeZone", "value"]);
+    expect(json.properties["qualityJudgedByAi"]).toEqual({ type: ["boolean", "null"] });
   });
 });
 

@@ -97,7 +97,10 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
     title: "Record a measurement",
     description:
       "Records a measurement of a specimen like the form of the app: the growth measure of its species in cm, a quality " +
-      "and a note, on the given day. The quality defaults to healthy; etiolated and conspicuous never count as success.",
+      "and a note, on the given day. The quality defaults to healthy; etiolated and conspicuous never count as success. " +
+      "When you judged the quality yourself, set qualityJudgedByAi to true: the measurement then waits as a draft for the " +
+      "keeper, also with the right 'write' (waitsFor: keeper, no stepUp), and nothing is recorded before the keeper " +
+      "adopts it, so a photo can be attached only after that. Otherwise:",
     check: measurementRecordSchema,
     fields: {
       specimen: SPECIMEN,
@@ -105,8 +108,11 @@ export const SPECIMEN_WRITE_TOOLS: readonly McpTool[] = [
       date: "Day of the measurement, YYYY-MM-DD, not after today; omitted means today.",
       value:
         "The measured length in cm (the growth measure of the species, e.g. the leaf length), 0 to 10000 in steps of 0.5.",
-      quality: `${QUALITY_MEANING} Omitted means healthy.`,
+      quality: `${QUALITY_MEANING} Omitted means healthy. If the keeper did not name it but you judged it, set qualityJudgedByAi.`,
       note: "Free note on the plant, 1 to 1000 characters.",
+      qualityJudgedByAi:
+        "true when you judged the quality yourself, for example from a photo or a description; the keeper then accepts or " +
+        "discards the whole measurement in the app. false or omitted when the keeper named the quality. Needs quality.",
     },
   }),
   tool("record_watering", {

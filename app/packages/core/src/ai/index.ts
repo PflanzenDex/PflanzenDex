@@ -144,17 +144,15 @@ export { resolveWrite } from "./writes/resolve-write";
 export type { ResolvedWrite } from "./writes/resolve-write";
 export { writeInputSchema } from "./writes/write-schema";
 export { aiClientWrite } from "./writes/write-call";
+export type { WriteCall, WriteDependencies, WriteOutcome } from "./writes/write-call";
 export type {
   CareWriteSource,
   ClientWriteSource,
   DraftForm,
   LightWriteSource,
   SpecimenWriteSource,
-  WriteCall,
-  WriteDependencies,
-  WriteOutcome,
   WriteRunner,
-} from "./writes/write-call";
+} from "./writes/write-runner";
 // Every other area (US-KI-12) and the calls that are never released (FR-KI-10, FR-KI-22).
 export { aiAreaRead, aiNotReleased, areaSchema } from "./reads/areas/area-reads";
 export type { AreaReadDependencies } from "./reads/areas/area-reads";

@@ -60,11 +60,20 @@ const noted = (key: "drafts.detail.note" | "drafts.detail.noteReplaces") => (d: 
   return typeof note === "string" && note.trim() !== "" ? [ui(key, { note: quoted(note) })] : [];
 };
 
+/** Adopting stores that the AI judged the quality, so the keeper reads it before (US-KI-14, KI-R3). */
+const measurement = (d: AiDraftRow) => {
+  const { qualityJudgedByAi } = (d.content ?? {}) as { qualityJudgedByAi?: unknown };
+  return [
+    ...(qualityJudgedByAi === true ? [ui("drafts.detail.judged")] : []),
+    ...noted("drafts.detail.note")(d),
+  ];
+};
+
 const LINES: Readonly<Record<string, (d: AiDraftRow) => readonly string[]>> = {
   [WATERING_WRITE]: watered,
   [PLAN_WRITE]: watered,
   [MOVE_WRITE]: moved,
-  [MEASUREMENT_WRITE]: noted("drafts.detail.note"),
+  [MEASUREMENT_WRITE]: measurement,
   // Without a note the measurement keeps the one it has (US-KI-04).
   photo_assessment: noted("drafts.detail.noteReplaces"),
   [CREATE_WRITE]: markers,

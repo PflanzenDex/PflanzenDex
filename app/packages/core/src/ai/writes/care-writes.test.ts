@@ -8,12 +8,8 @@ import { DONE_ON, InMemoryTreatmentPort } from "./test-helpers";
 import { CARE_WRITES } from "./specs/care-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
 import type { TreatmentItem } from "./treatment-ref";
-import {
-  aiClientWrite,
-  type ClientWriteSource,
-  type DraftForm,
-  type WriteRunner,
-} from "./write-call";
+import { aiClientWrite } from "./write-call";
+import type { ClientWriteSource, DraftForm, WriteRunner } from "./write-runner";
 import { writeInputSchema } from "./write-schema";
 
 // US-KI-14: the care through the AI client (treatments, care phase moves, measurement photos).

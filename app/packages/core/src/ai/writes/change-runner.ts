@@ -2,7 +2,7 @@
 // and reads a missing one as empty. This runner fills in the current values right before the operation runs: at the call,
 // or when the keeper adopts the draft. So a rename never takes away a light zone, not even one set in between (P-10).
 import { ok } from "../../kernel";
-import type { WriteRunner } from "./write-call";
+import type { WriteRunner } from "./write-runner";
 
 type Values = Readonly<Record<string, unknown>>;
 

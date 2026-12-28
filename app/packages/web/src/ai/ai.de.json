@@ -118,6 +118,7 @@
   "drafts.plant.potNone": "kein erfasster Topf",
   "drafts.plant.potUnknown": "unbekannter Topf",
   "drafts.clientText": "„{text}“",
+  "drafts.detail.judged": "Die Qualität hat dein KI-Client beurteilt.",
   "drafts.detail.note": "Notiz: {note}",
   "drafts.detail.noteReplaces": "Notiz (ersetzt eine vorhandene): {note}",
   "drafts.detail.plants": "Pflanzen: {names}",
