@@ -46,6 +46,32 @@ async function settle(page) {
   );
 }
 
+// The moving parts of a loading state: the skeleton blocks and the plant loader. A page state that shows them on purpose
+// carries `data-shows-loading` on an element around them.
+const PLACEHOLDER = ".animate-pulse, [role='status'] .animate-plant-sway";
+const PLACEHOLDER_LIMIT_MS = 10_000;
+
+// A quiet page is not a loaded page: while a lazy part loads, its placeholders stand still (issue 3411). Waits until no
+// visible placeholder is left, then settles again; placeholders that stay fail the picture by name (US-QG-02).
+async function settleWithContent(page, picture) {
+  const limit = Date.now() + PLACEHOLDER_LIMIT_MS;
+  for (;;) {
+    await settle(page);
+    const left = await page.evaluate(
+      (selector) =>
+        [...document.querySelectorAll(selector)].filter(
+          (e) => e.checkVisibility() && !e.closest("[data-shows-loading]"),
+        ).length,
+      PLACEHOLDER,
+    );
+    if (left === 0) return;
+    if (Date.now() >= limit)
+      throw new Error(
+        `${picture}: loading placeholders still show after ${PLACEHOLDER_LIMIT_MS / 1000} s (${left} left)`,
+      );
+  }
+}
+
 async function openStory(page, id, scheme) {
   await page.goto(storyUrl(process.env.DS_BASE_URL, id, scheme) + extra);
   await page.waitForSelector("body.sb-show-main, body.sb-show-errordisplay", { state: "attached" });
@@ -69,7 +95,7 @@ for (const scheme of SCHEMES) {
         const name = pageBaselineName(id, size, scheme);
         if (quarantined.has(name)) continue;
         await page.setViewportSize(size);
-        await settle(page);
+        await settleWithContent(page, name);
         await expect.soft(page).toHaveScreenshot(["pages", name]);
       }
     });

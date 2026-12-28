@@ -47,10 +47,11 @@ const find = (dir, suffix) =>
         .map(String)
     : [];
 
-describe("QG-U5 · US-QS-07 · visual regression catches", () => {
-  const a = dirs("a");
-  const b = dirs("b");
+// The baselines of the unchanged tree: the first test writes them, the later ones compare with `a`.
+const a = dirs("a");
+const b = dirs("b");
 
+describe("QG-U5 · US-QS-07 · visual regression catches", () => {
   it("QG-U5 · US-QS-07 · two runs on an unchanged tree produce identical screenshots", () => {
     assert.equal(runCatalog({ fixtures: true, update: true, ...a }).status, 0);
     assert.equal(runCatalog({ fixtures: true, update: true, ...b }).status, 0);
@@ -108,6 +109,42 @@ describe("QG-U5 · US-QS-07 · visual regression catches", () => {
     });
     assert.notEqual(r.status, 0);
     assert.equal(r.findings.length, 2 + 10); // the new page without baselines fails (FR-QG-27)
+  });
+});
+
+describe("QG-U5 · US-QG-02 · loading placeholders of a page (#3411)", () => {
+  it("QG-U5 · US-QG-02 · a page whose placeholders go late is pictured with its content (#3411)", () => {
+    const out = dirs("late").outputDir;
+    const r = runCatalog({ fixtures: true, ...a, outputDir: out, storyArgs: "loading:late" });
+    assert.equal(r.status, 0);
+  });
+
+  it("QG-U5 · US-QG-02 · placeholders that stay fail the check, which names the picture and the reason (#3411)", () => {
+    const out = dirs("stuck").outputDir;
+    const r = runCatalog({ fixtures: true, ...a, outputDir: out, storyArgs: "loading:stuck" });
+    assert.notEqual(r.status, 0);
+    const reports = find(out, "error-context.md").map((f) =>
+      fs.readFileSync(path.join(out, f), "utf8"),
+    );
+    for (const scheme of ["light", "dark"]) {
+      const picture = `ds-snapshot-fixture-page--default--360x640--${scheme}.png`;
+      assert.ok(
+        reports.some((text) => text.includes(`${picture}: loading placeholders still show after`)),
+        `no report names ${picture} and the reason`,
+      );
+    }
+    assert.deepEqual(find(out, "-diff.png"), [], "no picture of the placeholders is compared");
+  });
+
+  it("QG-U5 · US-QG-02 · a page state that shows its loading state on purpose is still pictured (#3411)", () => {
+    const shown = dirs("shown");
+    const r = runCatalog({ fixtures: true, update: true, ...shown, storyArgs: "loading:shown" });
+    assert.equal(r.status, 0);
+    const pictures = hashes(shown.pageSnapshotDir);
+    const names = expectedPageBaselines(["ds-snapshot-fixture-page--default"]);
+    assert.deepEqual(Object.keys(pictures).sort(), names.sort());
+    const loaded = hashes(a.pageSnapshotDir);
+    for (const name of names) assert.notEqual(pictures[name], loaded[name], name);
   });
 });
 
