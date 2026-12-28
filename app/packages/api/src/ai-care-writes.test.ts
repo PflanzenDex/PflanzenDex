@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  CARE_PHASE_DORMANCY,
   CARE_WRITES,
   InMemoryObjectStore,
   MAX_SWITCH,
@@ -43,8 +44,24 @@ const TODAY = "2026-11-02";
 const call: ClientApp["call"] = (...args) => app.call(...args);
 const tool: ClientApp["tool"] = (...args) => app.tool(...args);
 const targets = new Map<string, string>();
+/** The app and its AI interface three days later: the drafts of `NOW` are still open. */
+const LATER = new Date(NOW.getTime() + 3 * 86_400_000);
+const adoptLater = async (sub: string, id: string) => {
+  const { ai: client, ...rest } = app.options;
+  const options = { ...rest, clock: () => LATER, ai: { ...client, clock: () => LATER } };
+  const res = await createApp(options as typeof app.options).request(`/ai/drafts/${id}/adopt`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${web(sub)}`,
+      "content-type": "application/json",
+      "idempotency-key": randomUUID(),
+    },
+    body: "{}",
+  });
+  return res.status;
+};
 
-async function collection(sub: string, who: string) {
+async function collection(sub: string, who: string, dormancyFrom = "11-01") {
   const species = await call(web(sub), "POST", "/species", {
     latinName: `Kicare${tag}${who} vera`,
     germanName: `Pflegeprobe ${tag} ${who}`,
@@ -54,7 +71,7 @@ async function collection(sub: string, who: string) {
     growthMeasure: "rosette_diameter",
     etiolationSigns: "Rosette streckt sich.",
     successCriteria: "Dichte, flache Rosette.",
-    dormancyFrom: "11-01",
+    dormancyFrom,
     dormancyUntil: "03-15",
   });
   const cool = await call(web(sub), "POST", "/locations", { name: `Flur ${who}`, kind: "indoor" });
@@ -97,7 +114,11 @@ beforeAll(async () => {
   app = clientApp(pool, {
     aiClock: () => NOW,
     media: { store, processor: createSharpProcessor() },
-    phaseLocation: { phaseLocation: async (userId) => targets.get(userId) ?? null },
+    // A place of its own per phase, so a move on a day of the growth phase has another target.
+    phaseLocation: {
+      phaseLocation: async (userId, _species, phase) =>
+        targets.get(phase === CARE_PHASE_DORMANCY ? userId : `${userId} growth`) ?? null,
+    },
   });
   for (const sub of SUBS) await call(web(sub), "GET", "/account");
   A = await collection(subA, "anna");
@@ -217,6 +238,36 @@ describe("US-KI-14 US-BEH-01 US-BEH-03 treatments through the AI client", () => 
     });
     expect((await adopt(subD, doneId)).status).toBe(200);
     expect((await treatmentsOf(subD)).map((t) => t["done_at"])).toContain(TODAY);
+  });
+});
+
+describe("US-KI-14 NFR-08 a draft counts for the day the client sent it", () => {
+  it("US-KI-14 NFR-08 a tick-off adopted three days later is done on the day it was sent", async () => {
+    await call(web(subD), "POST", "/treatments", {
+      specimenIds: [D.red.id],
+      reason: "Rost",
+      date: "2026-11-01",
+    });
+    const treatment = `${D.red.name}: Rost, 2026-11-01`;
+    const r = await tool(subD, "complete_treatment", { treatment, timeZone: TZ }, DRAFT);
+    expect(await adoptLater(subD, r.body["draft"]["id"])).toBe(200);
+    const row = (await treatmentsOf(subD)).find((t) => t["reason"] === "Rost");
+    expect(row?.["done_at"]).toBe(TODAY);
+  });
+
+  it("US-KI-14 KI-R3 a move adopted after the phase changed goes to the target the inbox showed", async () => {
+    // Growth on 2 November, dormancy from 4 November on: another target on the day of the adoption.
+    const late = await collection(subD, "doris", "11-04");
+    const account = await accountOf(subD);
+    targets.set(`${account} growth`, late.cool["id"]);
+    const input = { specimens: [late.blue.id], timeZone: TZ };
+    const r = await tool(subD, "confirm_care_phase_move", input, DRAFT);
+    const id = r.body["draft"]["id"];
+    expect((await inboxRow(subD, id))["targetNames"]).toEqual(["Flur doris"]);
+    expect(await adoptLater(subD, id)).toBe(200);
+    const moved = (await call(web(subD), "GET", `/specimens/${late.blue.id}`)).body;
+    expect(moved["locationId"]).toBe(late.cool["id"]);
+    expect(late.cool["id"]).not.toBe(targets.get(account));
   });
 });
 
@@ -496,6 +547,24 @@ describe("US-KI-14 KI-R3 QG-D3 a photo that waits for the keeper", () => {
     )?.[1];
     await handler?.({ payload: rows[0].payload } as never, NOW);
     expect([await isStored(photo), await isStored(thumbnailName(photo))]).toEqual([false, false]);
+  });
+});
+
+describe("US-KI-14 only the tool creates a draft of a care write", () => {
+  it.each(CARE_WRITES)("US-KI-14 propose_draft refuses %s and stores nothing", async (type) => {
+    const before = (await call(web(subA), "GET", "/ai/drafts")).body["drafts"];
+    const r = await call(ai(subA), "POST", "/mcp/drafts", {
+      type,
+      content: { photo: `draft-${randomUUID()}.webp` },
+      source: "x",
+    });
+    expect([r.status, r.body["error"]["details"]]).toEqual([
+      400,
+      [{ field: "type", code: "input.invalid" }],
+    ]);
+    expect((await call(web(subA), "GET", "/ai/drafts")).body["drafts"]).toEqual(before);
+    const types = await call(ai(subA), "GET", "/mcp/draft-types");
+    expect(JSON.stringify(types.body)).not.toContain(type);
   });
 });
 
