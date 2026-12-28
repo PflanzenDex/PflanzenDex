@@ -2,7 +2,7 @@
 # Tailscale node image of the Funnel names (TE-03, TE-21, docker-compose.funnel.yml): the pinned Tailscale image with the
 # serve config baked in at /config/serve.json (TS_SERVE_CONFIG). Build context is `app/`. Base image pinned to an exact
 # version and a digest (#761). The node keeps its state in its own volume, not in the image.
-FROM tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
+FROM tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
 # Fixed Alpine packages arrive even when the upstream image is not rebuilt yet (issue 2849).
 RUN apk upgrade --no-cache
 # The node runs as uid 65532 (docker-compose.funnel.yml, #2872). A new named volume copies the owner and mode of this

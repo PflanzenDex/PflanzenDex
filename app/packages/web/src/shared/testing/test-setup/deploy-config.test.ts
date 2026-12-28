@@ -371,7 +371,7 @@ describe("TE-03 · sign-in service in the stack", () => {
       "image: ghcr.io/pflanzendex/pflanzendex-keycloak:${IMAGE_TAG_KEYCLOAK",
     );
     expect(read("deploy/docker/keycloak/Dockerfile")).toContain(
-      "FROM quay.io/keycloak/keycloak:26.8.2@sha256:",
+      "FROM quay.io/keycloak/keycloak:26.8.4@sha256:",
     );
     expect(keycloak).toContain('command: ["start", "--optimized", "--import-realm"]');
     expect(keycloak).not.toContain("start-dev");

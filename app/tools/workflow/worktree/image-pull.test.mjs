@@ -73,9 +73,9 @@ describe("US-QG-01 image references", () => {
       tag: "v1.2.3-noble",
       digest: undefined,
     });
-    const kc = `quay.io/keycloak/keycloak:26.8.2@${DIGEST}`;
+    const kc = `quay.io/keycloak/keycloak:26.8.4@${DIGEST}`;
     assert.equal(mirrorRef(kc, MIRROR), `${MIRROR}/keycloak@${DIGEST}`);
-    assert.equal(mirrorTarget(kc, MIRROR), `${MIRROR}/keycloak:26.8.2`);
+    assert.equal(mirrorTarget(kc, MIRROR), `${MIRROR}/keycloak:26.8.4`);
     assert.equal(mirrorRef(ORIGIN, MIRROR), `${MIRROR}/playwright:v1.2.3-noble`);
   });
 

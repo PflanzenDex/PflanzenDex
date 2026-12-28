@@ -4,7 +4,7 @@
 # service's role and database); `db-roles` runs init-db-roles.sh with transfer-ownership.sql (the owner role of the app
 # database, #907). The scripts only call `psql` over the network, so the server image (postgres:18-alpine) is not needed
 # (issue 2856). Build context is `app/`. Base image pinned to an exact version and a digest (#761).
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # The client has the major of the server (PostgreSQL 18). `apk upgrade` brings fixed Alpine packages (issue 2849).
 # compose runs the scripts as the user `postgres` (user: postgres); the package creates it (uid 70, as in the server image).
 RUN apk upgrade --no-cache \
