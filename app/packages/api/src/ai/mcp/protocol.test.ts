@@ -349,6 +349,14 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     }
   });
 
+  it("US-KI-15 US-LIC-05 the zone tools say that the first zone is the cutting light and stays first", () => {
+    expect(tool("create_light_zone").description).toContain(
+      "the first one created becomes zone 1, the cutting light, whatever its lux ceiling",
+    );
+    expect(tool("create_light_zone").description).toContain("apply_default_light_zones first");
+    expect(tool("update_light_zone").description).toContain("Zone 1 keeps its place");
+  });
+
   it("FR-KI-22 no human-only name is a tool, and the decided names are in the map of human-only names", () => {
     const toolNames = MCP_TOOLS.map((t) => t.name);
     const humanOnly = Object.keys(NOT_RELEASED_TOOLS);

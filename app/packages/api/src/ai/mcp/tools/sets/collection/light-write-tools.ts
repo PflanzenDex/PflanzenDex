@@ -15,7 +15,11 @@ import { writeTool } from "./write-tool";
 const tool = writeTool("every changed location or light zone");
 const KEEPS = " An omitted field keeps its value.";
 const RENUMBERS =
-  " The place of a zone follows its lux ceiling, so other zones can get a new number: the answer lists them.";
+  " Behind zone 1 the place of a zone follows its lux ceiling, so other zones can get a new number: the answer lists them.";
+/** The first zone stays the cutting light by its own rule (US-LIC-05, Q-123), and no tool can move it. */
+const FIRST =
+  " In an account without light zones the first one created becomes zone 1, the cutting light, whatever its lux ceiling, " +
+  "and stays there: call apply_default_light_zones first, or create the cutting light first.";
 const LOCATION_FIELDS = {
   name: "Name of the location, unique in the account, e.g. 'Regal 2'.",
   kind: "indoor or outdoor.",
@@ -47,7 +51,7 @@ export const LIGHT_WRITE_TOOLS: readonly McpTool[] = [
   }),
   tool("create_light_zone", {
     title: "Add a light zone",
-    description: `Creates a light zone like the form of the app. ${ZONE_ORDER}${RENUMBERS}`,
+    description: `Creates a light zone like the form of the app. ${ZONE_ORDER}${FIRST}${RENUMBERS}`,
     check: lightZoneCreateSchema,
     fields: ZONE_FIELDS,
   }),
@@ -55,7 +59,7 @@ export const LIGHT_WRITE_TOOLS: readonly McpTool[] = [
     title: "Change a light zone",
     description:
       `Changes the name, lux ceiling, PPFD or daylight mark of a light zone; its plants and locations stay in it.${KEEPS} ` +
-      `${ZONE_ORDER}${RENUMBERS}`,
+      `${ZONE_ORDER} Zone 1 keeps its place also with another lux ceiling.${RENUMBERS}`,
     check: lightZoneUpdateSchema,
     fields: { ...ZONE_FIELDS, lightZone: REF("light zone to change; its number works too", "3") },
   }),
