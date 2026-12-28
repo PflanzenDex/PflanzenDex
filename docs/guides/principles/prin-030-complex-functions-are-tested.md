@@ -1,6 +1,6 @@
 ---
 id: PRIN-030
-title: A complex function must be tested, CRAP score at most 450 per function
+title: A complex function must be tested, CRAP score at most 110 per function
 maturity: gated
 spec: [QG-K3, US-QG-08, FR-QG-16]
 ---
@@ -11,7 +11,7 @@ A complex function is acceptable when it is well tested; it is a risk when it is
 
 ## How it is measured
 
-Number of functions in changed files whose CRAP score (complexity squared times the uncovered share cubed, plus complexity) is above `crap.max` in `app/config/gates/quality-limits.json` (450, a starting value taken from another project, assumption). Target: 0 on the diff. `make crap ARGS=--all` checks the whole project and is report material.
+Number of functions in changed files whose CRAP score (complexity squared times the uncovered share cubed, plus complexity) is above `crap.max` in `app/config/gates/quality-limits.json` (110: without a test, a function may have a complexity of at most 10; owner decision 2026-12-28). Target: 0 on the diff. `make crap ARGS=--all` checks the whole project and is report material.
 
 ## Checked by
 
