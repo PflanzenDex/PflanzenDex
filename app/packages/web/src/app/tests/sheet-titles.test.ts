@@ -80,6 +80,9 @@ const BARS: Record<string, readonly (readonly [table: string, ...keys: string[]]
   "wishlist/wish-form/wish-form.tsx": [["wishlist/wishlist", "layers.newWish"]],
 };
 
+/** The files of `FormBar` and of `TaskFormEnd`, which draws the bar for the plant tasks: the forms that use them count. */
+const DRAWS_THE_BAR = /^(shared\/ui\/form-bar|collection\/specimens\/cards\/parts\/parts\.tsx$)/;
+
 function components(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -101,7 +104,9 @@ describe("US-QS-15 the title of a sheet stands in its bar (SG-SHEET-10)", () => 
   it("US-QS-15 · SG-SHEET-10 every file with a FormBar names the titles of its bar", () => {
     const rendering = components(SRC)
       .map((path) => relative(SRC, path).split(sep).join("/"))
-      .filter((file) => !file.startsWith("shared/ui/form-bar") && /<FormBar[\s/>]/.test(read(file)))
+      .filter(
+        (file) => !DRAWS_THE_BAR.test(file) && /<(FormBar|TaskFormEnd)[\s/>]/.test(read(file)),
+      )
       .sort();
     expect(rendering).toEqual(Object.keys(BARS).sort());
   });
