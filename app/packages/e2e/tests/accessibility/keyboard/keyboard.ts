@@ -71,6 +71,8 @@ export async function signInByKeyboard(page: Page, account: TestAccount): Promis
   await typeInto(page, page.locator("#username"), account.email);
   await typeInto(page, page.locator("#password"), account.password);
   await page.keyboard.press("Enter");
+  // "/" shows the skeleton of Heute until the redirect to "Heute" runs: a destination opened before it is overridden (issue 2324).
+  await expect(page).toHaveURL(/\/today/);
   await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("link", { name: "Zum Inhalt springen" })).toBeAttached();
 }

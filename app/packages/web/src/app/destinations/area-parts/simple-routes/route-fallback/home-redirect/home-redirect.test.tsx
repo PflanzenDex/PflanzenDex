@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Link, Route, Routes, useLocation } from "react-router";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { Link, Route, Routes, useLocation, useNavigate } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   RESTORE_WITHIN_MS,
@@ -20,7 +21,19 @@ function Where() {
   return <p data-testid="where">{pathname + search}</p>;
 }
 
-function start(address = "/", account = "a1") {
+/** A tab chosen while the skeleton shows: the layout effect runs after the first commit and before the redirect. */
+function ChosenEarly({ to }: { to: string }) {
+  const navigate = useNavigate();
+  const chosen = useRef(false);
+  useLayoutEffect(() => {
+    if (chosen.current) return;
+    chosen.current = true;
+    void navigate(to);
+  }, [navigate, to]);
+  return null;
+}
+
+function start(address = "/", account = "a1", early: ReactNode = null) {
   window.history.replaceState(null, "", address);
   return render(
     <TransitionRouter>
@@ -31,6 +44,7 @@ function start(address = "/", account = "a1") {
         <Route path="*" element={null} />
       </Routes>
       <Where />
+      {early}
     </TransitionRouter>,
   );
 }
@@ -126,6 +140,13 @@ describe("US-QS-32 · SG-SYS-02 a cold start restores the tab and the page the k
     rememberPlace("a1", "/friends", Date.now() - HOUR);
     await userEvent.click(screen.getByRole("link", { name: "Zum Start" }));
     await waitFor(() => expect(where()).toBe("/today"));
+  });
+
+  it("US-QS-32 a tab chosen before the redirect ran wins over Heute and over the stored place (issue 2324)", async () => {
+    rememberPlace("a1", "/friends", Date.now() - HOUR);
+    start("/", "a1", <ChosenEarly to="/discover" />);
+    await waitFor(() => expect(where()).toBe("/discover"));
+    expect(window.location.pathname).toBe("/discover");
   });
 
   it("US-SOZ-01 IL-7 · US-QS-32 a kept invitation link wins over the place and Freunde lies one step above Heute", async () => {
