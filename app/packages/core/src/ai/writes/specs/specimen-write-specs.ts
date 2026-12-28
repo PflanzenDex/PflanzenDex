@@ -3,6 +3,7 @@
 // are references the server resolves by id or by name (FR-KI-15) and which fields go to the operation as they are.
 // Everything else is dropped before the operation sees it, so a field that is human-only (the private notes, FR-KI-22)
 // never reaches it. Meaning and limits of the fields stay with the operation (P-03).
+import { ZONE, type Ref, type WriteSpec } from "./write-refs";
 
 /** The write tools of the collection; each name is its operation in AI_OPERATION_CLASSES (class `write`, FR-KI-12). */
 export const SPECIMEN_WRITES = [
@@ -28,33 +29,10 @@ export const WATERING_WRITE = "record_watering" as const;
 /** The most specimens one watering takes: the bound of monitoring.water (MAX_WATERED); ai imports no monitoring code. */
 export const WATERED_MAX = 100;
 
-export type RefKind = "species" | "specimen" | "location" | "lightZone";
-
-/** A reference argument: what it names, the id field of the operation it fills and whether it is a list of them. */
-export interface Ref {
-  readonly kind: RefKind;
-  readonly to: string;
-  readonly list?: true;
-  /** The most entries a list takes; a longer list is refused before any entry is resolved (FR-KI-20). */
-  readonly max?: number;
-}
-
-export interface WriteSpec {
-  readonly refs: Readonly<Record<string, Ref>>;
-  /** Fields of the operation taken as they are; the operation checks them. */
-  readonly pass: readonly string[];
-  /**
-   * A draft stores today's local date when the keeper gave none: the day the client delivered the entry, not the day it
-   * is adopted (US-KI-09, NFR-08).
-   */
-  readonly draftDate?: true;
-}
-
 const SPECIMEN: Readonly<Record<string, Ref>> = {
   specimen: { kind: "specimen", to: "specimenId" },
 };
 const LOCATION: Ref = { kind: "location", to: "locationId" };
-const ZONE: Ref = { kind: "lightZone", to: "lightZoneId" };
 
 export const SPECIMEN_WRITE_SPECS: Readonly<Record<SpecimenWrite, WriteSpec>> = {
   create_specimen: {
@@ -78,6 +56,3 @@ export const SPECIMEN_WRITE_SPECS: Readonly<Record<SpecimenWrite, WriteSpec>> = 
     draftDate: true,
   },
 };
-
-/** The longest reference the server resolves (the read tools take the same, US-KI-11). */
-export const REFERENCE_LENGTH = { min: 1, max: 200 } as const;

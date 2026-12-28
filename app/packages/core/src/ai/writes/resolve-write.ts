@@ -1,17 +1,13 @@
-// Resolves the references of a write tool of the collection within the account (FR-KI-15, KI-R4): an id or a readable
+// Resolves the references of a write tool of the AI client within the account (FR-KI-15, KI-R4): an id or a readable
 // name, one hit is used, several or none are refused with the candidates or `not_found`, and nothing is written.
 import { appError, failed, isId, ok, type Result } from "../../kernel";
 import { resolveSpecies, type ReadDependencies } from "../reads/collection/catalog-reads";
 import { resolveSpecimen } from "../reads/collection/collection-reads";
 import { referenceError, resolveName, type Named } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
-import {
-  REFERENCE_LENGTH,
-  SPECIMEN_WRITE_SPECS,
-  type Ref,
-  type RefKind,
-  type SpecimenWrite,
-} from "./specimen-write-specs";
+import { isLightWrite } from "./specs/light-write-specs";
+import { REFERENCE_LENGTH, type Ref, type RefKind } from "./specs/write-refs";
+import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
 
 const NO_MORE_NAMES = (): string[] => [];
 const named = (
@@ -112,23 +108,30 @@ async function listValue(
   return ok(ids);
 }
 
-/** The resolved input of the operation and the specimen it targets (null for a new one or a list). */
+/** The resolved input of the operation and the entry it changes (null for a new one or a list). */
 export interface ResolvedWrite {
   readonly input: Readonly<Record<string, unknown>>;
-  readonly specimenId: string | null;
+  readonly targetId: string | null;
   readonly view: CollectionView;
+}
+
+/** The entry an operation changes: a specimen, or the location or light zone under its own `id`. */
+export function targetIdOf(input: Readonly<Record<string, unknown>>): string | null {
+  const id = input["specimenId"] ?? input["id"];
+  return typeof id === "string" ? id : null;
 }
 
 /** The operation's input: references resolved within the account (FR-KI-15, KI-R4), only listed fields passed on. */
 export async function resolveWrite(
   deps: ReadDependencies,
   userId: string,
-  write: SpecimenWrite,
+  write: ClientWrite,
   args: unknown,
 ): Promise<Result<ResolvedWrite>> {
   const raw = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;
-  const view = await collectionView(deps.source, userId, "UTC");
-  const { refs, pass } = SPECIMEN_WRITE_SPECS[write];
+  // Locations and light zones name no specimen, so their writes do not read the plants.
+  const view = await collectionView(deps.source, userId, isLightWrite(write) ? null : "UTC");
+  const { refs, pass } = WRITE_SPECS[write];
   const input: Record<string, unknown> = {};
   for (const k of pass) if (raw[k] !== undefined) input[k] = raw[k];
   const scope = { deps, userId, view };
@@ -140,6 +143,5 @@ export async function resolveWrite(
     if (!r.ok) return r;
     input[ref.to] = r.value;
   }
-  const specimenId = typeof input["specimenId"] === "string" ? input["specimenId"] : null;
-  return ok({ input, specimenId, view });
+  return ok({ input, targetId: targetIdOf(input), view });
 }

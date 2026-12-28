@@ -83,8 +83,22 @@ function source(): CollectionReadSource {
     zones: async (u) =>
       mine(u)
         ? [
-            { id: uuid(21), name: "Hell", luxCeiling: 20000, ppfd: null, sortOrder: 3 },
-            { id: uuid(20), name: "Stecklingslicht", luxCeiling: 5000, ppfd: 100, sortOrder: 1 },
+            {
+              id: uuid(21),
+              name: "Hell",
+              luxCeiling: 20000,
+              ppfd: null,
+              sortOrder: 3,
+              daylight: true,
+            },
+            {
+              id: uuid(20),
+              name: "Stecklingslicht",
+              luxCeiling: 5000,
+              ppfd: 100,
+              sortOrder: 1,
+              daylight: false,
+            },
           ]
         : [],
     measurements: async (u, id) =>

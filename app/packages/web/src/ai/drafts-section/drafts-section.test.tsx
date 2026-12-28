@@ -217,6 +217,72 @@ describe("US-KI-09 inbox of AI drafts", () => {
     },
   );
 
+  it.each([
+    ["create_location", { name: "Regal 2", kind: "indoor" }, {}, "Neuer Standort: Regal 2, innen"],
+    [
+      "create_location",
+      { name: "Balkon", kind: "outdoor", lightZoneId: "z3" },
+      { lightZoneName: "Lampe 3" },
+      "Neuer Standort: Balkon, außen, Lichtzone 3",
+    ],
+    [
+      "create_light_zone",
+      { name: "Balkon", luxCeiling: 9000, ppfd: 300, daylight: true },
+      {},
+      "Neue Lichtzone: Balkon, Lux-Obergrenze 9.000 lx, PPFD 300 µmol/m²/s, Tageslicht reicht",
+    ],
+    ["apply_default_light_zones", {}, {}, "Standard-Lichtzonen"],
+    ["apply_default_locations", {}, {}, "Neuer Standort: Zuhause"],
+    [
+      "update_location",
+      { id: "l1", lightZoneId: "z1" },
+      { placeName: "Regal 2", lightZoneName: "Südfenster" },
+      "Standort ändern: Regal 2, Lichtzone Südfenster",
+    ],
+    [
+      "update_location",
+      { id: "l1", name: "Bad", kind: "indoor", lightZoneId: null },
+      { placeName: "Regal 2" },
+      "Standort ändern: Regal 2, neuer Name „Bad“, innen, keine Lichtzone",
+    ],
+    [
+      "update_location",
+      { id: "l1", lightZoneId: "z9" },
+      { placeName: null, lightZoneName: null },
+      "Standort ändern: unbekannter Standort, unbekannte Lichtzone",
+    ],
+    [
+      "update_light_zone",
+      { id: "z1", name: "Süd", luxCeiling: 1 },
+      { placeName: "Lampe 2" },
+      "Lichtzone ändern: Zone 2, neuer Name „Süd“, Lux-Obergrenze 1 lx",
+    ],
+    [
+      "update_light_zone",
+      { id: "z1", ppfd: null, daylight: false },
+      { placeName: null },
+      "Lichtzone ändern: unbekannte Lichtzone, PPFD unbekannt, Tageslicht reicht nicht",
+    ],
+    [
+      "update_light_zone",
+      { id: "z1", name: "Süd", daylight: null },
+      { placeName: "Süd" },
+      "Lichtzone ändern: Süd",
+    ],
+  ])(
+    "US-KI-15 KI-R3 a drafted %s with %o %o names the entry and every value it sets",
+    async (type, content, named, title) => {
+      fakeServer([row({ type, content, ...named })]);
+      show();
+      // The unit keeps to its number with a no-break space.
+      const plain = (text: string) => text.replaceAll("\u00a0", " ");
+      const name = (n: string) => plain(n) === `${title} übernehmen`;
+      expect(await screen.findByRole("button", { name })).toBeTruthy();
+      const list = screen.getByRole("grid", { name: "KI-Entwürfe" });
+      expect(plain(list.querySelector("strong")?.textContent ?? "")).toBe(title);
+    },
+  );
+
   it("US-QS-32 · SG-TYPE-08 a proposed species and a new plant name the species in italics", async () => {
     fakeServer([
       row({

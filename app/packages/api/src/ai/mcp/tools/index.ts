@@ -7,6 +7,7 @@ import { ACCOUNT_TOOLS } from "./sets/account-tools";
 import { AREA_TOOLS } from "./sets/areas/area-tools";
 import { EQUIPMENT_TOOLS } from "./sets/areas/equipment-tools";
 import { COLLECTION_TOOLS } from "./sets/collection/collection-tools";
+import { LIGHT_WRITE_TOOLS } from "./sets/collection/light-write-tools";
 import { SPECIMEN_WRITE_TOOLS } from "./sets/collection/specimen-write-tools";
 import { RESEARCH_TOOLS } from "./sets/research-tools";
 import { RULES_TOOLS } from "./sets/rules-tools";
@@ -20,7 +21,7 @@ export { NOT_RELEASED_TOOLS } from "./not-released-tools";
 export const MCP_TOOL_SETS: Readonly<Record<string, readonly McpTool[]>> = {
   account: ACCOUNT_TOOLS,
   research: RESEARCH_TOOLS,
-  collection: [...COLLECTION_TOOLS, ...SPECIMEN_WRITE_TOOLS],
+  collection: [...COLLECTION_TOOLS, ...SPECIMEN_WRITE_TOOLS, ...LIGHT_WRITE_TOOLS],
   rules: RULES_TOOLS,
   areas: AREA_TOOLS,
   equipment: EQUIPMENT_TOOLS,

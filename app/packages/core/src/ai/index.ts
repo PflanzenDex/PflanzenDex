@@ -103,17 +103,25 @@ export {
 // Keeping the specimens through the AI client (US-KI-14, KI-R10, FR-KI-14).
 export {
   MARKER_WRITE,
-  REFERENCE_LENGTH,
   SPECIMEN_WRITES,
   SPECIMEN_WRITE_SPECS,
   WATERING_WRITE,
-} from "./writes/specimen-write-specs";
-export type { SpecimenWrite } from "./writes/specimen-write-specs";
-export { resolveWrite } from "./writes/specimen-writes";
-export type { ResolvedWrite } from "./writes/specimen-writes";
+} from "./writes/specs/specimen-write-specs";
+export type { SpecimenWrite } from "./writes/specs/specimen-write-specs";
+// Keeping the locations and light zones (US-KI-15): the same way through `aiClientWrite`.
+export { LIGHT_WRITES, LOCATION_CHANGE_WRITE } from "./writes/specs/light-write-specs";
+export type { LightWrite } from "./writes/specs/light-write-specs";
+export { CLIENT_WRITES } from "./writes/specs/write-specs";
+export type { ClientWrite } from "./writes/specs/write-specs";
+export { REFERENCE_LENGTH } from "./writes/specs/write-refs";
+export { changeRunner } from "./writes/change-runner";
+export { resolveWrite } from "./writes/resolve-write";
+export type { ResolvedWrite } from "./writes/resolve-write";
 export { writeInputSchema } from "./writes/write-schema";
-export { aiSpecimenWrite } from "./writes/write-call";
+export { aiClientWrite } from "./writes/write-call";
 export type {
+  ClientWriteSource,
+  LightWriteSource,
   SpecimenWriteSource,
   WriteCall,
   WriteDependencies,

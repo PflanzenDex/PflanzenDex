@@ -1,12 +1,14 @@
 // The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name, the plant(s) and the day.
-import { MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
+import { LIGHT_WRITES, LOCATION_DEFAULT, MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
+import { placeTitle } from "./drafts-section.places";
 
 const ui = texts(table);
+const NEW_LOCATION = ui("drafts.type.createLocation");
 const WATERING_LABEL = ui("drafts.type.recordWatering");
 
 const TYPE_TEXT: Record<string, string> = {
@@ -24,7 +26,15 @@ const TYPE_TEXT: Record<string, string> = {
   restore_specimen: ui("drafts.type.restoreSpecimen"),
   record_measurement: ui("drafts.type.recordMeasurement"),
   record_watering: WATERING_LABEL,
+  // The locations and light zones (US-KI-15); the default location is named by its one name.
+  create_location: NEW_LOCATION,
+  update_location: ui("drafts.type.updateLocation"),
+  create_light_zone: ui("drafts.type.createLightZone"),
+  update_light_zone: ui("drafts.type.updateLightZone"),
+  apply_default_light_zones: ui("drafts.type.applyDefaultLightZones"),
+  apply_default_locations: `${NEW_LOCATION}: ${LOCATION_DEFAULT.name}`,
 };
+const PLACE_WRITES: ReadonlySet<string> = new Set(LIGHT_WRITES);
 const DECISION_TEXT: Record<string, string> = {
   yes: ui("drafts.decision.yes"),
   no: ui("drafts.decision.no"),
@@ -116,5 +126,6 @@ export const title = (d: AiDraftRow) => {
   // Core `aiDrafts` sets `speciesName` for a drafted new plant only, and `plantName` for a change of a plant only.
   if (d.speciesName !== undefined) return newPlantTitle(d);
   if (d.plantName !== undefined) return changeTitle(d);
+  if (PLACE_WRITES.has(d.type)) return placeTitle(TYPE_TEXT[d.type] ?? d.type, d);
   return contentTitle(d);
 };

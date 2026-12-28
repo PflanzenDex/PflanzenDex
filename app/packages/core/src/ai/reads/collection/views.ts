@@ -42,6 +42,7 @@ export interface LocationOut {
 export interface ZoneOut extends ZoneRef {
   readonly luxCeiling: number;
   readonly ppfd: number | null;
+  readonly daylight: boolean;
 }
 
 const byName = <T extends { name: string; id: string }>(a: T, b: T) =>
@@ -106,6 +107,7 @@ export async function collectionView(
       number: i + 1,
       luxCeiling: z.luxCeiling,
       ppfd: z.ppfd,
+      daylight: z.daylight,
     })),
   };
 }

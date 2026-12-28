@@ -1,0 +1,58 @@
+// The title of a drafted location or light zone (US-KI-15): it names the entry and then every value the draft sets, because
+// the keeper adopts all of them with one tap (KI-R3). A value the draft leaves out keeps what it is and is not named.
+import { LOCATION_CHANGE_WRITE, zoneLabel, zoneNameAfterZone } from "@pflanzendex/core";
+import { numberText } from "@/shared/lib/format";
+import { texts } from "@/shared/lib/text-rules/texts";
+import table from "../ai.de.json";
+import type { AiDraftRow } from "../api/connections-api";
+
+const ui = texts(table);
+
+const KIND_TEXT: Record<string, string> = {
+  indoor: ui("drafts.place.indoor"),
+  outdoor: ui("drafts.place.outdoor"),
+};
+const amount = (value: unknown) => (typeof value === "number" ? numberText(value) : String(value));
+
+/** The light zone a location gets, by the name the app gives it; not in the account = unknown (P-04, P-08). */
+const zoneText = (d: AiDraftRow) =>
+  d.lightZoneName
+    ? ui("drafts.place.zone", { zone: zoneNameAfterZone(d.lightZoneName) })
+    : ui("drafts.lightZone.unknown");
+
+/** How each value of a draft reads. */
+const VALUE_TEXT: Record<string, (value: unknown, d: AiDraftRow) => string | null> = {
+  kind: (value) => KIND_TEXT[String(value)] ?? String(value),
+  lightZoneId: (value, d) => (value === null ? ui("drafts.place.zoneNone") : zoneText(d)),
+  luxCeiling: (value) => ui("drafts.place.lux", { value: amount(value) }),
+  ppfd: (value) =>
+    value === null
+      ? ui("drafts.place.ppfdNone")
+      : ui("drafts.place.ppfd", { value: amount(value) }),
+  // No value is no change: the operation keeps the stored mark, and a new zone has none (US-LIC-06).
+  daylight: (value) =>
+    value === null ? null : ui(value ? "drafts.place.daylight" : "drafts.place.daylightNone"),
+};
+
+/** The changed entry as the app names it; `null` = not in the account (P-04, P-08). */
+const changedPlace = (d: AiDraftRow) => {
+  if (d.type === LOCATION_CHANGE_WRITE) return d.placeName ?? ui("drafts.location.unknown");
+  return d.placeName ? zoneLabel(d.placeName) : ui("drafts.lightZone.unknown");
+};
+
+/** A new entry by its own name; a changed one by its current name and, when it differs, the new one. */
+const nameTexts = (d: AiDraftRow, name: unknown) => {
+  const given = typeof name === "string" ? name : null;
+  if (d.placeName === undefined) return given === null ? [] : [given];
+  const renamed = given !== null && given !== d.placeName;
+  return [changedPlace(d), ...(renamed ? [ui("drafts.place.newName", { name: given })] : [])];
+};
+
+export function placeTitle(label: string, d: AiDraftRow): string {
+  const content = (d.content ?? {}) as Record<string, unknown>;
+  const values = Object.entries(VALUE_TEXT).map(([field, text]) =>
+    content[field] === undefined ? null : text(content[field], d),
+  );
+  const parts = [...nameTexts(d, content["name"]), ...values.filter((v) => v !== null)];
+  return parts.length > 0 ? `${label}: ${parts.join(", ")}` : label;
+}

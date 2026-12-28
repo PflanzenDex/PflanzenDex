@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { idField, ok, orNull, shape, textField, timeZoneField } from "../../kernel";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
-import { SPECIMEN_WRITES, type SpecimenWrite } from "./specimen-write-specs";
-import { aiSpecimenWrite, type WriteCall, type WriteRunner } from "./write-call";
+import type { SpecimenWrite } from "./specs/specimen-write-specs";
+import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
+import { aiClientWrite, type WriteCall, type WriteRunner } from "./write-call";
 import { writeInputSchema } from "./write-schema";
 
 const now = new Date("2026-11-02T08:00:00Z");
@@ -57,8 +58,8 @@ function setup() {
   const calls: unknown[] = [];
   // The last watering per specimen; the runner of `record_watering` changes it, so a before and after can differ.
   const watered = new Map<string, string>([[blue.id, "2026-10-30"]]);
-  const runner = (write: SpecimenWrite): WriteRunner => ({
-    name: OPERATION[write] ?? "specimen.mark",
+  const runner = (write: ClientWrite): WriteRunner => ({
+    name: OPERATION[write as SpecimenWrite] ?? "specimen.mark",
     schema: (input) => ok(input),
     run: async (_u, input) => {
       calls.push(input);
@@ -69,8 +70,8 @@ function setup() {
       return ok({ id: blue.id });
     },
   });
-  const writes = Object.fromEntries(SPECIMEN_WRITES.map((w) => [w, runner(w)])) as Record<
-    SpecimenWrite,
+  const writes = Object.fromEntries(CLIENT_WRITES.map((w) => [w, runner(w)])) as Record<
+    ClientWrite,
     WriteRunner
   >;
   const watering = {
@@ -110,7 +111,7 @@ describe("US-KI-14 specimen writes in core", () => {
 
   it("US-KI-14 with 'write' the operation runs with resolved ids and without fields the tool does not pass (FR-KI-22)", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "set_specimen_marker",
       call({ specimen: "blau", marker: "rot", notes: "geheim" }),
@@ -121,7 +122,7 @@ describe("US-KI-14 specimen writes in core", () => {
 
   it("US-BES-03 a removed marker (null) reaches the operation as null (issue 2844)", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "set_specimen_marker",
       call({ specimen: "blau", marker: null }),
@@ -132,7 +133,7 @@ describe("US-KI-14 specimen writes in core", () => {
 
   it("US-KI-14 with 'create drafts' a draft of the same content arises, nothing runs, the step-up is named", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "set_specimen_location",
       call({ specimen: blue.id, location: "Regal 2" }, "drafts"),
@@ -146,7 +147,7 @@ describe("US-KI-14 specimen writes in core", () => {
 
   it("FR-KI-23 a specimen id of another account is specimen.not_found and the refusal is logged", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(deps, "restore_specimen", call({ specimen: uuid(555) }));
+    const r = await aiClientWrite(deps, "restore_specimen", call({ specimen: uuid(555) }));
     expect(!r.ok && r.error.code).toBe("specimen.not_found");
     expect(calls).toEqual([]);
     expect((await deps.log.list("anna", 10))[0]?.effect).toBe("refused: specimen.not_found");
@@ -156,7 +157,7 @@ describe("US-KI-14 specimen writes in core", () => {
 describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
   it("US-WAC-01 with 'write' the measurement of the resolved specimen runs; before is empty, after is the row recorded", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_measurement",
       call({
@@ -196,7 +197,7 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
     const { deps, calls } = setup();
     // 23:30 UTC on 2 November is already 3 November in Berlin.
     const late = new Date("2026-11-02T23:30:00Z");
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_measurement",
       call({ specimen: blue.id, timeZone: "Europe/Berlin", value: 12.5 }, "drafts", late),
@@ -215,7 +216,7 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
   it("FR-KI-23 a measurement of another account's specimen by id or by name is specimen.not_found, nothing is written", async () => {
     const { deps, calls } = setup();
     for (const specimenRef of [benPlant.id, "gelb"]) {
-      const r = await aiSpecimenWrite(
+      const r = await aiClientWrite(
         deps,
         "record_measurement",
         call({ specimen: specimenRef, timeZone: "Europe/Berlin", value: 3 }),
@@ -229,7 +230,7 @@ describe("US-WAC-01 FR-KI-17 FR-BES-22 record_measurement in core", () => {
 describe("US-MON-05 FR-KI-17 record_watering in core", () => {
   it("US-MON-05 with 'write' several specimens by name or id are watered at once; before and after show the last watering", async () => {
     const { deps, calls, watered } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: ["blau", second.id], timeZone: "Europe/Berlin" }),
@@ -255,7 +256,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
 
   it("US-MON-05 one unknown name in the list refuses the whole call: nothing is watered, the refusal is logged", async () => {
     const { deps, calls, watered } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: ["blau", uuid(555)], timeZone: "Europe/Berlin" }),
@@ -269,7 +270,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
   it("FR-KI-20 US-MON-05 a list of more than 100 specimens is refused before any entry is resolved: input.invalid, nothing runs", async () => {
     const { deps, calls } = setup();
     // "unbekannt" names no specimen: had the entries been resolved first, the answer would be specimen.not_found.
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({
@@ -284,7 +285,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
 
   it("FR-KI-20 US-MON-05 a list of exactly 100 specimens is not refused for its length", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: Array.from({ length: 100 }, () => "blau"), timeZone: "Europe/Berlin" }),
@@ -296,7 +297,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
   it("FR-KI-23 a watering of another account's specimen by id or by name is specimen.not_found, nothing is watered", async () => {
     const { deps, calls, watered } = setup();
     for (const ref of [benPlant.id, "gelb"]) {
-      const r = await aiSpecimenWrite(
+      const r = await aiClientWrite(
         deps,
         "record_watering",
         call({ specimens: [ref], timeZone: "Europe/Berlin" }),
@@ -309,7 +310,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
 
   it("US-MON-05 with 'create drafts' the watering becomes a draft of its specimens; nothing is watered", async () => {
     const { deps, calls, watered } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: ["blau"], timeZone: "Europe/Berlin" }, "drafts"),
@@ -324,7 +325,7 @@ describe("US-MON-05 FR-KI-17 record_watering in core", () => {
 
   it("US-KI-07 with 'read' only nothing is written and no draft arises (ai.scope_insufficient)", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_measurement",
       call({ specimen: "blau", timeZone: "Europe/Berlin", value: 3 }, "read"),
@@ -339,7 +340,7 @@ describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
   it("US-KI-14 a watering draft keeps the keeper's local date on the day it was sent, also just before local midnight", async () => {
     const { deps } = setup();
     // 23:30 UTC on 2 November is already 3 November in Berlin: the draft names 3 November.
-    const berlin = await aiSpecimenWrite(
+    const berlin = await aiClientWrite(
       deps,
       "record_watering",
       call(
@@ -349,7 +350,7 @@ describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
       ),
     );
     // 06:30 UTC on 3 November is still 2 November in Los Angeles: the draft names 2 November, not the UTC date.
-    const la = await aiSpecimenWrite(
+    const la = await aiClientWrite(
       deps,
       "record_watering",
       call(
@@ -368,7 +369,7 @@ describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
 
   it("US-KI-14 a date the client sends does not reach the watering draft: the draft names the day it was sent", async () => {
     const { deps } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: ["blau"], timeZone: "Europe/Berlin", date: "2026-10-01" }, "drafts"),
@@ -384,7 +385,7 @@ describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
 
   it("US-KI-14 a date the client sends does not reach the write with 'write' either: the operation gets today's rule", async () => {
     const { deps, calls } = setup();
-    const r = await aiSpecimenWrite(
+    const r = await aiClientWrite(
       deps,
       "record_watering",
       call({ specimens: ["blau"], timeZone: "Europe/Berlin", date: "2026-10-01" }),
@@ -397,17 +398,17 @@ describe("US-KI-14 US-MON-05 the day of a drafted watering in core", () => {
   it("US-KI-14 the same specimens drafted on two different days give two drafts, the same day one", async () => {
     const { deps } = setup();
     const input = { specimens: ["blau", "rot"], timeZone: "Europe/Berlin" };
-    const first = await aiSpecimenWrite(
+    const first = await aiClientWrite(
       deps,
       "record_watering",
       call(input, "drafts", new Date("2026-11-02T08:00:00Z")),
     );
-    const next = await aiSpecimenWrite(
+    const next = await aiClientWrite(
       deps,
       "record_watering",
       call(input, "drafts", new Date("2026-11-03T08:00:00Z")),
     );
-    const again = await aiSpecimenWrite(
+    const again = await aiClientWrite(
       deps,
       "record_watering",
       call(input, "drafts", new Date("2026-11-03T09:00:00Z")),

@@ -14,7 +14,7 @@ import type { AiDraft, DraftDependencies, DraftType, DraftTypes } from "../draft
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
-import { SPECIMEN_WRITES } from "../writes/specimen-write-specs";
+import { CLIENT_WRITES } from "../writes/specs/write-specs";
 
 export interface ProposeCall {
   readonly userId: string;
@@ -32,7 +32,7 @@ const envelope = shape({
 });
 
 /** A change of the collection arises only through its write tool, which looks up the plant and checks it (US-KI-14). */
-const TOOL_ONLY: ReadonlySet<string> = new Set(SPECIMEN_WRITES);
+const TOOL_ONLY: ReadonlySet<string> = new Set(CLIENT_WRITES);
 
 /**
  * The type a client may propose: an own entry of the registry (every object also has `constructor` and the like) that no

@@ -49,6 +49,8 @@ export interface ZoneRow {
   readonly luxCeiling: number;
   readonly ppfd: number | null;
   readonly sortOrder: number;
+  /** Daylight is enough here, the zone needs no lamp (US-LIC-06). */
+  readonly daylight: boolean;
 }
 
 export interface LocationRow {

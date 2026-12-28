@@ -11,7 +11,7 @@ import {
   type Call,
   type Reply,
 } from "./protocol";
-import { NOT_RELEASED_CALLS } from "@pflanzendex/core";
+import { LIGHT_WRITES, NOT_RELEASED_CALLS, ZONE_DEFAULT } from "@pflanzendex/core";
 import { checkArguments, describeTool, MCP_TOOLS, NOT_RELEASED_TOOLS, toolRight } from "./tools";
 
 // FR-KI-03, FR-KI-06: contract tests of the MCP wire format (JSON-RPC 2.0, Streamable HTTP, dual-era versioning).
@@ -295,6 +295,66 @@ describe("FR-KI-12 FR-KI-03 the tools", () => {
     });
     // US-QS-32: the description names the field of the answer that lists the new entries.
     expect(water.description).toContain("createdSpecimenIds");
+  });
+
+  it("US-KI-15 the tools of the locations and light zones are class write and build the requests of their routes", () => {
+    for (const name of LIGHT_WRITES) expect([name, toolRight(tool(name))]).toEqual([name, "write"]);
+    const change = tool("update_location");
+    const args = { location: "Regal 2", lightZone: "3", idempotencyKey: "k" };
+    expect(checkArguments(change, args)).toEqual([]);
+    expect(checkArguments(change, { ...args, lightZone: null })).toEqual([]);
+    expect(change.request(args)).toEqual({
+      method: "POST",
+      path: "/mcp/locations/Regal%202/update",
+      body: { lightZone: "3" },
+      idempotencyKey: "k",
+    });
+    expect(tool("apply_default_locations").request({ idempotencyKey: "k" })).toEqual({
+      method: "POST",
+      path: "/mcp/defaults/locations",
+      body: {},
+      idempotencyKey: "k",
+    });
+    const zone = tool("create_light_zone").inputSchema as {
+      properties: object;
+      required: string[];
+    };
+    expect(Object.keys(zone.properties)).toEqual([
+      "name",
+      "luxCeiling",
+      "ppfd",
+      "daylight",
+      "idempotencyKey",
+    ]);
+    expect(zone.required).toEqual(["name", "luxCeiling", "idempotencyKey"]);
+    expect(tool("update_light_zone").inputSchema["required"]).toEqual([
+      "lightZone",
+      "idempotencyKey",
+    ]);
+  });
+
+  it("US-KI-15 US-LIC-05 the descriptions say which way the zone numbers run, as the default zones do", () => {
+    const ceilings = ZONE_DEFAULT.map((z) => z.luxCeiling);
+    expect(ceilings).toEqual([...ceilings].sort((a, b) => a - b));
+    for (const name of [
+      "list_light_zones",
+      "create_location",
+      "update_location",
+      "create_light_zone",
+      "update_light_zone",
+      "apply_default_light_zones",
+    ]) {
+      expect(tool(name).description).toContain("zone 1 is cutting light");
+      expect(tool(name).description).toContain("a higher number means more light");
+    }
+  });
+
+  it("US-KI-15 US-LIC-05 the zone tools say that the first zone is the cutting light and stays first", () => {
+    expect(tool("create_light_zone").description).toContain(
+      "the first one created becomes zone 1, the cutting light, whatever its lux ceiling",
+    );
+    expect(tool("create_light_zone").description).toContain("apply_default_light_zones first");
+    expect(tool("update_light_zone").description).toContain("Zone 1 keeps its place");
   });
 
   it("FR-KI-22 no human-only name is a tool, and the decided names are in the map of human-only names", () => {
