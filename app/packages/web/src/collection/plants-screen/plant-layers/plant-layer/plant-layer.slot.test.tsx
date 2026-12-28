@@ -114,6 +114,22 @@ describe("US-QS-32 the growth slot shows the fallback of its loaded height while
   });
 });
 
+describe("US-QS-14 · DS-52 the care slot shows the shape of its part while its chunk loads (#1646)", () => {
+  it("US-QS-14 the tab 'Pflege' draws the care fallback of the app, with the plant's card", async () => {
+    setViewportWidth(360);
+    show({
+      care: () => <Pending />,
+      careFallback: (label, plant) => (
+        <p data-testid="care-fallback">{`${label}|${plant.status}`}</p>
+      ),
+    });
+    await userEvent.click(await screen.findByRole("tab", { name: "Pflege" }));
+    expect((await screen.findByTestId("care-fallback")).textContent).toBe(
+      `${table["slot.loading"]}|plant`,
+    );
+  });
+});
+
 describe("US-QS-15 · SG-FEED-05 the water slot gets the place of its result under the quick actions (issues 2462, 2536)", () => {
   it("US-QS-15 · issue 2536 the slot's context holds the place under the row of the quick actions for a refusal", async () => {
     setViewportWidth(360);
