@@ -75,9 +75,10 @@ describe("US-QS-07 · DS-08 the pages of Konto and Betreiber", () => {
     // Each step fails twice: the first request and the one that follows by itself (issue 3160).
     net.state.listFailures = 2;
     net.state.failures = 2;
+    const Page: AnyComponent = SettingsPage; // the stub reads no props
     render(
       <RouteBoundary resetKey="a">
-        <SettingsPage />
+        <Page />
       </RouteBoundary>,
     );
     const failedShown = async () => {
