@@ -51,6 +51,28 @@ async function disclosureOpen(sheet: Locator): Promise<boolean> {
   return group.evaluate((el) => (el as HTMLDetailsElement).open).catch(() => false);
 }
 
+/** Opens the disclosure "Mehr Angaben" and says what was missing when it did not open. */
+async function openMoreFields(ctx: FlowContext, sheet: Locator): Promise<boolean> {
+  const clicked = await tried(() =>
+    sheet.getByText("Mehr Angaben", { exact: true }).click({ timeout: SHORT_MS }),
+  );
+  const opened = clicked && (await disclosureOpen(sheet));
+  const state = opened ? "open" : clicked ? "still closed" : "missing";
+  ctx.check(boolCheck("step 2: the disclosure Mehr Angaben opens", opened, state));
+  return opened;
+}
+
+/** The marker goes into its field when the field is on the step; "stop" when it does not take the text. */
+async function fillMarker(ctx: FlowContext, sheet: Locator, marker: string): Promise<StepTwo> {
+  const field = sheet.getByRole("textbox", { name: /^Kennzeichen/ });
+  if (!(await shownWithin(field, SHORT_MS))) return "unmarked";
+  const filled = await tried(() => field.fill(marker, { timeout: SHORT_MS }));
+  ctx.check(
+    boolCheck("step 2: the marker field takes the marker", filled, filled ? "filled" : "missing"),
+  );
+  return filled ? "marked" : "stop";
+}
+
 /**
  * Step 2: the place (the first one of the list), then the disclosure "Mehr Angaben", which is closed when the step comes in, and
  * the marker when the field is on the step. The checks name what is missing.
@@ -64,27 +86,10 @@ async function fillStepTwo(ctx: FlowContext, marker: string): Promise<StepTwo> {
   ctx.check(
     boolCheck("step 2: the place takes the first list entry", placed, placed ? "set" : "missing"),
   );
-  const clicked = await tried(() =>
-    sheet.getByText("Mehr Angaben", { exact: true }).click({ timeout: SHORT_MS }),
-  );
-  const opened = clicked && (await disclosureOpen(sheet));
-  ctx.check(
-    boolCheck(
-      "step 2: the disclosure Mehr Angaben opens",
-      opened,
-      opened ? "open" : clicked ? "still closed" : "missing",
-    ),
-  );
+  const opened = await openMoreFields(ctx, sheet);
   if (!placed || !opened) return "stop";
-  const field = sheet.getByRole("textbox", { name: /^Kennzeichen/ });
-  const onStep = await shownWithin(field, SHORT_MS);
-  if (onStep) {
-    const filled = await tried(() => field.fill(marker, { timeout: SHORT_MS }));
-    ctx.check(
-      boolCheck("step 2: the marker field takes the marker", filled, filled ? "filled" : "missing"),
-    );
-    if (!filled) return "stop";
-  }
+  const marked = await fillMarker(ctx, sheet, marker);
+  if (marked === "stop") return "stop";
   const stepShown = await shownWithin(page.getByText(/^Schritt 2 von \d+/).first(), SHORT_MS);
   ctx.check(
     boolCheck("step 2: the step line Schritt 2 shows", stepShown, stepShown ? "shown" : "missing"),
@@ -93,7 +98,7 @@ async function fillStepTwo(ctx: FlowContext, marker: string): Promise<StepTwo> {
   ctx.check(boolCheck("step 2: the action Anlegen is in the bar", bar, bar ? "shown" : "missing"));
   ctx.check(focusCheck(await focusOf(page)));
   await ctx.shot("step-two");
-  return onStep ? "marked" : "unmarked";
+  return marked;
 }
 
 /**

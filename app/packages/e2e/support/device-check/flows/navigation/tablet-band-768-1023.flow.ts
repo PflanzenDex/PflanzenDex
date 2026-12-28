@@ -42,6 +42,49 @@ function layoutOf(page: Page) {
   });
 }
 
+type Layout = Awaited<ReturnType<typeof layoutOf>>;
+
+const headerPinned = (h: Layout["header"]): boolean =>
+  h !== null &&
+  (h.position === "sticky" || h.position === "fixed") &&
+  h.top <= 1 &&
+  h.height <= HEADER_MAX_PX;
+
+/** The header sticks to the top and stays low. */
+function checkHeader(check: FlowContext["check"], tag: string, header: Layout["header"]): void {
+  check(
+    boolCheck(
+      `header: ${tag} sticks to the top and is at most ${HEADER_MAX_PX} px high`,
+      headerPinned(header),
+      header
+        ? `${header.position} at ${Math.round(header.top)} px, ${Math.round(header.height)} px high`
+        : "not shown",
+    ),
+  );
+}
+
+/** No sideways overflow, the bottom navigation inside the window, the header on top. */
+function checkBand(check: FlowContext["check"], tag: string, m: Layout): void {
+  check(
+    overflowCheck(m.sw > m.cw + 1 ? [`the page sticks out sideways by ${m.sw - m.cw} px`] : []),
+  );
+  check({
+    ...overflowCheck([]),
+    name: `overflow: ${tag} has no horizontal overflow`,
+    ok: m.sw <= m.cw + 1,
+    measured: `${m.sw} px wide page, ${m.cw} px window`,
+  });
+  const navOk = m.nav !== null && m.nav.bottom <= m.innerHeight + 1;
+  check(
+    boolCheck(
+      `nav: ${tag} the bottom navigation is fixed inside the window`,
+      navOk,
+      m.nav ? `bottom ${Math.round(m.nav.bottom)} of ${m.innerHeight} px` : "not shown",
+    ),
+  );
+  checkHeader(check, tag, m.header);
+}
+
 export default defineFlow({
   name: "tablet-band-768-1023",
   title:
@@ -56,41 +99,7 @@ export default defineFlow({
         for (const [name, path] of ROUTES) {
           await page.goto(`${base}${path}`);
           await settle(page);
-          const m = await layoutOf(page);
-          const tag = `${name} at ${width} px`;
-          check(
-            overflowCheck(
-              m.sw > m.cw + 1 ? [`the page sticks out sideways by ${m.sw - m.cw} px`] : [],
-            ),
-          );
-          check({
-            ...overflowCheck([]),
-            name: `overflow: ${tag} has no horizontal overflow`,
-            ok: m.sw <= m.cw + 1,
-            measured: `${m.sw} px wide page, ${m.cw} px window`,
-          });
-          const navOk = m.nav !== null && m.nav.bottom <= m.innerHeight + 1;
-          check(
-            boolCheck(
-              `nav: ${tag} the bottom navigation is fixed inside the window`,
-              navOk,
-              m.nav ? `bottom ${Math.round(m.nav.bottom)} of ${m.innerHeight} px` : "not shown",
-            ),
-          );
-          const headerOk =
-            m.header !== null &&
-            (m.header.position === "sticky" || m.header.position === "fixed") &&
-            m.header.top <= 1 &&
-            m.header.height <= HEADER_MAX_PX;
-          check(
-            boolCheck(
-              `header: ${tag} sticks to the top and is at most ${HEADER_MAX_PX} px high`,
-              headerOk,
-              m.header
-                ? `${m.header.position} at ${Math.round(m.header.top)} px, ${Math.round(m.header.height)} px high`
-                : "not shown",
-            ),
-          );
+          checkBand(check, `${name} at ${width} px`, await layoutOf(page));
         }
       }
     } finally {

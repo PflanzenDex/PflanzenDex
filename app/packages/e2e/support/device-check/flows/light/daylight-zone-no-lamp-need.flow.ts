@@ -113,6 +113,17 @@ async function needCount(reader: Page, base: string): Promise<Reading> {
 
 const shown = (r: Reading | undefined): string => (r ? `"${r.text}"` : "not read");
 
+/** A zone with daylight needs no lamp, so it lowers "Bedarf" (US-LIC-06, q-257). */
+function needLowered(on: Reading | undefined, off: Reading | undefined) {
+  const onCount = on?.count ?? null;
+  const offCount = off?.count ?? null;
+  return boolCheck(
+    'need: a daylight zone lowers "Bedarf" (no lamp is needed there)',
+    onCount !== null && offCount !== null && onCount < offCount,
+    `on ${shown(on)} · off ${shown(off)}`,
+  );
+}
+
 export default defineFlow({
   name: "daylight-zone-no-lamp-need",
   title:
@@ -147,17 +158,7 @@ export default defineFlow({
             ),
           );
           if (save.saved) counts.set(target, await needCount(reader, base));
-          const on = counts.get(true);
-          const off = counts.get(false);
-          const onCount = on?.count ?? null;
-          const offCount = off?.count ?? null;
-          check(
-            boolCheck(
-              'need: a daylight zone lowers "Bedarf" (no lamp is needed there)',
-              onCount !== null && offCount !== null && onCount < offCount,
-              `on ${shown(on)} · off ${shown(off)}`,
-            ),
-          );
+          check(needLowered(counts.get(true), counts.get(false)));
         } finally {
           const back = await setDaylight(writer, base, startOn).then(
             (s) => s.saved,
