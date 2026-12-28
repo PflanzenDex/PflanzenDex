@@ -1,6 +1,5 @@
-import { ok } from "../../kernel";
+import { dig, ok } from "../../kernel";
 import type { Result, SourceClient, SourceOutcome } from "../../kernel";
-import { dig } from "./types";
 import { SOURCE_LICENSE } from "./types";
 import type { FillSource, SourceSnapshot } from "./types";
 

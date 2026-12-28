@@ -2,7 +2,6 @@ import {
   defineOperation,
   appError,
   failed,
-  localToday,
   idField,
   shape,
   ok,
@@ -11,7 +10,8 @@ import {
   choiceField,
   timeZoneField,
 } from "../../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
+import type { SpecimenStore } from "../../../collection";
+import { datedPlant } from "../../shared/dated-plant";
 import { dateField, gridField } from "../../shared/fields";
 import { MEASUREMENT_LIMITS, QUALITIES } from "../types";
 import type { MeasurementStore } from "../types";
@@ -48,13 +48,9 @@ export const measurementRecord = (deps: RecordDependencies) =>
     name: "measurement.record",
     schema,
     run: async ({ userId }, input) => {
-      const specimen = await deps.specimens.find(userId, input.specimenId);
-      if (!specimen) return failed(appError("specimen.not_found"));
-      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
-        return failed(appError("specimen.archived"));
-      const today = localToday(deps.clock(), input.timeZone);
-      const date = input.date ?? today;
-      if (date > today) return future;
+      const plant = await datedPlant(deps, userId, input, future);
+      if (!plant.ok) return plant;
+      const { specimen, date } = plant.value;
       const r = await deps.measurements.create(userId, {
         specimenId: specimen.id,
         date,

@@ -2,21 +2,10 @@ import * as React from "react";
 import { Button } from "@/shared/ui/button";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { useFocusBefore } from "@/shared/platform/browser/use-focus-before";
 import table from "./unsaved-input-dialog.de.json";
 
 const t = texts(table);
-
-/**
- * The control that has the focus while the question is not up: read in the render that opens it, before the dialog takes the
- * focus (and before a sheet under it has moved it, which Radix would then take for the place to return to).
- */
-function useFocusBefore(open: boolean) {
-  const before = React.useRef<HTMLElement | null>(null);
-  const was = React.useRef(false);
-  if (open && !was.current) before.current = document.activeElement as HTMLElement | null;
-  was.current = open;
-  return before;
-}
 
 /** The title of the sheet or dialog that stays when the question closes: where the focus goes when its control is gone. */
 function titleOfOpenLayer(): HTMLElement | null {

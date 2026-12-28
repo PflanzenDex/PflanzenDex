@@ -51,6 +51,12 @@ test("a complex function without tests fails, the same one with full coverage pa
   assert.ok(crap(21, 1) <= MAX_CRAP);
 });
 
+test("QG-K3, issue 3396: without a test, complexity 10 is the highest that passes", () => {
+  const untested = (cc) => finding(cc ** 2 + cc, { coverage_pct: 0 });
+  assert.deepEqual(findOffenders({ findings: [untested(10)] }), []);
+  assert.equal(findOffenders({ findings: [untested(11)] }).length, 1);
+});
+
 test("QG-K3, issue 3390: the values come from `details`; a report of another shape fails instead of passing", () => {
   const raw = { findings: [{ rule: "high-crap-score", details: finding(500) }] };
   assert.deepEqual(readHealth(raw).findings, [finding(500)]);

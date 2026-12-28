@@ -1,4 +1,4 @@
-// Code duplication ratchet (QG-K5, FR-QG-10, issue 479) with jscpd. Complements QG-K4 (Fallow, 3+ copies in changed files):
+// Code duplication ratchet (QG-K5, FR-QG-10, issue 479) with jscpd. Complements QG-K4 (Fallow, copies in changed files):
 // this gate bounds the share of duplicated lines in the whole project. Detection settings live in app/.jscpd.json,
 // the threshold once in quality-limits.json ("dup": { "maxPercent", "slackPercent" }).
 //   DUP-1  duplicated lines exceed maxPercent: fix the clones, never raise maxPercent.

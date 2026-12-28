@@ -6,6 +6,9 @@ import { Banner, type BannerAction } from "@/shared/patterns/states/banner/banne
 import { cn } from "@/shared/lib/utils";
 import { plantNameText } from "@/shared/species-name/species-name";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
+import { FormBar } from "@/shared/ui/form-bar";
+import { refusalText } from "@/shared/lib/error-text";
+import type { ApiError } from "../../../../shared/data";
 
 /**
  * The page of the module on the page colour, flat (US-QS-32, SG-SHAPE-06): no frame and no border around it, so a group
@@ -129,5 +132,32 @@ export function PlantTask(props: {
         {props.children}
       </Stack>
     </FormSheet>
+  );
+}
+
+/** The end of the form of a plant task: the refusal of the save (P-10) over the bar that submits the form (SG-SHEET-04). */
+export function TaskFormEnd(props: {
+  error: ApiError | null;
+  formId: string;
+  confirmName: string;
+  label: string;
+  pending: boolean;
+}) {
+  return (
+    <>
+      {props.error && (
+        <ErrorNotice>
+          <p>{refusalText(props.error)}</p>
+        </ErrorNotice>
+      )}
+      <FormBar
+        formId={props.formId}
+        confirmName={props.confirmName}
+        pending={props.pending}
+        needsNetwork
+      >
+        {props.label}
+      </FormBar>
+    </>
   );
 }

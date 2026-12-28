@@ -10,7 +10,7 @@ import {
   roleCheckMode,
   testDatabaseUrl,
 } from "@pflanzendex/db";
-import { createMemorySourceCache, createSourceClient } from "../kernel";
+import { appSourceClient } from "../kernel";
 
 // The taxonomy build job (US-POK-03) run once from the command line: `make pokedex-build`, or with
 // `pnpm --filter @pflanzendex/api run taxonomy:build --dry-run`. The job itself is `runTaxonomyBuild`, the same call the
@@ -75,14 +75,7 @@ export async function runTaxonomyBuildCommand(
   try {
     await checkDbRoles(pool, roleCheckMode(env), (message) => console.warn(message));
     // The same source client as the api process: throttled, cached, with its user agent (see main.ts).
-    const userAgent = `PflanzenDex/${env["APP_VERSION"] ?? "dev"} (https://github.com/PflanzenDex/PflanzenDex)`;
-    const sources = createSourceClient({
-      fetch,
-      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-      now: Date.now,
-      cache: createMemorySourceCache(),
-      userAgent,
-    });
+    const { sources } = appSourceClient(env);
     const result = await runTaxonomyBuildOnce(
       {
         names: {

@@ -10,7 +10,8 @@ import {
   timeZoneField,
   recentWriteDay,
 } from "../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
+import type { SpecimenStore } from "../../collection";
+import { treatmentOfActivePlant } from "../treatment-data/treatment-of-active-plant";
 import type { TreatmentRow, TreatmentStore } from "../treatment-data/treatment-types";
 
 export interface CompleteDependencies {
@@ -46,12 +47,8 @@ export const treatmentComplete = (deps: CompleteDependencies) =>
     name: "treatment.complete",
     schema,
     run: async ({ userId }, input) => {
-      const found = await deps.treatments.find(userId, input.id);
-      if (!found) return failed(appError("treatment.not_found"));
-      const specimen = await deps.specimens.find(userId, found.specimenId);
-      if (!specimen) return failed(appError("treatment.not_found"));
-      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
-        return failed(appError("specimen.archived", { data: { specimenId: specimen.id } }));
+      const found = await treatmentOfActivePlant(deps, userId, input.id);
+      if (!found.ok) return found;
       const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       const done = await deps.treatments.complete(userId, input.id, day.value);

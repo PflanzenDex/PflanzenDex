@@ -12,7 +12,7 @@ import {
   MS_PER_SECOND,
 } from "@pflanzendex/core";
 import { admitAccount } from "@pflanzendex/db";
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import { errorBody, statusFor, type AuthEnv, type FeatureAccess } from "../../kernel";
 import type { TokenVerifier } from "../../account";
@@ -35,6 +35,12 @@ export interface ClientGuardOptions {
   readonly dailyLimit?: number;
   /** While "ai" is off for the account the interface answers 404, like a path that does not exist (US-DEV-06). */
   readonly features?: FeatureAccess;
+}
+
+/** What every AI operation is told about its caller (FR-KI-19): account, connection, rights and the time. */
+export function aiCall(c: Context<AiEnv>, now: Date) {
+  const { connection, rights } = c.get("ai");
+  return { userId: c.get("account").id, connectionId: connection.id, rights, now };
 }
 
 /** The refusal for a connection over its daily limit, with `Retry-After` in seconds (US-KI-06), else `null`. */

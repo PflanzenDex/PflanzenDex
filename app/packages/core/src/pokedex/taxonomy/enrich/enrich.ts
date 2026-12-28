@@ -1,6 +1,6 @@
-import { ok } from "../../../kernel";
+import { dig, ok } from "../../../kernel";
 import type { Result, SourceClient } from "../../../kernel";
-import { asText, dig } from "../types";
+import { asText } from "../types";
 import type { TaxonText } from "../types";
 import { shortText } from "./summary";
 

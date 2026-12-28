@@ -3,6 +3,8 @@ export {
   withAccount,
   withLongAccount,
   asAccount,
+  accountRoles,
+  hasOwnRow,
   beginAsApplicationRole,
   enterApplicationRole,
 } from "./tenant.ts";
@@ -42,6 +44,7 @@ export {
   testDatabaseUrl,
   testOwnerUrl,
 } from "./connection/connection.ts";
+export { describeTarget } from "./connection/describe-target.ts";
 export { IdempotencyPostgres } from "./idempotency.ts";
 export {
   checkDbRoles,

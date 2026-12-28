@@ -41,6 +41,8 @@ export const PlantCare = lazyPage(() =>
 export { OpenTreatmentsSkeleton } from "./treatments/open-treatments/open-treatments.skeleton";
 // The growth line while its chunk loads, in the height of the loaded line: the fallback of the growth slot (US-QS-32, issue 2318).
 export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
+// The sections of "Pflege" while their chunk loads, in the boxes of the part's loading state: the fallback of the care slot (US-QS-14, issue 1646).
+export { PlantCareSkeleton } from "./plant-detail/plant-care/plant-care.skeleton";
 // The open treatments as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useOpenCount } from "./shared/api/open-count/open-count";
 // The measurements of one plant, for the state line of a pot label (US-BES-17, Q-136).

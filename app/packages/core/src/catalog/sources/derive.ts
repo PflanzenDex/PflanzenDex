@@ -1,4 +1,5 @@
-import { dig, FILLABLE_FIELD_FAMILY_LATIN, FILLABLE_FIELD_GERMAN_NAME, text } from "./types";
+import { dig } from "../../kernel";
+import { FILLABLE_FIELD_FAMILY_LATIN, FILLABLE_FIELD_GERMAN_NAME, text } from "./types";
 import type { FieldValue, FillableField, FillSource, SourceSnapshot } from "./types";
 
 /** A short story has at most this many sentences. */

@@ -9,7 +9,7 @@ import {
   textField,
   type ErrorDetail,
 } from "../../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED } from "../../../collection";
+import { activeSpecimen } from "../../../collection";
 import { healthOf } from "../read/health";
 import {
   OFFER_LIMITS,
@@ -64,10 +64,9 @@ export const offerCreate = (deps: OfferDependencies) =>
       confirmTreatment: flag("confirmTreatment"),
     }),
     run: async ({ userId }, input) => {
-      const specimen = await deps.specimens.find(userId, input.specimenId);
-      if (!specimen) return failed(appError("specimen.not_found"));
-      if (specimen.status === SPECIMEN_STATUS_ARCHIVED)
-        return failed(appError("specimen.archived"));
+      const plant = await activeSpecimen(deps.specimens, userId, input.specimenId);
+      if (!plant.ok) return plant;
+      const specimen = plant.value;
       const shared = (await deps.sharing.list(userId)).some((r) => r.specimenId === specimen.id);
       if (!shared) return failed(appError("offer.not_shared"));
       const health = await healthOf(deps, userId, [specimen.id]);

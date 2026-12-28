@@ -3,9 +3,17 @@
 export { errorBody, statusFor } from "./error-http";
 export { runningVersion } from "./route-helpers";
 export type { AuthEnv } from "./auth-env";
-export { body, imageBody, keyMissing, withoutKey, write } from "./route-helpers";
+export {
+  body,
+  imageBody,
+  keyMissing,
+  reply,
+  streamQuery,
+  withoutKey,
+  write,
+} from "./route-helpers";
 export type { ResponseShape, Ctx } from "./route-helpers";
-export { createMemorySourceCache, createSourceClient } from "./sources";
+export { appSourceClient, createMemorySourceCache, createSourceClient } from "./sources";
 export { featureAccess, featureGate } from "./feature-gate";
 export { readOnly, sharedFindMany, sharedReads } from "./read-scope";
 export { accountEtag } from "./account-etag";

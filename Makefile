@@ -488,7 +488,7 @@ audit: ## Known high-severity vulnerabilities in dependencies (pnpm audit, QG-S2
 unused-report: ## Code only reachable from tests and unused dependencies, report only (QG-C6, US-DEV-03); report in app/.cache/unused-report.md
 	cd $(APP) && pnpm run unused-report
 
-duplicates: ## Clone groups with 3+ copies in changed files block, whole project is reported (QG-K4; base DUPLICATES_BASE, default origin/dev)
+duplicates: ## Clone groups with 3+ copies (2 in app code) in changed files block, whole project is reported (QG-K4; base DUPLICATES_BASE, default origin/dev)
 	cd $(APP) && pnpm run duplicates
 
 dup: ## Share of duplicated lines in the whole project (jscpd), ratchet toward 1 % (QG-K5, FR-QG-10; config app/.jscpd.json, limit in app/config/gates/quality-limits.json)

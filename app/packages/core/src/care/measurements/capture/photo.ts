@@ -2,7 +2,6 @@ import {
   defineOperation,
   appError,
   failed,
-  localToday,
   idField,
   shape,
   ok,
@@ -11,8 +10,9 @@ import {
 } from "../../../kernel";
 import type { ErrorDetail, Result } from "../../../kernel";
 import type { SpecimenStore } from "../../../collection";
+import { datedPlant } from "../../shared/dated-plant";
 import { dateField } from "../../shared/fields";
-import { FUTURE_DATE, openSpecimen } from "../edit/guard";
+import { FUTURE_DATE } from "../edit/guard";
 import type { MeasurementRow, MeasurementStore } from "../types";
 
 /**
@@ -86,12 +86,10 @@ async function findTarget(
   userId: string,
   input: Target,
 ): Promise<Result<MeasurementRow>> {
-  const open = await openSpecimen(deps.specimens, userId, input.specimenId);
-  if (!open.ok) return open;
-  const today = localToday(deps.clock(), input.timeZone);
-  const date = input.date ?? today;
-  if (date > today) return FUTURE_DATE;
-  const measurement = await deps.measurements.findOnDate(userId, input.specimenId, date);
+  const plant = await datedPlant(deps, userId, input, FUTURE_DATE);
+  if (!plant.ok) return plant;
+  const { specimen, date } = plant.value;
+  const measurement = await deps.measurements.findOnDate(userId, specimen.id, date);
   return measurement ? ok(measurement) : failed(appError("measurement.not_found"));
 }
 

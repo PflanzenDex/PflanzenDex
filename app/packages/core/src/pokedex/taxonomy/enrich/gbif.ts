@@ -1,6 +1,5 @@
-import { ok } from "../../../kernel";
+import { dig, ok } from "../../../kernel";
 import type { Result, SourceClient } from "../../../kernel";
-import { dig } from "../types";
 import type { GenusCount } from "../types";
 
 /**

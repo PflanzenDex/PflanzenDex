@@ -1,6 +1,6 @@
-import { appError, failed, ok } from "../../../kernel";
+import { appError, dig, failed, ok } from "../../../kernel";
 import type { Result, SourceClient } from "../../../kernel";
-import { asText, dig } from "../types";
+import { asText } from "../types";
 import type { FailureReason, SynonymMap, TaxonFailure, TaxonLineage } from "../types";
 import { taxonInfo, tnrsMatch } from "./requests";
 

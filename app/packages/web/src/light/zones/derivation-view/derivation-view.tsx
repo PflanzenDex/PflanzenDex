@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Control } from "react-hook-form";
 import { Button } from "@/shared/ui/button";
-import { Checkbox } from "@/shared/ui/checkbox";
+import { CheckboxField } from "@/shared/ui/checkbox";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Form, FormControl, FormField, FormItem, FormRoot } from "@/shared/ui/form";
+import { Form, FormRoot } from "@/shared/ui/form";
 import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -23,27 +23,7 @@ import table from "../../light.de.json";
 const ui = texts(table);
 
 function SoftLeaf({ control }: { control: Control<DerivationFields> }) {
-  return (
-    <FormField
-      control={control}
-      name="softLeaf"
-      render={({ field }) => (
-        <FormItem>
-          <FormControl>
-            <Checkbox
-              name={field.name}
-              ref={field.ref}
-              onBlur={field.onBlur}
-              checked={field.value}
-              onChange={(e) => field.onChange(e.target.checked)}
-            >
-              {ui("derive.softLeaf")}
-            </Checkbox>
-          </FormControl>
-        </FormItem>
-      )}
-    />
-  );
+  return <CheckboxField control={control} name="softLeaf" label={ui("derive.softLeaf")} />;
 }
 
 /** The lux need and the standard level, side by side where the box is wide enough. */

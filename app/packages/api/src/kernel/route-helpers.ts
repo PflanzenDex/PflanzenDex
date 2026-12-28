@@ -1,12 +1,14 @@
 import {
   appError,
   execute,
+  streamRequestOf,
   type AppError,
   type Dependencies,
   type Operation,
+  type Result,
 } from "@pflanzendex/core";
 import { isDatabaseUnavailable } from "@pflanzendex/db";
-import type { Context } from "hono";
+import type { Context, Env } from "hono";
 import type { AuthEnv } from "./auth-env";
 import { errorBody, statusFor } from "./error-http";
 
@@ -83,6 +85,23 @@ function answeredFailure(error: AppError): AppError {
 export async function body(c: Ctx): Promise<Record<string, unknown>> {
   const b: unknown = await c.req.json().catch(() => null);
   return b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
+}
+
+/** Answers a read: the value, or the error with its stable code and HTTP status. */
+export function reply<E extends Env, T>(c: Context<E>, r: Result<T>) {
+  return r.ok ? c.json(r.value as object) : c.json(errorBody(r.error), statusFor(r.error));
+}
+
+/** The query of the discover stream (US-ENT-12), read alike by the app's route and the AI client's. */
+export function streamQuery<E extends Env>(c: Context<E>) {
+  return {
+    timeZone: c.req.query("timeZone"),
+    stream: streamRequestOf({
+      deck: c.req.query("deck"),
+      limit: c.req.query("limit"),
+      hold: c.req.queries("hold"),
+    }),
+  };
 }
 
 /** An image answer: the bytes with their content type and the given cache rule (the owner's photos are private). */

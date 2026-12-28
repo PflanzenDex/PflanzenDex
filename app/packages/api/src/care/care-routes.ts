@@ -16,7 +16,7 @@ import {
 } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { errorBody, statusFor, body, write, type AuthEnv } from "../kernel";
+import { errorBody, statusFor, body, write, imageBody, type AuthEnv } from "../kernel";
 import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
 import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
 
@@ -57,10 +57,7 @@ function addPhotoRead(
       sizes: c.req.queries("size") ?? [],
     });
     if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return c.body(r.value.bytes as unknown as ArrayBuffer, 200, {
-      "content-type": r.value.contentType,
-      "cache-control": "private, max-age=3600",
-    });
+    return imageBody(c, r.value, "private, max-age=3600");
   });
 }
 

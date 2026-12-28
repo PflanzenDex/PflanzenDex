@@ -1,6 +1,5 @@
 import type { CreatedInvitation } from "@pflanzendex/core";
 import { useRef, type ReactNode } from "react";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { InvitationList } from "../invitation-list/invitation-list";
@@ -19,20 +18,6 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 export function OperatorLinkRow(props: { to: string; title: string; value: ReactNode }) {
   return (
     <GroupedRow to={props.to} linkState={pushedState()} title={props.title} meta={props.value} />
-  );
-}
-
-/** One topic that asks for input (the codes): the row opens its sheet (`?sheet=<id>`, US-QS-15). */
-export function OperatorRow(props: { id: string; title: string; value: ReactNode }) {
-  const { open, openLayer } = useLayer(props.id);
-  return (
-    <GroupedRow
-      haspopup="dialog"
-      expanded={open}
-      onClick={(event) => openLayer(event.currentTarget)}
-      title={props.title}
-      meta={props.value}
-    />
   );
 }
 

@@ -8,7 +8,7 @@ import {
   shape,
   type ErrorDetail,
 } from "../../../kernel";
-import { isArchived, ownSpecimen, type SetDependencies } from "./set";
+import { ownSpecimen, type SetDependencies } from "./set";
 
 /** The photo choice is required here: a switch always says on or off (US-SOZ-14 SP-2). */
 const photoChoiceField = (field: string) =>
@@ -34,10 +34,9 @@ export const sharingSetPhotos = (deps: SetDependencies) =>
       photos: photoChoiceField("photos"),
     }),
     run: async ({ userId }, input) => {
-      const found = await ownSpecimen(deps.specimens, userId, input.specimenId);
+      const found = await ownSpecimen(deps.specimens, userId, input.specimenId, input.photos);
       if (!found.ok) return found;
       const specimen = found.value;
-      if (input.photos && isArchived(specimen)) return failed(appError("specimen.archived"));
       const changed = await deps.sharing.setPhotos(userId, specimen.id, input.photos);
       if (!changed) return failed(appError("sharing.not_shared"));
       return ok({ share: "friends", photos: input.photos });

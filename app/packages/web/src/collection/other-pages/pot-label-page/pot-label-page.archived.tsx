@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import type { Specimen } from "@pflanzendex/core";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { entityRun, useInvalidate, useWriteAction, type ApiError } from "@/shared/data";
-import { errorText, refusalText } from "@/shared/lib/error-text";
+import { refusalText } from "@/shared/lib/error-text";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { UNKNOWN, dateText } from "@/shared/lib/format";
@@ -16,6 +16,7 @@ import { reasonText } from "../../archived/archive-reason-select/archive-reason-
 import { restoreSpecimen } from "../../archived/archived-api";
 import { useArchiveReason } from "../../specimens/hooks/use-archive-reason";
 import { COLLECTION_KEY } from "../../specimens/hooks/use-collection";
+import { WriteNotes } from "./quick-actions/write-notes/write-notes";
 import table from "./pot-label-page.de.json";
 
 type Token = () => Promise<string | undefined>;
@@ -81,16 +82,7 @@ export function Archived(props: {
             ? ui("caughtOn", { date: dateOf(specimen.caughtAt) })
             : ui("caughtUnknown")}
         </p>
-        {write.message ? (
-          <p role="status" className="text-sm">
-            {write.message}
-          </p>
-        ) : null}
-        {write.error ? (
-          <Banner variant="error" onDismiss={write.error.dismiss}>
-            {errorText(write.error.code)}
-          </Banner>
-        ) : null}
+        <WriteNotes write={write} />
         <RestoreButton
           busy={write.running}
           onRestore={() => run((t, o) => restoreSpecimen(api, t, id, o), ui("restored"), "restore")}

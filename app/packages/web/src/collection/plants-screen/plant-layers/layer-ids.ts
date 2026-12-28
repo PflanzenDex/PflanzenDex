@@ -114,6 +114,11 @@ export type PlantSlots = {
   archivedHistory?: ((entry: ArchivedEntry) => ReactNode) | undefined;
   /** Open and done treatments and the care phase (`care`). */
   care?: SlotRender | undefined;
+  /**
+   * The shape of the care part while its chunk loads (`care`, US-QS-14, DS-52): the boxes of the part's own sections, so what
+   * stands below them does not move. Without it the layer draws its general shape.
+   */
+  careFallback?: SlotFallback | undefined;
   /** The button "Gießen" (`monitoring`). */
   water?: SlotRender | undefined;
   /** The calm hint of the layer (US-ONB-07, `today-intro`): its note stands under "Messen" or first in "Verlauf". */

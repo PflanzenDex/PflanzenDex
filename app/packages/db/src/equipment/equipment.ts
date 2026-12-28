@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { withAccount } from "../kernel/index.ts";
+import { hasOwnRow, withAccount } from "../kernel/index.ts";
 import { COLUMNS } from "./columns.ts";
 import { deleteEquipment, isZoneKey, translate, updateEquipment } from "./change.ts";
 import * as upkeep from "./upkeep.ts";
@@ -31,10 +31,7 @@ export class EquipmentPostgres {
 
   /** Whether the account has any equipment, whatever its status (as `list`, NFR-12). */
   async hasAny(userId: string): Promise<boolean> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ found: boolean }>("select exists(select 1 from equipment) as found"),
-    );
-    return r.rows[0]?.found === true;
+    return hasOwnRow(this.pool, userId, "select exists(select 1 from equipment) as found");
   }
 
   async create(

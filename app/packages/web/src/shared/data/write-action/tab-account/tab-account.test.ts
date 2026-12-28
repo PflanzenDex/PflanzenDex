@@ -5,7 +5,8 @@
 import { ERROR_TEXTS } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { call, createWrite, tabAccount } from "../../api";
-import { accountRefusal, signedInSub } from "./tab-account";
+import { keptSub as signedInSub } from "@/shared/platform/browser/kept-sign-in";
+import { accountRefusal } from "./tab-account";
 
 const USER_KEY = "oidc.user:http://localhost:18081/realms/pflanzendex:pflanzendex-web";
 const OTHER_TAB = ERROR_TEXTS["access.account_in_other_tab"];

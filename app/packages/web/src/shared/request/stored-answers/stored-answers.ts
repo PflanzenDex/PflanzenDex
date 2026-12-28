@@ -5,7 +5,8 @@ import type {
   QueryFunctionContext,
   QueryKey,
 } from "@tanstack/react-query";
-import { accountRefusal, signedInSub } from "@/shared/data/write-action/tab-account/tab-account";
+import { accountRefusal } from "@/shared/data/write-action/tab-account/tab-account";
+import { keptSub } from "@/shared/platform/browser/kept-sign-in";
 import { expectStoredPhotos } from "@/shared/platform/browser/use-stored-photo.copies";
 import { NETWORK_DOWN, RequestFailure } from "../query-client";
 import { ACCOUNT_SHAPE, shapeOf } from "./families";
@@ -33,10 +34,10 @@ const installed = new WeakSet<QueryClient>();
 
 /** The account a read belongs to, and the check that it still is that account when the answer is there (P-04). */
 export function reader(): { sub: string; holds: () => boolean } | undefined {
-  const sub = signedInSub();
+  const sub = keptSub();
   const at = deletions;
   if (closed || sub === undefined || accountRefusal()) return undefined;
-  return { sub, holds: () => deletions === at && signedInSub() === sub && !accountRefusal() };
+  return { sub, holds: () => deletions === at && keptSub() === sub && !accountRefusal() };
 }
 
 const unreachable = (error: unknown) =>

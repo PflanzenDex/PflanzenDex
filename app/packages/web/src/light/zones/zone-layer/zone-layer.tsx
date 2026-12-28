@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
@@ -7,6 +7,7 @@ import type { ApiError, LightZone, Response, ZoneUser } from "../../shared/light
 import { useDeleteWithFocus } from "../../shared/ui/delete-with-focus/use-delete-with-focus";
 import { ZoneForm, type ZoneInput } from "../zones-view/zones-view";
 import { Refusal, UsedBy, useZoneUsers } from "./zone-used-by/zone-used-by";
+import { InView } from "../../shared/ui/in-view/in-view";
 import table from "../../light.de.json";
 
 const t = texts(table);
@@ -15,15 +16,6 @@ type Save = (e: ZoneInput) => Promise<ApiError | null>;
 
 /** The id of the layer that changes one zone (`?sheet=zone-<id>`, US-QS-19). */
 export const zoneLayerId = (id: string) => `zone-${id}`;
-
-/** The refusal comes into view: on a short phone the sheet ends at the button, so the text below it would stay unseen (P-10). */
-function InView({ children }: { children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    ref.current?.scrollIntoView?.({ block: "nearest" });
-  }, []);
-  return <div ref={ref}>{children}</div>;
-}
 
 /**
  * The content of the sheet of a zone: the form, and the delete as a red plain button after it (SG-BTN-03), apart from the

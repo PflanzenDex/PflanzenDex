@@ -1,6 +1,5 @@
 import {
   appError,
-  friendAccount,
   friendCollection,
   friendView,
   sharingList,
@@ -17,7 +16,7 @@ import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, errorBody, statusFor, withoutKey, write, type AuthEnv } from "../../kernel";
 import { previewPhotoRoute } from "./shared-photo-routes";
-import { sharingPorts } from "./wiring";
+import { forFriend, sharingPorts } from "./wiring";
 
 /**
  * The whitelist of a friend's fact: `repottedAt` stays in core for the feed's "Potted" event and stops here (US-SOZ-04 lists no
@@ -81,16 +80,11 @@ export function friendSharedRoute(pool: Pool) {
   const friends = new FriendsPostgres(pool);
   const sharing = new SharingPostgres(pool);
   const { privacy, facts, photos } = sharingPorts(pool);
-  return async (c: Context<AuthEnv>) => {
-    const me = c.get("account").id;
-    const owner = await friendAccount({ friends }, me, c.req.param("id") ?? "");
-    if (owner === null) {
-      const error = appError("friend.not_found");
-      return c.json(errorBody(error), statusFor(error));
-    }
-    const view = await friendView({ sharing, privacy, facts, photos }, me, owner);
-    return c.json({ specimens: withoutInternalFacts(view.specimens) });
-  };
+  return async (c: Context<AuthEnv>) =>
+    forFriend(c, friends, async (me, owner) => {
+      const view = await friendView({ sharing, privacy, facts, photos }, me, owner);
+      return c.json({ specimens: withoutInternalFacts(view.specimens) });
+    });
 }
 
 /**

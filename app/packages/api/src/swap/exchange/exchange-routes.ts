@@ -7,20 +7,15 @@ import {
   matchYesUndo,
   swapRequest,
   type OfferDependencies,
-  type Result,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, statusFor, withoutKey, write, type AuthEnv } from "../../kernel";
+import { body, reply, withoutKey, write, type AuthEnv } from "../../kernel";
 import { exchangeDependencies, matchContext } from "./wiring";
 
 /** Paths the sign-in guard (bearer token) must cover; `POST /offers/:id/request` sits under `/offers`. */
 export const EXCHANGE_PATHS = ["/exchange"] as const;
-
-function reply<T>(c: Context<AuthEnv>, r: Result<T>) {
-  return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
-}
 
 /**
  * An offer as a friend sees it: the account id of the giver stays on the server (P-05, US-QG-05); the giver is named by

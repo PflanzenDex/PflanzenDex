@@ -1,6 +1,5 @@
 import {
   appError,
-  friendAccount,
   friendPhotoFile,
   previewPhotoFile,
   type ImageReader,
@@ -11,7 +10,7 @@ import { FriendsPostgres, SharingPostgres } from "@pflanzendex/db";
 import type { Context } from "hono";
 import type { Pool } from "pg";
 import { errorBody, statusFor, type AuthEnv } from "../../kernel";
-import { sharingPorts } from "./wiring";
+import { forFriend, sharingPorts } from "./wiring";
 
 /**
  * Sends a shared photo (US-SOZ-04, US-WAC-05). It sets no cache rule of its own, so the answer gets the rule of every
@@ -44,18 +43,14 @@ export function friendSharedPhotoRoute(pool: Pool, images: ImageReader | undefin
   const { privacy, facts, photos } = sharingPorts(pool);
   return async (c: Context<AuthEnv>) => {
     if (!images) return unavailable(c);
-    const me = c.get("account").id;
-    const owner = await friendAccount({ friends }, me, c.req.param("id") ?? "");
-    if (owner === null) {
-      const error = appError("friend.not_found");
-      return c.json(errorBody(error), statusFor(error));
-    }
-    return sendPhoto(
-      c,
-      await friendPhotoFile({ sharing, privacy, facts, photos, images }, me, owner, {
-        specimenId: c.req.param("specimenId") ?? "",
-        sizes: c.req.queries("size") ?? [],
-      }),
+    return forFriend(c, friends, async (me, owner) =>
+      sendPhoto(
+        c,
+        await friendPhotoFile({ sharing, privacy, facts, photos, images }, me, owner, {
+          specimenId: c.req.param("specimenId") ?? "",
+          sizes: c.req.queries("size") ?? [],
+        }),
+      ),
     );
   };
 }

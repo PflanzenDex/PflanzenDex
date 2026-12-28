@@ -3,14 +3,13 @@
 import { Link } from "react-router";
 import type { Specimen } from "@pflanzendex/core";
 import { useInvalidate, useWriteAction } from "@/shared/data";
-import { errorText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Banner } from "@/shared/patterns/states/banner/banner";
 import { Button } from "@/shared/ui/button";
+import { WriteNotes } from "./write-notes/write-notes";
 import table from "../pot-label-page.de.json";
 import { ActionPairs } from "./action-pairs/action-pairs";
 
@@ -41,16 +40,7 @@ export function QuickActions(props: {
           write={write}
           onMeasure={onMeasure}
         />
-        {write.message ? (
-          <p role="status" className="text-sm">
-            {write.message}
-          </p>
-        ) : null}
-        {write.error ? (
-          <Banner variant="error" onDismiss={write.error.dismiss}>
-            {errorText(write.error.code)}
-          </Banner>
-        ) : null}
+        <WriteNotes write={write} />
         <Button asChild variant="link">
           <Link to={plantAddress(specimen.id)}>{ui("toPlant")}</Link>
         </Button>

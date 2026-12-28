@@ -1,5 +1,4 @@
 import {
-  appError,
   imageReader,
   imageStorage,
   wishImageFile,
@@ -30,7 +29,17 @@ import { IdempotencyPostgres, WishesPostgres, WishVisibilityPostgres } from "@pf
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
-import { body, errorBody, readOnly, sharedReads, statusFor, write, type AuthEnv } from "../kernel";
+import { addNoImageRoutes } from "./wish-image-unavailable";
+import {
+  body,
+  errorBody,
+  readOnly,
+  sharedReads,
+  statusFor,
+  write,
+  imageBody,
+  type AuthEnv,
+} from "../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const WISH_PATHS = ["/wishes"] as const;
@@ -180,20 +189,6 @@ function addImageRoutes(
       c.req.queries("size") ?? [],
     );
     if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return c.body(r.value.bytes as unknown as ArrayBuffer, 200, {
-      "content-type": r.value.contentType,
-      "cache-control": "private, max-age=3600",
-    });
+    return imageBody(c, r.value, "private, max-age=3600");
   });
-}
-
-/** HTTP 502: the media storage is not configured (the image routes answer with `media.storage_unavailable`). */
-const STORAGE_UNAVAILABLE = 502;
-
-/** Without storage or sources the image routes answer 502 `media.storage_unavailable` (the rest of the app is unaffected). */
-function addNoImageRoutes(routes: Hono<AuthEnv>): void {
-  const unavailable = (c: { json: (b: unknown, s: typeof STORAGE_UNAVAILABLE) => Response }) =>
-    c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-  routes.post("/wishes/:id/image", unavailable);
-  routes.get("/wishes/:id/image", unavailable);
 }

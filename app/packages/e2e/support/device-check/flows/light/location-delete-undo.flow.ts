@@ -95,34 +95,49 @@ async function emptyLocationCycle(ctx: FlowContext, name: string): Promise<void>
   await ctx.shot("restored");
 }
 
+interface Said {
+  readonly seen: boolean;
+  /** The number in the text, `NaN` without one. */
+  readonly count: number;
+}
+
+async function countIn(text: Locator): Promise<Said> {
+  const seen = await shownWithin(text, SHOW_MS);
+  const count = seen ? Number((await text.innerText()).match(/\d+/)?.[0] ?? NaN) : NaN;
+  return { seen, count };
+}
+
+const orNone = (n: number) => (Number.isNaN(n) ? "none" : n);
+
+function checkRefusal(ctx: FlowContext, sheet: Said, refusal: Said): void {
+  ctx.check(
+    boolCheck(
+      "refusal: a location with plants says how many stand there and what to do",
+      refusal.seen,
+      refusal.seen ? `${refusal.count} plant(s)` : "no refusal",
+    ),
+  );
+  ctx.check(
+    boolCheck(
+      "refusal: the count is the one the sheet showed before the delete",
+      refusal.seen && sheet.seen && refusal.count === sheet.count,
+      `sheet ${orNone(sheet.count)}, refusal ${orNone(refusal.count)}`,
+    ),
+  );
+}
+
 /** A location that plants stand at is refused: the sheet says how many (Q-139), and the count is the one the sheet showed. */
 async function refusalCycle(ctx: FlowContext): Promise<void> {
   const { page } = ctx;
   await showLocationList(page);
   const remove = await openLayer(page, BAD);
   const note = page.getByText(/^Gilt für \d+\s+Pflanzen? in „Bad“\.$/).first();
-  const noted = await shownWithin(note, SHOW_MS);
-  const shownCount = noted ? Number((await note.innerText()).match(/\d+/)?.[0] ?? NaN) : NaN;
+  const sheetSaid = await countIn(note);
   await remove.click();
   const refusal = page
     .getByText(/Hier stehen? noch \d+\s+Pflanzen?\. Stelle sie zuerst um\./)
     .first();
-  const refused = await shownWithin(refusal, SHOW_MS);
-  const refusedCount = refused ? Number((await refusal.innerText()).match(/\d+/)?.[0] ?? NaN) : NaN;
-  ctx.check(
-    boolCheck(
-      "refusal: a location with plants says how many stand there and what to do",
-      refused,
-      refused ? `${refusedCount} plant(s)` : "no refusal",
-    ),
-  );
-  ctx.check(
-    boolCheck(
-      "refusal: the count is the one the sheet showed before the delete",
-      refused && noted && refusedCount === shownCount,
-      `sheet ${Number.isNaN(shownCount) ? "none" : shownCount}, refusal ${Number.isNaN(refusedCount) ? "none" : refusedCount}`,
-    ),
-  );
+  checkRefusal(ctx, sheetSaid, await countIn(refusal));
   await ctx.shot("refused");
   // The refusal writes nothing: the location stays in the list, and the sheet closes with Escape.
   await page.keyboard.press("Escape");
