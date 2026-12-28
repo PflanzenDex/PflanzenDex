@@ -382,3 +382,53 @@ describe("US-WUN-02 US-ENT-07 a buffer warning with an undecided species offers 
     }
   });
 });
+
+describe("US-QS-04 a conspicuous plant offers Behandlung planen beside its row", () => {
+  const CONSPICUOUS = item({
+    id: "conspicuous:e1",
+    kind: "measurement_conspicuous",
+    specimenId: "e1",
+    specimenName: "Aloe",
+    text: "„Aloe“: Die letzte Messung war auffällig. Plane eine Behandlung oder eine Beobachtung.",
+    target: "treatments",
+  });
+
+  it("US-QS-04 the row has the state word, the plant and the text; it opens the plant, the action opens the plan for it", () => {
+    render(inList(<TodayRow item={CONSPICUOUS} />));
+    const row = screen.getByRole("link", { name: /^Auffällig/ });
+    expect(row.textContent).toBe(
+      "Auffällig „Aloe“: Die letzte Messung war auffällig. Plane eine Behandlung oder eine Beobachtung.",
+    );
+    expect(row.getAttribute("href")).toBe("/collection/plant/e1");
+    const plan = screen.getByRole("link", { name: "Behandlung planen für Aloe" });
+    expect(plan.textContent).toBe("Behandlung planen");
+    expect(plan.getAttribute("href")).toBe("/today/treatments?sheet=plan&planfor=e1");
+    expect(row.contains(plan)).toBe(false);
+    // The action is the row's one trailing element, so the row has no chevron (SG-LIST-03).
+    expect(row.querySelector("svg")).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("US-QS-04 a row of the further tasks has the same action and is no list item of its own", () => {
+    render(wrap(<TodayRow item={CONSPICUOUS} bare />));
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+});
+
+describe("US-QS-04 · P-10 a task of a newer server that this version does not know", () => {
+  const unknown = (over: object) =>
+    item({ kind: "newer_kind", text: "Neue Aufgabe.", ...over } as never);
+
+  it("US-QS-04 · P-10 an unknown kind shows as a general hint with its text and still opens its target", () => {
+    render(inList(<TodayRow item={unknown({ target: "hints" })} />));
+    const row = screen.getByRole("link", { name: "Hinweis Neue Aufgabe." });
+    expect(row.getAttribute("href")).toBe("/today/hints");
+  });
+
+  it("US-QS-04 · P-10 with an unknown target too the row shows its text and is no link", () => {
+    render(inList(<TodayRow item={unknown({ target: "newer_target" })} />));
+    expect(screen.getByRole("listitem").textContent).toContain("Neue Aufgabe.");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import type { MeasurementRow } from "@pflanzendex/core";
+import type { MeasurementRow, Quality } from "@pflanzendex/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { NBSP } from "@/shared/lib/format";
 import { GrowthChart } from "./growth-chart";
 
 afterEach(cleanup);
-const m = (date: string, value: number, quality: "healthy" | "etiolated"): MeasurementRow => ({
+const m = (date: string, value: number, quality: Quality): MeasurementRow => ({
   id: `${date}-${value}`,
   specimenId: "e1",
   date,
@@ -85,6 +85,25 @@ describe("US-WAC-05 history chart with marking of etiolated measurements", () =>
     expect(document.querySelectorAll('[data-point="healthy"]')).toHaveLength(1);
     expect(screen.getByText(/Raute.*vergeilt/i)).toBeTruthy();
     expect(screen.getByRole("img").getAttribute("aria-label")).toContain("2 davon vergeilt/dünn");
+  });
+
+  it("US-WAC-05 a conspicuous point has the shape of an etiolated one; the legend and the text alternative name the quality", () => {
+    render(
+      <GrowthChart
+        measurements={[
+          m("2026-01-01", 10, "etiolated"),
+          m("2026-01-11", 12, "healthy"),
+          m("2026-01-21", 12.5, "conspicuous"),
+        ]}
+      />,
+    );
+    const shape = (quality: Quality) =>
+      document.querySelector(`[data-point="${quality}"]`)?.className;
+    expect(shape("conspicuous")).toContain("rotate-45");
+    expect(shape("conspicuous")).toBe(shape("etiolated"));
+    expect(screen.getByText(/Raute: vergeilt\/dünn oder auffällig/)).toBeTruthy();
+    const label = screen.getByRole("img").getAttribute("aria-label");
+    expect(label).toContain("1 davon vergeilt/dünn, 1 davon auffällig");
   });
 });
 

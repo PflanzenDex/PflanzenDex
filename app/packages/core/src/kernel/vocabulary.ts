@@ -3,12 +3,18 @@
 // exported arrays, so a literal of one of these values stays a hit outside the kernel. The kernel holds no domain nouns
 // (AB-11): these are the answers and states that modules share, not their entities.
 
-/** The qualities of a measurement (US-WAC-02): healthy growth, or etiolated (thin) growth. */
-export const QUALITIES = ["healthy", "etiolated"] as const;
+/** The qualities of a measurement (US-WAC-02): healthy growth, etiolated (thin) growth, or conspicuous: a concern. */
+export const QUALITIES = ["healthy", "etiolated", "conspicuous"] as const;
+export type Quality = (typeof QUALITIES)[number];
 /** The quality `healthy`: a healthy measurement (US-WAC-02). */
 export const QUALITY_HEALTHY = QUALITIES[0];
 /** The quality `etiolated`: etiolation never counts as success (US-WAC-04). */
 export const QUALITY_ETIOLATED = QUALITIES[1];
+/**
+ * The quality `conspicuous` (German "Auffällig"): a concern such as discolouration, suspected rot, lice or leaf necrosis,
+ * never a diagnosis (P-08). Like etiolation it never counts as success (US-WAC-02, US-WAC-04).
+ */
+export const QUALITY_CONSPICUOUS = QUALITIES[2];
 
 /** The two answers to a request: accept or decline (a friend request, US-SOZ-02, and a swap answer). */
 export const ANSWER_DECISIONS = ["accept", "decline"] as const;

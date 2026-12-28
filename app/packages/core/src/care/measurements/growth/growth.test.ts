@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DAYS_PER_YEAR, MS_PER_DAY } from "../../../kernel";
+import type { Quality } from "../types";
 import { GROWTH_DEFAULTS, growthTrend } from "./growth";
 import { MIN_GROWTH_SPAN_DAYS } from "./growth-rate";
 
@@ -132,7 +133,7 @@ describe("US-QS-32 · Q-34 · F-0208 no growth statement before the minimum span
   });
 });
 
-const q = (n: number, value: number, quality: "healthy" | "etiolated") => ({
+const q = (n: number, value: number, quality: Quality) => ({
   date: day(n),
   value,
   quality,
@@ -179,6 +180,27 @@ describe("US-WAC-04 etiolation overrides the trend", () => {
   it("no rising trend and healthy: no success signal; missing quality counts as healthy", () => {
     expect(growthTrend([...FASTER, q(2 * STEP, 12.05, "healthy")]).signal).toBeNull();
     expect(growthTrend([m(0, 1), m(STEP, 2)]).signal).toBeNull();
+  });
+
+  it("US-WAC-04 a conspicuous last measurement: the signal conspicuous, the rate stays, a faster trend is no success", () => {
+    const r = growthTrend([...FASTER, q(2 * STEP, 12.2, "conspicuous")]);
+    expect(r.signal).toBe("conspicuous");
+    expect(r.trend).toBe("faster");
+    expect(r.ratePerYear).toBeCloseTo((2.2 / (2 * STEP)) * DAYS_PER_YEAR, 10);
+  });
+
+  it("US-WAC-04 a conspicuous last measurement needs no rate, as etiolation needs none", () => {
+    const r = growthTrend([q(0, 10, "healthy"), q(5, 9, "conspicuous")]);
+    expect(r).toEqual({ count: 2, ratePerYear: null, trend: null, signal: "conspicuous" });
+  });
+
+  it("US-WAC-04 an earlier conspicuous measurement does not override a healthy last one", () => {
+    const r = growthTrend([
+      q(0, 10, "conspicuous"),
+      q(STEP, 11, "conspicuous"),
+      q(2 * STEP, 12.2, "healthy"),
+    ]);
+    expect(r.signal).toBe("success");
   });
 
   it("no measurement: no signal", () => {

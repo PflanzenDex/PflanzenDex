@@ -37,6 +37,11 @@ const FORMER_ANCHORS: Readonly<Record<string, TodaySection>> = {
 };
 /** The sheet that plans a treatment: above the page "Behandlungen" (US-QS-18). */
 const PLAN_SHEET = "plan";
+/** The plant that sheet starts with (US-QS-04, US-BEH-01); the sheet owns it, so it leaves the address with it (`LAYER_PARTS`). */
+export const PLAN_PLANT_PARAM = "planfor";
+/** The address that plans a treatment for one plant: the sheet above the page "Behandlungen", with that plant chosen. */
+export const planTreatmentAddress = (specimenId: string): string =>
+  `${todayAddress(TODAY_SECTION.treatments)}?sheet=${PLAN_SHEET}&${PLAN_PLANT_PARAM}=${encodeURIComponent(specimenId)}`;
 /** The former layer of the further tasks, now only the rows of "Heute" itself (US-QS-18, US-QS-32). */
 const TASKS_SHEET = "tasks";
 

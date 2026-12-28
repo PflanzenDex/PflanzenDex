@@ -1,7 +1,9 @@
 import { useCallback, useEffect } from "react";
+import { useSearchParams } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import { PLAN_PLANT_PARAM } from "@/shared/patterns/navigation/navigation/today-sections";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useSay } from "@/shared/platform/announcer/use-say";
@@ -32,6 +34,9 @@ function PlanBody(props: {
   const load = useCallback((t: string) => loadTreatableSpecimens(api, t), [api]);
   const request = useRequest({ queryKey: SPECIMENS_KEY, token, load });
   const specimens = request.value ?? [];
+  // A hint on "Heute" names the plant to plan for (US-QS-04).
+  const [params] = useSearchParams();
+  const plant = params.get(PLAN_PLANT_PARAM);
   return (
     <RequestState
       status={request.status === "ready" && specimens.length === 0 ? "empty" : request.status}
@@ -47,7 +52,7 @@ function PlanBody(props: {
       }
     >
       {props.error && <RefusalAlert error={props.error} />}
-      <PlanForm specimens={specimens} running={props.running} onSend={props.onSend} />
+      <PlanForm specimens={specimens} plant={plant} running={props.running} onSend={props.onSend} />
     </RequestState>
   );
 }
@@ -55,7 +60,7 @@ function PlanBody(props: {
 /**
  * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): plants with search, location filter and one scroll list,
  * the term in a second view, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's bar above its title, the bar pinned under the list in a dialog). A successful save closes the layer
- * (back to the layer Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays
+ * (back to the page Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays
  * in the layer with its German text (P-10).
  */
 export function PlanLayer(props: { api: string; token: Token }) {

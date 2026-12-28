@@ -26,6 +26,17 @@ describe("US-QS-32 · F-0021 a task leads to what its button names (SG-COPY-02, 
     });
   });
 
+  it("US-QS-04 a conspicuous plant leads to its own page", () => {
+    expect(
+      opensOf({
+        id: "conspicuous:e1",
+        kind: "measurement_conspicuous",
+        target: "treatments",
+        specimenId: "e1",
+      }),
+    ).toEqual({ address: "/collection/plant/e1" });
+  });
+
   it("US-QS-32 · F-0021 the other tasks keep their place: pages of Heute, the phases, the Sammlung", () => {
     expect(opensOf({ id: "treatment:a", kind: "treatment_due", target: "treatments" })).toEqual({
       page: "treatments",

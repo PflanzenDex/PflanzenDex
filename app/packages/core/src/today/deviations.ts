@@ -1,8 +1,13 @@
-// Deviations of US-QS-04 in the today list: an etiolated last measurement (US-WAC-02) and a zone below the buffer of
+// Deviations of US-QS-04 in the today list: an etiolated or a conspicuous last measurement (US-WAC-02) and a zone below the buffer of
 // open candidates (US-WUN-02). Both reuse the derivation of their module; this file only turns them into items with a
 // next action (P-09). Read only, nothing is stored (P-01).
-import { QUALITY_ETIOLATED } from "../care";
-import { isActive, type MeasurementSource, type SpecimenRow } from "../collection";
+import { QUALITY_CONSPICUOUS, QUALITY_ETIOLATED } from "../care";
+import {
+  isActive,
+  type CardMeasurementView,
+  type MeasurementSource,
+  type SpecimenRow,
+} from "../collection";
 import { replenishment, type WishStore, type ZoneStockSource } from "../wishlist";
 import type { TodayItem } from "./today-types";
 
@@ -17,34 +22,67 @@ export interface DeviationDependencies {
 /** `YYYY-MM-DD` as German date `DD.MM.YYYY`; the calendar date stays as stored (NFR-08). */
 const germanDate = (date: string) => date.split("-").reverse().join(".");
 
-/** Active specimens whose last measurement is etiolated; etiolated growth never counts as success (P-08). */
-export async function etiolatedItems(
+type LastMeasurement = CardMeasurementView["last"];
+
+const etiolatedItem = (r: SpecimenRow, last: LastMeasurement): TodayItem => ({
+  id: `etiolated:${r.id}`,
+  kind: "measurement_etiolated",
+  specimenId: r.id,
+  specimenName: r.name,
+  text: `„${r.name}“: Die letzte Messung vom ${germanDate(last.date)} ist vergeilt/dünn.`,
+  nextAction: "Stelle die Pflanze heller und miss erneut, ob sie gesund nachwächst.",
+  target: "measurements",
+});
+
+/** The text names the state and the step, never a cause: the app gives no diagnosis (US-WAC-02, P-08). */
+const conspicuousItem = (r: SpecimenRow): TodayItem => ({
+  id: `conspicuous:${r.id}`,
+  kind: "measurement_conspicuous",
+  specimenId: r.id,
+  specimenName: r.name,
+  text: `„${r.name}“: Die letzte Messung war auffällig. Plane eine Behandlung oder eine Beobachtung.`,
+  nextAction: "Plane einen Termin für die Pflanze, zum Beispiel mit dem Grund „Beobachten“.",
+  target: "treatments",
+});
+
+/** An active specimen with its last measurement; one without a measurement has none. */
+interface Measured {
+  readonly specimen: SpecimenRow;
+  readonly last: LastMeasurement;
+}
+
+/** The last measurement of each active specimen, in one read. */
+export async function lastMeasurements(
   deps: DeviationDependencies,
   userId: string,
   rows: readonly SpecimenRow[],
-): Promise<TodayItem[]> {
+): Promise<readonly Measured[]> {
   const active = rows.filter(isActive);
   if (active.length === 0) return [];
   const views = await deps.measurements.forSpecimens(
     userId,
     active.map((r) => r.id),
   );
-  return active.flatMap((r): TodayItem[] => {
-    const last = views.get(r.id)?.last;
-    if (last?.quality !== QUALITY_ETIOLATED) return [];
-    return [
-      {
-        id: `etiolated:${r.id}`,
-        kind: "measurement_etiolated",
-        specimenId: r.id,
-        specimenName: r.name,
-        text: `„${r.name}“: Die letzte Messung vom ${germanDate(last.date)} ist vergeilt/dünn.`,
-        nextAction: "Stelle die Pflanze heller und miss erneut, ob sie gesund nachwächst.",
-        target: "measurements",
-      },
-    ];
+  return active.flatMap((specimen) => {
+    const last = views.get(specimen.id)?.last;
+    return last ? [{ specimen, last }] : [];
   });
 }
+
+/**
+ * The last measurements that need a look (US-QS-04): an etiolated one, which never counts as success (P-08), and a
+ * conspicuous one while the plant has no open treatment (`treated`: the specimens with one, whatever its date or reason).
+ */
+export const measurementItems = (
+  measured: readonly Measured[],
+  treated: ReadonlySet<string>,
+): TodayItem[] =>
+  measured.flatMap(({ specimen, last }) => {
+    if (last.quality === QUALITY_ETIOLATED) return [etiolatedItem(specimen, last)];
+    if (last.quality === QUALITY_CONSPICUOUS && !treated.has(specimen.id))
+      return [conspicuousItem(specimen)];
+    return [];
+  });
 
 /**
  * One item per zone 2 to 4 below the buffer of open candidates, with the action of the wishlist (US-WUN-02). The warning

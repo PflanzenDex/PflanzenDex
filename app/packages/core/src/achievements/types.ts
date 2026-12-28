@@ -1,5 +1,6 @@
 // Achievements (epic ACH, DM-ACH-01): vocabulary of the pure domain logic. Earned state and `earned on` are derived on
 // every request from plain facts about the keeper's own data and are never stored (FR-ACH-02).
+import type { Quality } from "../kernel";
 
 export const ACHIEVEMENT_GROUPS = ["care", "growth", "swapping", "collecting"] as const;
 export type AchievementGroup = (typeof ACHIEVEMENT_GROUPS)[number];
@@ -47,8 +48,8 @@ export interface AchievementMeasurementFact {
   readonly specimenId: string;
   /** Local calendar date `YYYY-MM-DD` (NFR-08). */
   readonly date: string;
-  /** `etiolated` is "etiolated/thin" (US-WAC-02); it never counts as success (US-WAC-04). */
-  readonly quality: "healthy" | "etiolated";
+  /** Only `healthy` counts as success; `etiolated` and `conspicuous` never do (US-WAC-02, US-WAC-04). */
+  readonly quality: Quality;
   readonly hasPhoto: boolean;
 }
 

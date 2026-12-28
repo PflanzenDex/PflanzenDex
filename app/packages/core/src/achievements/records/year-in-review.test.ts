@@ -79,6 +79,9 @@ describe("US-ACH-07 year in review", () => {
         // etiolated growth never counts (US-WAC-04)
         m({ id: "3", date: "2025-01-01", specimenId: "b", value: 5 }),
         m({ id: "4", date: "2025-12-01", specimenId: "b", value: 50, quality: "etiolated" }),
+        // conspicuous growth does not count either
+        m({ id: "7", date: "2025-01-01", specimenId: "d", value: 5 }),
+        m({ id: "8", date: "2025-12-01", specimenId: "d", value: 60, quality: "conspicuous" }),
         // no rate: readings of one day
         m({ id: "5", date: "2025-02-01", specimenId: "c", value: 1 }),
         m({ id: "6", date: "2025-02-01", specimenId: "c", value: 9 }),

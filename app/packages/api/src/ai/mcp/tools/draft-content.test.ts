@@ -78,7 +78,7 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
     );
     expect(photo_assessment?.["required"]).toEqual(["measurementId", "quality"]);
     expect(photo_assessment?.["properties"]).toMatchObject({
-      quality: { enum: ["healthy", "etiolated"] },
+      quality: { enum: ["healthy", "etiolated", "conspicuous"] },
       note: { type: ["string", "null"] },
     });
     expect(discover_decision?.["properties"]).toMatchObject({

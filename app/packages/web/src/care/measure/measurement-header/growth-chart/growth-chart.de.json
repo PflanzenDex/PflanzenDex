@@ -1,8 +1,9 @@
 {
   "summary": "Messverlauf: {count} Messungen von {from} bis {to}, Werte von {low} bis {high}, zuletzt {last}",
   "summary.etiolated": "{count} davon vergeilt/dünn",
+  "summary.conspicuous": "{count} davon auffällig",
   "range.label": "Werte:",
   "empty": "Ab der 2. Messung siehst du hier den Verlauf als Diagramm.",
-  "legend": "Kreis: gesund. Raute: vergeilt/dünn; solche Messungen zählen nie als Erfolg.",
+  "legend": "Kreis: gesund. Raute: vergeilt/dünn oder auffällig; solche Messungen zählen nie als Erfolg.",
   "point": "{value} vom {date}"
 }

@@ -3,6 +3,7 @@ import {
   AI_OPERATION_CLASSES,
   ERROR_TEXTS,
   NO_FEATURES,
+  QUALITIES,
   SPECIES_NAMING_RULE,
   rightNeeded,
 } from "@pflanzendex/core";
@@ -106,9 +107,22 @@ describe("US-KI-13 learn the rules before writing", () => {
   it("US-KI-13 the schemas carry the enumerations and limits of the checks (growth measures, qualities, decisions)", async () => {
     const { body } = await tool(subA, "describe_rules");
     const text = JSON.stringify(body["areas"]);
-    for (const value of ["rosette_diameter", "shoot_length", "etiolated", "later"])
+    for (const value of ["rosette_diameter", "shoot_length", "etiolated", "conspicuous", "later"])
       expect(text).toContain(`"${value}"`);
     expect(text).toContain('"maxLength"');
+  });
+
+  it("US-KI-13 US-WAC-02 the list of qualities holds every value of the check with its meaning (FR-KI-17)", async () => {
+    const { body } = await tool(subA, "describe_rules");
+    const ops = (body["areas"] as Json[]).flatMap((a) => a["operations"] as Json[]);
+    const record = ops.find((o) => o["tool"] === "record_measurement") as Json;
+    const quality = record["inputSchema"]["properties"]["quality"] as Json;
+    expect(quality["enum"]).toEqual(expect.arrayContaining([...QUALITIES]));
+    for (const value of QUALITIES) expect(quality["description"]).toContain(value);
+    // The content of a photo assessment has the same values and the same meaning.
+    expect(JSON.stringify(ops.find((o) => o["tool"] === "propose_draft"))).toContain(
+      "or conspicuous (a concern",
+    );
   });
 
   it("US-KI-13 the naming rule, every error code with its meaning, a version and a revision", async () => {

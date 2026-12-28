@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import {
+  QUALITY_CONSPICUOUS,
   QUALITY_ETIOLATED,
   QUALITY_HEALTHY,
   zoneLabel,
@@ -24,6 +25,7 @@ export function tileState(card: SpecimenCard): { text: string; attention: boolea
   if (card.treatment) return { text: ui("treatment"), attention: true };
   const quality = card.lastMeasurement?.quality;
   if (quality === QUALITY_ETIOLATED) return { text: ui("etiolated"), attention: true };
+  if (quality === QUALITY_CONSPICUOUS) return { text: ui("conspicuous"), attention: true };
   if (quality === QUALITY_HEALTHY) return { text: ui("healthy"), attention: false };
   return { text: UNKNOWN, attention: false };
 }
@@ -69,7 +71,7 @@ const ATTENTION =
 /**
  * A plant in the list "Alle" (US-PHA-01, US-QS-19, US-QS-32): one `ObjectRow` with the photo's thumbnail (the drawn
  * placeholder while there is none), the title of `tileLines`, and the meta line led by the state that needs attention
- * (an open treatment, etiolated growth). The row is a link to the page of the plant (`/collection/plant/<id>`, SG-NAV-04,
+ * (an open treatment, etiolated growth, a conspicuous measurement). The row is a link to the page of the plant (`/collection/plant/<id>`, SG-NAV-04,
  * FX-41.2), which the trailing chevron says like on every opener (SG-TOUCH-02, issue 2355); the photo is asked once the row is
  * near the viewport (NFR-12).
  */

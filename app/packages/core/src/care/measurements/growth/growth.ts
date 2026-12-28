@@ -1,11 +1,13 @@
-import { QUALITY_ETIOLATED, type MeasurementRow } from "../types";
+import { QUALITY_CONSPICUOUS, QUALITY_ETIOLATED, type MeasurementRow } from "../types";
 import { daysBetween, oldestFirst } from "../../../kernel";
 import { growthRate } from "./growth-rate";
 
-/** What the course says about success: etiolated growth never counts (US-WAC-04). */
-export type GrowthSignal = "etiolated" | "success";
+/** What the course says about success: etiolated and conspicuous growth never count (US-WAC-04). */
+export type GrowthSignal = "etiolated" | "conspicuous" | "success";
 /** The signal of a last measurement rated etiolated (US-WAC-04): the quality's own value. */
 export const GROWTH_SIGNAL_ETIOLATED: GrowthSignal = QUALITY_ETIOLATED;
+/** The signal of a last measurement rated conspicuous (US-WAC-04): the quality's own value. */
+export const GROWTH_SIGNAL_CONSPICUOUS: GrowthSignal = QUALITY_CONSPICUOUS;
 
 export type Trend = "faster" | "slower" | "stable";
 
@@ -21,7 +23,7 @@ export interface GrowthTrend {
   /** Last interval rate against the mean of the previous ones; `null` without a rate or below three usable measurements. */
   readonly trend: Trend | null;
   /**
-   * `etiolated` if the last measurement is rated etiolated, whatever the rate; `success` only for a faster trend
+   * `etiolated` or `conspicuous` if the last measurement is rated so, whatever the rate; `success` only for a faster trend
    * together with a healthy last measurement; otherwise `null` (US-WAC-04). `success` has no text in the views (Q-34).
    */
   readonly signal: GrowthSignal | null;
@@ -77,6 +79,7 @@ function trendOf(sorted: readonly Point[], tolerance: number): Trend | null {
 /** The last measurement's quality overrides the trend; a missing quality counts as healthy (US-WAC-02). */
 function signalOf(last: Point, trend: Trend | null): GrowthSignal | null {
   if (last.quality === QUALITY_ETIOLATED) return GROWTH_SIGNAL_ETIOLATED;
+  if (last.quality === QUALITY_CONSPICUOUS) return GROWTH_SIGNAL_CONSPICUOUS;
   return trend === "faster" ? "success" : null;
 }
 
@@ -86,8 +89,8 @@ function signalOf(last: Point, trend: Trend | null): GrowthSignal | null {
  * the first day is the start and the last recorded reading of the last day is the latest (US-WAC-03, US-ACH-05). The rate
  * is `growthRate` of the first and the last measurement: unknown below `MIN_GROWTH_SPAN_DAYS`, so two measurements on one
  * day or a short course yield no rate. A trend exists only with a rate (Q-34), so the success signal never stands without
- * one. Intervals of zero or negative length are skipped. The last measurement's etiolation rating overrides the signal and
- * needs no rate (US-WAC-04). Derived on demand, never stored (P-01).
+ * one. Intervals of zero or negative length are skipped. The last measurement's rating (etiolated or conspicuous)
+ * overrides the signal and needs no rate (US-WAC-04). Derived on demand, never stored (P-01).
  */
 export function growthTrend(
   measurements: readonly Point[],

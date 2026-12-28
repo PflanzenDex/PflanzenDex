@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { PlantTile, tileLines } from "./plant-tile";
+import { PlantTile, tileLines, tileState } from "./plant-tile";
 import { plain } from "@/shared/testing/plain-text";
 
 afterEach(cleanup);
@@ -142,6 +142,16 @@ describe("US-QS-32 the title of a plant is its own name, the species is its meta
 });
 
 describe("US-QS-32 a plant row with an attention state: the meta line breaks between the state and the zone (issue 2606)", () => {
+  it("US-QS-32 US-WAC-02 a conspicuous plant shows Auffällig; an open treatment stays the first state", () => {
+    const conspicuous = {
+      ...card,
+      lastMeasurement: { quality: "conspicuous", date: "2026-10-01", value: 24, note: null },
+    } as unknown as SpecimenCard;
+    expect(tileState(conspicuous)).toEqual({ text: "Auffällig", attention: true });
+    const treated = { ...conspicuous, treatment: { reason: "Beobachten" } } as never;
+    expect(tileState(treated).text).toBe("Behandeln");
+  });
+
   it("US-QS-32 the state leads the meta line as its own part, and the dot ends it", () => {
     const etiolated = {
       ...card,

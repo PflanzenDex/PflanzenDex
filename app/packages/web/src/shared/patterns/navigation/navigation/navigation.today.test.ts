@@ -6,6 +6,8 @@ import {
   todaySectionOf,
   todaySectionTitle,
 } from "./navigation";
+import { PLAN_PLANT_PARAM, planTreatmentAddress } from "./today-sections";
+import { withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 
 describe("US-QS-18 · DS-58 the lists of Heute are pages of its stack", () => {
   it("US-QS-18 every list has the address /today/<name>, and the address gives the list back", () => {
@@ -13,6 +15,14 @@ describe("US-QS-18 · DS-58 the lists of Heute are pages of its stack", () => {
       expect(todayAddress(section)).toBe(`/today/${section}`);
       expect(todaySectionOf(`/today/${section}`)).toBe(section);
     }
+  });
+
+  it("US-QS-04 the plan for one plant is the sheet above the treatments, and the plant leaves the address with the sheet", () => {
+    const address = planTreatmentAddress("a b");
+    expect(address).toBe("/today/treatments?sheet=plan&planfor=a%20b");
+    const { search } = new URL(address, "http://app.invalid");
+    expect(new URLSearchParams(search).get(PLAN_PLANT_PARAM)).toBe("a b");
+    expect(withoutLayer(search)).toBe("");
   });
 
   it("US-QS-18 a trailing slash is ignored, as the router ignores it: /today/watering/ is the page Gießen, /today/ is Heute", () => {

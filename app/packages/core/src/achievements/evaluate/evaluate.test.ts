@@ -147,6 +147,14 @@ describe("US-ACH-01 earn achievements", () => {
     expect(status(f, "healthy-for-a-year").earned).toBe(false);
   });
 
+  it("US-ACH-01 a conspicuous measurement breaks the healthy year too (US-WAC-04)", () => {
+    const dates = ["2025-06-01", "2025-09-01", "2026-01-01", "2026-06-01"];
+    const f = facts({
+      measurements: dates.map((d, i) => m(d, { quality: i === 2 ? "conspicuous" : "healthy" })),
+    });
+    expect(status(f, "healthy-for-a-year").earned).toBe(false);
+  });
+
   it("US-ACH-01 too few measurements are reported as missing data", () => {
     const f = facts({ measurements: [m("2025-06-01"), m("2026-06-01")] });
     expect(status(f, "healthy-for-a-year")).toMatchObject({

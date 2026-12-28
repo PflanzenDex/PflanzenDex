@@ -48,6 +48,8 @@ interface Extra {
   readonly measured?: Readonly<Record<string, CardMeasurementView["last"]["quality"]>>;
   readonly wishes?: readonly Pick<WishRow, "targetZoneId">[];
   readonly stock?: readonly ZoneStock[];
+  /** Every planned treatment is done. */
+  readonly done?: boolean;
   /** The buffer of the account (US-WUN-02); without it the default applies. */
   readonly buffer?: number;
   /** The zone numbers with an undecided catalog species (US-ENT-07); without it the port does not exist. */
@@ -76,6 +78,8 @@ async function setUp(
     await treatments.createMany("anna", [
       { specimenId, reason, agent: null, dueAt, courseId: null },
     ]);
+  if (extra.done)
+    for (const t of [...treatments.rows]) await treatments.complete("anna", t.id, "2026-10-02");
   await treatments.createMany("ben", [
     { specimenId: "e9", reason: "Fremd", agent: null, dueAt: "2026-09-01", courseId: null },
   ]);
@@ -277,6 +281,59 @@ describe("US-QS-04 deviations become visible in the today list", () => {
     expect(item).toMatchObject({ id: "etiolated:e1", specimenId: "e1", target: "measurements" });
     expect(item?.text).toBe("„Aloe“: Die letzte Messung vom 01.10.2026 ist vergeilt/dünn.");
     expect(item?.nextAction.length).toBeGreaterThan(0);
+  });
+
+  it("US-QS-04 a conspicuous last measurement without an open treatment is a hint that names the plant and the next step", async () => {
+    asked.length = 0;
+    const today = await setUp([row("e1", "Aloe"), row("e2", "Efeu")], [], {
+      measured: { e1: "conspicuous", e2: "healthy" },
+    });
+    const r = await today();
+    expect(kinds(r)).toEqual(["measurement_conspicuous:Aloe"]);
+    if (!r.ok) throw new Error("failed");
+    expect(r.value.items[0]).toMatchObject({
+      id: "conspicuous:e1",
+      specimenId: "e1",
+      target: "treatments",
+      text: "„Aloe“: Die letzte Messung war auffällig. Plane eine Behandlung oder eine Beobachtung.",
+    });
+    expect(r.value.items[0]?.nextAction).toContain("Beobachten");
+    // One read of the last measurements serves both qualities.
+    expect(asked).toEqual([["e1", "e2"]]);
+  });
+
+  it.each(["2026-09-01", "2026-10-03", "2027-01-15"])(
+    "US-QS-04 an open treatment of %s takes the conspicuous hint away, whatever its date",
+    async (due) => {
+      const today = await setUp(
+        [row("e1", "Aloe"), row("e2", "Efeu")],
+        [["e1", due, "Beobachten"]],
+        {
+          measured: { e1: "conspicuous", e2: "conspicuous" },
+        },
+      );
+      const shown = kinds(await today()).filter((k) => k.startsWith("measurement_"));
+      expect(shown).toEqual(["measurement_conspicuous:Efeu"]);
+    },
+  );
+
+  it("US-QS-04 a done treatment is no open one: the conspicuous hint shows again", async () => {
+    const today = await setUp([row("e1", "Aloe")], [["e1", "2026-10-03", "Beobachten"]], {
+      measured: { e1: "conspicuous" },
+      done: true,
+    });
+    expect(kinds(await today())).toEqual(["measurement_conspicuous:Aloe"]);
+  });
+
+  it("US-QS-04 etiolated and conspicuous plants stand in one group, by name", async () => {
+    const today = await setUp([row("e1", "Zeder"), row("e2", "Efeu"), row("e3", "Aloe")], [], {
+      measured: { e1: "etiolated", e2: "conspicuous", e3: "etiolated" },
+    });
+    expect(kinds(await today())).toEqual([
+      "measurement_etiolated:Aloe",
+      "measurement_conspicuous:Efeu",
+      "measurement_etiolated:Zeder",
+    ]);
   });
 
   it("US-QS-04 US-BES-07 the measurements of archived specimens are not asked for and never warned about", async () => {

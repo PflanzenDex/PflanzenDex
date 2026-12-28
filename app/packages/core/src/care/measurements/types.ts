@@ -1,13 +1,13 @@
 // Measurements (US-WAC-01, DM-WAC-01). Ports for persistence; adapters live in `db` (AB-1).
 import type { GrowthMeasure } from "../../catalog";
 import type { SpecimenStatus } from "../../collection";
-import { QUALITIES, QUALITY_ETIOLATED } from "../../kernel";
+import { QUALITIES, QUALITY_CONSPICUOUS, QUALITY_ETIOLATED, type Quality } from "../../kernel";
 import type { GrowthTrend } from "./growth";
 
 // The qualities are shared vocabulary of the kernel (FR-QG-12); care exports them under its own names as before.
-export { QUALITIES, QUALITY_ETIOLATED };
-/** `etiolated` is "etiolated/thin" (US-WAC-02); etiolation never counts as success (US-WAC-04). */
-export type Quality = (typeof QUALITIES)[number];
+export { QUALITIES, QUALITY_CONSPICUOUS, QUALITY_ETIOLATED };
+/** `etiolated` is "etiolated/thin", `conspicuous` marks a concern (US-WAC-02); neither counts as success (US-WAC-04). */
+export type { Quality };
 
 export const RATED_BY = ["keeper", "ai_adopted"] as const;
 export type RatedBy = (typeof RATED_BY)[number];

@@ -1,4 +1,5 @@
 import {
+  GROWTH_SIGNAL_CONSPICUOUS,
   GROWTH_SIGNAL_ETIOLATED,
   MIN_GROWTH_SPAN_DAYS,
   type GrowthTrend,
@@ -30,7 +31,11 @@ export interface GrowthLines {
   readonly trend: string | null;
 }
 
-export const ETIOLATED_TEXT = t("etiolated");
+/** What stands in place of the trend line while the last measurement is no healthy one (US-WAC-04); `null` for any other signal. */
+function ratingText(signal: GrowthTrend["signal"]): string | null {
+  if (signal === GROWTH_SIGNAL_ETIOLATED) return t("etiolated");
+  return signal === GROWTH_SIGNAL_CONSPICUOUS ? t("conspicuous") : null;
+}
 
 /** The trend of a growth with a rate: its wording, or what is still missing for one (P-08). */
 function trendText(g: GrowthTrend): string {
@@ -40,17 +45,17 @@ function trendText(g: GrowthTrend): string {
 
 /**
  * What the views say about growth and trend; "unbekannt" where the data does not reach (P-08): a first and a last reading less
- * than `MIN_GROWTH_SPAN_DAYS` apart give no rate. The success signal has no text; the etiolation text replaces the trend line
- * and needs no rate (US-WAC-04).
+ * than `MIN_GROWTH_SPAN_DAYS` apart give no rate. The success signal has no text; the text of an etiolated or a
+ * conspicuous last measurement replaces the trend line and needs no rate (US-WAC-04).
  */
 export function growthLines(g: GrowthTrend): GrowthLines {
-  const etiolated = g.signal === GROWTH_SIGNAL_ETIOLATED ? ETIOLATED_TEXT : null;
+  const rating = ratingText(g.signal);
   if (g.count === 0) return { rate: t("none"), reason: null, trend: null };
   if (g.ratePerYear === null)
     return {
       rate: t("unknown"),
       reason: t("reason", { days: MIN_GROWTH_SPAN_DAYS }),
-      trend: etiolated,
+      trend: rating,
     };
-  return { rate: rateText(g.ratePerYear), reason: null, trend: etiolated ?? trendText(g) };
+  return { rate: rateText(g.ratePerYear), reason: null, trend: rating ?? trendText(g) };
 }

@@ -5,7 +5,7 @@ export interface MeasurementRow {
   readonly specimenId: string;
   readonly date: string;
   readonly value: number;
-  readonly quality: "healthy" | "etiolated";
+  readonly quality: "healthy" | "etiolated" | "conspicuous";
   readonly note: string | null;
   readonly ratedBy: "keeper" | "ai_adopted";
   readonly photo: string | null;

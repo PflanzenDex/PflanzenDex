@@ -28,6 +28,7 @@ export const massName = (m: GrowthMeasure | null): string => (m ? MASS_NAME[m] :
 export const QUALITY_NAME: Record<Quality, string> = {
   healthy: ui("quality.healthy"),
   etiolated: ui("quality.etiolated"),
+  conspicuous: ui("quality.conspicuous"),
 };
 
 export const measurementText = (m: Pick<MeasurementRow, "value" | "date">): string =>

@@ -8,5 +8,6 @@
   "trend.stable": "stabil",
   "trend.third": "ab der 3. Messung siehst du hier einen Trend",
   "trend.few": "noch kein Trend: zu wenige Messungen an verschiedenen Tagen",
-  "etiolated": "Wuchs vergeilt/dünn — trotz Wachstum kein Erfolgssignal, siehe Erfolgskriterien"
+  "etiolated": "Wuchs vergeilt/dünn — trotz Wachstum kein Erfolgssignal, siehe Erfolgskriterien",
+  "conspicuous": "Auffällig: Wachstum zählt gerade nicht als Erfolg."
 }

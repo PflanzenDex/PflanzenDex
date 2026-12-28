@@ -5,9 +5,10 @@ import { keepTogether, overdueChip, withoutOverdue } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
-import { HEADING_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
+import { HEADING_TEXT, OBJECT_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { planTreatmentAddress } from "@/shared/patterns/navigation/navigation/today-sections";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
 import { opensOf } from "../../today-destinations";
@@ -21,6 +22,7 @@ const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
   treatment_due: "kind.treatmentDue",
   phase_deviation: "kind.phaseDeviation",
   measurement_etiolated: "kind.measurementEtiolated",
+  measurement_conspicuous: "kind.measurementConspicuous",
   specimen_incomplete: "kind.specimenIncomplete",
   buffer_low: "kind.bufferLow",
   equipment_check_due: "kind.equipmentCheckDue",
@@ -29,9 +31,14 @@ const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
 export const isTreatment = (item: TodayItem) =>
   item.kind === "treatment_overdue" || item.kind === "treatment_due";
 
+/** A kind that only a newer server knows is a general hint: the row still says its text (P-10). */
+const kindText = (kind: TodayKind) => (Object.hasOwn(KIND, kind) ? KIND[kind] : "kind.other");
+
 /** The state as a short chip ("10 Tage überfällig"), never a repeated heading and sentence (US-QS-18). */
 function chipOf(item: TodayItem): string {
-  return (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(KIND[item.kind]);
+  return (
+    (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(kindText(item.kind))
+  );
 }
 
 /** The day a due-today treatment names in its sentence; the chip "Heute fällig" says it first (F-0072). */
@@ -63,8 +70,8 @@ type RowProps = {
   bare?: boolean | undefined;
 };
 
-/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02). */
-function ViewRow(props: RowProps & { to: string }) {
+/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02); plain text without one. */
+function ViewRow(props: RowProps & { to?: string }) {
   return (
     <GroupedRow
       {...(props.bare ? { bare: true, dense: true } : {})}
@@ -77,18 +84,20 @@ function ViewRow(props: RowProps & { to: string }) {
 }
 
 /**
- * A buffer warning whose zone has a species nobody decided on yet (`discoverZone`, US-WUN-02, US-ENT-07): the row still opens the
- * wishlist, and "Entdecken" stands beside it, never inside the link, with the words and the look of the Wünsche page. It is the
- * row's one trailing element (SG-LIST-03) and moves below the text where both do not fit, as beside an object row. Without the
- * suggestions (function "discover" or wishlist switched off, US-ONB-09) there is nothing to open, so the row stands alone (P-12).
+ * A row with a second action: the row opens its place, and the action stands beside it, never inside the link. It is the row's
+ * one trailing element (SG-LIST-03) and moves below the text where both do not fit, as beside an object row. `wide` is for a long
+ * action: the text keeps the width of an object row, so on a phone the action stands below it.
  */
-function BufferRow(props: RowProps & { to: string; zone: number }) {
-  const discover = useFeature("discover");
-  const wishlist = useFeature("wishlist");
-  if (!discover || !wishlist) return <ViewRow {...props} />;
+function ActionRow(
+  props: RowProps & {
+    to: string;
+    action: { to: string; text: string; label: string; wide?: boolean };
+  },
+) {
+  const { action } = props;
   const row = (
     <div className="flex min-w-0 flex-wrap items-stretch">
-      <div className={cn("flex min-w-0", HEADING_TEXT)}>
+      <div className={cn("flex min-w-0", action.wide ? OBJECT_TEXT : HEADING_TEXT)}>
         <GroupedRow
           bare
           hasAction
@@ -101,17 +110,45 @@ function BufferRow(props: RowProps & { to: string; zone: number }) {
       </div>
       <div className={cn("flex items-center py-1 pr-3", ROW_ACTION)}>
         <Button asChild variant="plain" size="touch">
-          <Link
-            to={`/discover?view=suggestions&zone=${props.zone}`}
-            aria-label={t("discover.label", { zone: String(props.zone) })}
-          >
-            {t("discover.action")}
+          <Link to={action.to} aria-label={action.label}>
+            {action.text}
           </Link>
         </Button>
       </div>
     </div>
   );
   return props.bare ? row : <li className={HAIRLINE}>{row}</li>;
+}
+
+/**
+ * A buffer warning whose zone has a species nobody decided on yet (`discoverZone`, US-WUN-02, US-ENT-07): the row still opens the
+ * wishlist, and "Entdecken" stands beside it, with the words and the look of the Wünsche page. Without the suggestions
+ * (function "discover" or wishlist switched off, US-ONB-09) there is nothing to open, so the row stands alone (P-12).
+ */
+function BufferRow(props: RowProps & { to: string; zone: number }) {
+  const discover = useFeature("discover");
+  const wishlist = useFeature("wishlist");
+  if (!discover || !wishlist) return <ViewRow {...props} />;
+  const action = {
+    to: `/discover?view=suggestions&zone=${props.zone}`,
+    text: t("discover.action"),
+    label: t("discover.label", { zone: String(props.zone) }),
+  };
+  return <ActionRow {...props} action={action} />;
+}
+
+/**
+ * A plant whose last measurement is conspicuous (US-QS-04): the row opens the plant, and "Behandlung planen" beside it opens
+ * the plan with this plant chosen (US-BEH-01, P-09).
+ */
+function ConspicuousRow(props: RowProps & { to: string; specimenId: string }) {
+  const action = {
+    to: planTreatmentAddress(props.specimenId),
+    text: t("plan.action"),
+    label: t("plan.label", { name: props.item.specimenName ?? "" }),
+    wide: true,
+  };
+  return <ActionRow {...props} action={action} />;
 }
 
 /**
@@ -135,13 +172,16 @@ function PageRow(props: RowProps & { to: string }) {
 /**
  * One item as a row of "Heute" (US-QS-18, US-QS-32): the state as its title, one meta line with the item's text, and the whole
  * row as its target. A row links to the view or the page it opens. A buffer warning with `discoverZone` has the second
- * action "Entdecken" beside it.
+ * action "Entdecken" beside it, a conspicuous plant "Behandlung planen".
  */
 export function TodayRow(props: RowProps) {
   const opens = opensOf(props.item);
+  if (!opens) return <ViewRow {...props} />;
   if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
   const to = "view" in opens ? viewAddress(opens.view) : opens.address;
-  const zone = props.item.discoverZone;
+  const { discoverZone: zone, specimenId } = props.item;
+  if (props.item.kind === "measurement_conspicuous" && specimenId)
+    return <ConspicuousRow {...props} to={to} specimenId={specimenId} />;
   if (zone === undefined) return <ViewRow {...props} to={to} />;
   return <BufferRow {...props} to={to} zone={zone} />;
 }

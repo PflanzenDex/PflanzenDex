@@ -22,6 +22,7 @@ const ui = texts(table);
 const QUALITY_TEXT: Record<string, string> = {
   healthy: ui("drafts.quality.healthy"),
   etiolated: ui("drafts.quality.etiolated"),
+  conspicuous: ui("drafts.quality.conspicuous"),
 };
 /** A judged quality; one without a text here shows as it is, so no value is hidden. */
 export const qualityText = (quality: unknown) => QUALITY_TEXT[String(quality)] ?? String(quality);

@@ -9,11 +9,11 @@ import type { QueryKey } from "@tanstack/react-query";
  * that family only, and keeps the rest over an update. `answer-shapes.test.ts` fails until the number is raised.
  */
 export const STORED: Readonly<Record<string, number>> = {
-  collection: 2,
+  collection: 3,
   "specimen-notes": 1,
   label: 1,
   labels: 1,
-  care: 1,
+  care: 2,
   "monitoring/watering": 1,
   "monitoring/inbox": 1,
   "monitoring/settings": 1,
@@ -24,7 +24,7 @@ export const STORED: Readonly<Record<string, number>> = {
   light: 1,
   pokedex: 1,
   achievements: 1,
-  today: 1,
+  today: 2,
   "onboarding/hints": 1,
   "onboarding/unlocks": 1,
   "onboarding/style": 1,

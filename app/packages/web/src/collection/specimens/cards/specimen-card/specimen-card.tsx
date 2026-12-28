@@ -1,7 +1,7 @@
 import { cva } from "class-variance-authority";
 import {
   localToday,
-  QUALITY_ETIOLATED,
+  QUALITY_HEALTHY,
   type SpecimenCard,
   type MeasurementQuality,
 } from "@pflanzendex/core";
@@ -28,12 +28,22 @@ export const STATUS_TEXT = {
 const QUALITY_TEXT: Record<MeasurementQuality, string> = {
   healthy: ui("quality.healthy"),
   etiolated: ui("quality.etiolated"),
+  conspicuous: ui("quality.conspicuous"),
 };
+/** What an etiolated or a conspicuous last measurement means for the growth (US-WAC-04). */
+const QUALITY_NOTE = {
+  etiolated: ui("etiolatedNote"),
+  conspicuous: ui("conspicuousNote"),
+} as const;
 
-/** Etiolated growth is marked by the warning tokens plus the word, never by colour alone (DS-38, P-08). */
+/** Etiolated growth and a conspicuous measurement are marked by the warning tokens plus the word, never by colour alone (DS-38, P-08). */
 const qualityMark = cva("", {
   variants: {
-    quality: { healthy: "", etiolated: "border-b-2 border-warning-border bg-warning px-1" },
+    quality: {
+      healthy: "",
+      etiolated: "border-b-2 border-warning-border bg-warning px-1",
+      conspicuous: "border-b-2 border-warning-border bg-warning px-1",
+    },
   },
   defaultVariants: { quality: "healthy" },
 });
@@ -65,9 +75,9 @@ export function Measurement({ card }: { card: SpecimenCard }) {
           {when === dateText(m.date) ? ui("on", { date: when }) : when}
         </p>
       </TextPair>
-      {m.quality === QUALITY_ETIOLATED && (
+      {m.quality !== QUALITY_HEALTHY && (
         <p className="border-l-4 border-warning-border bg-warning px-2 py-2 text-sm text-warning-foreground">
-          {ui("etiolatedNote")}
+          {QUALITY_NOTE[m.quality]}
         </p>
       )}
       {m.note && (
