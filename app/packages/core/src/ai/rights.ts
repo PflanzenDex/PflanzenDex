@@ -106,6 +106,13 @@ export const AI_OPERATION_CLASSES: Readonly<Record<string, OperationClass>> = {
   // A measurement (US-WAC-01) and the watering of several specimens (US-MON-05): facts the keeper has, so `write` too.
   record_measurement: "write",
   record_watering: "write",
+  // Keeping the locations and light zones (US-KI-15, US-LIC-05); deleting one waits for the class `confirm` (US-KI-16).
+  create_location: "write",
+  update_location: "write",
+  create_light_zone: "write",
+  update_light_zone: "write",
+  apply_default_light_zones: "write",
+  apply_default_locations: "write",
   check_species_name: "read",
   claim_task: "draft",
   decline_task: "draft",

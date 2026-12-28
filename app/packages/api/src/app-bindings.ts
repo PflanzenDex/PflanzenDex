@@ -41,6 +41,7 @@ import {
   type TodayOptions,
 } from "./today";
 import { discoverRoutes, discoverSourceFor } from "./discover";
+import { lightWriteSourceFor } from "./ai-light-writes";
 import { collectionReadSourceFor, collectionWriteSourceFor, writeRunnerOf } from "./collection";
 import { appAreaReadsFor } from "./ai-collection-reads";
 
@@ -145,10 +146,13 @@ export function aiPorts(
     photo: measurementPhotoSourceFor(pool, opt.media),
     discover: discoverSourceFor(pool, opt.zoneStock ?? zoneStockFor(pool)),
     collection: collectionReadSourceFor(pool, specimens),
-    writes: collectionWriteSourceFor(pool, specimens, {
-      record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
-      record_watering: writeRunnerOf(wateringOperations(pool, clock).water, pool),
-    }),
+    writes: {
+      ...collectionWriteSourceFor(pool, specimens, {
+        record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
+        record_watering: writeRunnerOf(wateringOperations(pool, clock).water, pool),
+      }),
+      ...lightWriteSourceFor(pool),
+    },
     watering: new WateringPostgres(pool),
     areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
     ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),

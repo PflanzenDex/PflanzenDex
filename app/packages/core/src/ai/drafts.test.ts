@@ -4,7 +4,7 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts, type DraftTypes } from "./drafts";
 import { aiProposeDraft } from "./results/propose";
 import { InMemoryAiLog, InMemoryDrafts } from "./test-helpers";
-import { SPECIMEN_WRITES, WATERING_WRITE } from "./writes/specimen-write-specs";
+import { SPECIMEN_WRITES, WATERING_WRITE } from "./writes/specs/specimen-write-specs";
 
 const now = new Date("2026-10-10T08:00:00Z");
 const idempotency = new InMemoryIdempotencyStore();
@@ -274,6 +274,8 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
       return (collections[userId] ?? []) as never;
     },
     // Only "anna" sees the species (her own proposal), like the species read of the app (P-04).
+    locations: async () => [],
+    zones: async () => [],
     speciesNames: async (userId: string, ids: readonly string[]) => {
       speciesAsked.push([...ids].sort());
       const named = { name: "Bogenhanf", latinName: "Dracaena trifasciata" };

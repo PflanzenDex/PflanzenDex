@@ -217,6 +217,50 @@ describe("US-KI-09 inbox of AI drafts", () => {
     },
   );
 
+  it.each([
+    ["create_location", { name: "Regal 2", kind: "indoor" }, {}, "Neuer Standort: Regal 2"],
+    ["create_light_zone", { name: "Balkon", luxCeiling: 9000 }, {}, "Neue Lichtzone: Balkon"],
+    ["apply_default_light_zones", {}, {}, "Standard-Lichtzonen"],
+    ["apply_default_locations", {}, {}, "Neuer Standort: Zuhause"],
+    [
+      "update_location",
+      { id: "l1", lightZoneId: "z1" },
+      { placeName: "Regal 2" },
+      "Standort ändern: Regal 2",
+    ],
+    [
+      "update_location",
+      { id: "l1", name: "Bad" },
+      { placeName: "Regal 2" },
+      "Standort ändern: Regal 2, neuer Name „Bad“",
+    ],
+    [
+      "update_location",
+      { id: "l1", kind: "indoor" },
+      { placeName: null },
+      "Standort ändern: unbekannter Standort",
+    ],
+    [
+      "update_light_zone",
+      { id: "z1", ppfd: 300 },
+      { placeName: "Lampe 2" },
+      "Lichtzone ändern: Zone 2",
+    ],
+    [
+      "update_light_zone",
+      { id: "z1", ppfd: 300 },
+      { placeName: null },
+      "Lichtzone ändern: unbekannte Lichtzone",
+    ],
+  ])(
+    "US-KI-15 KI-R3 a drafted %s with %o %o names the location or light zone",
+    async (type, content, named, title) => {
+      fakeServer([row({ type, content, ...named })]);
+      show();
+      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    },
+  );
+
   it("US-QS-32 · SG-TYPE-08 a proposed species and a new plant name the species in italics", async () => {
     fakeServer([
       row({

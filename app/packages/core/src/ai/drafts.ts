@@ -35,6 +35,8 @@ export interface AiDraft {
   readonly speciesName?: string | null;
   /** With `speciesName`: the scientific name, so a client sets a name that is that name in italics (SG-TYPE-06). */
   readonly speciesLatinName?: string | null;
+  /** Only in the inbox, only for a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
+  readonly placeName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -88,7 +90,7 @@ export const DRAFT_EXPIRY_DAYS = 14;
 /**
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
  * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
- * drafted new plant the name of its species (`withDraftNames`, P-04).
+ * drafted new plant the name of its species (`withDraftNames`, P-04), a changed location or light zone its name (US-KI-15).
  */
 export async function aiDrafts(
   deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },

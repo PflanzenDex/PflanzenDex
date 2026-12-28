@@ -53,6 +53,8 @@ export interface AiDraftRow {
   readonly speciesLatinName?: string | null;
   /** Of a draft that changes a plant: its current name (a watering: the first one's); `null` = unknown (P-08). */
   readonly plantName?: string | null;
+  /** Of a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
+  readonly placeName?: string | null;
 }
 
 /** The drafts of the own account, newest first, also adopted, discarded and expired ones (US-KI-09). */

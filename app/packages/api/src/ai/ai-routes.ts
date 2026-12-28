@@ -5,7 +5,7 @@ import {
   aiSetRights,
   type AppAreaReadSource,
   type CollectionReadSource,
-  type SpecimenWriteSource,
+  type ClientWriteSource,
   type DiscoverSource,
   type PhotoSource,
   type SourceClient,
@@ -57,8 +57,8 @@ export interface AiPorts {
   photo: PhotoSource;
   discover: DiscoverSource;
   collection: CollectionReadSource;
-  /** The write tools of the specimens (US-KI-14), over the operations of the app's specimen routes. */
-  writes: SpecimenWriteSource;
+  /** The write tools (US-KI-14, US-KI-15), over the operations of the app's own routes. */
+  writes: ClientWriteSource;
   /** The last watering per specimen, read before and after a write (US-MON-05). */
   watering: Pick<WateringStore, "lastWatered">;
   /** Every other area (US-KI-12), over the same functions as the app's routes. */

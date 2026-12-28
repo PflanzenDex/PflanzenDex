@@ -2,9 +2,12 @@
 import { isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
-import { CREATE_WRITE, SPECIMEN_WRITES, WATERING_WRITE } from "./specimen-write-specs";
+import { CREATE_WRITE, SPECIMEN_WRITES, WATERING_WRITE } from "./specs/specimen-write-specs";
 
-export type DraftNameSource = Pick<CollectionReadSource, "specimens" | "speciesNames">;
+export type DraftNameSource = Pick<
+  CollectionReadSource,
+  "specimens" | "speciesNames" | "locations" | "zones"
+>;
 type Drafts = readonly AiDraft[];
 
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
@@ -54,10 +57,30 @@ async function withSpeciesNames(source: DraftNameSource, userId: string, drafts:
   });
 }
 
+/** The list that names the entry a drafted change of a location or light zone changes (US-KI-15). */
+const PLACE_CHANGES: Readonly<Record<string, "locations" | "zones">> = {
+  update_location: "locations",
+  update_light_zone: "zones",
+};
+
+/** The drafts of a changed location or light zone with its current name; each list is read once and only if needed. */
+async function withPlaceNames(source: DraftNameSource, userId: string, drafts: Drafts) {
+  const lists = new Set(drafts.flatMap((d) => PLACE_CHANGES[d.type] ?? []));
+  const read = await Promise.all([...lists].map((list) => source[list](userId)));
+  const names = new Map<unknown, string>(read.flat().map((p) => [p.id, p.name]));
+  return drafts.map((d) =>
+    PLACE_CHANGES[d.type]
+      ? { ...d, placeName: names.get((d.content as { id?: unknown } | null)?.id) ?? null }
+      : d,
+  );
+}
+
 /**
- * The drafts with the plant's name on a change of a plant and the species' name on a new plant. Only what the account
- * may see is read, so a foreign plant or species stays unnamed (P-04), and only if such a draft is in the list.
+ * The drafts with the plant's name on a change of a plant, the species' name on a new plant and the name of a changed
+ * location or light zone. Only what the account may see is read, so a foreign one stays unnamed (P-04), and only if such
+ * a draft is in the list.
  */
 export async function withDraftNames(source: DraftNameSource, userId: string, drafts: Drafts) {
-  return withSpeciesNames(source, userId, await withPlantNames(source, userId, drafts));
+  const plants = await withPlantNames(source, userId, drafts);
+  return withPlaceNames(source, userId, await withSpeciesNames(source, userId, plants));
 }

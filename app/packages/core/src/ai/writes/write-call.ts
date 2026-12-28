@@ -1,4 +1,4 @@
-// One write of the collection through the AI client (US-KI-14, KI-R10): the references are resolved within the account,
+// One write through the AI client (US-KI-14, US-KI-15, KI-R10): the references are resolved within the account,
 // then the very operation of the app's form runs (FR-KI-14) with the same idempotency key, error codes and date rules.
 // With the right "write" it runs at once; with "create drafts" only a draft of the same content arises and the answer
 // names the right to request (step-up, US-KI-07). Every call is logged with ids and codes, never content (FR-KI-19).
@@ -7,14 +7,15 @@ import type { AiDraft, DraftStore } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
 import { AI_SCOPES, mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
-import type { SpecimenWrite } from "./specimen-write-specs";
-import { resolveWrite } from "./specimen-writes";
+import { resolveWrite } from "./resolve-write";
+import { isLightWrite, type LightWrite } from "./specs/light-write-specs";
+import type { SpecimenWrite } from "./specs/specimen-write-specs";
+import type { ClientWrite } from "./specs/write-specs";
 import {
   dataFieldsOf,
   draftContentOf,
-  stateAfter,
-  stateBefore,
   targetsOf,
+  watchWrite,
   type LastWateredPort,
 } from "./write-state";
 
@@ -26,10 +27,12 @@ export interface WriteRunner {
   readonly run: (userId: string, input: unknown, key: string) => Promise<Result<unknown>>;
 }
 export type SpecimenWriteSource = Readonly<Record<SpecimenWrite, WriteRunner>>;
+export type LightWriteSource = Readonly<Record<LightWrite, WriteRunner>>;
+export type ClientWriteSource = SpecimenWriteSource & LightWriteSource;
 
 export interface WriteDependencies {
   readonly source: CollectionReadSource;
-  readonly writes: SpecimenWriteSource;
+  readonly writes: ClientWriteSource;
   readonly drafts: DraftStore;
   readonly log: AiLogStore;
   /** The last watering per specimen, read before and after a watering (US-MON-05). */
@@ -66,10 +69,10 @@ export type WriteOutcome =
 /** The source a draft of a write names in the inbox (shown to the keeper, German). */
 const DRAFT_SOURCE = "Eingabe über den KI-Client";
 
-/** Draft or write of one collection operation; the right "create drafts" is the least the route lets through. */
-export async function aiSpecimenWrite(
+/** Draft or write of one operation; the right "create drafts" is the least the route lets through. */
+export async function aiClientWrite(
   deps: WriteDependencies,
-  write: SpecimenWrite,
+  write: ClientWrite,
   call: WriteCall,
 ): Promise<Result<WriteOutcome>> {
   if (!mayCall(call.rights, "propose_draft")) return failed(appError("ai.scope_insufficient"));
@@ -96,24 +99,21 @@ export async function aiSpecimenWrite(
     await record(`refused: ${checked.error.code}`);
     return checked;
   }
-  const { input, specimenId } = resolved.value;
+  const { input, targetId } = resolved.value;
   if (!mayCall(call.rights, write))
     return draftOf(
       deps,
       call,
-      { write, content: draftContentOf(write, input, call.now), specimenId },
+      { write, content: draftContentOf(write, input, call.now), targetId },
       record,
     );
-  const before = await stateBefore(deps, call.userId, write, resolved.value);
+  const shown = await watchWrite(deps, call.userId, write, resolved.value);
   const done = await runner.run(call.userId, input, call.key);
   if (!done.ok) {
     await record(`refused: ${done.error.code}`);
     return done;
   }
-  const after = await stateAfter(deps, call.userId, write, {
-    resolved: resolved.value,
-    result: done.value,
-  });
+  const { before, after } = await shown(done.value);
   const targets = targetsOf(write, input, done.value);
   await record(`written: ${runner.name}${targets.length ? ` ${targets.join(" ")}` : ""}`);
   return ok({
@@ -126,31 +126,34 @@ export async function aiSpecimenWrite(
   });
 }
 
+/** A log entry names a drafted new entry by its kind: it has no id yet (FR-KI-19). */
+const newEntry = (write: ClientWrite) => (isLightWrite(write) ? "new entry" : "new specimen");
+
 /** With "create drafts" only: the resolved content becomes a draft the keeper adopts through the same operation. */
 async function draftOf(
   deps: WriteDependencies,
   call: WriteCall,
   draft: {
-    readonly write: SpecimenWrite;
+    readonly write: ClientWrite;
     readonly content: Readonly<Record<string, unknown>>;
-    readonly specimenId: string | null;
+    readonly targetId: string | null;
   },
   record: (effect: string) => Promise<void>,
 ): Promise<Result<WriteOutcome>> {
-  const { write, content, specimenId } = draft;
+  const { write, content, targetId } = draft;
   const stored = await deps.drafts.create(
     call.userId,
     {
       connectionId: call.connectionId,
       type: write,
-      reference: specimenId,
+      reference: targetId,
       content,
       contentKey: JSON.stringify([write, content]),
       source: DRAFT_SOURCE,
     },
     call.now,
   );
-  const targets = targetsOf(write, content, undefined).join(" ") || "new specimen";
+  const targets = targetsOf(write, content, undefined).join(" ") || newEntry(write);
   await record(`draft${stored.created ? "" : " (already open)"}: ${targets}`);
   return ok({ mode: "draft", ...stored, stepUp: { right: "write", scope: AI_SCOPES.write } });
 }

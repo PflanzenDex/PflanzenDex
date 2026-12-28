@@ -205,7 +205,7 @@ Acceptance criteria:
 - Every write returns in structured form what changed (ids, names, before and after) and appears in the log with "undo" (US-KI-10, FR-KI-19).
 - Tenant isolation (P-04, FR-KI-23): given two accounts, a connection of A cannot write on B's specimen, location, zone or treatment by id or by name (`not_found`).
 
-### US-KI-15 · Keep the remaining areas through the AI client · ⬜ new
+### US-KI-15 · Keep the remaining areas through the AI client · 🟨 new
 
 As a **plant keeper** I want my AI client to keep locations, light zones, care profiles, wishes, equipment and reminder settings, so that I can do everything by voice.
 
@@ -215,7 +215,13 @@ Acceptance criteria:
 - These stay `draft` even with the right "write" (KI-R3): species proposals (US-KI-03), photo assessments (US-KI-04), proposed catalog corrections (US-BES-14) and research results (US-KI-05).
 - A wish created through the client without a target zone that can be resolved gets the candidates back (KI-R4); the client never has to know an internal id (FR-KI-15).
 - Every operation is the one the app uses (FR-KI-14), logged with "undo" where the domain allows it (US-KI-10).
+- Given a change of a location or a light zone that leaves out a field, when it runs or when the keeper adopts its draft, then the field keeps the value it has at that moment, so a rename never takes a light zone or a PPFD away; `null` clears a field that may be empty (P-10).
+- Given a new light zone or a changed lux ceiling that moves other zones to another number, when the server answers, then before and after name those zones too, because a client may refer to a zone by its number (FR-KI-15).
+- The tool descriptions say what a zone number means: zone 1 is the cutting light, and from zone 2 on a higher number means more light (the default zones of US-LIC-05).
+- Given a draft that changes a location or a light zone, when the keeper looks at it, then its title names the current name and, for a rename, the new one; a place that is not in the account reads as unknown (KI-R3, P-04).
 - Tenant isolation (P-04, FR-KI-23): given two accounts, a connection of A cannot write on any of B's locations, zones, care profiles, wishes or equipment.
+
+State of implementation (2026-12-28, issue 1170, first slice): the locations and light zones are built. The tools `create_location`, `update_location`, `create_light_zone`, `update_light_zone`, `apply_default_light_zones` and `apply_default_locations` (class `write`) run the operations of the app's routes, or leave a draft with a step-up request when the connection may only create drafts. The order of a zone is no argument: it follows the lux ceiling, as in the form (US-LIC-05). Deleting a location or a light zone belongs to US-KI-16. Not built yet: care profiles, wishes, equipment, reminder settings and pauses, and the undo from the log (US-KI-10).
 
 ### US-KI-16 · Destructive operations need the keeper's confirmation · ⬜ new
 

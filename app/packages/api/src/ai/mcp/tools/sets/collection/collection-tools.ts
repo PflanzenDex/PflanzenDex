@@ -23,6 +23,11 @@ export const REF = (what: string, example: string) =>
   `The ${what}: its id or its readable name (e.g. '${example}'). Several matches return the candidates and nothing ` +
   "else (error ai.reference_ambiguous); more: true in its data means more match than the candidates list, so ask " +
   "for a more exact name. No match returns not_found with up to 5 nearest names.";
+export const ZONE_REF = REF("light zone; its number works too", "3");
+/** What the number of a light zone means (US-LIC-05); clients from other tools expect another direction (US-KI-15). */
+export const ZONE_ORDER =
+  "Light zone 1 is cutting light, never for adult plants; from zone 2 on a higher number means more light (luxCeiling " +
+  "in list_light_zones says how much).";
 export const TZ = "IANA time zone of the keeper, e.g. Europe/Berlin (decides what 'today' is).";
 
 /** The tool's input schema: the check's fields with a description each (throws when one is missing). */
@@ -81,7 +86,7 @@ export const COLLECTION_TOOLS: readonly McpTool[] = [
       status: "active (default), archived or all.",
       species: REF("species", "Aloe vera"),
       location: REF("location", "Regal 2"),
-      lightZone: REF("light zone; its number works too", "3"),
+      lightZone: ZONE_REF,
       ...PAGE,
     }),
     ...READ,
@@ -143,7 +148,8 @@ export const COLLECTION_TOOLS: readonly McpTool[] = [
     name: "list_light_zones",
     title: "My light zones",
     description:
-      "The keeper's light zones with id, number (1 = cutting light, 2 to 4 for adult plants), name and lux ceiling.",
+      "The keeper's light zones with id, number, name, lux ceiling, PPFD (null = unknown) and daylight mark (true = no " +
+      `lamp needed). ${ZONE_ORDER}`,
     operation: "list_light_zones",
     inputSchema: inputOf(listPlacesSchema, PAGE),
     ...READ,

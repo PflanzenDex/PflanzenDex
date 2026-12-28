@@ -4,14 +4,14 @@ import {
   type DraftStore,
   type DraftTypes,
   type TaskStore,
-  SPECIMEN_WRITES,
+  CLIENT_WRITES,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /** A change of the collection arises only through its write tool (US-KI-14). */
-const TOOL_ONLY: ReadonlySet<string> = new Set(SPECIMEN_WRITES);
+const TOOL_ONLY: ReadonlySet<string> = new Set(CLIENT_WRITES);
 
 /** Draft routes of the AI client (AI token): deliver a draft (right "create drafts") and list the known types. */
 export function clientDraftRoutes(

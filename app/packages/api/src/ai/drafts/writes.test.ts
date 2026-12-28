@@ -3,13 +3,22 @@ import { NO_FEATURES, SPECIMEN_WRITES } from "@pflanzendex/core";
 import { DraftsPostgres, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp, type AppOptions } from "../../app";
+import { createApp } from "../../app";
+import {
+  ai,
+  clientApp,
+  DRAFT,
+  NOW,
+  web,
+  WRITE,
+  type ClientApp,
+  type Json,
+} from "./client-writes-test-helpers";
 
 // US-KI-14: keeping the specimens through the MCP write tools (real PostgreSQL, `make db-up`).
-type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 let pool: Pool;
 let admin: Pool;
-let app: ReturnType<typeof createApp>;
+let app: ClientApp;
 const tag = randomUUID()
   .replace(/[0-9]/g, (z) => "ghijklmnop"[Number(z)] ?? "x")
   .replace(/-/g, "")
@@ -17,70 +26,9 @@ const tag = randomUUID()
 const subA = `ki14-${randomUUID()}`;
 const subB = `ki14-${randomUUID()}`;
 const subD = `ki14-${randomUUID()}`;
-const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
-const NOW = new Date("2026-11-02T10:00:00Z");
 const TZ = "Europe/Berlin";
-const WRITE = "pflanzen:write";
-const DRAFT = "pflanzen:draft";
-const web = (sub: string) => `valid:${sub}`;
-const ai = (sub: string, scope = WRITE) => `ai|${sub}|${CLIENT}|${scope}`;
-const options = (features?: AppOptions["features"]): AppOptions => ({
-  reviewer: async (t) =>
-    t.startsWith("valid:")
-      ? { sub: t.slice(6), email: "x@example.test", name: "T", email_verified: true }
-      : null,
-  pool,
-  clock: () => NOW,
-  ...(features ? { features } : {}),
-  ai: {
-    verifier: async (t) => {
-      const [kind, sub, client, scope] = t.split("|");
-      return kind === "ai"
-        ? { sub, email: `${sub}@example.test`, name: "T", email_verified: true, azp: client, scope }
-        : null;
-    },
-    resource: "https://pflanzendex.example/mcp",
-    issuer: "https://login.example/realms/p",
-  },
-});
-
-async function call(
-  token: string,
-  method: string,
-  path: string,
-  body?: unknown,
-  key = randomUUID(),
-) {
-  const res = await app.request(path, {
-    method,
-    headers: {
-      authorization: `Bearer ${token}`,
-      "content-type": "application/json",
-      "idempotency-key": key,
-    },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  return { status: res.status, body: (await res.json().catch(() => ({}))) as Json };
-}
-let rpcId = 1;
-async function tool(sub: string, name: string, args: Json, scope = WRITE) {
-  const res = await app.request("/mcp", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${ai(sub, scope)}`,
-      "content-type": "application/json",
-      accept: "application/json, text/event-stream",
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: rpcId++,
-      method: "tools/call",
-      params: { name, arguments: { idempotencyKey: randomUUID(), ...args } },
-    }),
-  });
-  const result = ((await res.json()) as Json)["result"] as Json;
-  return { error: result["isError"] as boolean, body: result["structuredContent"] as Json };
-}
+const call: ClientApp["call"] = (...args) => app.call(...args);
+const tool: ClientApp["tool"] = (...args) => app.tool(...args);
 const specimen = async (sub: string, id: string) =>
   (await call(web(sub), "GET", `/specimens/${id}`)).body;
 const count = async (sub: string) =>
@@ -119,24 +67,17 @@ async function collection(sub: string, who: string) {
 let A: Awaited<ReturnType<typeof collection>>;
 let B: Awaited<ReturnType<typeof collection>>;
 
-/** The keeper allows the right in the app; the token's scope then decides the effective right (US-KI-07). */
-async function allow(sub: string, rights: "drafts" | "write") {
-  await tool(sub, "get_session", {}, WRITE);
-  const [connection] = (await call(web(sub), "GET", "/ai/connections")).body["connections"];
-  await call(web(sub), "PUT", `/ai/connections/${connection.id}/rights`, { rights });
-}
-
 beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  app = createApp(options());
+  app = clientApp(pool);
   for (const sub of [subA, subB, subD]) await call(web(sub), "GET", "/account");
   A = await collection(subA, "anna");
   B = await collection(subB, "bernd");
-  await allow(subA, "write");
-  await allow(subB, "write");
-  await allow(subD, "drafts");
+  await app.allow(subA, "write");
+  await app.allow(subB, "write");
+  await app.allow(subD, "drafts");
 });
 afterAll(async () => {
   const subs = [[subA, subB, subD]];
@@ -302,7 +243,7 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
 
   it("US-DEV-06 while 'ai' is off the write routes answer 404", async () => {
     const before = app;
-    app = createApp(options(NO_FEATURES));
+    app = clientApp(pool, NO_FEATURES);
     try {
       expect(
         (await call(ai(subA), "POST", "/mcp/specimens", { species: A.species["id"], timeZone: TZ }))
@@ -523,7 +464,7 @@ describe("US-KI-14 measurements and watering through the AI client", () => {
     const row = inbox.body["drafts"].find((x: Json) => x["id"] === w.body["draft"]["id"]);
     expect(row["plantName"]).toBe((await specimen(subD, d.blue["id"]))["name"]);
     // Adopted three days later by an app whose clock has moved on: the day stored in the draft counts, not the adoption day.
-    const later = createApp({ ...options(), clock: () => new Date(Date.now() + 3 * 86_400_000) });
+    const later = createApp({ ...app.options, clock: () => new Date(Date.now() + 3 * 86_400_000) });
     const res = await later.request(`/ai/drafts/${w.body["draft"]["id"]}/adopt`, {
       method: "POST",
       headers: {

@@ -17,6 +17,14 @@ export {
   locationUpdate,
   locationSetUp,
 } from "./locations";
+// The checks of the operations, for the input schemas of the AI client's tools (US-KI-15, FR-KI-17).
+export {
+  locationSchema as locationSetUpSchema,
+  locationUpdateSchema,
+  noInputSchema as lightDefaultSchema,
+  zoneSchema as lightZoneCreateSchema,
+  zoneUpdateSchema as lightZoneUpdateSchema,
+} from "./fields";
 export { locationHints } from "./hints";
 export type { Hint } from "./hints";
 export { LIMITS as LIGHT_LIMITS, LOCATION_KIND_INDOOR, LOCATION_KINDS } from "./types";
