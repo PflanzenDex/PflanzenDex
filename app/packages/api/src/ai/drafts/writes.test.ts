@@ -243,7 +243,7 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
 
   it("US-DEV-06 while 'ai' is off the write routes answer 404", async () => {
     const before = app;
-    app = clientApp(pool, NO_FEATURES);
+    app = clientApp(pool, { features: NO_FEATURES });
     try {
       expect(
         (await call(ai(subA), "POST", "/mcp/specimens", { species: A.species["id"], timeZone: TZ }))

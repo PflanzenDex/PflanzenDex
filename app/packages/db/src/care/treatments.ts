@@ -62,6 +62,15 @@ export class TreatmentsPostgres {
     return r.rows[0] ?? null;
   }
 
+  /** The named treatments of the account, open or done, in one statement (NFR-12); foreign ids are missing (P-04). */
+  async findMany(userId: string, ids: readonly string[]): Promise<readonly TreatmentRow[]> {
+    if (ids.length === 0) return [];
+    const r = await withAccount(this.pool, userId, (c) =>
+      c.query<TreatmentRow>(`select ${COLUMNS} from treatment where id = any($1::uuid[])`, [ids]),
+    );
+    return r.rows;
+  }
+
   /**
    * Ticks off with the local date `doneAt`. Only an open treatment is updated; if a parallel call (second device) was
    * faster, the update waits for the row, finds nothing to change and the stored row comes back with its first done

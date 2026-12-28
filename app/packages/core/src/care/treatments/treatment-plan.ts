@@ -93,3 +93,5 @@ export const treatmentPlan = (deps: PlanDependencies) =>
       return ok<PlanResult>({ treatments: created });
     },
   });
+
+export { schema as treatmentPlanSchema };

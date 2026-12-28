@@ -61,7 +61,15 @@ export interface AiDraftRow {
   readonly locationName?: string | null;
   /** Of a repot that names a pot: the pot's name; `null` = unknown (P-08). */
   readonly potName?: string | null;
-  /** Every watered plant once, or the existing plants a new one gives a marker, in the order of the content. */
+  /** Of a drafted tick-off: the treatment as it stands in the account; `null` = unknown (P-08). */
+  readonly treatment?: {
+    readonly reason: string;
+    readonly agent: string | null;
+    readonly dueAt: string;
+  } | null;
+  /** Of an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
+  readonly targetNames?: readonly (string | null)[];
+  /** Every watered, treated or moved plant once, or the existing plants a new one gives a marker, in the order of the content. */
   readonly plantNames?: readonly (string | null)[];
 }
 

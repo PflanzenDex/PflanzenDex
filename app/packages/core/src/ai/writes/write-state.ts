@@ -3,9 +3,10 @@
 // only; the free texts a write returns are listed as data (FR-KI-07).
 import { localToday } from "../../kernel";
 import { collectionView, type CollectionView, type SpecimenOut } from "../reads/collection/views";
-import type { CollectionReadSource } from "../reads/types";
+import { CARE_DATA, watchCare, type CareStateDependencies } from "./care-state";
 import { changedPlaces, PLACE_DATA } from "./place-state";
 import { targetIdOf, type ResolvedWrite } from "./resolve-write";
+import { isCareWrite } from "./specs/care-write-specs";
 import { isLightWrite } from "./specs/light-write-specs";
 import { MEASUREMENT_WRITE, WATERING_WRITE } from "./specs/specimen-write-specs";
 import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
@@ -18,9 +19,8 @@ export interface LastWateredPort {
   lastWatered(userId: string, specimenIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
 }
 
-/** The reads a before/after needs: the collection and the last watering (US-MON-05). */
-export interface StateDependencies {
-  readonly source: CollectionReadSource;
+/** The reads a before/after needs: the collection, the treatments and the last watering (US-MON-05). */
+export interface StateDependencies extends CareStateDependencies {
   readonly watering: LastWateredPort;
 }
 
@@ -30,6 +30,7 @@ const MEASUREMENT_DATA = ["after.note", "result.note"];
 /** The fields of a write's result that are free text from the keeper's data, marked as data (FR-KI-07). */
 export function dataFieldsOf(write: ClientWrite): readonly string[] {
   if (isLightWrite(write)) return PLACE_DATA;
+  if (isCareWrite(write)) return CARE_DATA[write];
   if (write === MEASUREMENT_WRITE) return MEASUREMENT_DATA;
   return write === WATERING_WRITE ? [] : SPECIMEN_DATA;
 }
@@ -51,7 +52,8 @@ export function targetsOf(
   input: Readonly<Record<string, unknown>>,
   result: unknown,
 ): string[] {
-  if (write === WATERING_WRITE) return specimenIdsOf(input);
+  const listed = specimenIdsOf(input);
+  if (listed.length > 0) return listed;
   const id = targetIdOf(input);
   const ids = id ? [id] : (Array.isArray(result) ? result : [result]).map(idOf);
   return ids.filter((found) => found !== null);
@@ -103,6 +105,7 @@ export async function watchWrite(
         { before: resolved.view, after: await collectionView(deps.source, userId, null) },
         targetsOf(write, resolved.input, result),
       );
+  if (isCareWrite(write)) return watchCare(deps, userId, write, resolved);
   const before = await stateBefore(deps, userId, write, resolved);
   return async (result) => ({
     before,

@@ -4,6 +4,7 @@ import { aiDrafts } from "../drafts";
 import type { CollectionReadSource, LocationRow, ZoneRow } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
+import { InMemoryTreatmentPort, NO_CARE_NAMES } from "./test-helpers";
 import { changeRunner } from "./change-runner";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
@@ -63,6 +64,7 @@ function setup() {
     ) as unknown as ClientWriteSource,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    treatments: new InMemoryTreatmentPort(),
     watering: { lastWatered: async () => new Map<string, string>() },
   };
   return { deps, calls, asked };
@@ -170,7 +172,7 @@ describe("US-KI-15 light writes in core", () => {
     await aiClientWrite(deps, "update_light_zone", call({ lightZone: "2", ppfd: 5 }, "drafts"));
     await aiClientWrite(deps, "create_location", call({ name: "Neu", kind: "indoor" }, "drafts"));
     const rows = await aiDrafts(
-      { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+      { drafts: deps.drafts, plants: { ...deps.source, ...NO_CARE_NAMES, pots: async () => [] } },
       "anna",
       now,
     );
@@ -189,7 +191,7 @@ describe("US-KI-15 light writes in core", () => {
       now,
     );
     const foreign = await aiDrafts(
-      { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+      { drafts: deps.drafts, plants: { ...deps.source, ...NO_CARE_NAMES, pots: async () => [] } },
       "ben",
       now,
     );
@@ -216,7 +218,10 @@ describe("US-KI-15 KI-R3 the inbox names the light zone a drafted location gets"
     const names = async (userId: string) =>
       (
         await aiDrafts(
-          { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+          {
+            drafts: deps.drafts,
+            plants: { ...deps.source, ...NO_CARE_NAMES, pots: async () => [] },
+          },
           userId,
           now,
         )

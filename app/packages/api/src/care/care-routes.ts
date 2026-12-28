@@ -1,12 +1,9 @@
-import { createHash, randomUUID } from "node:crypto";
 import {
   appError,
   measurementView,
-  measurementPhoto,
   measurementPhotoFile,
   MEDIA_LIMITS,
   imageReader,
-  imageStorage,
   type ImageProcessor,
   type ImageReader,
   type ObjectStore,
@@ -20,6 +17,7 @@ import {
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { errorBody, statusFor, body, write, type AuthEnv } from "../kernel";
+import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
 import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
 
 /** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
@@ -134,22 +132,21 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
       return c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const contentType = (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "";
-    const photo = measurementPhoto({
-      measurements,
-      specimens,
-      storage: imageStorage(opt.media),
-      newName: randomUUID,
-      clock: opt.clock ?? (() => new Date()),
-      upload: { bytes, contentType },
-    });
+    const photo = measurementPhotoFor(
+      pool,
+      { storage: photoStorage(opt.media), clock: opt.clock ?? (() => new Date()) },
+      { bytes, contentType },
+    );
     return write(c, deps, photo, {
-      input: {
-        specimenId: c.req.param("id"),
-        timeZone: c.req.query("timeZone"),
-        date: c.req.query("date"),
-        replace: c.req.query("replace") === "true" ? true : undefined,
-        digest: createHash("sha256").update(bytes).digest("hex"),
-      },
+      input: photoInput(
+        {
+          specimenId: c.req.param("id"),
+          timeZone: c.req.query("timeZone"),
+          date: c.req.query("date"),
+          replace: c.req.query("replace") === "true" ? true : undefined,
+        },
+        bytes,
+      ),
       success: 201,
     });
   });

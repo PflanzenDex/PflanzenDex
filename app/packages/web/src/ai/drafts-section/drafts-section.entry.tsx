@@ -5,12 +5,14 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
+import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { nameInText } from "@/shared/species-name/species-name";
 import { entityKey, type useWriteAction } from "../../shared/data";
 import table from "../ai.de.json";
 import { adoptDraft, discardDraft, type AiDraftRow } from "../api/connections-api";
 import { details } from "./drafts-section.details";
+import { DraftPhoto } from "./drafts-section.photo";
 import { title, titleSpecies } from "./drafts-section.titles";
 
 const ui = texts(table);
@@ -24,6 +26,7 @@ const STATUS_TEXT: Record<AiDraftRow["status"], string> = {
 
 interface EntryProps {
   readonly api: string;
+  readonly token: PhotoAccess["token"];
   readonly row: AiDraftRow;
   readonly busy: boolean;
   readonly run: ReturnType<typeof useWriteAction>["run"];
@@ -87,6 +90,7 @@ export function DraftEntry(props: EntryProps) {
             ))}
           </div>
         )}
+        <DraftPhoto api={props.api} token={props.token} row={row} />
         <p className="m-0 text-sm text-muted-foreground">
           {ui("drafts.from", { name: readableText(row.clientName) })}{" "}
           <span className="break-all">{readableText(row.source)}</span>

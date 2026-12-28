@@ -12,6 +12,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
+import { careText } from "./drafts-section.care";
 import { quoted, unquoted } from "./drafts-section.client-text";
 import { KIND_TEXT, placeTitle } from "./drafts-section.places";
 import { qualityText, withPlantValues } from "./drafts-section.plants";
@@ -35,6 +36,10 @@ const TYPE_TEXT: Record<string, string> = {
   restore_specimen: ui("drafts.type.restoreSpecimen"),
   record_measurement: ui("drafts.type.recordMeasurement"),
   record_watering: WATERING_LABEL,
+  plan_treatment: ui("drafts.type.planTreatment"),
+  complete_treatment: ui("drafts.type.completeTreatment"),
+  confirm_care_phase_move: ui("drafts.type.confirmCarePhaseMove"),
+  attach_measurement_photo: ui("drafts.type.attachMeasurementPhoto"),
   // The locations and light zones (US-KI-15); the default location is named by its one name.
   create_location: NEW_LOCATION,
   update_location: ui("drafts.type.updateLocation"),
@@ -62,8 +67,8 @@ const markerTitle = (d: AiDraftRow) => {
     : ui("drafts.marker.removed", { plant });
 };
 
-/** The plants of a watering: the first one by name and, if there are more, how many others (US-KI-14). */
-const wateredText = (d: AiDraftRow) => {
+/** The plants of a watering, a treatment plan or a move: the first one by name and, if there are more, how many others (US-KI-14). */
+const plantsText = (d: AiDraftRow) => {
   const { specimenIds } = (d.content ?? {}) as { specimenIds?: unknown };
   const others = Array.isArray(specimenIds) ? new Set(specimenIds).size - 1 : 0;
   const plant = plantText(d);
@@ -76,7 +81,7 @@ const wateredText = (d: AiDraftRow) => {
  */
 const wateringTitle = (d: AiDraftRow) => {
   const { date } = (d.content ?? {}) as { date?: unknown };
-  const what = `${WATERING_LABEL}: ${wateredText(d)}`;
+  const what = `${WATERING_LABEL}: ${plantsText(d)}`;
   return typeof date === "string" && date ? `${what}, ${dateText(date)}` : what;
 };
 
@@ -84,9 +89,9 @@ const wateringTitle = (d: AiDraftRow) => {
 const newPlantTitle = (d: AiDraftRow) =>
   `${TYPE_TEXT[d.type]}: ${withPlantValues(d.speciesName ?? ui("drafts.species.unknown"), d)}`;
 
-/** A change of one plant names the plant and then every value the draft sets (US-KI-09, issue 3407). */
+/** A change names its plant or plants and then every value the draft sets (US-KI-09, issue 3407). */
 const changeTitle = (d: AiDraftRow) =>
-  `${TYPE_TEXT[d.type] ?? d.type}: ${withPlantValues(plantText(d), d)}`;
+  `${TYPE_TEXT[d.type] ?? d.type}: ${careText(plantsText(d), d) ?? withPlantValues(plantText(d), d)}`;
 
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 

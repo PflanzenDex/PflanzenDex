@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router";
@@ -26,13 +26,17 @@ const row = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function fakeServer(rows: Record<string, unknown>[]) {
+function fakeServer(rows: Record<string, unknown>[], photo: Blob | null = null) {
   const calls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url, init) => {
       const method = init?.method ?? "GET";
       const path = new URL(String(url)).pathname;
+      if (method === "GET" && path.endsWith("/photo")) {
+        calls.push(`${method} ${path}`);
+        return new Response(photo, { status: photo ? 200 : 503 });
+      }
       if (method === "GET") return response(200, { drafts: rows });
       calls.push(`${method} ${path}`);
       return response(200, {});
@@ -638,5 +642,114 @@ describe("US-QS-32 · SG-BTN-01 the drafts: no outline button (FX-39 sweep 4)", 
     expect(isFilled(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }))).toBe(
       true,
     );
+  });
+});
+
+describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R3)", () => {
+  const PLANTS = { plantName: "Aloe – blau", plantNames: ["Aloe – blau", "Kaktus"] };
+  const TWO = { specimenIds: ["1", "2"] };
+  const plan = (content: object) =>
+    row({
+      type: "plan_treatment",
+      ...PLANTS,
+      content: { ...TWO, reason: "Wollläuse", date: "2026-11-05", ...content },
+    });
+  const ticked = (treatment: object | null) =>
+    row({
+      type: "complete_treatment",
+      plantName: treatment ? "Aloe – blau" : null,
+      treatment,
+      content: { id: "t1", timeZone: "Europe/Berlin", date: "2026-11-06" },
+    });
+
+  it.each([
+    [
+      "a course with the app's default interval",
+      plan({ agent: 'Neem"öl', count: 5 }),
+      "Behandlung planen: Aloe – blau und 1 weitere, „Wollläuse“, Mittel „Neem'öl“, ab 05.11.2026, Kur: 5 Termine alle 7 Tage",
+    ],
+    [
+      "a course with the app's default count",
+      plan({ intervalDays: 10 }),
+      "Behandlung planen: Aloe – blau und 1 weitere, „Wollläuse“, ab 05.11.2026, Kur: 3 Termine alle 10 Tage",
+    ],
+    [
+      "a single treatment",
+      plan({ agent: null, count: null }),
+      "Behandlung planen: Aloe – blau und 1 weitere, „Wollläuse“, ab 05.11.2026",
+    ],
+    [
+      "a tick-off",
+      ticked({ reason: "Pilz", agent: "Schwefel", dueAt: "2026-11-05" }),
+      "Behandlung erledigt: Aloe – blau, „Pilz“, Mittel „Schwefel“, fällig am 05.11.2026, erledigt am 06.11.2026",
+    ],
+    [
+      "a tick-off whose treatment is unknown",
+      ticked(null),
+      "Behandlung erledigt: unbekannte Pflanze, unbekannte Behandlung, erledigt am 06.11.2026",
+    ],
+    [
+      "a move",
+      row({
+        type: "confirm_care_phase_move",
+        ...PLANTS,
+        targetNames: ["Flur", null],
+        content: { ...TWO, date: "2026-11-05" },
+      }),
+      "Umstellung bestätigen: Aloe – blau und 1 weitere, 05.11.2026",
+    ],
+  ])("US-KI-09 %s", async (_what, draft, title) => {
+    fakeServer([draft]);
+    show();
+    await waitFor(() =>
+      expect(plain(screen.getByRole("button", { name: /übernehmen$/ }).ariaLabel ?? "")).toBe(
+        `${title} übernehmen`,
+      ),
+    );
+  });
+
+  it("US-PHA-03 a move lists the target of each plant, a plan its plants; the button is described by them", async () => {
+    fakeServer([
+      row({
+        type: "confirm_care_phase_move",
+        ...PLANTS,
+        targetNames: ["Flur", null],
+        content: TWO,
+      }),
+      { ...plan({}), id: "d2" },
+    ]);
+    show();
+    const [move, planned] = await screen.findAllByRole("button", { name: /übernehmen$/ });
+    const described = (button: HTMLElement | undefined) =>
+      document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent;
+    expect(described(move)).toBe("Aloe – blau → FlurKaktus → unbekannter Standort");
+    expect(described(planned)).toBe("Pflanzen: Aloe – blau, Kaktus");
+  });
+
+  const photo = (over: object = {}) =>
+    row({
+      type: "attach_measurement_photo",
+      plantName: "Aloe – blau",
+      content: { specimenId: "1", date: "2026-11-05", photo: "draft-x.webp" },
+      ...over,
+    });
+
+  it("US-KI-14 KI-R3 an open photo draft shows its picture, a decided one asks for none", async () => {
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, { createObjectURL: () => "blob:p", revokeObjectURL() {} }),
+    );
+    const calls = fakeServer([photo(), photo({ id: "d2", status: "adopted" })], new Blob(["x"]));
+    show();
+    const picture = await screen.findByRole("img", { name: "Foto, das zur Messung kommt" });
+    expect(picture.getAttribute("src")).toBe("blob:p");
+    expect(screen.getAllByText("Foto zur Messung: Aloe – blau, 05.11.2026")).toHaveLength(2);
+    expect(calls).toEqual(["GET /ai/drafts/d1/photo"]);
+  });
+
+  it("P-10 US-KI-14 a picture that does not load says so", async () => {
+    fakeServer([photo({ id: "d9" })]);
+    show();
+    expect(await screen.findByText("Das Foto lässt sich gerade nicht laden.")).toBeTruthy();
   });
 });

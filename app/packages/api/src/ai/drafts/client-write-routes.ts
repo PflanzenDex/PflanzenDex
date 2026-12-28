@@ -1,14 +1,19 @@
 import {
   aiClientWrite,
+  appError,
+  PHOTO_WRITE,
   type AiLogStore,
   type CollectionReadSource,
   type DraftStore,
   type ClientWrite,
   type ClientWriteSource,
+  type TreatmentPort,
   type WateringStore,
 } from "@pflanzendex/core";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { PHOTO_MESSAGE_MAX } from "../guard/message-size";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /** The path of each write tool; a parameter is the argument of that name, an id or a readable name (FR-KI-15). */
@@ -22,6 +27,10 @@ export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
   restore_specimen: "/mcp/specimens/:specimen/restore",
   record_measurement: "/mcp/specimens/:specimen/measurements",
   record_watering: "/mcp/watering",
+  plan_treatment: "/mcp/treatments",
+  complete_treatment: "/mcp/treatments/:treatment/complete",
+  confirm_care_phase_move: "/mcp/care-phases/confirm",
+  attach_measurement_photo: "/mcp/specimens/:specimen/measurements/photo",
   create_location: "/mcp/locations",
   update_location: "/mcp/locations/:location/update",
   create_light_zone: "/mcp/light-zones",
@@ -34,11 +43,18 @@ export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
 const CREATES: ReadonlySet<ClientWrite> = new Set([
   "create_specimen",
   "record_measurement",
+  "plan_treatment",
+  "attach_measurement_photo",
   "create_location",
   "create_light_zone",
   "apply_default_light_zones",
   "apply_default_locations",
 ]);
+
+const imageTooLarge = (c: Context) => {
+  const error = appError("media.too_large");
+  return c.json(errorBody(error), statusFor(error));
+};
 
 const objectOf = (b: unknown): Record<string, unknown> =>
   b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
@@ -55,6 +71,7 @@ export function clientWriteRoutes(
     collection: CollectionReadSource;
     writes: ClientWriteSource;
     watering: Pick<WateringStore, "lastWatered">;
+    treatments: TreatmentPort;
     drafts: DraftStore;
     log: AiLogStore;
   },
@@ -65,9 +82,16 @@ export function clientWriteRoutes(
     source: stores.collection,
     writes: stores.writes,
     watering: stores.watering,
+    treatments: stores.treatments,
     drafts: stores.drafts,
     log: stores.log,
   };
+  // Behind the guard, so only a signed-in client makes the server read a large image (US-KI-14).
+  client.use(
+    WRITE_PATHS[PHOTO_WRITE],
+    clientAuthentication(guard, "drafts"),
+    bodyLimit({ maxSize: PHOTO_MESSAGE_MAX, onError: imageTooLarge }),
+  );
   for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][])
     client.post(path, clientAuthentication(guard, "drafts"), async (c) => {
       const key = c.req.header("idempotency-key");

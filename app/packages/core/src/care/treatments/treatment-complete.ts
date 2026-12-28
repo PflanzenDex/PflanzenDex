@@ -60,3 +60,5 @@ export const treatmentComplete = (deps: CompleteDependencies) =>
       return ok<CompleteResult>({ treatment, changed });
     },
   });
+
+export { schema as treatmentCompleteSchema };

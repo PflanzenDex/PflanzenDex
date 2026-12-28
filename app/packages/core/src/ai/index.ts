@@ -38,6 +38,8 @@ export type {
 } from "./drafts";
 export { aiMeasurementPhoto } from "./results/photo";
 export type { PhotoCall, PhotoFile, PhotoSource } from "./results/photo";
+export { aiDraftPhoto } from "./results/draft-photo";
+export type { DraftImages } from "./results/draft-photo";
 // Tasks from the app to the AI client (US-KI-08).
 export { aiClaimTask, aiClientTasks, aiDeclineClientTask } from "./tasks/client";
 export type { ClientTaskCall } from "./tasks/client";
@@ -116,6 +118,16 @@ export {
   WATERING_WRITE,
 } from "./writes/specs/specimen-write-specs";
 export type { SpecimenWrite } from "./writes/specs/specimen-write-specs";
+// The care of the plants (US-KI-14): treatments, care phase moves and measurement photos.
+export {
+  CARE_WRITES,
+  COMPLETE_WRITE,
+  MOVE_WRITE,
+  PHOTO_WRITE,
+  PLAN_WRITE,
+} from "./writes/specs/care-write-specs";
+export type { CareWrite } from "./writes/specs/care-write-specs";
+export type { TreatmentItem, TreatmentPort } from "./writes/treatment-ref";
 // Keeping the locations and light zones (US-KI-15): the same way through `aiClientWrite`.
 export {
   LIGHT_WRITES,
@@ -133,7 +145,9 @@ export type { ResolvedWrite } from "./writes/resolve-write";
 export { writeInputSchema } from "./writes/write-schema";
 export { aiClientWrite } from "./writes/write-call";
 export type {
+  CareWriteSource,
   ClientWriteSource,
+  DraftForm,
   LightWriteSource,
   SpecimenWriteSource,
   WriteCall,

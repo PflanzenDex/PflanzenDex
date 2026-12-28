@@ -7,6 +7,10 @@ export {
   targetLocationFor,
 } from "./source";
 export { CARE_PATHS, careRoutes } from "./care-routes";
+export { treatmentOperations } from "./treatment-operations";
+export { phaseOperations } from "./phase-operations";
+export { digestOf, measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
+export type { MediaPorts } from "./photo-operation";
 export { measurementPurgeHandlers, measurementRecordFor } from "./measurement-operations";
 export { leafRoutes } from "./leaves/leaves-routes";
 export { CARE_PHASES_PATHS, carePhasesRoutes } from "./care-phases-routes";

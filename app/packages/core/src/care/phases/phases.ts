@@ -106,6 +106,19 @@ export async function phaseRows(
 }
 
 /**
+ * Where each plant of the phase list belongs on the local calendar date `day`: the target a confirmed move would use
+ * (US-PHA-03); `null` = unknown (P-08). A plant without a phase is missing.
+ */
+export async function phaseTargets(
+  deps: PhasesDependencies,
+  userId: string,
+  day: string,
+): Promise<ReadonlyMap<string, string | null>> {
+  const rows = await phaseRows(deps, userId, day);
+  return new Map(rows.map((r) => [r.specimenId, r.targetLocationId] as const));
+}
+
+/**
  * The most recent photo of each kept row (NFR-12): one read for the plants that stay in the list, none when no photo
  * source is wired or the list is empty. Rows without a photo keep `photo: null`.
  */

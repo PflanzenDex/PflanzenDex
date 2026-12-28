@@ -32,8 +32,22 @@ export {
   orderMeasurementPurge,
 } from "./measurements/edit/purge";
 export type { PhotoRemoval, PurgeDependencies } from "./measurements/edit/purge";
-export { measurementPhoto } from "./measurements/capture/photo";
-export type { PhotoDependencies, PhotoResult, PhotoStorage } from "./measurements/capture/photo";
+export { measurementPhoto, photoTarget } from "./measurements/capture/photo";
+export type {
+  PhotoDependencies,
+  PhotoResult,
+  PhotoStorage,
+  PhotoTargetDependencies,
+} from "./measurements/capture/photo";
+export {
+  orderStagedPhotoPurge,
+  STAGED_PHOTO_PURGE_JOB,
+  stagedPhotoName,
+  stagedPhotoPurgeJob,
+  stagedPhotoSchema,
+  stagedPhotoStorage,
+} from "./measurements/capture/staged-photo";
+export type { StagedPhoto } from "./measurements/capture/staged-photo";
 export { measurementPhotoFile } from "./measurements/capture/file";
 export { measurementPhotoPath, photoVersion } from "./measurements/capture/file";
 export type { PhotoFileDependencies, PhotoTarget } from "./measurements/capture/file";
@@ -66,13 +80,13 @@ export type { CarePhase, NextPhaseChange } from "./phases/phase";
 export { NO_PHASE_LOCATION } from "./phases/phase-location";
 export type { PhaseLocationSource } from "./phases/phase-location";
 export { careProfileLocations, careProfileTargetLocation } from "./switching/profile-location";
-export { phaseSwitchConfirm, MAX_SWITCH } from "./switching/switch";
+export { phaseSwitchConfirm, phaseSwitchSchema, MAX_SWITCH } from "./switching/switch";
 export type { SwitchDependencies, SwitchedSpecimen } from "./switching/switch";
-export { carePhasesList, carePhasesOf } from "./phases/phases";
+export { carePhasesList, carePhasesOf, phaseTargets } from "./phases/phases";
 export type { PhasesDependencies, PhasesRow } from "./phases/phases";
-export { treatmentPlan } from "./treatments/treatment-plan";
+export { treatmentPlan, treatmentPlanSchema } from "./treatments/treatment-plan";
 export type { PlanDependencies, PlanResult } from "./treatments/treatment-plan";
-export { treatmentComplete } from "./treatments/treatment-complete";
+export { treatmentComplete, treatmentCompleteSchema } from "./treatments/treatment-complete";
 export type { CompleteDependencies, CompleteResult } from "./treatments/treatment-complete";
 export { treatmentReopen } from "./treatment-reopen/treatment-reopen";
 export type { ReopenDependencies } from "./treatment-reopen/treatment-reopen";

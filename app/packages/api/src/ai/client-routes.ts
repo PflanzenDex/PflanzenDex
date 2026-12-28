@@ -17,6 +17,7 @@ import {
   type SourceClient,
   type StatusSource,
   type TaskStore,
+  type TreatmentPort,
   type ClientWriteSource,
   type WateringStore,
 } from "@pflanzendex/core";
@@ -59,6 +60,8 @@ export interface ClientStores {
   writes: ClientWriteSource;
   /** The last watering per specimen, read before and after a write (US-MON-05). */
   watering: Pick<WateringStore, "lastWatered">;
+  /** The treatments a tick-off can name (US-KI-14, FR-KI-15). */
+  treatments: TreatmentPort;
   /** Every other area (US-KI-12), over the same functions as the app's routes. */
   areas: AppAreaReadSource;
   sources?: SourceClient;

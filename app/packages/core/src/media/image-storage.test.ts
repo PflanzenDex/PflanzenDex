@@ -95,3 +95,40 @@ describe("NFR-12 removing an image takes its thumbnail along", () => {
     expect((await imageReader(store).read(B, NAME, "thumb")).ok).toBe(true);
   });
 });
+
+describe("US-KI-14 storing an image a second time under another name", () => {
+  const TARGET = "44444444-4444-4444-8444-444444444444.webp";
+  const storageOn = (store: InMemoryObjectStore) => {
+    const processor = new FakeImageProcessor();
+    return { storage: imageStorage({ store, processor }), processor };
+  };
+
+  it("US-KI-14 copies the stored copy and its thumbnail byte for byte, without encoding again", async () => {
+    const store = new InMemoryObjectStore();
+    await uploaded(store);
+    const { storage, processor } = storageOn(store);
+    expect((await storage.copy(A, NAME, TARGET)).ok).toBe(true);
+    await storage.remove(A, NAME);
+    const full = await storage.read(A, TARGET, "full");
+    const small = await storage.read(A, TARGET, "thumb");
+    expect(full.ok && [...full.value.bytes]).toEqual([...FULL]);
+    expect(small.ok && [...small.value.bytes]).toEqual([...SMALL]);
+    expect(processor.calls).toBe(0);
+  });
+
+  it("US-KI-14 P-04 the image of another account is media.not_found and nothing is stored", async () => {
+    const store = new InMemoryObjectStore();
+    await uploaded(store, A);
+    const r = await storageOn(store).storage.copy(B, NAME, TARGET);
+    expect(!r.ok && r.error.code).toBe("media.not_found");
+    expect(store.objectCount()).toBe(2);
+  });
+
+  it("US-KI-14 a copy that fails half way leaves nothing under the new name", async () => {
+    const store = new InMemoryObjectStore();
+    await store.put(A, NAME, FULL, "image/webp"); // no thumbnail
+    const r = await storageOn(store).storage.copy(A, NAME, TARGET);
+    expect(!r.ok && r.error.code).toBe("media.not_found");
+    expect(store.objectCount()).toBe(1);
+  });
+});

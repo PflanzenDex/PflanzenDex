@@ -1,9 +1,11 @@
 import {
   aiAdoptDraft,
   aiDiscardDraft,
+  aiDraftPhoto,
   aiDrafts,
   aiLog,
   type AiLogStore,
+  type DraftImages,
   type DraftNameSource,
   type DraftStore,
   type DraftTypes,
@@ -11,13 +13,14 @@ import {
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, write, type AuthEnv } from "../../kernel";
+import { body, errorBody, imageBody, statusFor, write, type AuthEnv } from "../../kernel";
 
 /**
  * The keeper's side of drafts and the log (US-KI-09, US-KI-10); the sign-in guard of the web app is applied by the
  * caller. `GET /ai/drafts` is the inbox (also adopted, discarded and expired ones stay viewable);
  * `POST /ai/drafts/:id/adopt` adopts the draft, with `{content}` the keeper's changed version, through the validating
- * operation of the form; `POST /ai/drafts/:id/discard` discards it. `GET /ai/log` lists what connections did.
+ * operation of the form; `POST /ai/drafts/:id/discard` discards it. `GET /ai/drafts/:id/photo` is
+ * the picture an open draft of a measurement photo would attach (US-KI-14; `?size=thumb` its thumbnail). `GET /ai/log` lists what connections did.
  */
 export function draftRoutes(
   pool: Pool,
@@ -27,6 +30,8 @@ export function draftRoutes(
     log: AiLogStore;
     /** The account's collection: names a draft's plants, species, location, light zone and pot (issues 3208, 3233, 3407). */
     plants: DraftNameSource;
+    /** The photos that wait in a draft (US-KI-14), for the own account only. */
+    images: DraftImages;
   },
   clock: () => Date,
 ): Hono<AuthEnv> {
@@ -40,6 +45,20 @@ export function draftRoutes(
       drafts: await aiDrafts({ ...deps, plants: stores.plants }, c.get("account").id, clock()),
     }),
   );
+  routes.get("/ai/drafts/:id/photo", async (c) => {
+    const r = await aiDraftPhoto(
+      { drafts, images: stores.images },
+      {
+        userId: c.get("account").id,
+        id: c.req.param("id"),
+        sizes: c.req.queries("size") ?? [],
+        now: clock(),
+      },
+    );
+    return r.ok
+      ? imageBody(c, r.value, "no-store")
+      : c.json(errorBody(r.error), statusFor(r.error));
+  });
   routes.post("/ai/drafts/:id/adopt", async (c) =>
     write(c, writes, aiAdoptDraft(deps, clock), {
       input: { ...(await body(c)), id: c.req.param("id") },

@@ -5,6 +5,9 @@ import {
   measurementPurgeJob,
   measurementRecord,
   measurementRestore,
+  removeImage,
+  STAGED_PHOTO_PURGE_JOB,
+  stagedPhotoPurgeJob,
   type ObjectStore,
 } from "@pflanzendex/core";
 import { JobsPostgres, MeasurementsPostgres, SpecimenPostgres } from "@pflanzendex/db";
@@ -39,13 +42,17 @@ export function measurementEditFor(pool: Pool, clock: () => Date) {
 
 /**
  * The job handler that drops a deleted measurement for good after its undo window (US-WAC-08): the row and its photo
- * object. Without a photo store (`NO_STORE`) a photo removal fails, so the job retries and ends dead, visibly (P-10).
+ * object, and the photo of an AI draft that nobody adopted in time (US-KI-14). Without a photo store (`NO_STORE`) a photo removal fails, so the job retries and ends dead, visibly (P-10).
  */
-export function measurementPurgeHandlers(pool: Pool, photos: ObjectStore) {
+export function measurementPurgeHandlers(pool: Pool, store: ObjectStore) {
+  const photos = {
+    remove: (accountId: string, name: string) => removeImage(store, accountId, name),
+  };
   return {
     [MEASUREMENT_PURGE_JOB]: measurementPurgeJob({
       tombstones: new MeasurementsPostgres(pool),
-      photos: { remove: (accountId, name) => photos.delete(accountId, name) },
+      photos,
     }),
+    [STAGED_PHOTO_PURGE_JOB]: stagedPhotoPurgeJob({ photos }),
   };
 }

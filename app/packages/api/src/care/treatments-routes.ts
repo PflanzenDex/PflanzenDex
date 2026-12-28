@@ -1,14 +1,13 @@
 import {
-  treatmentComplete,
   treatmentDoneList,
   treatmentHistory,
   treatmentOpenList,
-  treatmentPlan,
   treatmentReopen,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, SpecimenPostgres, TreatmentsPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
+import { treatmentOperations } from "./treatment-operations";
 import { body, errorBody, statusFor, write, type AuthEnv } from "../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
@@ -27,16 +26,7 @@ export type TreatmentOptions = {
  * request; `timeZone` (IANA name) decides what "today" is (NFR-08).
  */
 export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<AuthEnv> {
-  const plan = treatmentPlan({
-    treatments: new TreatmentsPostgres(pool),
-    specimens: new SpecimenPostgres(pool),
-    newId: () => crypto.randomUUID(),
-  });
-  const complete = treatmentComplete({
-    treatments: new TreatmentsPostgres(pool),
-    specimens: new SpecimenPostgres(pool),
-    clock: opt.clock ?? (() => new Date()),
-  });
+  const { plan, complete } = treatmentOperations(pool, opt.clock ?? (() => new Date()));
   // The undo of "Erledigt" (US-QS-32): the same ports and clock as the tick-off it reverts.
   const reopen = treatmentReopen({
     treatments: new TreatmentsPostgres(pool),

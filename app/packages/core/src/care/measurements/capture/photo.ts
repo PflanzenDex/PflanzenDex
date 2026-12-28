@@ -27,20 +27,24 @@ export interface PhotoStorage {
   remove(accountId: string, name: string): Promise<Result<void>>;
 }
 
-export interface PhotoDependencies {
-  readonly measurements: MeasurementStore;
+export interface PhotoTargetDependencies {
+  readonly measurements: Pick<MeasurementStore, "findOnDate">;
   readonly specimens: Pick<SpecimenStore, "find">;
+  /** The clock comes from outside so that "today" is testable (NFR-08). */
+  readonly clock: () => Date;
+}
+
+export interface PhotoDependencies extends PhotoTargetDependencies {
+  readonly measurements: MeasurementStore;
   readonly storage: PhotoStorage;
   /** A new, unique object name without extension (a UUID); randomness comes from outside. */
   readonly newName: () => string;
-  /** The clock comes from outside so that "today" is testable (NFR-08). */
-  readonly clock: () => Date;
   /** The uploaded file. It is not part of the input: the fingerprint of the repeat guard uses `digest` instead. */
   readonly upload: { readonly bytes: Uint8Array; readonly contentType: string };
 }
 
 /** The repeat guard (US-QS-03) compares a hash of the file, not megabytes of bytes. */
-const digestField = (field: string) => (value: unknown) =>
+export const digestField = (field: string) => (value: unknown) =>
   typeof value === "string" && /^[0-9a-f]{64}$/.test(value)
     ? value
     : ({ field, code: "input.invalid" } satisfies ErrorDetail);
@@ -68,11 +72,18 @@ export interface PhotoResult {
   readonly replaced: boolean;
 }
 
+interface Target {
+  readonly specimenId: string;
+  readonly timeZone: string;
+  readonly date: string | null;
+  readonly replace: boolean;
+}
+
 /** The measurement the photo belongs to: specimen of the account, not archived, date not in the future, measurement exists. */
 async function findTarget(
-  deps: PhotoDependencies,
+  deps: PhotoTargetDependencies,
   userId: string,
-  input: { specimenId: string; timeZone: string; date: string | null },
+  input: Target,
 ): Promise<Result<MeasurementRow>> {
   const specimen = await deps.specimens.find(userId, input.specimenId);
   if (!specimen) return failed(appError("specimen.not_found"));
@@ -85,6 +96,21 @@ async function findTarget(
     );
   const measurement = await deps.measurements.findOnDate(userId, specimen.id, date);
   return measurement ? ok(measurement) : failed(appError("measurement.not_found"));
+}
+
+/**
+ * The measurement that takes the photo, or the refusal the operation gives before it stores anything: also asked before a
+ * photo waits for the keeper as a draft (US-KI-14).
+ */
+export async function photoTarget(
+  deps: PhotoTargetDependencies,
+  userId: string,
+  input: Target,
+): Promise<Result<MeasurementRow>> {
+  const target = await findTarget(deps, userId, input);
+  return target.ok && target.value.photo && !input.replace
+    ? failed(appError("measurement.photo_exists"))
+    : target;
 }
 
 /**
@@ -101,10 +127,9 @@ export const measurementPhoto = (deps: PhotoDependencies) =>
     name: "measurement.photo",
     schema,
     run: async ({ userId }, input) => {
-      const target = await findTarget(deps, userId, input);
+      const target = await photoTarget(deps, userId, input);
       if (!target.ok) return target;
       const measurement = target.value;
-      if (measurement.photo && !input.replace) return failed(appError("measurement.photo_exists"));
       const name = `${deps.newName()}.webp`;
       const stored = await deps.storage.put(userId, name, deps.upload);
       if (!stored.ok) return stored;

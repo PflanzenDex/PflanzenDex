@@ -11,6 +11,7 @@ import type { AiLogStore } from "../status";
 import { resolveWrite } from "./resolve-write";
 import { isLightWrite, type LightWrite } from "./specs/light-write-specs";
 import type { SpecimenWrite } from "./specs/specimen-write-specs";
+import type { CareWrite } from "./specs/care-write-specs";
 import type { ClientWrite } from "./specs/write-specs";
 import {
   dataFieldsOf,
@@ -19,6 +20,26 @@ import {
   watchWrite,
   type LastWateredPort,
 } from "./write-state";
+import type { TreatmentPort } from "./treatment-ref";
+
+/**
+ * How a write drafts whose input a draft must not hold as it is: a photo is processed and stored first, and the draft names it
+ * (US-KI-14, QG-D3). Without it a draft holds the input itself.
+ */
+export interface DraftForm {
+  /** The check of the content a draft stores; it runs again when the keeper adopts it. */
+  readonly schema: Schema<unknown>;
+  /** Prepares the content; `key` tells two drafts of the same content apart from two different ones. */
+  readonly prepare: (
+    userId: string,
+    input: Readonly<Record<string, unknown>>,
+  ) => Promise<
+    Result<{ readonly content: Readonly<Record<string, unknown>>; readonly key: unknown }>
+  >;
+  readonly adopt: (userId: string, content: unknown, key: string) => Promise<Result<unknown>>;
+  /** Gives up what `prepare` stored: the draft is adopted, discarded or a repeat of an open one. */
+  readonly release: (userId: string, content: unknown) => Promise<void>;
+}
 
 /** The app's operation behind a write tool, bound to its idempotency store (P-03): the one the app route runs. */
 export interface WriteRunner {
@@ -26,10 +47,12 @@ export interface WriteRunner {
   readonly name: string;
   readonly schema: Schema<unknown>;
   readonly run: (userId: string, input: unknown, key: string) => Promise<Result<unknown>>;
+  readonly draft?: DraftForm;
 }
 export type SpecimenWriteSource = Readonly<Record<SpecimenWrite, WriteRunner>>;
 export type LightWriteSource = Readonly<Record<LightWrite, WriteRunner>>;
-export type ClientWriteSource = SpecimenWriteSource & LightWriteSource;
+export type CareWriteSource = Readonly<Record<CareWrite, WriteRunner>>;
+export type ClientWriteSource = SpecimenWriteSource & CareWriteSource & LightWriteSource;
 
 export interface WriteDependencies {
   readonly source: CollectionReadSource;
@@ -38,6 +61,8 @@ export interface WriteDependencies {
   readonly log: AiLogStore;
   /** The last watering per specimen, read before and after a watering (US-MON-05). */
   readonly watering: LastWateredPort;
+  /** The treatments a reference can name and a tick-off shows before and after (US-BEH-03). */
+  readonly treatments: TreatmentPort;
 }
 
 export interface WriteCall {
@@ -85,7 +110,7 @@ export async function aiClientWrite(
       call.now,
     );
   const resolved = await resolveWrite(
-    { source: deps.source, log: deps.log },
+    { source: deps.source, log: deps.log, treatments: deps.treatments },
     call.userId,
     write,
     call.input,
@@ -141,7 +166,16 @@ async function draftOf(
   },
   record: (effect: string) => Promise<void>,
 ): Promise<Result<WriteOutcome>> {
-  const { write, content, targetId } = draft;
+  const { write, targetId } = draft;
+  const form = deps.writes[write].draft;
+  const prepared = form
+    ? await form.prepare(call.userId, draft.content)
+    : ok({ content: draft.content, key: draft.content });
+  if (!prepared.ok) {
+    await record(`refused: ${prepared.error.code}`);
+    return prepared;
+  }
+  const { content, key } = prepared.value;
   const readable = checkClientText(content);
   if (!readable.ok) {
     await record(`refused: ${readable.error.code}`);
@@ -154,11 +188,12 @@ async function draftOf(
       type: write,
       reference: targetId,
       content,
-      contentKey: JSON.stringify([write, content]),
+      contentKey: JSON.stringify([write, key]),
       source: DRAFT_SOURCE,
     },
     call.now,
   );
+  if (!stored.created) await form?.release(call.userId, content);
   const targets = targetsOf(write, content, undefined).join(" ") || newEntry(write);
   await record(`draft${stored.created ? "" : " (already open)"}: ${targets}`);
   return ok({ mode: "draft", ...stored, stepUp: { right: "write", scope: AI_SCOPES.write } });

@@ -4,6 +4,8 @@ import {
   CREATE_WRITE,
   LOCATION_DEFAULT_WRITE,
   MEASUREMENT_WRITE,
+  MOVE_WRITE,
+  PLAN_WRITE,
   readableText,
   WATERING_WRITE,
   ZONE_DEFAULT,
@@ -27,6 +29,18 @@ const watered = (d: AiDraftRow) => {
   return names.length > 1 ? [ui("drafts.detail.plants", { names: names.join(", ") })] : [];
 };
 
+/** Where each plant goes, by name: adopting moves all of them (US-PHA-03). A decided move has no targets any more. */
+const moved = (d: AiDraftRow) => {
+  const { targetNames } = d;
+  if (!targetNames) return watered(d);
+  return plantNames(d).map((plant, i) =>
+    ui("drafts.detail.move", {
+      plant,
+      location: targetNames[i] ?? ui("drafts.location.unknown"),
+    }),
+  );
+};
+
 /** The markers a new plant brings to existing plants of its species (US-BES-03). */
 const markers = (d: AiDraftRow) => {
   const given = (d.content as { markers?: readonly { marker?: unknown }[] } | null)?.markers;
@@ -48,6 +62,8 @@ const noted = (key: "drafts.detail.note" | "drafts.detail.noteReplaces") => (d: 
 
 const LINES: Readonly<Record<string, (d: AiDraftRow) => readonly string[]>> = {
   [WATERING_WRITE]: watered,
+  [PLAN_WRITE]: watered,
+  [MOVE_WRITE]: moved,
   [MEASUREMENT_WRITE]: noted("drafts.detail.note"),
   // Without a note the measurement keeps the one it has (US-KI-04).
   photo_assessment: noted("drafts.detail.noteReplaces"),
