@@ -1,46 +1,15 @@
 // The read model of the collector cards (US-POK-01, FR-POK-13): the resolved rows of the taxonomy tree in the shape the
 // core reads, and the rule that drops a rarity value without its source (P-08). `TaxonomyPostgres.tree` runs `CARDS`.
 // Shared by all accounts: no user data.
-export type IucnCategory = "LC" | "NT" | "VU" | "EN" | "CR" | "EW" | "EX" | "DD";
+import type { ImageLicense, IucnCategory, PictureCredit, TaxonCardRow } from "@pflanzendex/core";
 
-/** A free license of a stored catalog picture; the same forms as `ImageLicense` in `core` and the check of `taxon_image`. */
-export type ImageLicense = "PD" | "CC0-1.0" | `CC-BY-${string}`;
+export type { ImageLicense, IucnCategory, PictureCredit };
 
-/** The credit of a stored catalog picture (SG-PHOTO-03): its Commons file page, license and author; `author` null = unknown. */
-export interface PictureCredit {
-  readonly fileUrl: string;
-  readonly license: ImageLicense;
-  readonly author: string | null;
-}
-
-/** One resolved species of the tree for the collector cards (US-POK-01); same shape as `TaxonCardRow` in `core`. */
-export interface TaxonCardRecord {
-  readonly latinName: string;
-  readonly genus: string;
-  readonly family: string | null;
-  readonly order: string | null;
-  readonly summary: string | null;
-  readonly summaryLanguage: "de" | "en" | null;
-  readonly imageUrl: string | null;
-  /** Credit of the picture; `null` = a picture without a known license (the link to the article is its only credit) or none. */
+/** One resolved species of the tree for the collector cards (US-POK-01): the row of `core` with its credit stated. */
+export type TaxonCardRecord = TaxonCardRow & {
+  /** `null` = a picture without a known license (the link to the article is its only credit) or none. */
   readonly imageCredit: PictureCredit | null;
-  readonly pageUrl: string | null;
-  readonly genusSpeciesCount: number | null;
-  readonly natureRarity: {
-    readonly iucn: {
-      readonly category: IucnCategory;
-      readonly url: string;
-      readonly retrievedAt: string;
-    } | null;
-    readonly occurrences: {
-      readonly count: number;
-      readonly url: string;
-      readonly retrievedAt: string;
-    } | null;
-    /** GBIF species key of the exact match (US-POK-13); `null` = no key (no exact match, or a row of an older build). */
-    readonly gbifKey: number | null;
-  };
-}
+};
 
 // The columns of the stored picture (`taxon_image`, US-POK-03): it is preferred over `taxon.image_url`, which has no
 // license; a species without a stored picture keeps the picture of the build and no credit but the article link. The

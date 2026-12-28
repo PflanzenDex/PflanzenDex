@@ -61,10 +61,7 @@ export class RepotPostgres {
 
   /** The open observations of one specimen; a refusal when it is not an active plant. */
   async openSigns(userId: string, specimenId: string): Promise<readonly OpenSign[] | SignRefusal> {
-    return withAccount(this.pool, userId, async (c) => {
-      const refused = refusalOf(await stateOf(c, specimenId));
-      return refused ?? openOn(c, specimenId);
-    });
+    return this.onPlant(userId, specimenId);
   }
 
   /** One statement: an open observation is not written twice (the partial unique index, US-QS-03). */
@@ -74,16 +71,13 @@ export class RepotPostgres {
     sign: RepotSign,
     day: string,
   ): Promise<readonly OpenSign[] | SignRefusal> {
-    return withAccount(this.pool, userId, async (c) => {
-      const refused = refusalOf(await stateOf(c, specimenId));
-      if (refused) return refused;
+    return this.onPlant(userId, specimenId, async (c) => {
       await c.query(
         `insert into repot_sign (account_id, specimen_id, sign, ticked_on)
          values ($1, $2, $3, $4::date)
          on conflict (account_id, specimen_id, sign) where cleared_on is null do nothing`,
         [userId, specimenId, sign, day],
       );
-      return openOn(c, specimenId);
     });
   }
 
@@ -94,14 +88,25 @@ export class RepotPostgres {
     sign: RepotSign,
     day: string,
   ): Promise<readonly OpenSign[] | SignRefusal> {
-    return withAccount(this.pool, userId, async (c) => {
-      const refused = refusalOf(await stateOf(c, specimenId));
-      if (refused) return refused;
+    return this.onPlant(userId, specimenId, async (c) => {
       await c.query(
         `update repot_sign set cleared_on = greatest(ticked_on, $3::date)
           where specimen_id = $1 and sign = $2 and cleared_on is null`,
         [specimenId, sign, day],
       );
+    });
+  }
+
+  /** The write on an active plant of the account, if any, then its open observations; a refusal writes nothing. */
+  private async onPlant(
+    userId: string,
+    specimenId: string,
+    write?: (c: PoolClient) => Promise<void>,
+  ): Promise<readonly OpenSign[] | SignRefusal> {
+    return withAccount(this.pool, userId, async (c) => {
+      const refused = refusalOf(await stateOf(c, specimenId));
+      if (refused) return refused;
+      await write?.(c);
       return openOn(c, specimenId);
     });
   }

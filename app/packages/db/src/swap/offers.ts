@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import { withAccount } from "../kernel/index.ts";
+import { hasOwnRow, withAccount } from "../kernel/index.ts";
 
 // Same shapes as the interfaces in `core` (structurally equal; `db` does not import `core`).
 export type OfferStatus = "open" | "reserved" | "handed_over" | "withdrawn";
@@ -60,10 +60,7 @@ export class OffersPostgres {
 
   /** Whether the account has any offer, whatever its status (as `list`, NFR-12). */
   async hasAny(userId: string): Promise<boolean> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ found: boolean }>("select exists(select 1 from offer) as found"),
-    );
-    return r.rows[0]?.found === true;
+    return hasOwnRow(this.pool, userId, "select exists(select 1 from offer) as found");
   }
 
   /**

@@ -1,5 +1,7 @@
+import type { Role } from "@pflanzendex/core";
 import type { Pool } from "pg";
 import {
+  accountRoles,
   beginAsApplicationRole,
   poolLimits,
   settleTransaction,
@@ -16,8 +18,7 @@ import {
   type OperatorCostFigure,
 } from "./access-queries.ts";
 
-// Same shapes as the interface AccessStore in `core` (structurally equal; `db` does not import `core`).
-type Role = "operator" | "reviewer";
+// Same shapes as the interface AccessStore in `core` (structurally equal).
 interface AccessCounts {
   readonly accounts: number;
   readonly activeAccounts: number;
@@ -37,10 +38,7 @@ export class AccessPostgres {
   constructor(private readonly pool: Pool) {}
 
   async roles(userId: string): Promise<readonly Role[]> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ role: Role }>("select roles_of_account() as role"),
-    );
-    return r.rows.map((z) => z.role);
+    return accountRoles(this.pool, userId);
   }
 
   async createInvitation(userId: string, v: { code: string; expiresAt: string }) {

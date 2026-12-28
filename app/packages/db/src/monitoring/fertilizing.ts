@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { withAccount } from "../kernel/index.ts";
+import { latestDates } from "./latest-dates.ts";
 
 // Same shape as the interface in `core` (structurally equal; `db` does not import `core`).
 export interface FertilizingEntryRow {
@@ -20,18 +21,15 @@ export class FertilizingPostgres {
     userId: string,
     specimenIds: readonly string[],
   ): Promise<ReadonlyMap<string, string>> {
-    const latest = new Map<string, string>();
-    await withAccount(this.pool, userId, async (c) => {
-      const found = await c.query<{ specimenId: string; date: string }>(
-        `select specimen_id as "specimenId", to_char(max(fertilized_on), 'YYYY-MM-DD') as date
-           from fertilizing_log
-          where specimen_id = any($1::uuid[])
-          group by specimen_id`,
-        [specimenIds],
-      );
-      for (const z of found.rows) latest.set(z.specimenId, z.date);
-    });
-    return latest;
+    return latestDates(
+      this.pool,
+      userId,
+      `select specimen_id as "specimenId", to_char(max(fertilized_on), 'YYYY-MM-DD') as date
+         from fertilizing_log
+        where specimen_id = any($1::uuid[])
+        group by specimen_id`,
+      specimenIds,
+    );
   }
 
   /** One transaction; the unique day makes a repeat write nothing. Returns how many entries are new. */

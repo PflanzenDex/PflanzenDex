@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from "pg";
-import { withAccount } from "../kernel/index.ts";
+import { accountRoles, withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
 import { lockedTwin } from "./species/latin-twin.ts";
 import { COLUMNS } from "./review-columns.ts";
@@ -48,10 +48,7 @@ export class ReviewPostgres {
   ) {}
 
   async roles(userId: string): Promise<readonly Role[]> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ role: Role }>("select roles_of_account() as role"),
-    );
-    return r.rows.map((z) => z.role);
+    return accountRoles(this.pool, userId);
   }
 
   async create(

@@ -3,6 +3,8 @@ export {
   withAccount,
   withLongAccount,
   asAccount,
+  accountRoles,
+  hasOwnRow,
   beginAsApplicationRole,
   enterApplicationRole,
 } from "./tenant.ts";
