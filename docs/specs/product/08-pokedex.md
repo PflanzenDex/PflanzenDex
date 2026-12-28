@@ -98,6 +98,7 @@ Acceptance criteria:
 
 - Catch date per species = earliest across all active and archived specimens of the keeper. Source per specimen in this order: `Caught_At` (today's local date on creation, or the date the keeper back-dated or corrected later, FR-BES-04, US-BES-11) → creation date of the specimen (display "≈") → "unknown". **Never guessed.**
 - Photo = latest measurement with a photo across all specimens, otherwise Wikipedia image.
+- Given the earliest catch date is marked as estimated (US-BES-02), then the Pokédex shows it with "ca." before the date. "ca." means that the keeper estimated the date; "≈" stays the sign for the creation date of the specimen. Given an exact and an estimated catch date on the same earliest day, then the exact one counts (assumption). Owner decision 2026-12-28, issue 3400; not built yet.
 
 ### US-POK-08 · Search, filter, sort · 🟨 (prototype ✅)
 
