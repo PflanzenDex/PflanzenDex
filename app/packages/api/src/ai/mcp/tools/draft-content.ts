@@ -42,8 +42,8 @@ const SPECIES: DraftContent = {
     familyLatin: "Plant family, Latin name, e.g. 'Moraceae'.",
     difficulty: "Care difficulty: 1 easy, 2 medium, 3 demanding.",
     standardLevel:
-      "Default light zone (light level) for adult plants: 2 bright/near the lamp, 3 medium, 4 dim. Zone 1 is " +
-      "cutting light and not allowed here.",
+      "Default light zone (light level) for adult plants, a higher level means more light: 2 partial shade, 3 full sun, " +
+      "4 desert full sun. Zone 1 is cutting light and not allowed here.",
     lightDemandLux: "Light demand in lux (integer), e.g. 10000.",
     softLeaf:
       "True for soft, thin leaves that burn easily under strong light, false when the leaf is not soft; " +
