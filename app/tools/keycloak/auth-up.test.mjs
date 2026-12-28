@@ -93,6 +93,7 @@ if [ "$1" = inspect ]; then [ -n "\${STUB_PASSWORD:-}" ] || exit 1; echo "KC_BOO
       encoding: "utf8",
       env: {
         ...process.env,
+        GATE_IMAGE_MIRROR: "", // set for the whole CI job (issue 3383); the fake docker expects the original image
         PATH: `${bin}:${process.env.PATH}`,
         STUB_LOG: log,
         STUB_PASSWORD: password ?? "",

@@ -101,6 +101,7 @@ function runWrapperArgs(sb, args, env = {}) {
     "GATE_BROWSER_NETWORK",
     "PW_GATE_WS",
     "PW_GATE_NETWORK",
+    "GATE_IMAGE_MIRROR", // set for the whole CI job (issue 3383); the fake docker expects the original image
     "CI",
   ];
   const inherited = { ...process.env, PATH: sb.bin + delimiter + process.env["PATH"] };
