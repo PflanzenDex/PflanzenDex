@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { idField, ok, orNull, shape, textField, timeZoneField } from "../../kernel";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
+import { InMemoryTreatmentPort } from "./test-helpers";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import type { SpecimenWrite } from "./specs/specimen-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
@@ -83,6 +84,7 @@ function setup() {
     writes,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    treatments: new InMemoryTreatmentPort(),
     watering,
   };
   return { deps, calls, watered };

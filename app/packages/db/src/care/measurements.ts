@@ -141,10 +141,11 @@ export class MeasurementsPostgres {
   }
 
   /** The row rules hide a foreign measurement: then nothing is updated and the answer is `false` (P-04). */
-  async setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query("update measurement set photo = $2 where id = $1", [measurementId, photo]),
-    );
+  /** With `replace` false a photo that arrived meanwhile stays (US-KI-14). */
+  async setPhoto(userId: string, id: string, photo: string, { replace } = { replace: true }) {
+    const set =
+      "update measurement set photo = $2 where id = $1 and (photo is null or $3::boolean)";
+    const r = await withAccount(this.pool, userId, (c) => c.query(set, [id, photo, replace]));
     return r.rowCount === 1;
   }
 

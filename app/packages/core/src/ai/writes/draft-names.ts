@@ -2,7 +2,10 @@
 import { idField, isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
+import { draftedTreatments, withMoveTargets, type CareNameSource } from "./care-draft-names";
+import { COMPLETE_WRITE, MOVE_WRITE, PHOTO_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
+import type { TreatmentItem } from "./treatment-ref";
 import {
   CREATE_WRITE,
   REPOT_WRITE,
@@ -10,10 +13,10 @@ import {
   WATERING_WRITE,
 } from "./specs/specimen-write-specs";
 
-export interface DraftNameSource extends Pick<
-  CollectionReadSource,
-  "specimens" | "speciesNames" | "locations" | "zones"
-> {
+export interface DraftNameSource
+  extends
+    Pick<CollectionReadSource, "specimens" | "speciesNames" | "locations" | "zones">,
+    CareNameSource {
   /** The account's pots; the app wires them, because the module `ai` does not import the equipment (AB-7). */
   pots(userId: string): Promise<readonly { readonly id: string; readonly name: string }[]>;
 }
@@ -27,42 +30,65 @@ const storedId = (value: unknown) => {
 };
 
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
-const PLANT_CHANGES: ReadonlySet<string> = new Set(
-  SPECIMEN_WRITES.filter((write) => write !== CREATE_WRITE),
-);
+const PLANT_CHANGES: ReadonlySet<string> = new Set([
+  ...SPECIMEN_WRITES.filter((write) => write !== CREATE_WRITE),
+  PLAN_WRITE,
+  COMPLETE_WRITE,
+  MOVE_WRITE,
+  PHOTO_WRITE,
+]);
 
-/** The id of the plant a draft of a change names: the one it changes, or the first one a watering waters. */
+/** The writes that take a list of plants. */
+const LIST_WRITES: ReadonlySet<string> = new Set([WATERING_WRITE, PLAN_WRITE, MOVE_WRITE]);
+
+/** The id of the plant a draft of a change names: the one it changes, or the first one of its list. */
 function plantIdOf(draft: AiDraft): unknown {
   const content = (draft.content ?? {}) as { specimenId?: unknown; specimenIds?: unknown };
-  if (draft.type !== WATERING_WRITE) return content.specimenId;
+  if (!LIST_WRITES.has(draft.type)) return content.specimenId;
   return Array.isArray(content.specimenIds) ? content.specimenIds[0] : undefined;
 }
 
 /**
- * The ids of the plants a draft lists: every watered one once, or the existing plants that get a marker together with a new
+ * The ids of the plants a draft lists: every watered, treated or moved one once, or the existing plants that get a marker together with a new
  * one (US-BES-03), in the order of the content. `undefined` = the draft lists none.
  */
 function listedIdsOf(draft: AiDraft): readonly unknown[] | undefined {
   const content = (draft.content ?? {}) as { specimenIds?: unknown; markers?: unknown };
-  if (draft.type === WATERING_WRITE)
+  if (LIST_WRITES.has(draft.type))
     return Array.isArray(content.specimenIds) ? [...new Set(content.specimenIds)] : undefined;
   if (draft.type !== CREATE_WRITE || !Array.isArray(content.markers)) return undefined;
   const ids = content.markers.map((m) => (m as { specimenId?: unknown } | null)?.specimenId);
   return ids.length > 0 ? ids : undefined;
 }
 
+const shownTreatment = ({ reason, agent, dueAt, doneAt }: TreatmentItem) => ({
+  reason,
+  agent,
+  dueAt,
+  doneAt,
+});
+
 /** The drafts with the current names of the plants they change; the plants are read only if a draft names one. */
 async function withPlantNames(source: DraftNameSource, userId: string, drafts: Drafts) {
   if (!drafts.some((d) => PLANT_CHANGES.has(d.type) || listedIdsOf(d))) return drafts;
   // Only the names are read, so no date of the plants is derived from the time zone.
-  const plants = await source.specimens(userId, "UTC");
+  const [plants, treatments] = await Promise.all([
+    source.specimens(userId, "UTC"),
+    draftedTreatments(source, userId, drafts, storedId),
+  ]);
   const names = new Map<unknown, string>(plants.map((p) => [p.id, p.name]));
   const nameOf = (id: unknown) => names.get(storedId(id)) || null;
   return drafts.map((d) => {
     const listed = listedIdsOf(d);
+    // A tick-off names its treatment, and the treatment names the plant.
+    const ticked =
+      d.type === COMPLETE_WRITE ? treatments.get(storedId(contentOf(d).id) ?? "") : null;
     return {
       ...d,
-      ...(PLANT_CHANGES.has(d.type) ? { plantName: nameOf(plantIdOf(d)) } : {}),
+      ...(d.type === COMPLETE_WRITE ? { treatment: ticked ? shownTreatment(ticked) : null } : {}),
+      ...(PLANT_CHANGES.has(d.type)
+        ? { plantName: nameOf(ticked?.specimenId ?? plantIdOf(d)) }
+        : {}),
       ...(listed ? { plantNames: listed.map(nameOf) } : {}),
     };
   });
@@ -147,5 +173,6 @@ async function withPlaceNames(source: DraftNameSource, userId: string, drafts: D
  */
 export async function withDraftNames(source: DraftNameSource, userId: string, drafts: Drafts) {
   const plants = await withPlantNames(source, userId, drafts);
-  return withPlaceNames(source, userId, await withSpeciesNames(source, userId, plants));
+  const species = await withSpeciesNames(source, userId, plants);
+  return withMoveTargets(source, userId, await withPlaceNames(source, userId, species), storedId);
 }

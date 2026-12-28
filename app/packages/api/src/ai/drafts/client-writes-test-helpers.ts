@@ -14,14 +14,16 @@ const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 export const web = (sub: string) => `valid:${sub}`;
 export const ai = (sub: string, scope = WRITE) => `ai|${sub}|${CLIENT}|${scope}`;
 
-const optionsOf = (pool: Pool, features?: AppOptions["features"]): AppOptions => ({
+type Extra = Pick<AppOptions, "features" | "media" | "phaseLocation"> & { aiClock?: () => Date };
+
+const optionsOf = (pool: Pool, { aiClock, ...extra }: Extra): AppOptions => ({
   reviewer: async (t) =>
     t.startsWith("valid:")
       ? { sub: t.slice(6), email: "x@example.test", name: "T", email_verified: true }
       : null,
   pool,
   clock: () => NOW,
-  ...(features ? { features } : {}),
+  ...extra,
   ai: {
     verifier: async (t) => {
       const [kind, sub, client, scope] = t.split("|");
@@ -31,12 +33,13 @@ const optionsOf = (pool: Pool, features?: AppOptions["features"]): AppOptions =>
     },
     resource: "https://pflanzendex.example/mcp",
     issuer: "https://login.example/realms/p",
+    ...(aiClock ? { clock: aiClock } : {}),
   },
 });
 
 /** The app under test on `pool`, and the calls the tests make against it. */
-export function clientApp(pool: Pool, features?: AppOptions["features"]) {
-  const options = optionsOf(pool, features);
+export function clientApp(pool: Pool, extra: Extra = {}) {
+  const options = optionsOf(pool, extra);
   const app = createApp(options);
   async function call(
     token: string,

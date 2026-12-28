@@ -8,6 +8,7 @@ import {
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { textLimit } from "../guard/message-size";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /** A change of the collection arises only through its write tool (US-KI-14). */
@@ -22,7 +23,7 @@ export function clientDraftRoutes(
   const { drafts, types, log, tasks } = stores;
   const client = new Hono<AiEnv>();
   // US-KI-09: content results arrive as drafts (right "create drafts"); the keeper adopts them in the app (KI-R3).
-  client.post("/mcp/drafts", clientAuthentication(guard, "drafts"), async (c) => {
+  client.post("/mcp/drafts", clientAuthentication(guard, "drafts"), textLimit, async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
     const { connection, rights } = c.get("ai");
     const input: unknown = await c.req.json().catch(() => null);

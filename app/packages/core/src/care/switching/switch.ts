@@ -90,3 +90,5 @@ export const phaseSwitchConfirm = (deps: SwitchDependencies) =>
       });
     },
   });
+
+export { schema as phaseSwitchSchema };

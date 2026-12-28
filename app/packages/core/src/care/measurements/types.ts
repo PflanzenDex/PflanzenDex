@@ -86,8 +86,16 @@ export interface MeasurementStore {
     measurementId: string,
     rating: { quality: Quality; note: string | null; ratedBy: RatedBy },
   ): Promise<boolean>;
-  /** Sets the photo name; `false` if the measurement is gone or not the account's (nothing written, P-04). */
-  setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean>;
+  /**
+   * Sets the photo name; `false` if the measurement is gone or not the account's (nothing written, P-04), or if it has a
+   * photo and `replace` is false.
+   */
+  setPhoto(
+    userId: string,
+    measurementId: string,
+    photo: string,
+    options?: { readonly replace: boolean },
+  ): Promise<boolean>;
   /** All or nothing; a specimen of another account counts as unknown and writes nothing. */
   create(userId: string, values: MeasurementValues): Promise<MeasurementRow | "specimen_unknown">;
   /** Sets date and value (US-WAC-08); `null` if the measurement is gone or not the account's (nothing written, P-04). */

@@ -4,6 +4,7 @@ import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts, type DraftTypes } from "./drafts";
 import { aiProposeDraft } from "./results/propose";
 import { InMemoryAiLog, InMemoryDrafts } from "./test-helpers";
+import { NO_CARE_NAMES } from "./writes/test-helpers";
 import { SPECIMEN_WRITES, WATERING_WRITE } from "./writes/specs/specimen-write-specs";
 
 const now = new Date("2026-10-10T08:00:00Z");
@@ -300,6 +301,7 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
   const POT = "00000000-0000-4000-8000-000000000023";
   const placesAsked: string[] = [];
   const plants = {
+    ...NO_CARE_NAMES,
     specimens: async (userId: string) => {
       asked.push(userId);
       return (collections[userId] ?? []) as never;

@@ -1,14 +1,17 @@
 import {
   aiClientWrite,
+  PHOTO_WRITE,
   type AiLogStore,
   type CollectionReadSource,
   type DraftStore,
   type ClientWrite,
   type ClientWriteSource,
+  type TreatmentPort,
   type WateringStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { imageLimit, textLimit } from "../guard/message-size";
 import {
   aiCall,
   clientAuthentication,
@@ -27,6 +30,10 @@ export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
   restore_specimen: "/mcp/specimens/:specimen/restore",
   record_measurement: "/mcp/specimens/:specimen/measurements",
   record_watering: "/mcp/watering",
+  plan_treatment: "/mcp/treatments",
+  complete_treatment: "/mcp/treatments/:treatment/complete",
+  confirm_care_phase_move: "/mcp/care-phases/confirm",
+  attach_measurement_photo: "/mcp/specimens/:specimen/measurements/photo",
   create_location: "/mcp/locations",
   update_location: "/mcp/locations/:location/update",
   create_light_zone: "/mcp/light-zones",
@@ -39,6 +46,8 @@ export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
 const CREATES: ReadonlySet<ClientWrite> = new Set([
   "create_specimen",
   "record_measurement",
+  "plan_treatment",
+  "attach_measurement_photo",
   "create_location",
   "create_light_zone",
   "apply_default_light_zones",
@@ -60,6 +69,7 @@ export function clientWriteRoutes(
     collection: CollectionReadSource;
     writes: ClientWriteSource;
     watering: Pick<WateringStore, "lastWatered">;
+    treatments: TreatmentPort;
     drafts: DraftStore;
     log: AiLogStore;
   },
@@ -70,11 +80,13 @@ export function clientWriteRoutes(
     source: stores.collection,
     writes: stores.writes,
     watering: stores.watering,
+    treatments: stores.treatments,
     drafts: stores.drafts,
     log: stores.log,
   };
-  for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][])
-    client.post(path, clientAuthentication(guard, "drafts"), async (c) => {
+  for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][]) {
+    const limit = write === PHOTO_WRITE ? imageLimit : textLimit;
+    client.post(path, clientAuthentication(guard, "drafts"), limit, async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
       const body = objectOf(await c.req.json().catch(() => null));
@@ -87,5 +99,6 @@ export function clientWriteRoutes(
       const created = r.value.mode === "draft" ? r.value.created : CREATES.has(write);
       return c.json(r.value, created ? 201 : 200);
     });
+  }
   return client;
 }

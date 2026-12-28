@@ -14,6 +14,7 @@ import {
 } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
 import { errorBody, keyMissing, reply, statusFor, streamQuery } from "../../kernel";
+import { textLimit } from "../guard/message-size";
 import {
   aiCall,
   clientAuthentication,
@@ -63,18 +64,23 @@ export function clientDiscoverRoutes(
     });
     return reply(c, r);
   });
-  client.post("/mcp/discover/decisions", clientAuthentication(guard, "drafts"), async (c) => {
-    const key = c.req.header("idempotency-key");
-    if (!key) return keyMissing(c);
-    const input: unknown = await c.req.json().catch(() => null);
-    const r = await aiDiscoverDecide(stores, {
-      ...aiCall(c, clock()),
-      input,
-      key,
-    });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return c.json(r.value, r.value.mode === "draft" && r.value.created ? 201 : 200);
-  });
+  client.post(
+    "/mcp/discover/decisions",
+    clientAuthentication(guard, "drafts"),
+    textLimit,
+    async (c) => {
+      const key = c.req.header("idempotency-key");
+      if (!key) return keyMissing(c);
+      const input: unknown = await c.req.json().catch(() => null);
+      const r = await aiDiscoverDecide(stores, {
+        ...aiCall(c, clock()),
+        input,
+        key,
+      });
+      if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
+      return c.json(r.value, r.value.mode === "draft" && r.value.created ? 201 : 200);
+    },
+  );
   return client;
 }
 

@@ -7,10 +7,12 @@ import {
   type CollectionReadSource,
   type ClientWriteSource,
   type DiscoverSource,
+  type DraftImages,
   type DraftNameSource,
   type PhotoSource,
   type SourceClient,
   type StatusSource,
+  type TreatmentPort,
   type ConnectionStore,
   type WateringStore,
 } from "@pflanzendex/core";
@@ -60,6 +62,11 @@ export interface AiPorts {
   collection: CollectionReadSource;
   /** The account's pots, so the inbox names the pot of a drafted repot (US-KI-09). */
   pots: DraftNameSource["pots"];
+  /** What a care draft is called in the inbox: its treatment, and where a move takes the plants (US-KI-14). */
+  treatments: TreatmentPort;
+  moveTargets: DraftNameSource["moveTargets"];
+  /** The photos that wait in a draft (US-KI-14). */
+  draftImages: DraftImages;
   /** The write tools (US-KI-14, US-KI-15), over the operations of the app's own routes. */
   writes: ClientWriteSource;
   /** The last watering per specimen, read before and after a write (US-MON-05). */
@@ -120,8 +127,9 @@ export function aiAccessRoutes(
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
   const types = draftTypes(pool, ports.discover, ports.writes);
-  const plants = { ...ports.collection, pots: ports.pots };
-  routes.route("/", draftRoutes(pool, { drafts, types, log, plants }, clock));
+  const { pots, treatments, moveTargets, draftImages: images } = ports;
+  const plants = { ...ports.collection, pots, treatments, moveTargets };
+  routes.route("/", draftRoutes(pool, { drafts, types, log, plants, images }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));
   routes.route(

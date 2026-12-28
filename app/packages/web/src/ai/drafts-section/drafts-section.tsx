@@ -36,7 +36,13 @@ function List(props: { api: string; token: Token; rows: readonly AiDraftRow[] })
           label={ui("drafts.label")}
           getKey={(row) => row.id}
           renderItem={(row) => (
-            <DraftEntry api={props.api} row={row} busy={write.running} run={write.run} />
+            <DraftEntry
+              api={props.api}
+              token={props.token}
+              row={row}
+              busy={write.running}
+              run={write.run}
+            />
           )}
         />
       )}

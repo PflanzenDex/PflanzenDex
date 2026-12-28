@@ -6,11 +6,17 @@ import type {
   MeasurementSource,
   ObjectStore,
   ImageProcessor,
+  ImageSize,
   ZoneStockSource,
   ProductEntry,
 } from "@pflanzendex/core";
-import { appError, POT_TYPE } from "@pflanzendex/core";
-import { EquipmentPostgres, WateringPostgres, isDatabaseUnavailable } from "@pflanzendex/db";
+import { appError, failed, imageReader, POT_TYPE } from "@pflanzendex/core";
+import {
+  EquipmentPostgres,
+  TreatmentsPostgres,
+  WateringPostgres,
+  isDatabaseUnavailable,
+} from "@pflanzendex/db";
 import { provenanceSourceFor } from "./swap";
 import { WISH_PATHS, wishRoutes } from "./wishlist";
 import { EQUIPMENT_PATHS, equipmentRoutes } from "./equipment";
@@ -32,6 +38,7 @@ import {
   targetLocationFor,
   measurementPhotoSourceFor,
   measurementRecordFor,
+  phaseOperations,
 } from "./care";
 import {
   TODAY_PATHS,
@@ -41,6 +48,7 @@ import {
   type TodayOptions,
 } from "./today";
 import { discoverRoutes, discoverSourceFor } from "./discover";
+import { careWriteSourceFor } from "./ai-care-writes";
 import { lightWriteSourceFor } from "./ai-light-writes";
 import { collectionReadSourceFor, collectionWriteSourceFor, writeRunnerOf } from "./collection";
 import { appAreaReadsFor } from "./ai-collection-reads";
@@ -153,8 +161,15 @@ export function aiPorts(
         record_measurement: writeRunnerOf(measurementRecordFor(pool, clock), pool),
         record_watering: writeRunnerOf(wateringOperations(pool, clock).water, pool),
       }),
+      ...careWriteSourceFor(pool, { clock, phaseLocation: opt.phaseLocation, media: opt.media }),
       ...lightWriteSourceFor(pool),
     },
+    treatments: new TreatmentsPostgres(pool),
+    moveTargets: phaseOperations(pool, { clock, phaseLocation: opt.phaseLocation }).targets,
+    draftImages: async (userId: string, name: string, size: ImageSize) =>
+      opt.media
+        ? imageReader(opt.media.store).read(userId, name, size)
+        : failed(appError("media.storage_unavailable")),
     watering: new WateringPostgres(pool),
     areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
     ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),

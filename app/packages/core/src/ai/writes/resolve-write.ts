@@ -6,6 +6,7 @@ import { resolveSpecimen } from "../reads/collection/collection-reads";
 import { named, referenceError, resolveName } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import { isLightWrite } from "./specs/light-write-specs";
+import { treatmentRef, type TreatmentPort } from "./treatment-ref";
 import { REFERENCE_LENGTH, type Ref, type RefKind } from "./specs/write-refs";
 import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
 
@@ -14,6 +15,7 @@ const NOT_FOUND = {
   specimen: "specimen.not_found",
   location: "location.not_found",
   lightZone: "light_zone.not_found",
+  treatment: "treatment.not_found",
 } as const;
 
 const notOwn = (field: string, kind: RefKind) =>
@@ -25,9 +27,14 @@ const notOwn = (field: string, kind: RefKind) =>
 const invalidOf = (field: string) =>
   appError("input.invalid", { details: [{ field, code: "input.invalid" }] });
 
+/** The collection and the account's treatments: what a reference can name (FR-KI-15). */
+export interface ResolveDependencies extends ReadDependencies {
+  readonly treatments: TreatmentPort;
+}
+
 /** Where references are resolved: the account and its collection, loaded once per call. */
 interface Scope {
-  readonly deps: ReadDependencies;
+  readonly deps: ResolveDependencies;
   readonly userId: string;
   readonly view: CollectionView;
 }
@@ -74,7 +81,12 @@ async function refValue(
     return failed(invalidOf(field));
   if (kind === "species") return speciesRef(scope, field, value);
   if (kind === "specimen") return specimenRef(scope.view, field, value);
-  return placeRef(scope.view, field, kind, value);
+  if (kind === "location" || kind === "lightZone") return placeRef(scope.view, field, kind, value);
+  return treatmentRef(
+    { treatments: scope.deps.treatments, userId: scope.userId, rows: scope.view.rows },
+    field,
+    value,
+  );
 }
 
 /**
@@ -109,7 +121,7 @@ export interface ResolvedWrite {
   readonly view: CollectionView;
 }
 
-/** The entry an operation changes: a specimen, or the location or light zone under its own `id`. */
+/** The entry an operation changes: a specimen, or the location, light zone or treatment under its own `id`. */
 export function targetIdOf(input: Readonly<Record<string, unknown>>): string | null {
   const id = input["specimenId"] ?? input["id"];
   return typeof id === "string" ? id : null;
@@ -117,7 +129,7 @@ export function targetIdOf(input: Readonly<Record<string, unknown>>): string | n
 
 /** The operation's input: references resolved within the account (FR-KI-15, KI-R4), only listed fields passed on. */
 export async function resolveWrite(
-  deps: ReadDependencies,
+  deps: ResolveDependencies,
   userId: string,
   write: ClientWrite,
   args: unknown,

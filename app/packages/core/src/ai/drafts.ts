@@ -44,10 +44,20 @@ export interface AiDraft {
   /** Only in the inbox, only for a repot that names a pot: the pot's name; `null` = unknown (P-08). */
   readonly potName?: string | null;
   /**
-   * Only in the inbox, only for a draft that lists plants: the name of every watered plant (each once), or of the existing
-   * plants that get a marker with a new one, in the order of the content; `null` = unknown (P-08).
+   * Only in the inbox, only for a draft that lists plants: the name of every watered, treated or moved plant (each once),
+   * or of the existing plants that get a marker with a new one, in the order of the content; `null` = unknown (P-08).
    */
   readonly plantNames?: readonly (string | null)[];
+  /** Only in the inbox, only for a drafted tick-off: the treatment it ticks off; `null` = unknown (P-08). */
+  readonly treatment?: {
+    readonly reason: string;
+    readonly agent: string | null;
+    readonly dueAt: string;
+    /** Set when the treatment is ticked off already: adopting keeps this day (KI-R3). */
+    readonly doneAt: string | null;
+  } | null;
+  /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
+  readonly targetNames?: readonly (string | null)[];
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -60,6 +70,8 @@ export interface DraftType {
    * the existing species, US-KI-11), so the client learns it at once instead of the keeper on adoption.
    */
   readonly check?: (userId: string, content: unknown) => Promise<Result<unknown>>;
+  /** Gives up what the stored content names outside the draft, once it is adopted or discarded (a photo, US-KI-14). */
+  readonly release?: (userId: string, content: unknown) => Promise<void>;
 }
 export type DraftTypes = Readonly<Record<string, DraftType>>;
 
@@ -142,6 +154,8 @@ export const aiAdoptDraft = (deps: DraftDependencies, now: () => Date = () => ne
         await deps.drafts.decide(userId, draft.id, "open", now());
         return done;
       }
+      // The stored content, never the keeper's changed one: only the server names what is given up.
+      await type.release?.(userId, draft.content);
       return ok({ id: draft.id, status: "adopted" as const, result: done.value });
     },
   });
@@ -156,6 +170,7 @@ export const aiDiscardDraft = (deps: DraftDependencies, now: () => Date = () => 
       if (!draft) return failed(appError("ai.draft_not_found"));
       if (!(await deps.drafts.decide(userId, draft.id, "discarded", now())))
         return failed(appError("ai.draft_closed"));
+      await deps.types[draft.type]?.release?.(userId, draft.content);
       return ok({ id: draft.id, status: "discarded" as const });
     },
   });

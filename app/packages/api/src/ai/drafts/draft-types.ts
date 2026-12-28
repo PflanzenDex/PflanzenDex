@@ -52,7 +52,10 @@ export function draftTypes(
   // The client never sets who rated: adopting a draft always means "AI suggestion accepted".
   const asSuggestion = (content: unknown) => ({ ...(content as object), aiSuggestion: true });
   const writeTypes = Object.fromEntries(
-    Object.entries(clientWrites).map(([type, w]) => [type, { schema: w.schema, adopt: w.run }]),
+    Object.entries(clientWrites).map(([type, w]) => [
+      type,
+      w.draft ?? { schema: w.schema, adopt: w.run },
+    ]),
   );
   return {
     ...writeTypes,

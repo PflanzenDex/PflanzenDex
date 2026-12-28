@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { InMemoryObjectStore, MEASUREMENT_PURGE_JOB, type JobRow } from "@pflanzendex/core";
+import {
+  InMemoryObjectStore,
+  MEASUREMENT_PURGE_JOB,
+  thumbnailName,
+  type JobRow,
+} from "@pflanzendex/core";
 import { migrate, openOwnerPool, openFixturePool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
 import { measurementPurgeHandlers } from "./measurement-operations";
@@ -322,6 +327,7 @@ describe("US-WAC-08 deletion and restore through the API", () => {
     const accountId = account.rows[0]?.id ?? "";
     const store = new InMemoryObjectStore();
     await store.put(accountId, photo, new Uint8Array([1]), "image/webp");
+    await store.put(accountId, thumbnailName(photo), new Uint8Array([2]), "image/webp");
     const job: JobRow = {
       id: randomUUID(),
       type: MEASUREMENT_PURGE_JOB,

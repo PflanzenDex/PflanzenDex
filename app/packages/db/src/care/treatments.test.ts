@@ -407,3 +407,24 @@ describe("US-QS-32 undo of Erledigt: the store is the check", () => {
     });
   });
 });
+
+describe("US-KI-14 the named treatments of an account", () => {
+  it("US-KI-14 P-04 finds own open and done treatments by id; a foreign or unknown id is missing", async () => {
+    const made = async (account: string, specimenId: string) => {
+      const r = await treatments.createMany(account, [values({ specimenId })]);
+      return typeof r === "string" ? "" : (r[0]?.id ?? "");
+    };
+    const open = await made(anna, specimenAnna);
+    const done = await made(anna, specimenAnna);
+    const foreign = await made(ben, specimenBen);
+    await treatments.complete(anna, done, "2026-10-11");
+    const found = await treatments.findMany(anna, [open, done, foreign, randomUUID()]);
+    expect(new Map(found.map((t) => [t.id, t.doneAt]))).toEqual(
+      new Map([
+        [open, null],
+        [done, "2026-10-11"],
+      ]),
+    );
+    expect(await treatments.findMany(anna, [])).toEqual([]);
+  });
+});
