@@ -6,7 +6,6 @@ import {
   defineOperation,
   failed,
   idField,
-  localToday,
   ok,
   orNull,
   shape,
@@ -15,6 +14,7 @@ import {
   type Schema,
 } from "../../../kernel";
 import type { SpecimenStore } from "../../../collection";
+import { datedPlant } from "../../shared/dated-plant";
 import { LEAF_KEEPER_SWITCH, LEAF_LIMITS, type LeafStore } from "../types";
 
 export interface LeafRecordDependencies {
@@ -103,13 +103,9 @@ export const leafRecord = (deps: LeafRecordDependencies) =>
     run: async ({ userId }, input) => {
       if (await deps.keeperOff(userId))
         return failed(appError("onboarding.keeper_off", { data: { id: LEAF_KEEPER_SWITCH } }));
-      const specimen = await deps.specimens.find(userId, input.specimenId);
-      if (!specimen) return failed(appError("specimen.not_found"));
-      // Archived means `archived_at` is set: the database keeps both together (specimen_archive_together, migration 0012).
-      if (specimen.archivedAt !== null) return failed(appError("specimen.archived"));
-      const today = localToday(deps.clock(), input.timeZone);
-      const date = input.date ?? today;
-      if (date > today) return future;
+      const plant = await datedPlant(deps, userId, input, future);
+      if (!plant.ok) return plant;
+      const { specimen, date } = plant.value;
       const r = await deps.leaves.create(userId, {
         specimenId: specimen.id,
         date,

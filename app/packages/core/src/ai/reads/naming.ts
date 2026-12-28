@@ -13,6 +13,14 @@ export interface Named {
   readonly names: readonly string[];
 }
 
+const NO_MORE_NAMES = (): string[] => [];
+
+/** Own entities as named ones: each answers to its name and to the `extra` names of its id. */
+export const named = (
+  items: readonly { id: string; name: string }[],
+  extra: (id: string) => string[] = NO_MORE_NAMES,
+) => items.map((i): Named => ({ id: i.id, label: i.name, names: [i.name, ...extra(i.id)] }));
+
 export interface Candidate {
   readonly id: string;
   readonly name: string;

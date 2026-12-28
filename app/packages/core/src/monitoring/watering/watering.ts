@@ -3,11 +3,9 @@
 // invented (P-08). `monitoring` does not know the care phases (`care` depends on it), so the caller passes the phase
 // of today as a plain value, computed by the same function as the phase list (FR-MON-03).
 import {
-  appError,
   calendarDateField,
   daysBetween,
   defineOperation,
-  failed,
   idListField,
   ok,
   orNull,
@@ -15,7 +13,7 @@ import {
   timeZoneField,
   writeDay,
 } from "../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../collection";
+import { activeSpecimenIds, type SpecimenStore } from "../../collection";
 import type { Occasion, WateringStore } from "../types";
 
 /** Most specimens one "watered" takes (assumption, starting value; the same as for the phase switch). */
@@ -156,14 +154,9 @@ export const monitoringWater = (deps: WateredDependencies) =>
     run: async ({ userId }, input) => {
       const day = writeDay(deps.clock(), input);
       if (!day.ok) return day;
-      const known = new Map((await deps.specimens.list(userId)).map((s) => [s.id, s] as const));
-      const ids = [...new Set(input.specimenIds)];
-      for (const id of ids) {
-        const s = known.get(id);
-        if (!s) return failed(appError("specimen.not_found", { data: { specimenId: id } }));
-        if (s.status === SPECIMEN_STATUS_ARCHIVED)
-          return failed(appError("specimen.archived", { data: { specimenId: id } }));
-      }
+      const plants = await activeSpecimenIds(deps.specimens, userId, input.specimenIds);
+      if (!plants.ok) return plants;
+      const ids = plants.value;
       const date = day.value;
       const recorded = await deps.watering.record(
         userId,

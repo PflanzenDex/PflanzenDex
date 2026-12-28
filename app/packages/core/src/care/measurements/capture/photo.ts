@@ -2,7 +2,6 @@ import {
   defineOperation,
   appError,
   failed,
-  localToday,
   idField,
   shape,
   ok,
@@ -10,7 +9,8 @@ import {
   timeZoneField,
 } from "../../../kernel";
 import type { ErrorDetail, Result } from "../../../kernel";
-import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore } from "../../../collection";
+import type { SpecimenStore } from "../../../collection";
+import { datedPlant } from "../../shared/dated-plant";
 import { dateField } from "../../shared/fields";
 import type { MeasurementRow, MeasurementStore } from "../types";
 
@@ -74,15 +74,14 @@ async function findTarget(
   userId: string,
   input: { specimenId: string; timeZone: string; date: string | null },
 ): Promise<Result<MeasurementRow>> {
-  const specimen = await deps.specimens.find(userId, input.specimenId);
-  if (!specimen) return failed(appError("specimen.not_found"));
-  if (specimen.status === SPECIMEN_STATUS_ARCHIVED) return failed(appError("specimen.archived"));
-  const today = localToday(deps.clock(), input.timeZone);
-  const date = input.date ?? today;
-  if (date > today)
-    return failed(
-      appError("input.invalid", { details: [{ field: "date", code: "input.invalid" }] }),
-    );
+  const plant = await datedPlant(
+    deps,
+    userId,
+    input,
+    failed(appError("input.invalid", { details: [{ field: "date", code: "input.invalid" }] })),
+  );
+  if (!plant.ok) return plant;
+  const { specimen, date } = plant.value;
   const measurement = await deps.measurements.findOnDate(userId, specimen.id, date);
   return measurement ? ok(measurement) : failed(appError("measurement.not_found"));
 }

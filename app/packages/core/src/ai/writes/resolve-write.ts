@@ -3,17 +3,11 @@
 import { appError, failed, isId, ok, type Result } from "../../kernel";
 import { resolveSpecies, type ReadDependencies } from "../reads/collection/catalog-reads";
 import { resolveSpecimen } from "../reads/collection/collection-reads";
-import { referenceError, resolveName, type Named } from "../reads/naming";
+import { named, referenceError, resolveName } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import { isLightWrite } from "./specs/light-write-specs";
 import { REFERENCE_LENGTH, type Ref, type RefKind } from "./specs/write-refs";
 import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
-
-const NO_MORE_NAMES = (): string[] => [];
-const named = (
-  items: readonly { id: string; name: string }[],
-  extra: (id: string) => string[] = NO_MORE_NAMES,
-) => items.map((i): Named => ({ id: i.id, label: i.name, names: [i.name, ...extra(i.id)] }));
 
 const NOT_FOUND = {
   species: "species.not_found",

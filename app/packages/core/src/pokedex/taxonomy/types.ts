@@ -129,15 +129,5 @@ export interface CatalogNames {
   synonymsOf?(): Promise<SynonymMap>;
 }
 
-/** Reads a path out of unknown JSON; `undefined` when any step is missing. */
-export function dig(data: unknown, ...path: readonly (string | number)[]): unknown {
-  let node: unknown = data;
-  for (const key of path) {
-    if (typeof node !== "object" || node === null) return undefined;
-    node = (node as Record<string | number, unknown>)[key];
-  }
-  return node;
-}
-
 export const asText = (v: unknown): string | null =>
   typeof v === "string" && v.trim() !== "" ? v : null;

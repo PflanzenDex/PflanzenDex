@@ -12,7 +12,7 @@ import {
   timeZoneField,
 } from "../../../kernel";
 import { resolveSpecies, type ReadDependencies } from "./catalog-reads";
-import { referenceError, resolveName, type Named } from "../naming";
+import { named, referenceError, resolveName } from "../naming";
 import { PAGE_FIELDS, pageOf, readCall, type ReadCall, type SpecimenItem } from "../types";
 import { collectionView, type CollectionView, type SpecimenOut } from "./views";
 
@@ -35,12 +35,6 @@ export const listMeasurementsSchema = shape({
   ...PAGE_FIELDS,
 });
 export const listPlacesSchema = shape({ ...PAGE_FIELDS });
-
-const NO_MORE_NAMES = (): string[] => [];
-const named = (
-  items: readonly { id: string; name: string }[],
-  extra: (id: string) => string[] = NO_MORE_NAMES,
-) => items.map((i): Named => ({ id: i.id, label: i.name, names: [i.name, ...extra(i.id)] }));
 
 /** A location or light zone reference resolved among the account's own (FR-KI-15); `null` when none was given. */
 function resolvePlace(view: CollectionView, kind: "location" | "lightZone", value: string | null) {

@@ -165,6 +165,7 @@ export {
   type SpecimenRow,
   type TargetLocationSource,
 } from "./shared/types";
+export { activeSpecimen, activeSpecimenIds } from "./shared/own-specimen";
 export type { NotesStore, SpecimenNotes } from "./notes/types";
 // The CSV import of plants (US-BES-18, FR-BES-26): the preview reads, the confirmation writes once.
 export {

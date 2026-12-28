@@ -13,7 +13,7 @@ import {
   shape,
   timeZoneField,
 } from "../../kernel";
-import { isActive, type SpecimenStore } from "../../collection";
+import { activeSpecimenIds, type SpecimenStore } from "../../collection";
 import type { WateringStore } from "../types";
 import { MAX_WATERED } from "./watering";
 
@@ -50,14 +50,9 @@ export const monitoringUnwater = (deps: UnwateredDependencies) =>
     name: "monitoring.unwater",
     schema,
     run: async ({ userId }, input) => {
-      const known = new Map((await deps.specimens.list(userId)).map((s) => [s.id, s] as const));
-      const ids = [...new Set(input.specimenIds)];
-      for (const id of ids) {
-        const s = known.get(id);
-        if (!s) return failed(appError("specimen.not_found", { data: { specimenId: id } }));
-        if (!isActive(s))
-          return failed(appError("specimen.archived", { data: { specimenId: id } }));
-      }
+      const plants = await activeSpecimenIds(deps.specimens, userId, input.specimenIds);
+      if (!plants.ok) return plants;
+      const ids = plants.value;
       const today = localToday(deps.clock(), input.timeZone);
       // Today, or yesterday when the write came before midnight; any other date is invalid input (US-QS-32).
       if (input.date !== null && ![0, 1].includes(daysBetween(input.date, today)))
