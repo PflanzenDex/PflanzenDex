@@ -4,7 +4,7 @@ import {
   aiDrafts,
   aiLog,
   type AiLogStore,
-  type CollectionReadSource,
+  type DraftNameSource,
   type DraftStore,
   type DraftTypes,
 } from "@pflanzendex/core";
@@ -25,8 +25,8 @@ export function draftRoutes(
     drafts: DraftStore;
     types: DraftTypes;
     log: AiLogStore;
-    /** The account's collection: names a draft's plant, species, location or light zone (issues 3208, 3233, US-KI-15). */
-    plants: Pick<CollectionReadSource, "specimens" | "speciesNames" | "locations" | "zones">;
+    /** The account's collection: names a draft's plants, species, location, light zone and pot (issues 3208, 3233, 3407). */
+    plants: DraftNameSource;
   },
   clock: () => Date,
 ): Hono<AuthEnv> {

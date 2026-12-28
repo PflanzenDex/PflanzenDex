@@ -24,6 +24,7 @@ export { AI_LOG_LIMIT, aiLog, aiStatus } from "./status";
 export type { AiLogRow, AiLogStore, StatusCall, StatusDependencies, StatusSource } from "./status";
 export { DRAFT_EXPIRY_DAYS, aiAdoptDraft, aiDiscardDraft, aiDrafts } from "./drafts";
 export { DEFAULT_DAILY_LIMIT, checkDailyLimit, dayWindow } from "./limit/limit";
+export type { DraftNameSource } from "./writes/draft-names";
 export { aiProposeDraft } from "./results/propose";
 export type { ProposeCall } from "./results/propose";
 export type {
@@ -102,14 +103,25 @@ export {
 } from "./reads/collection/collection-reads";
 // Keeping the specimens through the AI client (US-KI-14, KI-R10, FR-KI-14).
 export {
+  CATCH_DATE_WRITE,
+  CREATE_WRITE,
   MARKER_WRITE,
+  MEASUREMENT_WRITE,
+  REPOT_WRITE,
+  SPECIMEN_LOCATION_WRITE,
   SPECIMEN_WRITES,
   SPECIMEN_WRITE_SPECS,
+  SPECIMEN_ZONE_WRITE,
   WATERING_WRITE,
 } from "./writes/specs/specimen-write-specs";
 export type { SpecimenWrite } from "./writes/specs/specimen-write-specs";
 // Keeping the locations and light zones (US-KI-15): the same way through `aiClientWrite`.
-export { LIGHT_WRITES, LOCATION_CHANGE_WRITE } from "./writes/specs/light-write-specs";
+export {
+  LIGHT_WRITES,
+  LOCATION_CHANGE_WRITE,
+  LOCATION_DEFAULT_WRITE,
+  ZONE_DEFAULT_WRITE,
+} from "./writes/specs/light-write-specs";
 export type { LightWrite } from "./writes/specs/light-write-specs";
 export { CLIENT_WRITES } from "./writes/specs/write-specs";
 export type { ClientWrite } from "./writes/specs/write-specs";

@@ -23,6 +23,11 @@ export type SpecimenWrite = (typeof SPECIMEN_WRITES)[number];
 export const CREATE_WRITE = "create_specimen" as const;
 /** The write whose draft title also names the new marker (US-KI-09, issue 3208). */
 export const MARKER_WRITE = "set_specimen_marker" as const;
+/** The writes whose drafts show a value of their own in the inbox (US-KI-09, issue 3407). */
+export const CATCH_DATE_WRITE = "correct_catch_date" as const;
+export const SPECIMEN_LOCATION_WRITE = "set_specimen_location" as const;
+export const SPECIMEN_ZONE_WRITE = "set_specimen_light_zone" as const;
+export const REPOT_WRITE = "repot_specimen" as const;
 /** The two writes with their own before/after and data rules (US-KI-14, US-WAC-01, US-MON-05): named once, compared by name. */
 export const MEASUREMENT_WRITE = "record_measurement" as const;
 export const WATERING_WRITE = "record_watering" as const;

@@ -7,6 +7,7 @@ import {
   type CollectionReadSource,
   type ClientWriteSource,
   type DiscoverSource,
+  type DraftNameSource,
   type PhotoSource,
   type SourceClient,
   type StatusSource,
@@ -57,6 +58,8 @@ export interface AiPorts {
   photo: PhotoSource;
   discover: DiscoverSource;
   collection: CollectionReadSource;
+  /** The account's pots, so the inbox names the pot of a drafted repot (US-KI-09). */
+  pots: DraftNameSource["pots"];
   /** The write tools (US-KI-14, US-KI-15), over the operations of the app's own routes. */
   writes: ClientWriteSource;
   /** The last watering per specimen, read before and after a write (US-MON-05). */
@@ -117,7 +120,8 @@ export function aiAccessRoutes(
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
   const types = draftTypes(pool, ports.discover, ports.writes);
-  routes.route("/", draftRoutes(pool, { drafts, types, log, plants: ports.collection }, clock));
+  const plants = { ...ports.collection, pots: ports.pots };
+  routes.route("/", draftRoutes(pool, { drafts, types, log, plants }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));
   routes.route(

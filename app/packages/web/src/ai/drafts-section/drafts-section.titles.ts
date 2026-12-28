@@ -1,11 +1,13 @@
-// The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name, the plant(s) and the day.
+// The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name and every value it sets; what is
+// too long for a title stands under it (`details`).
 import { LIGHT_WRITES, LOCATION_DEFAULT, MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
-import { placeTitle } from "./drafts-section.places";
+import { KIND_TEXT, placeTitle } from "./drafts-section.places";
+import { qualityText, withPlantValues } from "./drafts-section.plants";
 
 const ui = texts(table);
 const NEW_LOCATION = ui("drafts.type.createLocation");
@@ -32,16 +34,12 @@ const TYPE_TEXT: Record<string, string> = {
   create_light_zone: ui("drafts.type.createLightZone"),
   update_light_zone: ui("drafts.type.updateLightZone"),
   apply_default_light_zones: ui("drafts.type.applyDefaultLightZones"),
-  apply_default_locations: `${NEW_LOCATION}: ${LOCATION_DEFAULT.name}`,
+  apply_default_locations: `${NEW_LOCATION}: ${LOCATION_DEFAULT.name}, ${KIND_TEXT[LOCATION_DEFAULT.kind]}`,
 };
 const PLACE_WRITES: ReadonlySet<string> = new Set(LIGHT_WRITES);
 const DECISION_TEXT: Record<string, string> = {
   yes: ui("drafts.decision.yes"),
   no: ui("drafts.decision.no"),
-};
-const QUALITY_TEXT: Record<string, string> = {
-  healthy: ui("drafts.quality.healthy"),
-  etiolated: ui("drafts.quality.etiolated"),
 };
 
 /** The plant a draft changes, as the API names it; `null` = not in the account (P-04, P-08). */
@@ -77,15 +75,11 @@ const wateringTitle = (d: AiDraftRow) => {
 
 /** A drafted new plant has no name of its own: the title names its species, or that it is unknown (US-KI-14). */
 const newPlantTitle = (d: AiDraftRow) =>
-  `${TYPE_TEXT[d.type]}: ${d.speciesName ?? ui("drafts.species.unknown")}`;
+  `${TYPE_TEXT[d.type]}: ${withPlantValues(d.speciesName ?? ui("drafts.species.unknown"), d)}`;
 
-/** A change of one plant names the plant, and a measurement the judged quality that is adopted with it (US-KI-14). */
-const changeTitle = (d: AiDraftRow) => {
-  const { quality } = (d.content ?? {}) as { quality?: unknown };
-  const what = `${TYPE_TEXT[d.type] ?? d.type}: ${plantText(d)}`;
-  const judged = QUALITY_TEXT[String(quality)];
-  return judged ? `${what}, ${judged}` : what;
-};
+/** A change of one plant names the plant and then every value the draft sets (US-KI-09, issue 3407). */
+const changeTitle = (d: AiDraftRow) =>
+  `${TYPE_TEXT[d.type] ?? d.type}: ${withPlantValues(plantText(d), d)}`;
 
 /** The species the content of a draft names by its scientific name; a proposed species by its German name too. */
 const contentSpecies = (d: AiDraftRow) => {
@@ -99,23 +93,29 @@ const contentSpecies = (d: AiDraftRow) => {
 export const titleSpecies = (d: AiDraftRow) =>
   d.speciesName === undefined ? contentSpecies(d) : namedSpecies(d.speciesLatinName, d.speciesName);
 
+interface NamedContent {
+  readonly name?: unknown;
+  readonly latinName?: unknown;
+  readonly species?: unknown;
+  readonly decision?: unknown;
+  readonly quality?: unknown;
+}
+
+/** The decided species with the answer (US-ENT-08), or the judged quality of a photo (US-KI-04). */
+const judgedText = (content: NamedContent) => {
+  if (content.species)
+    return `${String(content.species)} (${DECISION_TEXT[String(content.decision)] ?? ""})`;
+  return content.quality ? qualityText(content.quality) : undefined;
+};
+
 /** Any other draft names what its content names: the entry, the decided species or the judged quality. */
 const contentTitle = (d: AiDraftRow) => {
-  const content = d.content as {
-    name?: unknown;
-    latinName?: unknown;
-    quality?: unknown;
-    species?: unknown;
-    decision?: unknown;
-  } | null;
-  const decided = content?.species
-    ? `${String(content.species)} (${DECISION_TEXT[String(content.decision)] ?? ""})`
-    : undefined;
+  const content = (d.content ?? {}) as NamedContent;
   // A proposed species is named as a species is: "German (scientific)" (SG-TYPE-08).
   const proposed = d.type === "species" ? contentSpecies(d) : undefined;
   const label = proposed
     ? writtenName(proposed)
-    : (content?.name ?? content?.latinName ?? decided ?? QUALITY_TEXT[String(content?.quality)]);
+    : (content.name ?? content.latinName ?? judgedText(content));
   const name = typeof label === "string" ? label : "";
   return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;
 };

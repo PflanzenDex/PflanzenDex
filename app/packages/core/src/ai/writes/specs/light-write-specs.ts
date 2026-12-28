@@ -15,6 +15,10 @@ export type LightWrite = (typeof LIGHT_WRITES)[number];
 /** The write whose draft title names a location; the other change of this file names a light zone. */
 export const LOCATION_CHANGE_WRITE = "update_location" as const;
 
+/** The two writes without input: their drafts say what the defaults create (US-KI-09, issue 3407). */
+export const ZONE_DEFAULT_WRITE = "apply_default_light_zones" as const;
+export const LOCATION_DEFAULT_WRITE = "apply_default_locations" as const;
+
 const LOCATION_FIELDS = ["name", "kind"];
 /** Without the order: it follows the lux ceiling, as in the form of the app (US-LIC-05, Q-123). */
 const ZONE_FIELDS = ["name", "luxCeiling", "ppfd", "daylight"];

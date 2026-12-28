@@ -161,7 +161,11 @@ describe("US-KI-15 light writes in core", () => {
     );
     await aiClientWrite(deps, "update_light_zone", call({ lightZone: "2", ppfd: 5 }, "drafts"));
     await aiClientWrite(deps, "create_location", call({ name: "Neu", kind: "indoor" }, "drafts"));
-    const rows = await aiDrafts({ drafts: deps.drafts, plants: deps.source }, "anna", now);
+    const rows = await aiDrafts(
+      { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+      "anna",
+      now,
+    );
     expect(rows.map((r) => r.placeName)).toEqual([undefined, "Fenster", "Regal"]);
     const content = { id: uuid(10), name: "Bad" };
     await deps.drafts.create(
@@ -176,7 +180,11 @@ describe("US-KI-15 light writes in core", () => {
       },
       now,
     );
-    const foreign = await aiDrafts({ drafts: deps.drafts, plants: deps.source }, "ben", now);
+    const foreign = await aiDrafts(
+      { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+      "ben",
+      now,
+    );
     expect(foreign.map((r) => r.placeName)).toEqual([null]);
   });
 });
@@ -198,9 +206,13 @@ describe("US-KI-15 KI-R3 the inbox names the light zone a drafted location gets"
         now,
       );
     const names = async (userId: string) =>
-      (await aiDrafts({ drafts: deps.drafts, plants: deps.source }, userId, now)).map(
-        (d) => d.lightZoneName,
-      );
+      (
+        await aiDrafts(
+          { drafts: deps.drafts, plants: { ...deps.source, pots: async () => [] } },
+          userId,
+          now,
+        )
+      ).map((d) => d.lightZoneName);
     const at = { name: "Neu", kind: "indoor" };
     await stored("anna", "create_location", { ...at, lightZoneId: uuid(1) });
     await stored("anna", "update_location", { id: uuid(10), lightZoneId: uuid(2) });
