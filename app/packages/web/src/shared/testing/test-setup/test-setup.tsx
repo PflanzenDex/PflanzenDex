@@ -51,13 +51,14 @@ configure({ asyncUtilTimeout: 4000 });
 // Loaded here, the cost stays out of the tests. A test that needs another copy of the chunk resets the modules itself.
 await import("../../data/write-action/tab-account/tab-account");
 
-// jsdom has no `matchMedia`; the layers and the paged tiles read the breakpoints, so a phone-sized viewport is the
-// default. A test that needs another width calls `setViewportWidth` itself.
-if (typeof window !== "undefined" && typeof window.matchMedia !== "function") setViewportWidth(360);
+// The layers and the paged tiles read the breakpoints, so a phone-sized viewport is the default. Since 31.1 jsdom has a
+// `matchMedia` of its own that answers for a window 1024 px wide, so the setup replaces it always. A test that needs
+// another width calls `setViewportWidth` itself.
+if (typeof window !== "undefined") setViewportWidth(360);
 
-// jsdom has no pointer capture; the bottom sheet (Vaul) calls it on a pointer press, which the phone-sized default
-// viewport opens, so a click in a sheet threw an unhandled error.
-if (typeof Element !== "undefined" && typeof Element.prototype.setPointerCapture !== "function") {
+// The bottom sheet (Vaul) and the swipe gestures capture the pointer. Since 31.1 jsdom has pointer capture, but its
+// simulated pointer is never active, so every call throws `NotFoundError`: the setup replaces it always.
+if (typeof Element !== "undefined") {
   Element.prototype.setPointerCapture = () => undefined;
   Element.prototype.releasePointerCapture = () => undefined;
   Element.prototype.hasPointerCapture = () => false;
