@@ -152,6 +152,14 @@ describe("US-KI-15 light writes in core", () => {
     expect(calls).toEqual([]);
   });
 
+  it("US-KI-09 P-03 issue 3407 a drafted write with a character that turns the text is refused and logged", async () => {
+    const { deps } = setup();
+    const input = { name: "Bad\u202e", kind: "indoor" };
+    const r = await aiClientWrite(deps, "create_location", call(input, "drafts"));
+    expect(!r.ok && r.error.details).toEqual([{ field: "name", code: "input.invalid" }]);
+    expect(await deps.drafts.list("anna", now)).toEqual([]);
+  });
+
   it("US-KI-15 issue 3233 the inbox names the location or zone a draft changes, a foreign one stays unnamed (P-04)", async () => {
     const { deps } = setup();
     await aiClientWrite(

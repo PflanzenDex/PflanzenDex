@@ -84,7 +84,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     fakeServer([row()]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Wunsch: Aloe vera");
+    expect(list.textContent).toContain("Wunsch: „Aloe vera“");
     expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft");
     expect(list.textContent).toContain("https://example.test/q");
   });
@@ -239,12 +239,12 @@ describe("US-KI-09 inbox of AI drafts", () => {
         plantName: "Aloe vera – rot",
         content: { value: 15, date: "2026-12-13", note: "Zwei Blätter mit braunem Rand." },
       },
-      ["Notiz: Zwei Blätter mit braunem Rand."],
+      ["Notiz: „Zwei Blätter mit braunem Rand.“"],
     ],
     [
       "a note of a photo assessment",
       { type: "photo_assessment", content: { quality: "healthy", note: "Neues Blatt." } },
-      ["Notiz: Neues Blatt."],
+      ["Notiz (ersetzt eine vorhandene): „Neues Blatt.“"],
     ],
     [
       "every watered plant",
@@ -297,6 +297,73 @@ describe("US-KI-09 inbox of AI drafts", () => {
       expect([...(box?.children ?? [])].map((p) => plain(p.textContent ?? ""))).toEqual(lines);
     },
   );
+
+  it.each([
+    [
+      { type: "photo_assessment", content: { quality: "etiolated", name: "gesund" } },
+      "Fotobeurteilung: vergeilt",
+    ],
+    [
+      {
+        type: "discover_decision",
+        content: { species: "Monstera deliciosa", decision: "no", name: "Monstera deliciosa (Ja)" },
+      },
+      "Entscheidung bei Entdecken: „Monstera deliciosa“ (Nein)",
+    ],
+    [
+      { type: "wish", content: { name: "Aloe vera", latinName: "Ficus", note: "Zielzone 3" } },
+      "Wunsch: „Aloe vera“",
+    ],
+    [
+      { type: "species", content: { latinName: "Ficus lyrata", name: "Rose", note: "geprüft" } },
+      "Artprofil: „Ficus lyrata“",
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 a field %o does not write never shows in the inbox",
+    async (over, title) => {
+      fakeServer([row(over)]);
+      show();
+      const adopt = await screen.findByRole("button", { name: labelled(title) });
+      expect(adopt.hasAttribute("aria-describedby")).toBe(false);
+    },
+  );
+
+  it.each([
+    [
+      {
+        type: "create_specimen",
+        speciesName: "Bogenhanf",
+        content: { marker: "rot“, Standort Balkon" },
+      },
+      "Neue Pflanze: Bogenhanf, Kennzeichen „rot', Standort Balkon“",
+    ],
+    [
+      { type: "create_location", content: { name: 'Bad", außen, "', kind: "indoor" } },
+      "Neuer Standort: „Bad', außen, '“, innen",
+    ],
+    [
+      {
+        type: "set_specimen_marker",
+        plantName: "Aloe vera",
+        content: { marker: "\u202erot\u2066\u0007" },
+      },
+      "Kennzeichen: „rot“ für Aloe vera",
+    ],
+  ])(
+    "US-KI-09 KI-R3 issue 3407 text of the client in %o neither ends its quotation nor hides or turns a value",
+    async (over, title) => {
+      fakeServer([row(over)]);
+      show();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
+    },
+  );
+
+  it("US-KI-09 issue 3407 the source and the client's name show without characters that turn the text", async () => {
+    fakeServer([row({ clientName: "Cla\u202eude", source: "Bu\u2067ch" })]);
+    show();
+    const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
+    expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft. Quelle: Buch");
+  });
 
   it("US-KI-09 issue 3407 a draft whose title says everything has no line under it", async () => {
     const content = { specimenIds: ["s1"], date: "2026-12-20" };
@@ -379,18 +446,23 @@ describe("US-KI-09 inbox of AI drafts", () => {
   );
 
   it.each([
-    ["create_location", { name: "Regal 2", kind: "indoor" }, {}, "Neuer Standort: Regal 2, innen"],
+    [
+      "create_location",
+      { name: "Regal 2", kind: "indoor" },
+      {},
+      "Neuer Standort: „Regal 2“, innen",
+    ],
     [
       "create_location",
       { name: "Balkon", kind: "outdoor", lightZoneId: "z3" },
       { lightZoneName: "Lampe 3" },
-      "Neuer Standort: Balkon, außen, Lichtzone 3",
+      "Neuer Standort: „Balkon“, außen, Lichtzone 3",
     ],
     [
       "create_light_zone",
       { name: "Balkon", luxCeiling: 9000, ppfd: 300, daylight: true },
       {},
-      "Neue Lichtzone: Balkon, Lux-Obergrenze 9.000 lx, PPFD 300 µmol/m²/s, Tageslicht reicht",
+      "Neue Lichtzone: „Balkon“, Lux-Obergrenze 9.000 lx, PPFD 300 µmol/m²/s, Tageslicht reicht",
     ],
     ["apply_default_light_zones", {}, {}, "Standard-Lichtzonen"],
     ["apply_default_locations", {}, {}, "Neuer Standort: Zuhause, innen"],
@@ -471,10 +543,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: Aloe vera übernehmen" }));
-    await user.click(screen.getByRole("button", { name: "Wunsch: Aloe vera verwerfen" }));
+    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
+    await user.click(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" }));
     expect(calls).toEqual(["POST /ai/drafts/d1/adopt", "POST /ai/drafts/d1/discard"]);
-    expect(screen.queryByRole("button", { name: "Wunsch: Alt übernehmen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Wunsch: „Alt“ übernehmen" })).toBeNull();
   });
 
   it("US-QS-32 · SG-STATE-03 a refused take-over is the error card with its mark and frees a held key", async () => {
@@ -488,7 +560,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: Aloe vera übernehmen" }));
+    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
     const alert = await screen.findByRole("alert");
     expect(hasErrorMark(alert)).toBe(true);
     await user.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
@@ -534,7 +606,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Entscheidung bei Entdecken: Ficus carica (Ja)");
+    expect(list.textContent).toContain("Entscheidung bei Entdecken: „Ficus carica“ (Ja)");
   });
 });
 
@@ -550,10 +622,10 @@ describe("US-QS-32 · SG-BTN-01 the drafts: no outline button (FX-39 sweep 4)", 
   it("US-QS-32 · SG-BTN-01 'Verwerfen' is a plain button without a border, beside the filled 'Übernehmen'", async () => {
     fakeServer([row()]);
     show();
-    const discard = await screen.findByRole("button", { name: "Wunsch: Aloe vera verwerfen" });
+    const discard = await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" });
     expect(isPlain(discard)).toBe(true);
     expect(hasOwnBorder(discard)).toBe(false);
-    expect(isFilled(screen.getByRole("button", { name: "Wunsch: Aloe vera übernehmen" }))).toBe(
+    expect(isFilled(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }))).toBe(
       true,
     );
   });

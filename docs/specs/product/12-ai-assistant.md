@@ -135,7 +135,11 @@ Acceptance criteria:
   - Lines under the title show what is too long for it, and a screen reader reads them with "Übernehmen": the note, every plant of a watering of several, the markers that existing plants get with a new one, and what the default zones and the default location create.
   - A value the draft leaves out is not named. Two exceptions, because the operation sets them anyway: a measurement without a quality reads "gesund", and a repot without a pot says that the plant sits in no recorded pot.
   - A location, light zone, pot or plant that is not in the account reads as unknown (P-04).
-- Given a drafted photo assessment, when I look at it, then it shows the quality and the note (issue 3407). Built. Not built yet: the plant and the measurement it belongs to.
+- Given a drafted photo assessment, when I look at it, then it shows the quality and the note, and says that this note replaces an existing one (issue 3407). Built. Not built yet: the plant and the measurement it belongs to.
+- Given a drafted photo assessment without a note, when I adopt it, then the measurement keeps the note it has (P-10, issue 3407, assumption). Built.
+- Given a proposed draft with a field its type does not know, when it arrives, then the server stores only the known fields, and the inbox shows only fields that adopting writes (KI-R3, issue 3407). Built.
+- Given a draft whose text or source holds a control character or a character that turns the reading direction, when it arrives, then the server refuses it with `input.invalid` on the field and stores nothing (P-03, issue 3407). A line break and a tab stay allowed. Built.
+- Given text the client wrote, when the inbox shows it, then it stands in quotation marks it cannot end itself, so it cannot pass for a value of the app (KI-R3, issue 3407). Built.
 - Not built yet: values the operation adds only when I adopt the draft are not shown: the catch date and the location of a new plant and the day of a repot, when the client left them out.
 - Not built yet: the drafts of a species profile and of a wish show only the name, not their other values.
 

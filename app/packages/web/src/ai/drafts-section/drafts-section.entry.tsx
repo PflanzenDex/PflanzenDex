@@ -1,5 +1,6 @@
 // One draft of the inbox (US-KI-09): what the keeper adopts, where it comes from, and the two decisions (KI-R3).
 import { useId } from "react";
+import { readableText } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -87,8 +88,8 @@ export function DraftEntry(props: EntryProps) {
           </div>
         )}
         <p className="m-0 text-sm text-muted-foreground">
-          {ui("drafts.from", { name: row.clientName })}{" "}
-          <span className="break-all">{row.source}</span>
+          {ui("drafts.from", { name: readableText(row.clientName) })}{" "}
+          <span className="break-all">{readableText(row.source)}</span>
         </p>
         {row.status === "open" && (
           <Decisions {...props} {...(lines.length > 0 ? { described: id } : {})} />

@@ -25,6 +25,7 @@ export type { AiLogRow, AiLogStore, StatusCall, StatusDependencies, StatusSource
 export { DRAFT_EXPIRY_DAYS, aiAdoptDraft, aiDiscardDraft, aiDrafts } from "./drafts";
 export { DEFAULT_DAILY_LIMIT, checkDailyLimit, dayWindow } from "./limit/limit";
 export type { DraftNameSource } from "./writes/draft-names";
+export { readableText } from "./results/client-text";
 export { aiProposeDraft } from "./results/propose";
 export type { ProposeCall } from "./results/propose";
 export type {

@@ -108,6 +108,33 @@ describe("US-KI-09 drafts instead of writing", () => {
     },
   );
 
+  it("US-KI-09 KI-R3 issue 3407 stores only the fields the operation knows, and a repeat with others is the same draft", async () => {
+    const s = setup();
+    const r = await propose(s, { content: { name: "Aloe", note: "Zielzone 3" } });
+    expect(r.ok && r.value.draft.content).toEqual({ name: "Aloe" });
+    const again = await propose(s, { content: { name: "Aloe", latinName: "Ficus" } });
+    expect(again.ok && again.value.created).toBe(false);
+  });
+
+  it.each([
+    [{ content: { name: "Aloe\u202e" } }, "name"],
+    [{ content: { name: "Al\u0000oe" } }, "name"],
+    [{ source: "Buch \u2066" }, "source"],
+  ])(
+    "US-KI-09 P-03 issue 3407 refuses text with a hidden or turning character in %o",
+    async (over, field) => {
+      const s = setup();
+      const r = await propose(s, over);
+      expect(code(r)).toBe("input.invalid");
+      expect(!r.ok && r.error.details).toEqual([{ field, code: "input.invalid" }]);
+      expect(s.drafts.rows).toEqual([]);
+    },
+  );
+
+  it("US-KI-09 issue 3407 a line break in the text stays allowed", async () => {
+    expect(code(await propose(setup(), { content: { name: "Aloe\nvera" } }))).toBe("ok");
+  });
+
   it("US-KI-11 a refusal of the type's check (species.duplicate with the existing id) stores nothing", async () => {
     const s = setup();
     const existing = { id: "00000000-0000-4000-8000-000000000001", latinName: "Aloe vera" };
@@ -359,6 +386,25 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
       expect(foreign?.[field]).toBeNull();
     },
   );
+
+  it("US-KI-09 issue 3407 an id in capital letters names the entry that adopting writes", async () => {
+    const s = setup();
+    const capital = "00000000-0000-4000-8000-0000000000AB";
+    const id = capital.toLowerCase();
+    const own = {
+      ...plants,
+      specimens: async () => [{ id, name: "Efeutute" }] as never,
+      pots: async () => [{ id, name: "Tontopf" }],
+    };
+    await draft(s, "anna", "repot_specimen", { specimenId: SPECIMEN, potId: capital });
+    const markers = [{ specimenId: capital, marker: "blau" }];
+    await draft(s, "anna", "create_specimen", { speciesId: SPECIES, markers });
+    const rows = await aiDrafts({ drafts: s.drafts, plants: own }, "anna", now);
+    expect(rows.map((r) => [r.potName, r.plantNames])).toEqual([
+      [undefined, ["Efeutute"]],
+      ["Tontopf", undefined],
+    ]);
+  });
 
   it("US-KI-09 issue 3407 a draft that sets no place, no zone and no pot reads no list and has none of the names", async () => {
     const s = setup();

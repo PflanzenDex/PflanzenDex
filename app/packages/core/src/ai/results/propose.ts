@@ -12,6 +12,7 @@ import {
 } from "../../kernel";
 import type { AiDraft, DraftDependencies, DraftType, DraftTypes } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
+import { checkClientText, knownFields } from "./client-text";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
 import { CLIENT_WRITES } from "../writes/specs/write-specs";
@@ -81,15 +82,22 @@ async function completeTask(
   await tasks?.transition(call.userId, task.id, change, call.now);
 }
 
-/** The content passes the schema of the target operation and the type's own check (US-KI-11: no duplicate species). */
+/**
+ * The content to store: it passes the schema of the target operation, its text and the type's own check (US-KI-11: no
+ * duplicate species). Fields the operation does not know are left out (`knownFields`, issue 3407).
+ */
 async function contentOf(
   type: DraftType,
   userId: string,
   content: unknown,
 ): Promise<Result<unknown>> {
   const checked = type.schema(content);
-  if (!checked.ok || !type.check) return checked;
-  return type.check(userId, content);
+  if (!checked.ok) return checked;
+  const known = knownFields(content, checked.value);
+  const readable = checkClientText(known);
+  if (!readable.ok) return readable;
+  const allowed = (await type.check?.(userId, known)) ?? ok(null);
+  return allowed.ok ? ok(known) : allowed;
 }
 
 /**
@@ -106,6 +114,8 @@ export async function aiProposeDraft(
   const input = (call.input ?? {}) as Record<string, unknown>;
   const head = envelope(input);
   if (!head.ok) return head;
+  const source = checkClientText({ source: head.value.source });
+  if (!source.ok) return source;
   const type = proposable(deps.types, head.value.type);
   if (!type) return invalid("type");
   const content = await contentOf(type, call.userId, input["content"]);
@@ -118,9 +128,9 @@ export async function aiProposeDraft(
       connectionId: call.connectionId,
       type: head.value.type,
       reference: head.value.reference,
-      // The raw content is stored: the schema only checks it, adopting runs the operation on the same input as the form.
-      content: input["content"],
-      contentKey: canonical(input["content"]),
+      // The known fields are stored as delivered: adopting runs the operation on the same input as the form.
+      content: content.value,
+      contentKey: canonical(content.value),
       source: head.value.source,
     },
     call.now,

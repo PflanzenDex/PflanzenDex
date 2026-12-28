@@ -1,5 +1,5 @@
 // The names the inbox shows for a drafted write of the collection (US-KI-09, US-KI-14): a draft holds ids, not names.
-import { isId } from "../../kernel";
+import { idField, isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
@@ -18,6 +18,13 @@ export interface DraftNameSource extends Pick<
   pots(userId: string): Promise<readonly { readonly id: string; readonly name: string }[]>;
 }
 type Drafts = readonly AiDraft[];
+
+const checkId = idField("id");
+/** The id as the operation reads it on adoption (`idField`: lowercase), so the inbox names the entry that is written. */
+const storedId = (value: unknown) => {
+  const id = checkId(value);
+  return typeof id === "string" ? id : undefined;
+};
 
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
 const PLANT_CHANGES: ReadonlySet<string> = new Set(
@@ -50,7 +57,7 @@ async function withPlantNames(source: DraftNameSource, userId: string, drafts: D
   // Only the names are read, so no date of the plants is derived from the time zone.
   const plants = await source.specimens(userId, "UTC");
   const names = new Map<unknown, string>(plants.map((p) => [p.id, p.name]));
-  const nameOf = (id: unknown) => names.get(id) || null;
+  const nameOf = (id: unknown) => names.get(storedId(id)) || null;
   return drafts.map((d) => {
     const listed = listedIdsOf(d);
     return {
@@ -126,9 +133,9 @@ async function withPlaceNames(source: DraftNameSource, userId: string, drafts: D
   const names = new Map<unknown, string>(read.flat().map((p) => [p.id, p.name]));
   return drafts.map((d) => ({
     ...d,
-    ...(PLACE_CHANGES[d.type] ? { placeName: names.get(contentOf(d).id) ?? null } : {}),
+    ...(PLACE_CHANGES[d.type] ? { placeName: names.get(storedId(contentOf(d).id)) ?? null } : {}),
     ...Object.fromEntries(
-      setNamesOf(d).map((n) => [n.name, names.get(contentOf(d)[n.id]) ?? null]),
+      setNamesOf(d).map((n) => [n.name, names.get(storedId(contentOf(d)[n.id])) ?? null]),
     ),
   }));
 }

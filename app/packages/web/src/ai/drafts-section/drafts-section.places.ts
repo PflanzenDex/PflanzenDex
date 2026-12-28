@@ -5,6 +5,7 @@ import { numberText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
+import { quoted, unquoted } from "./drafts-section.client-text";
 
 const ui = texts(table);
 
@@ -50,9 +51,12 @@ const changedPlace = (d: AiDraftRow) => {
 /** A new entry by its own name; a changed one by its current name and, when it differs, the new one. */
 const nameTexts = (d: AiDraftRow, name: unknown) => {
   const given = typeof name === "string" ? name : null;
-  if (d.placeName === undefined) return given === null ? [] : [given];
+  if (d.placeName === undefined) return given === null ? [] : [quoted(given)];
   const renamed = given !== null && given !== d.placeName;
-  return [changedPlace(d), ...(renamed ? [ui("drafts.place.newName", { name: given })] : [])];
+  return [
+    changedPlace(d),
+    ...(renamed ? [ui("drafts.place.newName", { name: unquoted(given) })] : []),
+  ];
 };
 
 export function placeTitle(label: string, d: AiDraftRow): string {

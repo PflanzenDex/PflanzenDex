@@ -155,3 +155,12 @@ describe("US-ENT-08 discover through the AI client", () => {
     expect(r.ok && r.value.page).toMatchObject({ limit: 3, hold: [], zone: 3 });
   });
 });
+
+describe("US-KI-09 KI-R3 the text of a drafted decision (issue 3407)", () => {
+  it("US-KI-09 P-03 a species with a character that turns the text is refused and stores no draft", async () => {
+    const s = setup();
+    const r = await aiDiscoverDecide(s, call("drafts", { ...yes, species: "Ficus\u202e" }));
+    expect(!r.ok && r.error.details).toEqual([{ field: "species", code: "input.invalid" }]);
+    expect(s.drafts.rows).toEqual([]);
+  });
+});

@@ -14,6 +14,7 @@ import { dateText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
+import { unquoted } from "./drafts-section.client-text";
 import { zoneText } from "./drafts-section.places";
 
 const ui = texts(table);
@@ -57,7 +58,7 @@ const potText = (c: PlantContent, d: AiDraftRow) => {
 const newPlant = (c: PlantContent, d: AiDraftRow): Values => {
   const catchDate = day(c.catchDate);
   return [
-    typeof c.marker === "string" && ui("drafts.plant.marker", { marker: c.marker }),
+    typeof c.marker === "string" && ui("drafts.plant.marker", { marker: unquoted(c.marker) }),
     c.status === SPECIMEN_STATUS_CUTTING && ui("drafts.plant.cutting"),
     catchDate && ui("drafts.plant.catchDate", { date: catchDate }),
     Boolean(c.locationId) &&
