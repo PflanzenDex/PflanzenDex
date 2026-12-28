@@ -1,6 +1,7 @@
 import type { PlantSlots } from "@/collection";
 import {
   PlantCare,
+  PlantCareSkeleton,
   PlantCourse,
   PlantGrowth,
   PlantGrowthPage,
@@ -56,6 +57,10 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
         specimen={{ id: card.id, name: card.name }}
         phase={card.status === PLANT_STATUS}
       />
+    ),
+    // "Pflege" keeps the boxes of its sections while its chunk loads, so "Pflegeprofil" below does not jump (US-QS-14, issue 1646).
+    careFallback: (label, card) => (
+      <PlantCareSkeleton label={label} phase={card.status === PLANT_STATUS} />
     ),
     // "Gießen" turns into "Rückgängig" in its place; a refusal goes under the quick actions and "Zuletzt gegossen" into
     // "Überblick" (SG-FEED-05, issues 3069, 3110).

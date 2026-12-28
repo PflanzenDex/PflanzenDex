@@ -45,6 +45,13 @@ describe("US-QS-32 · #1968 M2 the app tells the care part whether the plant can
     expect(phase(card())).toBe(true);
     expect(phase(card({ status: "cutting" }))).toBe(false);
   });
+
+  it("US-QS-14 · DS-52 the shape of the part while its chunk loads has the phase section only for a plant too (#1646)", () => {
+    const phase = (c: SpecimenCard) =>
+      (slots.careFallback?.("Lädt …", c) as ReactElement<{ phase: boolean }>).props.phase;
+    expect(phase(card())).toBe(true);
+    expect(phase(card({ status: "cutting" }))).toBe(false);
+  });
 });
 
 describe("US-ONB-07 · US-QS-23 the app starts the hint request before the plant layer opens (issue 2384)", () => {

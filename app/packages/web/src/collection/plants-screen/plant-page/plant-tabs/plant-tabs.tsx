@@ -128,7 +128,7 @@ export function plantTabs(
       <PlantCareTab
         card={card}
         access={p.photoAccess}
-        care={slot(p.slots?.care, "care")}
+        care={slot(p.slots?.care, "care", p.slots?.careFallback)}
         repot={
           card.status === PLANT_STATUS && p.onRepot
             ? { access: p.photoAccess, onRepot: () => p.onRepot?.(card) }
