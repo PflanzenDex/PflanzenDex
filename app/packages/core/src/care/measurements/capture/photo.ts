@@ -128,9 +128,12 @@ export const measurementPhoto = (deps: PhotoDependencies) =>
       const name = `${deps.newName()}.webp`;
       const stored = await deps.storage.put(userId, name, deps.upload);
       if (!stored.ok) return stored;
-      if (!(await deps.measurements.setPhoto(userId, measurement.id, name))) {
+      const { replace } = input;
+      if (!(await deps.measurements.setPhoto(userId, measurement.id, name, { replace }))) {
         await deps.storage.remove(userId, name);
-        return failed(appError("measurement.not_found"));
+        // Another photo arrived while this one was stored, or the measurement is gone.
+        const now = await photoTarget(deps, userId, input);
+        return now.ok ? failed(appError("measurement.not_found")) : now;
       }
       // The old object is unreferenced now; a failed delete only leaves an orphan, never a wrong photo.
       if (measurement.photo) await deps.storage.remove(userId, measurement.photo);

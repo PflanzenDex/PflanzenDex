@@ -1,7 +1,7 @@
 import { productTitle } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { messageMax, PHOTO_MESSAGE_MAX } from "../guard/message-size";
+import { fitsTool, messageMax, parsable } from "../guard/message-size";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 import {
   checkMedia,
@@ -95,7 +95,8 @@ function originAllowed(origin: string | undefined, allowed: readonly string[]) {
  * The MCP endpoint (E-04, ADR 0013): `POST /mcp` speaks JSON-RPC 2.0 over Streamable HTTP, stateless, one JSON answer
  * per request. Order of checks: method (GET/DELETE 405), Origin (403, DNS rebinding), media type, then the guard of the
  * AI interface (token with the AI audience, account, switch `ai`, connection; 401 names the resource metadata), then
- * the size (1 MiB; a call with a photo up to the upload limit, US-KI-14), then the message. The tools run through the routes of the interface (`/mcp/*`) with the caller's token (KI-R1, KI-R8).
+ * the size before anything is parsed (1 MiB; a photo call with a right above "read" up to the upload limit, US-KI-14),
+ * then the message. The tools run through the routes of the interface (`/mcp/*`) with the caller's token (KI-R1, KI-R8).
  */
 export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEnv> {
   const mcp = new Hono<AiEnv>();
@@ -118,9 +119,10 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       return media ? send(c, media) : next();
     },
     clientAuthentication(guard, "read"),
-    bodyLimit({ maxSize: PHOTO_MESSAGE_MAX, onError: tooLarge }),
+    (c, next) => bodyLimit({ maxSize: messageMax(c.get("ai").rights), onError: tooLarge })(c, next),
     async (c) => {
       const text = await c.req.text();
+      if (!parsable(text)) return tooLarge(c);
       const raw = parsed(text);
       if (raw === undefined) return c.json(rpcError(null, RPC.parseError, "Parse error"), 400);
       const call = classify(raw, {
@@ -131,7 +133,7 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       if (!("kind" in call)) return send(c, call);
       // Only a call of the photo tool may be larger than any other message (US-KI-14).
       const tool = call.method === "tools/call" ? call.params["name"] : undefined;
-      if (Buffer.byteLength(text) > messageMax(tool)) return tooLarge(c);
+      if (!fitsTool(text, tool)) return tooLarge(c);
       const a = await answer(c, opt, call);
       if (a instanceof Response) return a;
       if ("error" in a)

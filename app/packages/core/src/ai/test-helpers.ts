@@ -123,7 +123,7 @@ export class InMemoryDrafts implements DraftStore {
       (r) =>
         r.userId === userId && r.type === d.type && r.key === d.contentKey && r.status === "open",
     );
-    if (same) return { draft: same, created: false };
+    if (same) return { draft: this.view(same, now), created: false };
     const row: StoredDraft = {
       id: `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`,
       userId,

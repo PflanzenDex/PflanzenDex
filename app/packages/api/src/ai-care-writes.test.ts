@@ -11,7 +11,7 @@ import {
 import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import sharp from "sharp";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app";
 import { measurementPurgeHandlers } from "./care";
 import { createSharpProcessor } from "./media";
@@ -588,6 +588,38 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
         path,
         403,
       ]);
+  });
+
+  it("US-KI-14 a large message is parsed only for a photo call with a right above 'read'", async () => {
+    const parse = vi.spyOn(JSON, "parse");
+    const send = async (scope: string, body: string) => {
+      parse.mockClear();
+      const res = await createApp(app.options).request("/mcp", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${ai(subA, scope)}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body,
+      });
+      const large = parse.mock.calls.some(([text]) => String(text).length > 1024 * 1024);
+      return [res.status, large];
+    };
+    const message = (args: string, name = "attach_measurement_photo") =>
+      `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"${name}","arguments":{${args}}}}`;
+    const data = `"data":"${"A".repeat(2 * 1024 * 1024)}"`;
+    const objects = `"a":[${"{},".repeat(500_000)}{}]`;
+    const read = "pflanzen:read";
+    try {
+      expect(await send(read, message(data))).toEqual([413, false]);
+      expect(await send(DRAFT, message(objects))).toEqual([413, false]);
+      expect(await send(DRAFT, message(`"data":"AAAA",${objects}`))).toEqual([413, false]);
+      expect(await send(DRAFT, message(data, "plan_treatment"))).toEqual([413, false]);
+      expect(await send(DRAFT, message(data))).toEqual([200, true]);
+    } finally {
+      parse.mockRestore();
+    }
   });
 
   it("US-KI-14 any other tool keeps the limit of 1 MiB: 413", async () => {

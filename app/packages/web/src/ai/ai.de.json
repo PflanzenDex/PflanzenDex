@@ -89,6 +89,7 @@
   "drafts.care.course": "Kur: {count} Termine alle {days}\u00a0Tage",
   "drafts.care.due": "fällig am {date}",
   "drafts.care.done": "erledigt am {date}",
+  "drafts.care.alreadyDone": "schon erledigt am {date}",
   "drafts.care.treatmentUnknown": "unbekannte Behandlung",
   "drafts.photo.alt": "Foto, das zur Messung kommt",
   "drafts.photo.failed": "Das Foto lässt sich gerade nicht laden.",

@@ -53,6 +53,8 @@ export interface AiDraft {
     readonly reason: string;
     readonly agent: string | null;
     readonly dueAt: string;
+    /** Set when the treatment is ticked off already: adopting keeps this day (KI-R3). */
+    readonly doneAt: string | null;
   } | null;
   /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];

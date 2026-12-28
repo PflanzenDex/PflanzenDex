@@ -13,6 +13,7 @@ import { isLightWrite, type LightWrite } from "./specs/light-write-specs";
 import type { SpecimenWrite } from "./specs/specimen-write-specs";
 import type { CareWrite } from "./specs/care-write-specs";
 import type { ClientWrite } from "./specs/write-specs";
+import { storeDraft } from "./store-draft";
 import {
   dataFieldsOf,
   draftContentOf,
@@ -91,9 +92,6 @@ export type WriteOutcome =
       /** Writing needs this right; the keeper confirms it in the app (US-KI-07). */
       readonly stepUp: { readonly right: "write"; readonly scope: string };
     };
-
-/** The source a draft of a write names in the inbox (shown to the keeper, German). */
-const DRAFT_SOURCE = "Eingabe über den KI-Client";
 
 /** Draft or write of one operation; the right "create drafts" is the least the route lets through. */
 export async function aiClientWrite(
@@ -181,18 +179,11 @@ async function draftOf(
     await record(`refused: ${readable.error.code}`);
     return readable;
   }
-  const stored = await deps.drafts.create(
-    call.userId,
-    {
-      connectionId: call.connectionId,
-      type: write,
-      reference: targetId,
-      content,
-      contentKey: JSON.stringify([write, key]),
-      source: DRAFT_SOURCE,
-    },
-    call.now,
-  );
+  const entry = { type: write, reference: targetId, content };
+  const stored = await storeDraft(deps.drafts, call, entry, {
+    parts: [write, key],
+    renews: !!form,
+  });
   if (!stored.created) await form?.release(call.userId, content);
   const targets = targetsOf(write, content, undefined).join(" ") || newEntry(write);
   await record(`draft${stored.created ? "" : " (already open)"}: ${targets}`);

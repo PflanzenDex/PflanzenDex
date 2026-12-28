@@ -61,7 +61,12 @@ function listedIdsOf(draft: AiDraft): readonly unknown[] | undefined {
   return ids.length > 0 ? ids : undefined;
 }
 
-const shownTreatment = ({ reason, agent, dueAt }: TreatmentItem) => ({ reason, agent, dueAt });
+const shownTreatment = ({ reason, agent, dueAt, doneAt }: TreatmentItem) => ({
+  reason,
+  agent,
+  dueAt,
+  doneAt,
+});
 
 /** The drafts with the current names of the plants they change; the plants are read only if a draft names one. */
 async function withPlantNames(source: DraftNameSource, userId: string, drafts: Drafts) {

@@ -89,9 +89,14 @@ export class InMemoryMeasurements implements MeasurementStore {
     return true;
   }
 
-  async setPhoto(userId: string, measurementId: string, photo: string): Promise<boolean> {
+  async setPhoto(
+    userId: string,
+    measurementId: string,
+    photo: string,
+    { replace } = { replace: true },
+  ): Promise<boolean> {
     const row = this.rows.find((z) => z.userId === userId && z.id === measurementId);
-    if (!row) return false;
+    if (!row || (row.photo !== null && !replace)) return false;
     this.rows[this.rows.indexOf(row)] = { ...row, photo };
     return true;
   }

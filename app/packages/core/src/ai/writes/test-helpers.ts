@@ -1,6 +1,9 @@
 // In-memory ports of the care writes for tests (US-KI-14).
 import type { TreatmentItem, TreatmentPort } from "./treatment-ref";
 
+/** The day on which a treatment in `done` was ticked off. */
+export const DONE_ON = "2026-12-28";
+
 /** The treatments of each account; `done` holds the ids that are ticked off. */
 export class InMemoryTreatmentPort implements TreatmentPort {
   readonly done = new Set<string>();
@@ -25,7 +28,9 @@ export class InMemoryTreatmentPort implements TreatmentPort {
   }
 
   async findMany(userId: string, ids: readonly string[]) {
-    return (this.rows[userId] ?? []).filter((t) => ids.includes(t.id));
+    return (this.rows[userId] ?? [])
+      .filter((t) => ids.includes(t.id))
+      .map((t) => (this.done.has(t.id) ? { ...t, doneAt: DONE_ON } : t));
   }
 }
 

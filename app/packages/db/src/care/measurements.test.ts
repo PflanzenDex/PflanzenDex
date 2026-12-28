@@ -137,6 +137,18 @@ describe("US-WAC-01 measurements in the database", () => {
     expect((await measurements.findOnDate(anna, ex, "2026-10-05"))?.photo).toBe("foto-1.webp");
   });
 
+  it("US-KI-14 FR-KI-12 without 'replace' a photo is set only where none is", async () => {
+    const z = await measurements.create(anna, values({ date: "2026-10-09" }));
+    if (typeof z === "string") throw new Error(z);
+    const set = (name: string, replace: boolean) =>
+      measurements.setPhoto(anna, z.id, name, { replace });
+    expect(await set("a.webp", false)).toBe(true);
+    expect(await set("b.webp", false)).toBe(false);
+    expect((await measurements.get(anna, z.id))?.photo).toBe("a.webp");
+    expect(await set("c.webp", true)).toBe(true);
+    expect((await measurements.get(anna, z.id))?.photo).toBe("c.webp");
+  });
+
   it("US-WAC-06 a foreign account neither finds nor changes a measurement's photo (P-04)", async () => {
     const z = await measurements.create(anna, values({ date: "2026-10-07" }));
     if (typeof z === "string") throw new Error(z);

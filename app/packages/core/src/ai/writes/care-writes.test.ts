@@ -4,7 +4,7 @@ import { aiAdoptDraft, aiDiscardDraft, aiDrafts } from "../drafts";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
-import { InMemoryTreatmentPort } from "./test-helpers";
+import { DONE_ON, InMemoryTreatmentPort } from "./test-helpers";
 import { CARE_WRITES } from "./specs/care-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
 import type { TreatmentItem } from "./treatment-ref";
@@ -39,6 +39,7 @@ const treatment = (id: number, specimenId: number, over: Partial<TreatmentItem> 
   reason: "Wollläuse",
   agent: "Neemöl",
   dueAt: "2026-12-20",
+  doneAt: null,
   ...over,
 });
 const SPECIMENS: Record<string, SpecimenItem[]> = {
@@ -190,6 +191,24 @@ describe("US-KI-14 FR-KI-15 a treatment by id or by name", () => {
     expect((await complete("Aloe – blau", [301])).calls).toEqual([{ id: uuid(302), timeZone: TZ }]);
   });
 
+  it("FR-KI-15 KI-R4 the exact name of a done treatment beats a part of another plant's open one", async () => {
+    const twice = [
+      treatment(311, 101, { reason: "Thripse" }),
+      treatment(312, 102, { reason: "Kaktus: Thripse" }),
+    ];
+    const s = setup(undefined, ok({ treatment: { id: "after" }, changed: false }));
+    const plants = [specimen(101, "Kaktus"), specimen(102, "Alter")];
+    const deps = {
+      ...s.deps,
+      source: { ...source, specimens: async () => plants },
+      treatments: new InMemoryTreatmentPort({ anna: twice }),
+    };
+    deps.treatments.done.add(uuid(311));
+    const input = { treatment: "Kaktus: Thripse, 2026-12-20", timeZone: TZ };
+    await aiClientWrite(deps, "complete_treatment", call(input));
+    expect(s.calls).toEqual([{ id: uuid(311), timeZone: TZ }]);
+  });
+
   it("FR-KI-15 no hit is treatment.not_found with the nearest open ones", async () => {
     const { r } = await complete("Orchidee");
     expect(!r.ok && r.error).toMatchObject({
@@ -249,8 +268,11 @@ describe("US-KI-14 US-KI-09 drafts of the care", () => {
     expect(row?.content).toEqual({ id: uuid(302), timeZone: TZ, date: "2026-12-29" });
     expect(row).toMatchObject({
       plantName: "Aloe – blau",
-      treatment: { reason: "Wollläuse", agent: "Neemöl", dueAt: "2026-12-27" },
+      treatment: { reason: "Wollläuse", agent: "Neemöl", dueAt: "2026-12-27", doneAt: null },
     });
+    // KI-R3: ticked off in the app meanwhile; adopting then keeps that day.
+    deps.treatments.done.add(uuid(302));
+    expect((await inbox(deps))[0]?.treatment).toMatchObject({ doneAt: DONE_ON });
   });
 
   it("US-KI-09 P-04 a stored tick-off of another account's treatment names neither treatment nor plant", async () => {
@@ -317,6 +339,27 @@ describe("US-KI-14 QG-D3 a draft whose content is prepared first (the photo)", (
     expect(again.ok && again.value.mode === "draft" && again.value.created).toBe(false);
     expect(released).toEqual(["p2"]);
     expect(deps.drafts.rows).toHaveLength(1);
+  });
+
+  it("P-10 US-KI-14 the same photo sent after its draft expired is a new draft and keeps its image, again and again", async () => {
+    const { form, released } = photoForm();
+    const { deps } = setup(form);
+    const ids = new Set<string>();
+    for (const days of [0, 20, 40]) {
+      const at = new Date(now.getTime() + days * 86_400_000);
+      const sent = { ...input, date: "2026-12-28" };
+      const r = await aiClientWrite(deps, "attach_measurement_photo", {
+        ...call(sent, "drafts"),
+        now: at,
+      });
+      expect(r.ok && r.value.mode === "draft" && [r.value.created, r.value.draft.status]).toEqual([
+        true,
+        "open",
+      ]);
+      if (r.ok && r.value.mode === "draft") ids.add(r.value.draft.id);
+    }
+    expect(ids.size).toBe(3);
+    expect(released).toEqual([]);
   });
 
   it("US-KI-14 a refused preparation stores no draft and is logged with its code", async () => {

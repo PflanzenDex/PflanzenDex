@@ -47,6 +47,12 @@ const planned = (c: CareContent): Values => [
   courseText(c),
 ];
 
+/** A treatment that is done already keeps its day, whatever day the draft holds (US-BEH-03, KI-R3). */
+const doneText = (c: CareContent, { status, treatment }: AiDraftRow) =>
+  treatment?.doneAt
+    ? dayIn(status === "open" ? "drafts.care.alreadyDone" : "drafts.care.done", treatment.doneAt)
+    : dayIn("drafts.care.done", c.date);
+
 /** The treatment comes from the account, not from the draft; `null` = not there any more (P-04, P-08). */
 const tickedOff = (c: CareContent, d: AiDraftRow): Values => [
   ...(d.treatment
@@ -56,7 +62,7 @@ const tickedOff = (c: CareContent, d: AiDraftRow): Values => [
         dayIn("drafts.care.due", d.treatment.dueAt),
       ]
     : [ui("drafts.care.treatmentUnknown")]),
-  dayIn("drafts.care.done", c.date),
+  doneText(c, d),
 ];
 
 const onDay = (c: CareContent): Values => [

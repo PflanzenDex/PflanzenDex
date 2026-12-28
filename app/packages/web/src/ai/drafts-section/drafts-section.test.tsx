@@ -680,8 +680,13 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
     ],
     [
       "a tick-off",
-      ticked({ reason: "Pilz", agent: "Schwefel", dueAt: "2026-11-05" }),
+      ticked({ reason: "Pilz", agent: "Schwefel", dueAt: "2026-11-05", doneAt: null }),
       "Behandlung erledigt: Aloe – blau, „Pilz“, Mittel „Schwefel“, fällig am 05.11.2026, erledigt am 06.11.2026",
+    ],
+    [
+      "a tick-off of a treatment that is done already: adopting keeps its day",
+      ticked({ reason: "Pilz", agent: null, dueAt: "2026-11-05", doneAt: "2026-11-05" }),
+      "Behandlung erledigt: Aloe – blau, „Pilz“, fällig am 05.11.2026, schon erledigt am 05.11.2026",
     ],
     [
       "a tick-off whose treatment is unknown",

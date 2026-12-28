@@ -138,6 +138,19 @@ describe("US-WAC-06 Foto ablegen: Ersetzen nur nach Bestätigung", () => {
     expect(storage.objects.size).toBe(1);
   });
 
+  it("US-KI-14 FR-KI-12 a photo that arrives while this one is stored stays; without confirmation nothing replaces it", async () => {
+    await measure();
+    const put = storage.put.bind(storage);
+    storage.put = async (...args) => {
+      const id = measurements.rows[0]?.id ?? "";
+      await measurements.setPhoto(ANNA, id, "keeper.webp", { replace: false });
+      return put(...args);
+    };
+    expect(code(await photo())).toBe("measurement.photo_exists");
+    expect(measurements.rows[0]?.photo).toBe("keeper.webp");
+    expect(storage.objects.size).toBe(0);
+  });
+
   it("with confirmation the new photo replaces the old one and the old object is deleted", async () => {
     await measure();
     const first = await photo();

@@ -1,7 +1,7 @@
 // A treatment named by id or by its readable name (FR-KI-15): "<plant>: <reason>, <due date>". The ai module names this port
 // itself: it reaches the treatments of `care` only through the app's wiring, not by import (AB-7).
 import { failed, isId, ok, type Result } from "../../kernel";
-import { referenceError, resolveName, type Named } from "../reads/naming";
+import { normalizeName, referenceError, resolveName, type Named } from "../reads/naming";
 import type { SpecimenItem } from "../reads/types";
 
 export interface TreatmentItem {
@@ -11,6 +11,8 @@ export interface TreatmentItem {
   readonly agent: string | null;
   /** Local calendar date `YYYY-MM-DD` (NFR-08). */
   readonly dueAt: string;
+  /** The day it was ticked off; `null` = open. */
+  readonly doneAt: string | null;
 }
 
 type PerSpecimen = Promise<ReadonlyMap<string, readonly TreatmentItem[]>>;
@@ -27,7 +29,8 @@ const NOT_FOUND = "treatment.not_found";
 
 /**
  * The open treatments of the active plants answer to a name first, then the done ones: a repeated call still names the
- * treatment it ticked off and gets the answer of the app, `changed: false` (US-BEH-03).
+ * treatment it ticked off and gets the answer of the app, `changed: false` (US-BEH-03). The exact name of either goes before
+ * a part of a name, so a repeat never reaches the treatment of another plant (KI-R4).
  */
 export async function treatmentRef(
   scope: {
@@ -47,18 +50,20 @@ export async function treatmentRef(
   const active = new Map(
     scope.rows.filter((s) => s.archivedAt === null).map((s) => [s.id, s.name] as const),
   );
-  const resolved = async (read: TreatmentPort["open"]) => {
-    const found = [...(await read.call(treatments, userId, [...active.keys()])).values()].flat();
-    const items = found.map((t): Named => {
+  const labelled = (found: Awaited<PerSpecimen>) =>
+    [...found.values()].flat().map((t): Named => {
       const label = `${active.get(t.specimenId) ?? ""}: ${t.reason}, ${t.dueAt}`;
       return { id: t.id, label, names: [label] };
     });
-    return resolveName(items, value);
-  };
-  const open = await resolved(treatments.open);
-  const last = open.kind === "none" ? await resolved(treatments.doneMany) : open;
-  if (last.kind === "found") return ok(last.id);
+  const ids = [...active.keys()];
+  const [open, done] = await Promise.all([
+    treatments.open(userId, ids).then(labelled),
+    treatments.doneMany(userId, ids).then(labelled),
+  ]);
+  const wanted = normalizeName(value);
+  const exact = (items: readonly Named[]) => items.filter((i) => normalizeName(i.label) === wanted);
+  const tries = [exact(open), exact(done), open, done].map((items) => resolveName(items, value));
   // Without any hit the nearest names are the ones of the open treatments.
-  const refused = last.kind === "none" && open.kind === "none" ? open : last;
-  return failed(referenceError(refused, field, NOT_FOUND));
+  const hit = tries.find((r) => r.kind !== "none") ?? resolveName(open, value);
+  return hit.kind === "found" ? ok(hit.id) : failed(referenceError(hit, field, NOT_FOUND));
 }
