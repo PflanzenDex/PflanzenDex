@@ -461,3 +461,11 @@ IDs are never renumbered.
 - **Fix:** Give the table owner a SELECT policy that matches what the delete's own policy allows, limited to the erasure switch `app.erasing` (`erasure_own_merged`, migration 0041). Test the erasure on a database that holds a merged row of the account.
 - **Can it become a gate?** Not yet: it needs a fixture with a hidden row for every delete in an erasure.
 - **Source:** Issue #3369, US-ACC-04 (the same erasure as PR #3366, issue #3352).
+
+## PF-057 The layout-shift check does not see the jump of a chunk fallback
+
+- **Symptom:** A part of a page or layer jumps when it opens the first time, while the layout-shift check of `make one-screen` reports 0.000 for it.
+- **Cause:** The check delays the answers of the API, not the JS chunks. Locally a chunk is there at once, so the loading shape that stands in for a lazy part (the general shape of the layer) is never measured. A jump within 500 ms of the tap also does not count as layout shift.
+- **Fix:** Give a lazy part with content below it a fallback in the boxes of its own loading state (`PlantCareSkeleton`, `PlantGrowthSkeleton`). To measure it, delay the chunk requests as well and compare the positions of the boxes, not only the layout shift.
+- **Can it become a gate?** Yes: the shift check could delay the chunks too. That changes a gate file and is not done.
+- **Source:** Issue #1646, PR #3416 (US-QS-14, DS-52).
