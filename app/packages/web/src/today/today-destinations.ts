@@ -40,16 +40,17 @@ export const OPENS: Record<TodayDestination, TodayOpens> = {
 /**
  * Where one task leads. A check of a device leads to the page of that device (`/collection/device/<id>`, US-EQU-01), so the lamp
  * is in view when the keeper arrives (F-0021). A conspicuous plant leads to its own page, where its readings and notes are; the
- * plan of a treatment stands beside the row (US-QS-04). Every other task leads to the place of its destination.
+ * plan of a treatment stands beside the row (US-QS-04). Every other task leads to the place of its destination;
+ * a target that only a newer server knows leads nowhere.
  */
 export function opensOf(
   item: Pick<TodayItem, "id" | "kind" | "target"> & Partial<Pick<TodayItem, "specimenId">>,
-): TodayOpens {
+): TodayOpens | undefined {
   if (item.kind === "measurement_conspicuous" && item.specimenId)
     return { address: plantAddress(item.specimenId) };
   if (item.kind === "equipment_check_due" && item.id.startsWith(EQUIPMENT_CHECK_PREFIX)) {
     const device = item.id.slice(EQUIPMENT_CHECK_PREFIX.length);
     return { address: deviceAddress(device) };
   }
-  return OPENS[item.target];
+  return Object.hasOwn(OPENS, item.target) ? OPENS[item.target] : undefined;
 }

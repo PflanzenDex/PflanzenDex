@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { localToday } from "@pflanzendex/core";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useWatch, type FieldErrors, type UseFormReturn } from "react-hook-form";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
@@ -107,18 +107,37 @@ export function PlanBar(props: { running?: boolean; disabled?: boolean }) {
 
 /**
  * The plants of the form and the ones chosen at the start. The plant the address names (US-QS-04) is chosen and stands first,
- * so the keeper sees the choice without scrolling; an id that is not among the plants chooses none. With only one plant the
- * choice is made (F-0101): the keeper plans for it and need not tick it first. Read once: the address loses the plant when
+ * so the keeper sees the choice without scrolling; an id that is not among the plants chooses none. With only one plant and no named one
+ * the choice is made (F-0101): the keeper plans for it and need not tick it first. Read once: the address loses the plant when
  * the sheet closes, and the list must not move while it leaves.
  */
 function useStart(specimens: readonly TreatableSpecimen[], plant: string | null | undefined) {
   const [first] = useState(plant);
   const named = specimens.find((s) => s.id === first);
-  const start = named ?? (specimens.length === 1 ? specimens[0] : undefined);
+  const only = !first && specimens.length === 1 ? specimens[0] : undefined;
+  const start = named ?? only;
   return {
     listed: named ? [named, ...specimens.filter((s) => s !== named)] : specimens,
     chosen: start ? [start.id] : [],
+    named: named?.id,
   };
+}
+
+/**
+ * Ticks the named plant once when it arrives after the form opened (a stored list without it, then the fresh one). What the
+ * keeper chose stays, and a plant the keeper unticks stays unticked. Without a choice the plant is the start value, so
+ * closing asks nothing.
+ */
+function useLateArrival(form: UseFormReturn<TreatmentFields>, named: string | undefined) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (named === undefined || done.current) return;
+    done.current = true;
+    const chosen = form.getValues("specimenIds");
+    if (chosen.includes(named)) return;
+    if (chosen.length === 0) form.resetField("specimenIds", { defaultValue: [named] });
+    else form.setValue("specimenIds", [...chosen, named], { shouldDirty: true });
+  }, [form, named]);
 }
 
 /**
@@ -138,6 +157,7 @@ export function PlanForm(props: {
     resolver: zodResolver(treatmentSchema),
     defaultValues: { ...treatmentDefaults(today), specimenIds: start.chosen },
   });
+  useLateArrival(form, start.named);
   useUnsavedInput(form.formState.isDirty);
   const { view, setView, onInvalid, firstPlant } = usePlanView(form);
   const chosen = useWatch({ control: form.control, name: "specimenIds" });

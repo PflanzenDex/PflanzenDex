@@ -85,3 +85,38 @@ describe("US-BEH-01 · F-0101 the plan form with one plant", () => {
     expect(screen.getByRole("button", { name: "Pflanzen (0)" })).toBeTruthy();
   });
 });
+
+describe("US-QS-04 the plan form with the plant a hint names", () => {
+  const form = (specimens: readonly (typeof SPECIMENS)[number][]) => (
+    <MemoryRouter>
+      <PlanForm specimens={specimens} plant="s2" running={false} onSend={vi.fn(async () => true)} />
+    </MemoryRouter>
+  );
+  const [ALOE, MONSTERA] = SPECIMENS as [(typeof SPECIMENS)[0], (typeof SPECIMENS)[0]];
+  const box = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+
+  it("US-QS-04 the only listed plant is not chosen when the hint names another one", () => {
+    render(form([ALOE]));
+    expect(box(/^Aloe/).checked).toBe(false);
+    expect(screen.getByRole("button", { name: "Pflanzen (0)" })).toBeTruthy();
+  });
+
+  it("US-QS-04 the named plant is ticked and listed first when it arrives with a later answer", async () => {
+    const { rerender } = render(form([ALOE]));
+    rerender(form([ALOE, MONSTERA]));
+    await waitFor(() => expect(box(/^Monstera/).checked).toBe(true));
+    expect(box(/^Aloe/).checked).toBe(false);
+    expect(screen.getAllByRole("checkbox")[0]).toBe(box(/^Monstera/));
+  });
+
+  it("US-QS-04 a late named plant keeps the keeper's own choice, and an unticked one stays unticked", async () => {
+    const { rerender } = render(form([ALOE]));
+    await userEvent.click(box(/^Aloe/));
+    rerender(form([ALOE, MONSTERA]));
+    await waitFor(() => expect(box(/^Monstera/).checked).toBe(true));
+    expect(box(/^Aloe/).checked).toBe(true);
+    await userEvent.click(box(/^Monstera/));
+    rerender(form([{ ...ALOE }, { ...MONSTERA }]));
+    expect(box(/^Monstera/).checked).toBe(false);
+  });
+});

@@ -31,9 +31,14 @@ const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
 export const isTreatment = (item: TodayItem) =>
   item.kind === "treatment_overdue" || item.kind === "treatment_due";
 
+/** A kind that only a newer server knows is a general hint: the row still says its text (P-10). */
+const kindText = (kind: TodayKind) => (Object.hasOwn(KIND, kind) ? KIND[kind] : "kind.other");
+
 /** The state as a short chip ("10 Tage überfällig"), never a repeated heading and sentence (US-QS-18). */
 function chipOf(item: TodayItem): string {
-  return (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(KIND[item.kind]);
+  return (
+    (item.kind === "treatment_overdue" ? overdueChip(item.text) : null) ?? t(kindText(item.kind))
+  );
 }
 
 /** The day a due-today treatment names in its sentence; the chip "Heute fällig" says it first (F-0072). */
@@ -65,8 +70,8 @@ type RowProps = {
   bare?: boolean | undefined;
 };
 
-/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02). */
-function ViewRow(props: RowProps & { to: string }) {
+/** A row that opens a view or a place of the app: a link to its address, with a chevron (SG-TOUCH-02); plain text without one. */
+function ViewRow(props: RowProps & { to?: string }) {
   return (
     <GroupedRow
       {...(props.bare ? { bare: true, dense: true } : {})}
@@ -171,6 +176,7 @@ function PageRow(props: RowProps & { to: string }) {
  */
 export function TodayRow(props: RowProps) {
   const opens = opensOf(props.item);
+  if (!opens) return <ViewRow {...props} />;
   if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
   const to = "view" in opens ? viewAddress(opens.view) : opens.address;
   const { discoverZone: zone, specimenId } = props.item;

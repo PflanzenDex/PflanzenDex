@@ -415,3 +415,20 @@ describe("US-QS-04 a conspicuous plant offers Behandlung planen beside its row",
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 });
+
+describe("US-QS-04 · P-10 a task of a newer server that this version does not know", () => {
+  const unknown = (over: object) =>
+    item({ kind: "newer_kind", text: "Neue Aufgabe.", ...over } as never);
+
+  it("US-QS-04 · P-10 an unknown kind shows as a general hint with its text and still opens its target", () => {
+    render(inList(<TodayRow item={unknown({ target: "hints" })} />));
+    const row = screen.getByRole("link", { name: "Hinweis Neue Aufgabe." });
+    expect(row.getAttribute("href")).toBe("/today/hints");
+  });
+
+  it("US-QS-04 · P-10 with an unknown target too the row shows its text and is no link", () => {
+    render(inList(<TodayRow item={unknown({ target: "newer_target" })} />));
+    expect(screen.getByRole("listitem").textContent).toContain("Neue Aufgabe.");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
