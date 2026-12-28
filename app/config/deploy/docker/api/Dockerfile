@@ -8,7 +8,7 @@
 # the API, the migration command and the bucket one-shot into plain JavaScript (bundle.mjs, issue 2856). The runtime image has
 # no tsx, no TypeScript, no npm and no dev dependencies: it holds Node, the bundles, the migration files and `sharp` (native).
 # Three stages: `build` (all packages and the bundler), `native` (`sharp` alone) and the runtime stage.
-FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /srv/app
 COPY --link package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # pnpm takes the version of the `packageManager` field of package.json (Node 26 ships no corepack).
@@ -30,7 +30,7 @@ RUN node packages/api/bundle.mjs \
     && node -p "require('./packages/api/node_modules/sharp/package.json').version" > /srv/sharp-version
 
 # The native module `sharp` with its platform package, and nothing else. The version is the one of the lock file.
-FROM node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS native
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS native
 WORKDIR /srv/native
 COPY --link --from=build /srv/sharp-version /tmp/sharp-version
 RUN node -e 'const v=require("fs").readFileSync("/tmp/sharp-version","utf8").trim();require("fs").writeFileSync("package.json",JSON.stringify({private:true,dependencies:{sharp:v}}))' \
@@ -39,7 +39,7 @@ RUN node -e 'const v=require("fs").readFileSync("/tmp/sharp-version","utf8").tri
 # The runtime stage is plain Alpine with the `node` binary of the pinned Node image and the two libraries it links. The Node image
 # adds npm, npx, corepack, yarn, the headers and an entrypoint on top of that; a `rm` in a later layer would not make the image
 # smaller, so they are left out here (issue 2856). The Alpine version is the one of the Node image.
-FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # Fixed Alpine packages arrive even when the upstream image is not rebuilt yet (issue 2849). uid 1000 `node` as in the Node image.
 RUN apk upgrade --no-cache \
     && apk add --no-cache libstdc++ \

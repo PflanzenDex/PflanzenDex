@@ -62,7 +62,7 @@ image_prefix="ghcr.io/pflanzendex/pflanzendex-"
 min_free_mb="${MIN_FREE_MB:-1536}"
 docker_root="${DOCKER_ROOT_DIR:-/var/lib/docker}"
 # The pinned alpine image of the host-side checks (free space, database volume); the same digest as before (TE-03).
-alpine_image="alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
+alpine_image="alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e"
 # The seven images of a deploy, in the order of scripts/image-tags.sh.
 mapfile -t image_names < <(./scripts/image-tags.sh names)
 [ "${#image_names[@]}" -eq 7 ] || { echo "ERROR: remote-deploy: scripts/image-tags.sh names must print seven images" >&2; exit 1; }
