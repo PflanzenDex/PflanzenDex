@@ -20,21 +20,36 @@ Acceptance criteria:
 - Given the sheet "Messen", then it holds no reading layer: no "Messverlauf", no "Verlauf (n)", no segmented control "Überblick | Kurve | Messungen" and no photo form per reading (owner decision 2026-12-05, issue 1974, F-0204, F-0205, SG-SHEET-01, SG-NAV-04). Its fact line carries the one plain link "Verlauf ansehen"; the link opens the page "Verlauf" of the plant (`?page=verlauf`) and replaces the sheet, so Back and the chevron of that page return to the plant. With changed input in the form the link asks "Eingabe verwerfen?" first (SG-FORM-06). The growth is called "Wachstum" in every view, never "Rate" (SG-COPY-03).
 - Given the measure view of a specimen ("Messen"), when I open it, then its address names the specimen (`?form=measure&plant=<id>`, US-QS-15): Back closes it, a reload opens it for the same specimen, and Back with a typed value asks "Eingabe verwerfen?" first.
 
+Acceptance criteria, mark "pruned" (owner decision 2026-12-28, issue 3402; not built yet):
+
+- Given the form "Messen", when I switch on "Zurückgeschnitten" and save, then the measurement stores the mark "pruned". The value is the size after the cut. Without the switch the measurement stores no mark.
+- Given a pruned measurement, then I choose its quality as for every other one: the mark and the quality do not depend on each other.
+- Given a call through the AI client (US-KI-14), then the same operation takes the same optional mark. The code never reads the mark from the text of the note (P-01).
+- Given a measurement from before this mark, then it counts as not pruned. No job converts old notes (assumption).
+
 State of implementation: the sheet "Messen" per specimen shows the plant's name, the one fact line (last measurement, value and date; a cutting is marked) with the plain link "Verlauf ansehen", "Was messen?" (growth measure of the species; without it "Wachstumsmaß unbekannt: Wähle selbst Höhe, Rosettendurchmesser oder Trieblänge und bleib dabei.") and the input form. The layer "Messverlauf" with its three parts (`&teil=`), its list of readings and the photo form of each reading are removed (owner decision 2026-12-05, issue 1974, F-0204, F-0205); the history is the page "Verlauf" of the plant (US-WAC-05). Adding a photo to an existing reading is not offered until the reading opens on its own (F-0205, Q-132); the operation `measurement.photo` and the client with `replace` stay. Input: number on the grid of 0.5 cm (assumption: the grid also applies on the server so that nothing is rounded silently), quality (preset `Gesund`), optional note; the date defaults to today in the profile's time zone (US-ACC-02; the device's zone only as fallback while none is chosen), is changeable and not in the future (assumption: a typo in the year would distort every later rate); an emptied date, or a typed one that is no real day, is refused in the form and writes nothing (P-10), the server refuses an empty date too and takes a missing one as today for API callers. Invalid input writes nothing; saving goes through `measurement.record` with `Idempotency-Key`. The optional photo has an upload control in the form, with "Foto entfernen" for a chosen one (US-QS-30; processing US-WAC-06, showing it US-WAC-05); the sheet shows one fact line (last measurement, value and date) with the link "Verlauf ansehen"; rate and trend (US-WAC-03) and the condition of each reading are read on the page "Verlauf" of the plant; the note and the photo of the form sit behind "Mehr Angaben" (closed); "Messung sichern" is a sticky footer (#1037), the rule that etiolated growth overrides the trend is in the view (US-WAC-04). A complete save (the measurement stored with its photo, or waiting on the device, US-QS-30) closes the sheet and lands on the page below, the plant page or the page of the pot label, which shows the saved value (SG-SHEET-01, SG-FEED-01, issue 2838); the live region says the confirmation and the growth moment of that save after the close. A refused save or a refused photo keeps the sheet open with its error (US-QS-32). "Verlauf ansehen" asks "Eingabe verwerfen?" before it drops changed input (SG-FORM-06). That the same dimension is always measured at the same place is the reminder of the view (criterion d, owner decision 2026-11-09); nothing enforces it.
 
 State of implementation (2026-11-09, gap analysis of origin/dev and owner decision): criteria a to c and e to g are implemented and tested (the web form and the core operation `measurement.record`, the Messverlauf layer with its three parts and `&teil=`, the back navigation with "Eingabe verwerfen?", the save confirmation). The emptied date is refused in the form with a German text (`care/shared/shared.de.json`, test "US-WAC-01 an emptied date is refused in the form"), the core test "an emptied date (empty text) is refused and writes nothing" holds on the server, and the form's default date is today in the profile's time zone (test "the form's date is today in the profile's zone"). Manual protocol on mobile 375×812 and desktop: `docs/records/test-logs/wac-01.md`, section US-WAC-01. Status ✅.
 
-### US-WAC-02 · Assess etiolation while measuring · ✅ (prototype ✅)
+### US-WAC-02 · Assess etiolation while measuring · 🟨 (prototype ✅)
 
 Acceptance criteria:
 
-- Choice `Healthy` / `Etiolated/thin` (default `Healthy`).
+- Choice `Healthy` / `Etiolated/thin` / `Conspicuous` (default `Healthy`). The third value is not built yet.
 - If the species has etiolation signs, they can be shown at the choice field ("how to recognize?").
 - A measurement without quality (imported legacy data) counts as `Healthy`.
 
+Acceptance criteria, quality `Conspicuous` (owner decision 2026-12-28, issue 3401; not built yet):
+
+- Given the choice of the quality, then the third value reads "Auffällig". It marks a concern: for example discolouration, suspected rot, lice or leaf necrosis. A measurement has exactly one quality, so `Conspicuous` replaces `Healthy` and `Etiolated/thin`.
+- Given I choose "Auffällig", then the form asks for no cause, and the note stays optional (assumption). The app names no diagnosis (P-08).
+- Given a value outside the three, when a client sends it, then `measurement.record` writes nothing and names the field (P-03).
+- Given the rule discovery of the AI client (US-KI-13), then the list of qualities holds the three values with their meaning, from the same check that the operation runs (FR-KI-17).
+- Given a measurement from before this value, then it keeps its quality. No job converts old notes (assumption).
+
 State of implementation: the form "Measure" offers the choice `Gesund` / `Vergeilt/dünn`, preset `Gesund`; `measurement.record` accepts only these two values and stores `healthy` when the quality is missing or empty. In the database the column `quality` is required with the default `healthy`, so a row written without quality (imported legacy data) reads back as `healthy` and no measurement is ever left without one (no new migration: the column exists since US-WAC-01). The "Measure" view carries the etiolation signs of the species (catalog field, required on approval); the form shows them behind the closed disclosure "Wie erkennen?" next to the choice. If the species is not visible or the text is empty, the view says `null` and the form shows no disclosure instead of an invented text (P-08). The AI suggestion of the quality belongs to US-WAC-06/US-KI-04; how the quality overrides the trend belongs to US-WAC-04.
 
-### US-WAC-03 · Growth rate and trend against the own average · ✅ (prototype ✅)
+### US-WAC-03 · Growth rate and trend against the own average · 🟨 (prototype ✅)
 
 Acceptance criteria:
 
@@ -46,24 +61,45 @@ Acceptance criteria:
 - One derivation: the plant page (the growth line of "Überblick" and the page "Verlauf"), the growth moment and the personal record (US-ACH-05), the year in review (US-ACH-07), the API and the AI read take the rate from the one function `growthRate`.
 - **No** comparison with a species average (P-08). As soon as enough own data of all users is available, a comparison can be introduced, only with sample size and minimum count (see non-goals in `16-Releases-and-Decisions.md`).
 
+Acceptance criteria, new start after pruning (owner decision 2026-12-28, issue 3402; not built yet):
+
+- Given a pruned measurement (US-WAC-01), then rate and trend use only this measurement and the later ones. With several pruned measurements the latest one is the start. "Later" follows the order of this story: by date, and on one day the order of recording.
+- Given 31 cm and then 15 cm marked as pruned, then the drop of 16 cm is in no rate and in no interval of the trend.
+- Given the new start, then every limit of this story counts from it: one measurement gives an unknown growth, a rate needs 90 days, and a trend needs three measurements. The reason line stays the same (assumption).
+- Given the keeper deletes the pruned measurement (US-WAC-08), then the series starts where it started before, because nothing stores a derived value (P-01).
+- Given a drop in the values without the mark, then the series does not start again. The code never guesses a pruning (P-08).
+
 State of implementation: `growthTrend` (core, pure, derived on demand) feeds the `growth` field of the Measure view; the view shows rate (cm/year) and trend. Readings of one day count in the order they were recorded: `growthTrend` takes the store's order and puts it oldest first (`oldestFirst` in the kernel), so the first reading recorded on the first day is the start and the last one recorded is the latest (US-WAC-03, US-ACH-05). Decisions (assumption, decided by the PO): an interval with Δ days ≤ 0 is skipped, so the trend needs at least two intervals of positive length; the relative deviation divides by the absolute mean, so a negative mean works; with three or more measurements but no usable trend the view says "noch kein Trend" (unknown, P-08). **Q-34 (owner decision 2026-12-06, issue 1982, US-QS-32):** `growthRate(first, last)` and `MIN_GROWTH_SPAN_DAYS = 90` (core, `care/measurements/growth/growth-rate.ts`) are the one derivation: `growthTrend` returns `ratePerYear` `null` and `trend` `null` while the first and the last measurement are less than 90 days apart, so the success signal never stands without a rate either (the etiolation signal needs none). The views say "Wachstum: unbekannt" with the reason line "ab 90 Tagen zwischen zwei Messungen" and show no trend line then (`growthLines`, one text for the sheet, the plant page and the page "Verlauf"); they say "Wachstum", never "Rate". The growth moment and the year in review (US-ACH-05, US-ACH-07) take `growthRate` as a parameter, because `achievements` imports nothing from `care`; the former `RECORD_LIMITS` is gone. Built; the check of a typing slip at the field before the save (Q-131) is not built. The etiolation override is US-WAC-04. FR-WAC-02: rate and trend come only from the specimen's own measurements (`growthTrend` has no species-average input, a test asserts the result has no such field; the view shows "unbekannt" or an explaining text where the data does not reach, P-08); the only numbers shown are the keeper's own measurements and values derived from them. FR-WAC-07: several measurements on one day are allowed (`measurement.record` test, back-filling), yield no rate (Δ days = 0, `growthTrend` test) and the photo and the cards use the one recorded last. FR-WAC-05: cuttings are measured like plants (no refusal for status `cutting`); the view carries the derived `status` and the "Measure" view marks a cutting with the badge "Steckling" (a plant gets no marker). FR-WAC-03: the 10 % threshold is `GROWTH_DEFAULTS.trendTolerance` (core, one documented place, assumption decided by the PO); `growthTrend` takes an optional `tolerance` for tests and later tuning, an unusable value falls back to the default. The spec does not ask for a per-account setting, so there is none.
 
-### US-WAC-04 · Etiolation overrides the trend · ✅ (prototype ✅)
+### US-WAC-04 · Etiolation overrides the trend · 🟨 (prototype ✅)
 
 Acceptance criteria:
 
 - If the quality of the last measurement is `Etiolated/thin`, the view shows "Growth etiolated/thin — despite the rate no success signal, see success criteria", regardless of the rate.
 - A rising trend counts as a success signal only together with `Healthy`.
 
+Acceptance criteria, quality `Conspicuous` (owner decision 2026-12-28, issue 3401; not built yet):
+
+- Given the last measurement is `Conspicuous`, then the view keeps the rate and shows "Auffällig: Wachstum zählt gerade nicht als Erfolg." in place of the trend line. The text needs no rate, as for etiolation.
+- Given the last measurement is `Conspicuous`, then no trend counts as a success signal.
+- Given an earlier `Conspicuous` measurement and a `Healthy` last one, then the earlier one does not override the last one.
+- Given the last measurement is `Conspicuous` and the plant has no open treatment, then "Heute" shows a hint (US-QS-04).
+
 State of implementation: `growthTrend` (core, derived on demand, never stored) takes the quality of each measurement and returns `signal`: `etiolated` if the latest measurement by date is rated etiolated (regardless of rate or trend, even with a single measurement), `success` only for a faster trend with a healthy latest measurement, otherwise `null`. A missing quality counts as healthy (US-WAC-02). The view keeps showing the rate and replaces the trend line by the etiolation text (German UI text); on success it shows **no text of its own**: the owner dropped "(Erfolgssignal)" (Q-34, owner decision 2026-12-06), so a faster trend reads like any other. The signal `success` stays in core. The etiolation text needs no rate: an etiolated last measurement says so also while the growth is unknown. Earlier etiolated measurements do not override a healthy latest one.
 
-### US-WAC-05 · View history and photos · ✅ (prototype ✅)
+### US-WAC-05 · View history and photos · 🟨 (prototype ✅)
 
 Acceptance criteria:
 
 - History chart per specimen (value over time) with marking of etiolated measurements.
 - Photo series in time order; the specimen card (US-BES-06) shows the latest photo.
 - "Last assessment" shows date and note of the last measurement.
+
+Acceptance criteria, new marks (owner decisions 2026-12-28, issues 3401 and 3402; not built yet):
+
+- Given a `Conspicuous` measurement, then its row says "Auffällig". The chart draws its point like an etiolated one, and the text alternative names the quality (assumption; NFR-13).
+- Given a pruned measurement, then its row says "Zurückgeschnitten", and the text alternative of the chart says it too (assumption).
+- Given a pruned measurement, then the page still shows every measurement before it, in the chart and in the rows (P-10).
 
 State of implementation (US-QS-32, Q-130, owner decision 2026-12-06): the one history view of a plant is its page "Verlauf" (`/collection/plant/<id>?page=verlauf`, a pushed page): the growth line, the chart and the readings as rows (value and date, condition, the thumbnail where the reading has a photo; the photo is added from the reading itself later, F-0205); the row "Wachstum und Kurve" of the tab "Verlauf" and the growth line of "Überblick" open it. The chart (SG-CHART-01) shows the first and the last date, the value range with its unit ("25–26 cm"), the newest point labelled with its value, a value axis from zero and a text alternative; an etiolated point is a hollow diamond in amber (SG-COLOR-04), not red, and the newest value keeps the height of its point also in a narrow box. The page "Verlauf" shows a history chart (value over time, own measurements only, etiolated ones as hollow diamonds, not by colour alone) and lists each measurement in time order; the sheet "Messen" reads none of it (issue 1974). The "Letzte Qualität" of the former layer is gone: the condition of each reading is the meta line of its row. The photo is private (P-05): `GET /specimens/:id/measurements/:measurementId/photo` serves the cleaned WebP only to the owner (`measurement.photo_not_found` 404 without a photo; a foreign specimen looks missing), the web fetches it with the token and shows it with alternative text. The form has an optional file input (JPEG, PNG, WebP, checked for type and size before sending); the photo is sent after the measurement is saved, for its date; a refused photo leaves the measurement saved and shows the German text of its code. Replacing an existing photo needs no dialog in the form because a new measurement never has one. The specimen card (US-BES-06) shows the most recent photo of the specimen (`MeasurementStore.lastPhotoFor`; it can come from an older measurement than the last one). The card gets only the private API path and fetches the image with the token (object URL, link opens it large); without access or if loading fails the card says so by the error code text. The client can add a photo to or replace the photo of an existing measurement (the first try never replaces; on `measurement.photo_exists` a confirmation is due, then the request repeats with `replace=true`), but no view offers it today: the per-reading photo forms of the former course layer are removed (owner decision 2026-12-05, issue 1974, F-0205), and the photo is to be added from the opened reading, once (Q-132, a later step). Because the server attaches a photo to the day's latest measurement (FR-WAC-07), only that measurement of a day will offer the control.
 
@@ -73,7 +109,7 @@ As a **plant keeper** I want to have a photo assessed, so that measured number, 
 
 Acceptance criteria (assessment):
 
-- The keeper measures themselves and supplies the number. The AI assesses the photo **purely qualitatively** against success criteria and etiolation signs of the species and suggests `quality` and a short note (US-KI-04). The keeper accepts or discards the suggestion (owner decision 2026-11-10: there is no step to change it; after accepting, the keeper edits quality and note of the measurement as usual).
+- The keeper measures themselves and supplies the number. The AI assesses the photo **purely qualitatively** against success criteria and etiolation signs of the species and suggests `quality` (one of the three values of US-WAC-02) and a short note (US-KI-04). The keeper accepts or discards the suggestion (owner decision 2026-11-10: there is no step to change it; after accepting, the keeper edits quality and note of the measurement as usual).
 - The AI assesses only what is visible; no estimation of height, substrate moisture or roots. If the basis is missing, the note stays empty. This is an instruction to the AI client (P-01: the AI judges), not a check of the code: the code cannot tell what a note rests on.
 
 Acceptance criteria (processing):
@@ -110,7 +146,7 @@ Rule: "Blatt entfernen" removes the leaf at once, asks no question and offers th
 
 Decision (owner, 2026-11-06): the leaves sit behind a switch "Messungen | Blätter" in "Verlauf" of the plant layer. One list is shown at a time, and the address keeps the choice. With the keeper switch off, the switch is not shown.
 
-### US-WAC-08 · Correct and delete a measurement · ✅ new
+### US-WAC-08 · Correct and delete a measurement · 🟨 new
 
 As a **plant keeper** I want to correct or delete a saved measurement, so that a typing slip does not distort the growth of my plant.
 
@@ -131,6 +167,11 @@ Acceptance criteria (operations):
 - Given the same `Idempotency-Key` comes back with the same body, when `measurement.correct`, `measurement.delete` or `measurement.restore` receives it, then the operation writes once (US-QS-03).
 - Given a corrected, deleted or restored measurement, when the plant is read next, then the growth, the trend, the etiolation signal, the growth moment and the personal record come from the changed series. They use the one derivation `growthRate` (US-WAC-03, US-ACH-05); nothing stores a derived value.
 
+Acceptance criteria (operations), mark "pruned" (owner decision 2026-12-28, issue 3402; not built yet):
+
+- Given a correction of value or date, then the mark "pruned" stays unchanged. `measurement.correct` does not set or remove it (assumption, follows the owner decision of 2026-12-14; open question 1).
+- Given a pruned measurement, when the keeper deletes and restores it, then the snapshot holds the mark, and the restored row has it again.
+
 Acceptance criteria (web):
 
 - Given the page "Verlauf" of a plant, when the keeper taps a measurement row or a point of the growth chart, then a sheet opens with "Bearbeiten" and "Löschen" for that measurement.
@@ -147,7 +188,7 @@ Decision (owner, 2026-12-20, issue 3022): a background job removes the photo obj
 
 ### DM-WAC-01 Measurement
 
-`Specimen`, `Date` (local), `Value` (number, cm or unit of the growth measure), `Quality` (`Healthy` | `Etiolated/thin`), `Note?`, `Photo?`, `Assessed_By` (`Keeper` | `AI suggestion accepted`).
+`Specimen`, `Date` (local), `Value` (number, cm or unit of the growth measure), `Quality` (`Healthy` | `Etiolated/thin` | `Conspicuous`), `Pruned` (yes/no, default no), `Note?`, `Photo?`, `Assessed_By` (`Keeper` | `AI suggestion accepted`). `Conspicuous` and `Pruned` are not built yet (owner decisions 2026-12-28, issues 3401 and 3402).
 
 ### DM-WAC-02 Leaf
 
@@ -163,3 +204,7 @@ Decision (owner, 2026-12-20, issue 3022): a background job removes the photo obj
 | FR-WAC-07 | More than one measurement on the same day is possible, but yields no rate (Δ days = 0).                                                                | ✅     |
 | FR-WAC-08 | A too old last measurement (default 30 days, adjustable) creates a reminder (US-MON-04). Cuttings use the same interval (E-11, decided by the PO).     | ⬜     |
 | FR-WAC-09 | Photos are the property of the user. After processing only the cleaned version exists (no original with GPS).                                          | ✅     |
+
+## Open questions
+
+1. **Mark an existing measurement as pruned (issue 3402):** `measurement.correct` changes only value and date (owner decision 2026-12-14). A keeper who forgot the mark must delete the measurement and record it again. Recommendation: let the correction also set and remove the mark.
