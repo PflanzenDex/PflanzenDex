@@ -35,6 +35,16 @@ const planImages = [
   ...(jobs.plan ?? "").matchAll(/^\s+([a-z-]+)\) dockerfile=(\S+); target="?([a-z-]*)"? ;;$/gm),
 ].map(([, name, file, target]) => ({ name, file, target }));
 
+test("US-DEV-07 #3388 the deploy job moves the data to a new PostgreSQL major after the pull and before the start", () => {
+  const start = deployStepIds.indexOf("pull");
+  assert.deepEqual(deployStepIds.slice(start, start + 3), ["pull", "upgrade", "up"]);
+  const upgrade = deployStep("id: upgrade");
+  assert.match(upgrade, /^ {8}run: scripts\/remote-deploy\.sh upgrade "\$SHA"$/m);
+  const condition = (step) => step.match(/^ {8}if: (.+)$/m)?.[1];
+  assert.ok(condition(upgrade));
+  assert.equal(condition(upgrade), condition(deployStep("id: up")));
+});
+
 test("TE-23 the Deploy workflow has the TE-23 jobs: target, plan, check-host, build, deploy, notice; no reuse job (fails until it is in place)", () => {
   assert.ok(
     !workflow.includes("apply-env"),

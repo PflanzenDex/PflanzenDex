@@ -89,7 +89,7 @@ It retries (`SMOKE_RETRIES`, default 15, every `SMOKE_DELAY`, default 2 s) becau
 
 ## Automatic rollback
 
-If a phase after `preflight` fails (`pull`, `up`, `wait`, `jobs` or `smoke`; for example the api does not become healthy, the realm `pflanzendex` does not answer 200 in time, or the smoke test fails), the rollback step runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the version the host ran before the deploy, read by the `preflight` step. The rollback starts that version again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`, and prunes down to it. The run stays red, because the failed step is red, so the failed deploy is not mistaken for a success. The rollback step is green only when the previous version is live again, and it prints:
+If a phase after `preflight` fails (`pull`, `upgrade`, `up`, `wait`, `jobs` or `smoke`; for example the api does not become healthy, the realm `pflanzendex` does not answer 200 in time, or the smoke test fails), the rollback step runs `remote-deploy.sh rollback <sha> <previous>`. `previous` is the version the host ran before the deploy, read by the `preflight` step. The rollback starts that version again with the phases `pull`, `up`, `wait`, `jobs` and `smoke`, and prunes down to it. The run stays red, because the failed step is red, so the failed deploy is not mistaken for a success. The rollback step is green only when the previous version is live again, and it prints:
 
 - `ROLLBACK ok ...`: the previous version is live again, the new one is not.
 - `ROLLBACK FAILED ...`: the previous version did not come up; intervene manually (below).

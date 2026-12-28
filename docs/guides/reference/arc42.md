@@ -254,7 +254,7 @@ flowchart LR
     web[web<br/>Caddy, static PWA build]
     api[api<br/>Node.js 26: Hono, MCP, job worker]
     kc[keycloak<br/>Keycloak 26.8.1]
-    db[(db<br/>PostgreSQL 18.6<br/>databases app + keycloak)]
+    db[(db<br/>PostgreSQL 19.0<br/>databases app + keycloak)]
     oneoff[one-off jobs<br/>db-roles, keycloak-db,<br/>migrate, keycloak-mcp,<br/>keycloak-realm]
   end
   src[Open sources]
@@ -282,8 +282,8 @@ flowchart LR
 | `web`            | image of `docker/edge/Dockerfile`, target `web`   | Static PWA build served by Caddy; one image per environment (`pflanzendex-web-<environment>`)                     |
 | `api`            | image of `docker/api/Dockerfile` (Node.js 26)     | Hono API, MCP endpoint, job worker in one process; refuses a superuser or `BYPASSRLS` role                        |
 | `keycloak`       | `keycloak:26.8.1`                                 | Realm `pflanzendex` imported on first start; admin console only on the host's loopback (SSH tunnel)               |
-| `db`             | `postgres:18.6-alpine`                            | Volume `dbdata`; separate database and role for Keycloak                                                          |
-| `keycloak-db`    | `postgres:18.6-alpine`                            | One-off: creates Keycloak's own role and database, without rights on the app database                             |
+| `db`             | `postgres:19.0-alpine`                            | Volume `dbdata`; separate database and role for Keycloak                                                          |
+| `keycloak-db`    | image `pflanzendex-db-init`                       | One-off: creates Keycloak's own role and database, without rights on the app database                             |
 | `db-roles`       | image `pflanzendex-db-init`                       | One-off: makes the schema owner a plain role (no superuser, no `BYPASSRLS`) and creates the application role      |
 | `migrate`        | API image                                         | One-off: applies forward-only migrations under an advisory lock before the API starts; a failure fails the deploy |
 | `keycloak-mcp`   | image `pflanzendex-api` (MCP job)                 | One-off (profile `setup`): prepares the realm for the MCP endpoint (scopes, resource client, PKCE)                |

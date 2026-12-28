@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Pool, PoolClient } from "pg";
+import { ACCEPTED_CHANGES, checkUnchanged } from "./migrate.accepted-changes.ts";
 
 export const MIGRATIONS_DIRECTORY = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -14,7 +15,12 @@ export const MIGRATIONS_TABLE_NAME = "schema_migrations";
 /** Lock timeout of every migration (US-DEV-07): a migration that waits longer for a lock fails and is rolled back. A file may set its own. */
 export const MIGRATION_LOCK_TIMEOUT_MS = 5000;
 
-export type MigrationsOptions = { directory?: string; tableName?: string; lockTimeoutMs?: number };
+export type MigrationsOptions = {
+  directory?: string;
+  tableName?: string;
+  lockTimeoutMs?: number;
+  acceptedChanges?: typeof ACCEPTED_CHANGES;
+};
 
 const checksum = (content: string) => createHash("sha256").update(content).digest("hex");
 
@@ -62,8 +68,11 @@ export async function migrate(pool: Pool, options: MigrationsOptions = {}): Prom
           throw new Error(`Migration ${name} failed: ${reason}`, { cause: error });
         });
         applied.push(name);
-      } else if (alt !== checksum(content)) {
-        throw new Error(`Migration ${name} was changed after it was applied`);
+      } else {
+        checkUnchanged(
+          { name, from: alt, to: checksum(content) },
+          options.acceptedChanges ?? ACCEPTED_CHANGES,
+        );
       }
     }
   } finally {

@@ -1,0 +1,19 @@
+# The stack of upgrade-test.sh: the real `db` service of docker-compose.yml with a changeable image, and two stand-ins for the app.
+name: pdx-upgrade-test
+services:
+  db:
+    extends:
+      file: ../../docker-compose.yml
+      service: db
+    image: ${UPGRADE_TEST_IMAGE:?UPGRADE_TEST_IMAGE is missing}
+    restart: "no"
+  api:
+    image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+    command: ["sleep", "3600"]
+    init: true
+  keycloak:
+    image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+    command: ["sleep", "3600"]
+    init: true
+volumes:
+  dbdata:

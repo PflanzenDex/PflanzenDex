@@ -555,12 +555,12 @@ describe("TE-03 · realm for deployments", () => {
   });
 });
 
-describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
+describe("US-DEV-07 · PostgreSQL in the stack", () => {
   const db = service(compose, "db");
   const readRoot = (path: string) =>
     readFileSync(new URL(`../../../../../../../${path}`, import.meta.url), "utf8");
 
-  it("US-DEV-07 every PostgreSQL image in the repository is the same major, 18", () => {
+  it("US-DEV-07 every PostgreSQL image, the client of the one-shots and the migration lint have the same major", () => {
     const texts = [
       compose,
       read("deploy/scripts/restore/restore-test.sh"),
@@ -574,10 +574,12 @@ describe("US-DEV-07 · PostgreSQL 18 in the stack", () => {
     // 3 references: the stack, the restore test and `make db-up`. The CI jobs read the pin of the stack (`make ci-db-up`, issue
     // 3383). The one-shots of the stack are one image (db-init, TE-21): Alpine with the PostgreSQL client, no server image (issue 2856).
     expect(majors).toHaveLength(3);
-    expect(new Set(majors)).toEqual(new Set(["18"]));
+    const client = /postgresql(\d+)-client/.exec(read("deploy/docker/db-init/Dockerfile"))?.[1];
+    const lint = /^pg_version = "(\d+)"$/m.exec(read("lint/squawk.toml"))?.[1];
+    expect(new Set([...majors, client, lint])).toEqual(new Set(["19"]));
   });
 
-  it("US-DEV-07 the data volume is mounted one level up, where PostgreSQL 18 keeps its data", () => {
+  it("US-DEV-07 the data volume is mounted one level up, where PostgreSQL keeps one folder per major", () => {
     expect(db).toContain("- dbdata:/var/lib/postgresql\n");
     expect(db).not.toContain("/var/lib/postgresql/data");
   });

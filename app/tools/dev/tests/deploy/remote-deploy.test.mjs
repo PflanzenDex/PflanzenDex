@@ -104,7 +104,7 @@ case "$1" in
         [ -n "$FAKE_FREE_KB" ] || exit 1
         printf 'Filesystem 1024-blocks Used Available Capacity Mounted on\\nfake 7000000 1000000 %s 17%% /docker-root\\n' "$FAKE_FREE_KB"
         exit 0 ;;
-      *) printf '%s\\n' "$FAKE_VOLUME_STATE"; exit 0 ;;
+      *) if [ -f "$state/volume-state" ]; then cat "$state/volume-state"; else printf '%s\\n' "$FAKE_VOLUME_STATE"; fi; exit 0 ;;
     esac ;;
   image)
     case "$2" in
@@ -141,10 +141,26 @@ exit 0
 `,
 );
 chmodSync(join(bin, "smoke"), 0o755);
+// The stub of db-upgrade/run.sh (DB_UPGRADE_CMD): logs its arguments; unless FAKE_FAIL_UPGRADE is set, the volume then holds the new major.
+writeFileSync(
+  join(bin, "db-upgrade"),
+  `#!/usr/bin/env bash
+echo "DB-UPGRADE $1 $2" >> "$FAKE_LOG"
+[ -z "$FAKE_FAIL_UPGRADE" ] || exit 1
+echo "new $2" > "$(dirname "$FAKE_LOG")/volume-state"
+`,
+);
+chmodSync(join(bin, "db-upgrade"), 0o755);
 // The sleep stub: the waits of the phases (every 2 s) run at once, so a failing wait takes a fraction of a second.
 writeFileSync(join(bin, "sleep"), "#!/usr/bin/env bash\nexit 0\n");
 chmodSync(join(bin, "sleep"), 0o755);
 
+// The PostgreSQL major of docker-compose.yml: check-host reads the file itself, so its tests follow every new major.
+const PINNED_MAJOR = Number(
+  /^ *image: *postgres:(\d+)\./m.exec(
+    readFileSync(join(deployDir, "docker-compose.yml"), "utf8"),
+  )[1],
+);
 // The argument of a deploy is a full commit SHA (display only); the tags are content hashes of the form h-<20 hex>.
 const SHA_NEW = "b".repeat(40);
 const GHCR = "ghcr.io/pflanzendex/pflanzendex-";
@@ -232,6 +248,8 @@ function run(args, { env = {}, images, containers, dir = newRunDir() } = {}) {
       FAKE_RECREATE: "",
       FAKE_RECREATE_TAG: "",
       REMOTE_SMOKE_CMD: join(bin, "smoke"),
+      DB_UPGRADE_CMD: join(bin, "db-upgrade"),
+      FAKE_FAIL_UPGRADE: "",
       MIN_FREE_MB: "",
       DEPLOY_ENV_FILE: "",
       GITHUB_ACTIONS: "",
@@ -316,9 +334,11 @@ test("TE-23 check-host passes a new host and a database volume of the image's ow
   assert.ok(fresh.stdout.includes("database volume: empty"), fresh.stdout);
   assert.ok(at(fresh.calls, "volume inspect") >= 0, fresh.calls.join("\n"));
   assert.equal(fresh.githubOutput, "");
-  const own = run(["check-host"], { env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "new 18" } });
+  const own = run(["check-host"], {
+    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: `new ${PINNED_MAJOR}` },
+  });
   assert.equal(own.status, 0, own.stderr);
-  assert.ok(own.stdout.includes("database volume: new 18"), own.stdout);
+  assert.ok(own.stdout.includes(`database volume: new ${PINNED_MAJOR}`), own.stdout);
   // One container (one `run` call, which the call log splits over its lines) answers both the free space and the volume state,
   // and it mounts the volume only when it exists.
   assert.equal(own.calls.filter((c) => c.startsWith("run --rm ")).length, 1, own.calls.join("\n"));
@@ -340,12 +360,14 @@ test("TE-23 check-host passes a new host and a database volume of the image's ow
   }
 });
 
-test("TE-23 check-host refuses a database volume of another major or layout, and the engine checks run before the probe", () => {
-  for (const state of ["old 16", "new 17"]) {
+test("TE-23 check-host refuses a database volume of a newer major or of the old layout, and the engine checks run before the probe", () => {
+  for (const state of ["old 16", "new 17", `new ${PINNED_MAJOR + 1}`]) {
     const r = run(["check-host"], { env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: state } });
     assert.equal(r.status, 1, state);
     assert.ok(
-      r.stderr.includes(`holds ${state} data, but this deploy starts postgres:18 (new layout)`),
+      r.stderr.includes(
+        `holds ${state} data, but this deploy starts postgres:${PINNED_MAJOR} (new layout)`,
+      ),
       r.stderr,
     );
     assert.equal(r.githubOutput, "", state);
@@ -496,13 +518,16 @@ test("TE-22 a running api of another image or of an interim local image gives no
   }
 });
 
-test("TE-21 the database volume of PostgreSQL 16 is refused by the 18 image before any pull (US-DEV-07, P-10)", () => {
+test("TE-21 the database volume of PostgreSQL 16 (old layout) is refused before any pull (US-DEV-07, P-10)", () => {
   const r = run(["deploy", SHA_NEW], {
     containers: OLD_RUN,
-    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "old 16", FAKE_PG_MAJOR: "18" },
+    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "old 16" },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /holds old 16 data, but this deploy starts postgres:18/);
+  assert.ok(
+    r.stderr.includes(`holds old 16 data, but this deploy starts postgres:${PINNED_MAJOR}`),
+    r.stderr,
+  );
   assert.equal(at(r.calls, "pull "), -1);
 });
 
@@ -726,10 +751,13 @@ test("TE-23 preflight does not check the host: a host with too little free space
 
 test("TE-23 check-host refused by the database volume of another major writes nothing to GITHUB_OUTPUT and starts nothing (US-DEV-07)", () => {
   const r = run(["check-host"], {
-    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "old 16", FAKE_PG_MAJOR: "18" },
+    env: { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "old 16" },
   });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /holds old 16 data, but this deploy starts postgres:18/);
+  assert.ok(
+    r.stderr.includes(`holds old 16 data, but this deploy starts postgres:${PINNED_MAJOR}`),
+    r.stderr,
+  );
   assert.equal(r.githubOutput, "");
   assert.equal(at(r.calls, "pull "), -1);
   assert.equal(at(r.calls, "compose up"), -1);
@@ -1203,6 +1231,72 @@ test("TE-21 #2855 a failed step of deploy names its phase and rolls back: pull, 
     );
     assert.ok(r.stderr.includes("ROLLBACK ok"), `${phase}: ${r.stderr}`);
   }
+});
+
+// The move to a newer PostgreSQL major (US-DEV-07, issue 3388). The move itself runs against real servers in
+// app/config/deploy/scripts/restore/upgrade-test.sh; here a stub stands for it.
+const OLDER_DATA = { FAKE_VOLUME: "present", FAKE_VOLUME_STATE: "new 18", FAKE_PG_MAJOR: "20" };
+const WITH_DB = [...OLD_RUN, ["db", "postgres:18.6-alpine3.24@sha256:abc"]];
+
+test("US-DEV-07 #3388 a deploy with a newer PostgreSQL major moves the data after the pull and before the start", () => {
+  const r = run(["deploy", SHA_NEW], { containers: WITH_DB, env: OLDER_DATA });
+  assert.equal(r.status, 0, r.stderr);
+  const upgrade = r.calls.indexOf("DB-UPGRADE 18 20");
+  assert.ok(upgrade > at(r.calls, pullOf("api", NEW)), r.calls.join("\n"));
+  assert.ok(upgrade < at(r.calls, "compose up"), r.calls.join("\n"));
+});
+
+test("US-DEV-07 #3388 the upgrade phase does nothing for a new host and for data of the same major, and refuses a downgrade", () => {
+  for (const state of ["empty", "new 20"]) {
+    const r = run(["upgrade", SHA_NEW], { env: { ...OLDER_DATA, FAKE_VOLUME_STATE: state } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /upgrade: nothing to do/);
+    assert.equal(at(r.calls, "DB-UPGRADE"), -1, state);
+  }
+  const newer = run(["upgrade", SHA_NEW], { env: { ...OLDER_DATA, FAKE_VOLUME_STATE: "new 21" } });
+  assert.equal(newer.status, 1);
+  assert.match(newer.stderr, /holds new 21 data, but this deploy starts postgres:20/);
+  assert.equal(at(newer.calls, "DB-UPGRADE"), -1);
+});
+
+test("US-DEV-07 #3388 up never starts a newer PostgreSQL beside older data (P-10)", () => {
+  const r = run(["up", SHA_NEW], { containers: WITH_DB, env: OLDER_DATA });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /the phase upgrade must run first; nothing was started/);
+  assert.equal(at(r.calls, "compose up"), -1);
+});
+
+test("US-DEV-07 #3388 a failure before the data moved starts the previous containers again and never runs compose up", () => {
+  const failures = { pull: { FAKE_FAIL_PULL: NEW }, upgrade: { FAKE_FAIL_UPGRADE: "1" } };
+  for (const [phase, failure] of Object.entries(failures)) {
+    const r = run(["deploy", SHA_NEW], {
+      containers: WITH_DB,
+      images: stackRefs(OLDTAGS),
+      env: { ...OLDER_DATA, ...failure },
+    });
+    assert.equal(r.status, 1, phase);
+    assert.ok(r.stderr.includes(`failed (phase ${phase})`), r.stderr);
+    assert.ok(r.stderr.includes(`ROLLBACK ok: back to ${version(OLD)}`), r.stderr);
+    assert.deepEqual(
+      r.calls.filter((c) => c.startsWith("start ")),
+      ["start cid-db", "start cid-keycloak", "start cid-api"],
+      phase,
+    );
+    // `compose run` could replace the old PostgreSQL too.
+    for (const change of ["compose up", "compose run"])
+      assert.equal(at(r.calls, change), -1, `${phase}: ${change}`);
+  }
+});
+
+test("US-DEV-07 #3388 a failure after the data moved rolls back to the previous images on the new PostgreSQL", () => {
+  const r = run(["deploy", SHA_NEW], {
+    containers: WITH_DB,
+    env: { ...OLDER_DATA, FAKE_FAIL_UP: NEW },
+  });
+  assert.equal(r.status, 1);
+  assert.ok(r.stderr.includes(`ROLLBACK ok: back to ${version(OLD)}`), r.stderr);
+  assert.equal(r.calls.filter((c) => c.startsWith("DB-UPGRADE")).length, 1);
+  assert.equal(r.ups.at(-1), tagLine(OLDTAGS));
 });
 
 test("TE-23 #2855 a failed check-host in deploy names its phase, changes nothing and rolls back to nothing", () => {

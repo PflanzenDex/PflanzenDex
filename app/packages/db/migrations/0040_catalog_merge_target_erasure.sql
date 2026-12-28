@@ -28,7 +28,7 @@ set statement_timeout = '2min';
 -- lets the owner read every species (the pattern of 0010 and 0034); it is dropped after the species validations.
 CREATE POLICY erasure_links_validate_read ON public.species FOR SELECT TO current_user USING (true);
 -- The foreign key is replaced by one on the same column with ON DELETE SET NULL, in this transaction.
--- squawk-ignore ban-drop-constraint
+-- squawk-ignore ban-drop-constraint, dropping-foreign-key-constraint
 ALTER TABLE public.review_case DROP CONSTRAINT review_case_merged_into_fkey;
 ALTER TABLE public.review_case ADD CONSTRAINT review_case_merged_into_fkey FOREIGN KEY (merged_into)
   REFERENCES public.species (id) ON DELETE SET NULL NOT VALID;
@@ -38,7 +38,7 @@ ALTER TABLE public.review_case ADD CONSTRAINT review_case_merged_into_fkey FOREI
 ALTER TABLE public.review_case VALIDATE CONSTRAINT review_case_merged_into_fkey;
 
 -- The foreign key is replaced by one on the same column with ON DELETE SET NULL, in this transaction.
--- squawk-ignore ban-drop-constraint
+-- squawk-ignore ban-drop-constraint, dropping-foreign-key-constraint
 ALTER TABLE public.species DROP CONSTRAINT species_parent_species_id_fkey;
 ALTER TABLE public.species ADD CONSTRAINT species_parent_species_id_fkey FOREIGN KEY (parent_species_id)
   REFERENCES public.species (id) ON DELETE SET NULL NOT VALID;
