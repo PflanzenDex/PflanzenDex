@@ -3,7 +3,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { isOnline } from "@/shared/platform/browser/network";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { createKey, useWriteAction } from "../../../../shared/data";
+import { createKey, useWriteAction, type SaveTap } from "../../../../shared/data";
 import { recordEquipment, type EquipmentInput } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
 import type { EquipmentFill } from "../../../equipment-form/equipment-form";
@@ -38,8 +38,9 @@ export function useRecord(
   const bought = useMarkBought(api, token, onWritten);
   const layer = useLayer(NEW_LAYER);
   const [filled, setFilled] = useState<Filled | null>(null);
-  const send = async (input: EquipmentInput): Promise<boolean> => {
-    const wish = filled?.wish ?? null;
+  const send = async (input: EquipmentInput, tap: SaveTap): Promise<boolean> => {
+    const used = filled;
+    const wish = used?.wish ?? null;
     // Offline the buffer says each result when it delivers it; one message of ours would claim too much.
     const online = isOnline();
     let saved = false;
@@ -53,11 +54,13 @@ export function useRecord(
       t("item.saved", { name: input.name }),
       // A create (a record is added): the operation only, the form is the body (US-QS-03).
       createKey("equipment", "record"),
+      tap.onBuffered,
     );
     wishWaits.current = false;
     if (!saved) return false;
-    setFilled(null);
-    layer.closeLayer();
+    // A delivery after the keeper moved on leaves the sheet, and a newer "Gekauft" its wish (US-QS-32).
+    setFilled((now) => (now === used ? null : now));
+    if (tap.stays()) layer.closeLayer();
     if (wish) {
       const marked = await bought.mark(wish);
       if (online)

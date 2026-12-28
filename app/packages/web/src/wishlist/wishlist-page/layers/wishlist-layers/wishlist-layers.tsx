@@ -1,7 +1,7 @@
 import { useSearchParams } from "react-router";
 import type { ZoneStock } from "@pflanzendex/core";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import type { ApiError } from "../../../../shared/data";
+import type { ApiError, SaveTap } from "../../../../shared/data";
 import { WishForm } from "../../../wish-form/wish-form";
 import type { WishInput } from "../../../wishlist-api";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -20,7 +20,7 @@ function NewWishLayer(props: {
   zones: readonly ZoneStock[];
   running: boolean;
   error: ApiError | null;
-  onSend: (input: WishInput) => Promise<boolean>;
+  onSend: (input: WishInput, tap: SaveTap) => Promise<boolean>;
 }) {
   const { closeLayer } = useLayer(NEW_WISH_LAYER);
   const [params] = useSearchParams();
@@ -34,10 +34,10 @@ function NewWishLayer(props: {
         running={props.running}
         message={null}
         error={props.error}
-        onSend={async (input) => {
-          const saved = await props.onSend(input);
+        onSend={async (input, tap) => {
+          const saved = await props.onSend(input, tap);
           // The saved wish is announced on the screen behind; a refusal keeps the layer open at its field (P-10).
-          if (saved) closeLayer();
+          if (saved && tap.stays()) closeLayer();
           return saved;
         }}
       />
@@ -55,7 +55,7 @@ export function WishlistLayers(props: {
   access: { api: string; token: Token };
   running: boolean;
   error: ApiError | null;
-  onSend: (input: WishInput) => Promise<boolean>;
+  onSend: (input: WishInput, tap: SaveTap) => Promise<boolean>;
 }) {
   return (
     <NewWishLayer

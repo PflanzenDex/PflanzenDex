@@ -1,0 +1,6 @@
+{
+  "title": "Neue Eingaben bleiben erhalten",
+  "line": "Ohne Netz gesicherte Geräte und Wünsche fragen beim Schließen nicht mehr nach, und ihre spätere Übertragung verwirft keine neue Eingabe mehr, auch beim Tauschangebot.",
+  "area": "Überall",
+  "kind": "fix"
+}

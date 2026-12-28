@@ -1,5 +1,6 @@
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
+import type { SaveTap } from "../../../../../shared/data";
 import { EquipmentForm } from "../../../../equipment-form/equipment-form";
 import type { ChangeInput } from "../../../../equipment-form/row-fields";
 import type { EquipmentData, EquipmentRow } from "../../../../equipment-api";
@@ -22,9 +23,9 @@ export function EditLayer(props: {
 }) {
   const { item, update } = props;
   const { closeLayer } = useLayer(EDIT_LAYER);
-  const send = async (input: ChangeInput) => {
-    const saved = await update.send(item.id, input);
-    if (saved) closeLayer();
+  const send = async (input: ChangeInput, tap: SaveTap) => {
+    const saved = await update.send(item.id, input, tap.onBuffered);
+    if (saved && tap.stays()) closeLayer();
     return saved;
   };
   return (

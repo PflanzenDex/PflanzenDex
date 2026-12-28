@@ -121,8 +121,8 @@ function Body(props: {
           token={props.token}
           specimens={props.data.specimens}
           onChanged={props.onWritten}
-          onCreated={(message) => {
-            layer.closeLayer();
+          onCreated={(message, stays) => {
+            if (stays) layer.closeLayer();
             say(message);
           }}
         />

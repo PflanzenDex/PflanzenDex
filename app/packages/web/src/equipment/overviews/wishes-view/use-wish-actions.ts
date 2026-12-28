@@ -2,7 +2,7 @@ import { equipmentPrefillOf } from "@pflanzendex/core";
 import { useHeldWrite } from "@/shared/feedback/undo-row/use-held-write";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { createKey, entityKey, useWriteAction } from "../../../shared/data";
+import { createKey, entityKey, useWriteAction, type OnBuffered } from "../../../shared/data";
 import table from "../../equipment.de.json";
 import {
   createEquipmentWish,
@@ -18,7 +18,7 @@ type Token = () => Promise<string | undefined>;
 export interface WishActions {
   busy: boolean;
   /** Resolves true when the wish was saved, so the form can be emptied. */
-  onCreate: (input: EquipmentWishInput) => Promise<boolean>;
+  onCreate: (input: EquipmentWishInput, onBuffered?: OnBuffered) => Promise<boolean>;
   onBuy: (wish: EquipmentWishRow) => void;
   /** "Verwerfen": the wish waits for the end of its undo window, then the discard is sent (SG-FEED-03). */
   onDiscard: (wish: EquipmentWishRow) => void;
@@ -67,7 +67,7 @@ export function useWishActions(
   const discard = useDiscard(api, token, onWritten, page.open);
   const actions: WishActions = {
     busy: write.running,
-    onCreate: async (input) => {
+    onCreate: async (input, onBuffered) => {
       let saved = false;
       await write.run(
         async (tok, opts) => {
@@ -78,6 +78,7 @@ export function useWishActions(
         t("wishes.created", { name: input.name }),
         // A create: the operation only, the form is the body (US-QS-03).
         createKey("equipment-wish", "create"),
+        onBuffered,
       );
       return saved;
     },

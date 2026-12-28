@@ -48,7 +48,8 @@ export function OfferForm(props: {
   specimens: readonly OwnSpecimenRow[];
   onChanged: () => void;
   /** The offer was created: the host closes the layer and says `message` to the live region (issue 1696, US-QS-32). */
-  onCreated?: (message: string) => void;
+  /** `stays`: the form still shows what it sent, so its layer may close (US-QS-32). */
+  onCreated?: (message: string, stays: boolean) => void;
 }) {
   const s = useOfferForm(props.api, props.token, props.onChanged, props.onCreated);
   useUnsavedInput(s.dirty);

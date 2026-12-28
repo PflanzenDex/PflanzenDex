@@ -14,6 +14,7 @@ import {
 } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useBufferedInput, type SaveTap } from "../../../../shared/data";
 import { Select } from "@/shared/ui/select";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { TYPE_LABELS } from "../../../labels";
@@ -74,16 +75,20 @@ function TypeField({ control }: { control: Control<WishFields> }) {
 export function WishForm(props: {
   busy: boolean;
   /** Resolves true when the wish was saved, so the form can be emptied. */
-  onCreate: (input: EquipmentWishInput) => Promise<boolean>;
+  onCreate: (input: EquipmentWishInput, tap: SaveTap) => Promise<boolean>;
 }) {
   const form = useFieldForm<WishFields>({
     resolver: zodResolver(wishSchema),
     defaultValues: EMPTY_WISH,
   });
-  // Typed input that is not saved asks before the layer closes (US-QS-32).
-  useUnsavedInput(form.formState.isDirty);
+  // Typed input that is not saved asks before the layer closes (US-QS-32); a save that waits offline is entered.
+  const sent = useBufferedInput(JSON.stringify(form.watch()));
+  useUnsavedInput(form.formState.isDirty && !sent.buffered);
   const submit = form.handleSubmit(async (values) => {
-    if (await props.onCreate(toWishInput(values))) form.reset(EMPTY_WISH);
+    const tap = sent.tap();
+    if (!(await props.onCreate(toWishInput(values), tap)) || !tap.stays()) return;
+    form.reset(EMPTY_WISH);
+    sent.onBuffered(false);
   });
   return (
     <Form {...form}>
