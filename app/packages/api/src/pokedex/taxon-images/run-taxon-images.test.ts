@@ -7,9 +7,9 @@ import type {
   TaxonImage,
   TaxonImageStore,
 } from "@pflanzendex/core";
-import { openPool, testOwnerUrl } from "@pflanzendex/db";
+import { describeTarget, openPool, testOwnerUrl } from "@pflanzendex/db";
 import { describe, expect, it } from "vitest";
-import { describeTarget, lineOf, runTaxonImagesCli } from "./run-taxon-images";
+import { lineOf, runTaxonImagesCli } from "./run-taxon-images";
 
 // US-POK-03, FR-POK-07 (issue 2979): the operator command for the catalog pictures. The sources and the picture store are
 // fakes, so no request leaves the test; the database connection is the real test database (the role check reads it).

@@ -8,7 +8,13 @@ import type {
   SourceClient,
   TaxonImageStore,
 } from "@pflanzendex/core";
-import { checkDbRoles, openPool, roleCheckMode, testDatabaseUrl } from "@pflanzendex/db";
+import {
+  checkDbRoles,
+  describeTarget,
+  openPool,
+  roleCheckMode,
+  testDatabaseUrl,
+} from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { createMemorySourceCache, createSourceClient } from "../../kernel";
 import { taxonImageDependencies } from "./taxon-images";
@@ -30,13 +36,6 @@ export interface CliDeps {
   readonly now: () => Date;
   /** The catalog names and the picture store of the pool; tests pass their own, the default is the database. */
   readonly dependencies?: (pool: Pool) => { names: CatalogNames; store: TaxonImageStore };
-}
-
-/** Host and database of the URL for the summary; never the user or the password. */
-export function describeTarget(databaseUrl: string): { target: string; database: string } {
-  const url = new URL(databaseUrl);
-  const database = decodeURIComponent(url.pathname.slice(1));
-  return { target: `${url.host}/${database}`, database };
 }
 
 const option = (argv: readonly string[], name: string) => {
