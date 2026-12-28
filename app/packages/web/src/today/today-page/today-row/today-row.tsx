@@ -5,7 +5,7 @@ import { keepTogether, overdueChip, withoutOverdue } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useFeature } from "@/shared/data";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
-import { HEADING_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
+import { HEADING_TEXT, OBJECT_TEXT, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { todayAddress, viewAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { planTreatmentAddress } from "@/shared/patterns/navigation/navigation/today-sections";
@@ -80,15 +80,19 @@ function ViewRow(props: RowProps & { to: string }) {
 
 /**
  * A row with a second action: the row opens its place, and the action stands beside it, never inside the link. It is the row's
- * one trailing element (SG-LIST-03) and moves below the text where both do not fit, as beside an object row.
+ * one trailing element (SG-LIST-03) and moves below the text where both do not fit, as beside an object row. `wide` is for a long
+ * action: the text keeps the width of an object row, so on a phone the action stands below it.
  */
 function ActionRow(
-  props: RowProps & { to: string; action: { to: string; text: string; label: string } },
+  props: RowProps & {
+    to: string;
+    action: { to: string; text: string; label: string; wide?: boolean };
+  },
 ) {
   const { action } = props;
   const row = (
     <div className="flex min-w-0 flex-wrap items-stretch">
-      <div className={cn("flex min-w-0", HEADING_TEXT)}>
+      <div className={cn("flex min-w-0", action.wide ? OBJECT_TEXT : HEADING_TEXT)}>
         <GroupedRow
           bare
           hasAction
@@ -137,6 +141,7 @@ function ConspicuousRow(props: RowProps & { to: string; specimenId: string }) {
     to: planTreatmentAddress(props.specimenId),
     text: t("plan.action"),
     label: t("plan.label", { name: props.item.specimenName ?? "" }),
+    wide: true,
   };
   return <ActionRow {...props} action={action} />;
 }
