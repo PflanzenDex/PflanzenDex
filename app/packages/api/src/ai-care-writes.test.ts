@@ -461,6 +461,39 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
     expect([r.status, r.body["error"]["code"]]).toEqual([413, "media.too_large"]);
   });
 
+  it("US-KI-14 the routes behind the tools refuse a large message before they parse it", async () => {
+    const parse = vi.spyOn(JSON, "parse");
+    const send = async (path: string, body: string) => {
+      parse.mockClear();
+      const res = await createApp(app.options).request(path, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${ai(subD, DRAFT)}`,
+          "content-type": "application/json",
+          "idempotency-key": randomUUID(),
+        },
+        body,
+      });
+      const large = parse.mock.calls.some(([text]) => String(text).length > 1024 * 1024);
+      return [path, res.status, large];
+    };
+    const photo = `/mcp/specimens/${D.blue.id}/measurements/photo`;
+    const objects = `"a":[${"{},".repeat(500_000)}{}]`;
+    const image = `"data":"${"A".repeat(2 * 1024 * 1024)}"`;
+    try {
+      for (const body of [`{${objects}}`, `{"data":"AAAA",${objects}}`])
+        expect(await send(photo, body)).toEqual([photo, 413, false]);
+      // An image may be large; this one is refused by its content.
+      const read = await send(photo, `{"timeZone":"${TZ}","mimeType":"image/jpeg",${image}}`);
+      expect([read[1] === 413, read[2]]).toEqual([false, true]);
+      for (const path of ["/mcp/treatments", "/mcp/drafts", "/mcp/discover/decisions"])
+        for (const body of [`{${objects}}`, `{${image}}`])
+          expect(await send(path, body)).toEqual([path, 413, false]);
+    } finally {
+      parse.mockRestore();
+    }
+  });
+
   it("US-KI-14 without a photo store the tool says so, as the upload does", async () => {
     const plant = await measured(subA, A, "ohne");
     const { ai: client, reviewer, clock } = app.options;

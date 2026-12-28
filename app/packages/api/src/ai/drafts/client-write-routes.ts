@@ -1,6 +1,5 @@
 import {
   aiClientWrite,
-  appError,
   PHOTO_WRITE,
   type AiLogStore,
   type CollectionReadSource,
@@ -10,10 +9,9 @@ import {
   type TreatmentPort,
   type WateringStore,
 } from "@pflanzendex/core";
-import { Hono, type Context, type MiddlewareHandler } from "hono";
-import { bodyLimit } from "hono/body-limit";
+import { Hono } from "hono";
 import { errorBody, keyMissing, statusFor } from "../../kernel";
-import { PHOTO_MESSAGE_MAX } from "../guard/message-size";
+import { imageLimit, textLimit } from "../guard/message-size";
 import {
   aiCall,
   clientAuthentication,
@@ -56,16 +54,6 @@ const CREATES: ReadonlySet<ClientWrite> = new Set([
   "apply_default_locations",
 ]);
 
-const imageTooLarge = (c: Context) => {
-  const error = appError("media.too_large");
-  return c.json(errorBody(error), statusFor(error));
-};
-const photoLimit = bodyLimit({ maxSize: PHOTO_MESSAGE_MAX, onError: imageTooLarge });
-const noLimit: MiddlewareHandler = (_c, next) => next();
-
-/** The limit of a message with an image; it runs behind the guard, so only a signed-in client makes the server read one. */
-const sizeLimit = (write: ClientWrite) => (write === PHOTO_WRITE ? photoLimit : noLimit);
-
 const objectOf = (b: unknown): Record<string, unknown> =>
   b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
 
@@ -96,8 +84,9 @@ export function clientWriteRoutes(
     drafts: stores.drafts,
     log: stores.log,
   };
-  for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][])
-    client.post(path, clientAuthentication(guard, "drafts"), sizeLimit(write), async (c) => {
+  for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][]) {
+    const limit = write === PHOTO_WRITE ? imageLimit : textLimit;
+    client.post(path, clientAuthentication(guard, "drafts"), limit, async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
       const body = objectOf(await c.req.json().catch(() => null));
@@ -110,5 +99,6 @@ export function clientWriteRoutes(
       const created = r.value.mode === "draft" ? r.value.created : CREATES.has(write);
       return c.json(r.value, created ? 201 : 200);
     });
+  }
   return client;
 }
