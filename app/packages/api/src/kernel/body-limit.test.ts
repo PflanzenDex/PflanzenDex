@@ -4,6 +4,7 @@ import type { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createApp, type AppOptions } from "../app";
+import { OWN_BODY_LIMITS } from "../own-body-limits";
 import { REQUEST_BODY_LIMIT, requestBodyLimit } from "./body-limit";
 
 // NFR-12 (issue 3423): a route reads a request body only up to its limit. Every route without an own limit refuses a
@@ -58,7 +59,7 @@ const refused = { status: 413, code: "input.too_large" };
 /** A probe app with the default limit and one route per case; the routes answer "ran" when they run. */
 function probe(): Hono {
   const app = new Hono();
-  app.use("*", requestBodyLimit());
+  app.use("*", requestBodyLimit({ own: OWN_BODY_LIMITS }));
   const routes = [
     "/probe",
     "/specimens/import",

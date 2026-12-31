@@ -45,6 +45,7 @@ import {
   writeLimit,
   type FeatureAccess,
 } from "./kernel";
+import { OWN_BODY_LIMITS } from "./own-body-limits";
 import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
@@ -178,7 +179,7 @@ export function createApp(opt: AppOptions = {}): Hono {
     );
   if (opt.writeLimit) app.use("*", writeLimit(opt.writeLimit));
   // NFR-12 (issue 3423): no route without an own limit reads a body above the default limit, before any route runs.
-  app.use("*", requestBodyLimit());
+  app.use("*", requestBodyLimit({ own: OWN_BODY_LIMITS }));
   bindHealth(app, { pool: opt.pool, version, commit, storage: opt.media !== undefined });
   if (opt.demo) app.route("/", demoRoutes(opt.demo));
   const reviewer = opt.reviewer && reviewerWithDemo(opt.reviewer, opt.demo);
