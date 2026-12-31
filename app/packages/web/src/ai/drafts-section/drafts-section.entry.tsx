@@ -73,7 +73,7 @@ function Decisions({ api, row, busy, run, described }: EntryProps & { described?
 
 const Lines = ({ lines }: { readonly lines: readonly string[] }) =>
   lines.map((line) => (
-    <p key={line} className="m-0 text-sm wrap-anywhere">
+    <p key={line} className="m-0 text-sm [overflow-wrap:anywhere]">
       {line}
     </p>
   ));
