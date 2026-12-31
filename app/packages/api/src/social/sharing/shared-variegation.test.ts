@@ -1,14 +1,23 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
-import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { InMemoryObjectStore } from "@pflanzendex/core";
+import { InMemoryObjectStore, MEDIA_LIMITS, ok, type ImageProcessor } from "@pflanzendex/core";
 import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../../app";
 import { expectExactKeys, type KeyShape } from "../../exact-keys-test-helpers";
-import { createSharpProcessor } from "../../media";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
+
+// The processing itself is covered by the media tests (TE-05, US-WAC-06): here the stored copy is the upload.
+const variant = (bytes: Uint8Array, width: number) => ({
+  bytes,
+  contentType: MEDIA_LIMITS.storedType,
+  width,
+  height: width,
+});
+const processor: ImageProcessor = {
+  process: async (input) => ok({ ...variant(input, 32), thumbnail: variant(input, 16) }),
+};
 
 // US-VAR-07, US-SOZ-04 (owner decision 2026-12-31), US-QG-05 QG-D2, P-05: of the variegation events of a shared plant a
 // friend gets the type and the date, never the leaf note or the event photo. The check is by exact keys and by text, so a
@@ -113,7 +122,7 @@ beforeAll(async () => {
   app = createApp({
     reviewer,
     pool,
-    media: { store: new InMemoryObjectStore(), processor: createSharpProcessor() },
+    media: { store: new InMemoryObjectStore(), processor },
   });
   for (const sub of [subA, subB, subC]) await call(sub, "GET", "/account");
   shared = await newPlant("Geteiltpflanze");
@@ -121,11 +130,8 @@ beforeAll(async () => {
   const event = await log(shared, "half_moon_leaf", "2026-03-02", NOTE);
   await log(shared, "variegated_leaf", "2026-04-05", NOTE);
   await log(unshared, "all_white_leaf", "2026-05-06", HIDDEN_NOTE);
-  const image = sharp({
-    create: { width: 32, height: 24, channels: 3, background: { r: 90, g: 120, b: 60 } },
-  }).jpeg();
   const path = `/specimens/${shared}/variegation-events/${event}/photo`;
-  const bytes = new Uint8Array(await image.toBuffer());
+  const bytes = new TextEncoder().encode("Blattfoto");
   expect((await call(subA, "POST", path, bytes, "image/jpeg")).status).toBe(201);
   const own = await call(subA, "GET", `/specimens/${shared}/variegation-events`);
   photoName = own.body.events.find((e: { id: string }) => e.id === event).photo as string;

@@ -9,6 +9,7 @@ import {
 } from "../../kernel/index.ts";
 import { FIXTURES, createFixtureSpeciesAt } from "../../fixtures.ts";
 import {
+  attachEventPhoto,
   attachPhotos,
   createCatalogContributions,
   removeCatalogContributions,
@@ -81,10 +82,7 @@ describe("US-ACC-04 AccountDataSource: export of all own data", () => {
   });
 
   it("US-VAR-07 the export carries the variegation events and their photo names, and none of another account", async () => {
-    await admin.query("update variegation_event set photo = $2 where account_id = $1", [
-      mine,
-      "v-photo.webp",
-    ]);
+    await attachEventPhoto(admin, mine, "v-photo.webp");
     const snapshot = await new AccountDataPostgres(pool).read(mine);
     const rows = snapshot?.tables["variegation_event"] ?? [];
     expect(rows.length).toBeGreaterThan(0);

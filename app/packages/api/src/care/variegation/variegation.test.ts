@@ -4,19 +4,30 @@ import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   InMemoryObjectStore,
+  MEDIA_LIMITS,
   VARIEGATION_PHOTO_PURGE_JOB,
+  ok,
   thumbnailName,
+  type ImageProcessor,
   type JobRow,
 } from "@pflanzendex/core";
 import { migrate, openOwnerPool, openFixturePool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../../app";
-import { createSharpProcessor } from "../../media";
 import { variegationPurgeHandlers } from "./variegation-operations";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
-// US-VAR-07: the variegation events through the API (real PostgreSQL, `make db-up`; real image processing, in-memory
-// object store).
+// US-VAR-07: the variegation events through the API (real PostgreSQL, `make db-up`; image processing replaced by a stub,
+// in-memory object store). The processing itself (EXIF and GPS removed) is covered by the media tests (US-WAC-06).
+const variant = (bytes: Uint8Array, width: number) => ({
+  bytes,
+  contentType: MEDIA_LIMITS.storedType,
+  width,
+  height: width,
+});
+const processor: ImageProcessor = {
+  process: async (input) => ok({ ...variant(input, 32), thumbnail: variant(input, 16) }),
+};
 let pool: Pool;
 let admin: Pool; // superuser fixture pool: setup, cleanup and cross-tenant observation (QG-D1)
 const subA = `var7-${randomUUID()}`;
@@ -157,7 +168,7 @@ beforeAll(async () => {
     reviewer,
     pool,
     clock: () => NOW,
-    media: { store, processor: createSharpProcessor() },
+    media: { store, processor },
   });
 });
 afterAll(async () => {
