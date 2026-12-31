@@ -1,5 +1,8 @@
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
+import { modeChangeState } from "@/shared/platform/routing/tab-stack/tab-stack";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { READ_PAGE_PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
@@ -21,9 +24,23 @@ const t = texts(table);
 /** The list on a phone: `zones` (default) or `locations`, in the address (US-QS-19). */
 export const LIST_PARAM = "list";
 
+/** The list a phone shows, and the choice of the other one, which takes its place in the history (SG-NAV-05). */
+function useShownList(): [ListKind, (next: ListKind) => void] {
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const list: ListKind = params.get(LIST_PARAM) === "locations" ? "locations" : "zones";
+  const choose = (next: ListKind) => {
+    const query = new URLSearchParams(params);
+    if (next === "zones") query.delete(LIST_PARAM);
+    else query.set(LIST_PARAM, "locations");
+    setParams(query, { replace: true, state: modeChangeState(state) });
+  };
+  return [list, choose];
+}
+
 /**
- * The zones and the locations (US-QS-19): one list at a time on a phone, chosen by two segments with their counts; from
- * 768 px both side by side, each with its own heading and "+", paged with compact rows.
+ * The zones and the locations (US-QS-19): one list at a time on a phone, chosen by two segments with their counts or by a
+ * sideways swipe (US-QS-34); from 768 px both side by side, each with its own heading and "+", paged with compact rows.
  */
 export function ManageLists(props: {
   data: LightData;
@@ -32,15 +49,9 @@ export function ManageLists(props: {
   zoneResults: ZoneResults;
 }) {
   const { data, actions, results, zoneResults } = props;
-  const [params, setParams] = useSearchParams();
+  const [list, choose] = useShownList();
   const size = useRowPageSize();
-  const list: ListKind = params.get(LIST_PARAM) === "locations" ? "locations" : "zones";
-  const choose = (next: ListKind) => {
-    const query = new URLSearchParams(params);
-    if (next === "zones") query.delete(LIST_PARAM);
-    else query.set(LIST_PARAM, "locations");
-    setParams(query, { state: { keepFocus: true } });
-  };
+  const wide = useIsMd();
   return (
     <>
       <div className="md:hidden">
@@ -62,18 +73,25 @@ export function ManageLists(props: {
       </div>
       {/* The lists take the free height of the view, page by page (US-QS-19, issue 1155). The box keeps the `min-h-24` of its
           lists: at 200 % text it does not collapse under them, the frame scrolls and the notices below stay below (US-QS-15). */}
-      <div className="flex min-h-24 min-w-0 flex-1">
-        <PageSections side fill>
-          <ZoneColumn
-            data={data}
-            active={list === "zones"}
-            size={size}
-            actions={actions}
-            results={zoneResults}
-          />
-          <LocationColumn data={data} active={list === "locations"} size={size} results={results} />
-        </PageSections>
-      </div>
+      <SectionSwipe off={wide}>
+        <div className="flex min-h-24 min-w-0 flex-1">
+          <PageSections side fill>
+            <ZoneColumn
+              data={data}
+              active={list === "zones"}
+              size={size}
+              actions={actions}
+              results={zoneResults}
+            />
+            <LocationColumn
+              data={data}
+              active={list === "locations"}
+              size={size}
+              results={results}
+            />
+          </PageSections>
+        </div>
+      </SectionSwipe>
     </>
   );
 }

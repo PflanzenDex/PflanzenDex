@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -57,25 +58,27 @@ function ReviewBody(props: {
         value={show}
         onChange={choose}
       />
-      {summary && <p className="m-0 text-sm">{summary}</p>}
-      <DuplicatesNotice duplicates={list.duplicates} />
-      {show === "decided" ? (
-        <DecidedList
-          api={props.api}
-          token={props.token}
-          list={list}
-          onOpen={() => choose("open")}
-        />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          level={2}
-          title={t("empty.open.title")}
-          description={t("empty.open.text")}
-          action={{ label: t("empty.open.action"), onClick: props.reload }}
-        />
-      ) : (
-        <CaseRows items={rows} label={t("list.open")} resetKey="open" />
-      )}
+      <SectionSwipe>
+        {summary && <p className="m-0 text-sm">{summary}</p>}
+        <DuplicatesNotice duplicates={list.duplicates} />
+        {show === "decided" ? (
+          <DecidedList
+            api={props.api}
+            token={props.token}
+            list={list}
+            onOpen={() => choose("open")}
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            level={2}
+            title={t("empty.open.title")}
+            description={t("empty.open.text")}
+            action={{ label: t("empty.open.action"), onClick: props.reload }}
+          />
+        ) : (
+          <CaseRows items={rows} label={t("list.open")} resetKey="open" />
+        )}
+      </SectionSwipe>
     </>
   );
 }

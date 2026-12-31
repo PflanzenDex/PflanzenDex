@@ -105,6 +105,8 @@ export function SwipeCard(props: SwipeCardProps) {
   const stamp = stampOf(exit, drag, reduced);
   return (
     <div
+      // The card has a swipe of its own: no page or section swipe starts on it (SG-TOUCH-08, US-QS-34).
+      data-keeps-swipe=""
       className={cn(
         "relative flex min-h-0 min-w-0 flex-1 flex-col pb-(--stack-reserve)",
         className,
