@@ -1,6 +1,6 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { nameInText, namedSpecies } from "./species-name";
-import table from "./species-name.former.de.json";
+import table from "./species-name.de.json";
 
 const t = texts(table);
 
