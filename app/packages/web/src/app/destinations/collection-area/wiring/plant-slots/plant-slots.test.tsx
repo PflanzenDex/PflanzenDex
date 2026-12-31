@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
+import userEvent from "@testing-library/user-event";
 import { Suspense, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import type { ArchivedEntry, MeasurementView, SpecimenCard } from "@pflanzendex/core";
@@ -131,13 +132,16 @@ describe("US-QS-32 · #1912 the app hands the history of an archived plant to it
     lastRating: null,
     growth: { count: measurements.length, ratePerYear: null, trend: null, signal: null },
   });
-  const show = (measurements: ReturnType<typeof measured>[]) => {
+  const show = (measurements: ReturnType<typeof measured>[], events: unknown[] = []) => {
     const asked: string[] = [];
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>(async (url) => {
-        asked.push(new URL(String(url)).pathname);
-        return Response.json(view(measurements), { status: 200 });
+        const path = new URL(String(url)).pathname;
+        asked.push(path);
+        const variegation = { specimenId: "e9", variegated: true, keeperOff: false, events };
+        const body = path.endsWith("/variegation-events") ? variegation : view(measurements);
+        return Response.json(body, { status: 200 });
       }),
     );
     render(
@@ -153,8 +157,32 @@ describe("US-QS-32 · #1912 the app hands the history of an archived plant to it
     const list = await screen.findByRole("grid", { name: "Messungen und Fotos" });
     expect(within(list).getAllByRole("row")).toHaveLength(2);
     expect(screen.getByText("Neuer Trieb")).toBeTruthy();
-    expect(asked).toEqual(["/specimens/e9/measurements"]);
+    expect(asked.sort()).toEqual([
+      "/specimens/e9/measurements",
+      "/specimens/e9/variegation-events",
+    ]);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("US-VAR-07 · US-QS-32 logged variegation events stand behind the switch, with no button of a write", async () => {
+    show(
+      [measured(1)],
+      [
+        {
+          id: "00000000-0000-4000-8000-000000000001",
+          specimenId: "e9",
+          date: "2026-09-03",
+          type: "half_moon_leaf",
+          note: null,
+          photo: null,
+          createdAt: "2026-09-03T08:00:00.000000Z",
+        },
+      ],
+    );
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Panaschierung" }));
+    expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Blätter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Ereignis/ })).toBeNull();
   });
 
   it("US-QS-32 · #1912 · P-08 a plant that was never measured says so in one line and offers no measuring", async () => {

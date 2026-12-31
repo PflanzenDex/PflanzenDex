@@ -301,6 +301,14 @@ describe("US-ONB-09 keeper switch (P-12): a third state beside operator switch a
     expect(of("csv_import", off("csv_import"))).toMatchObject({ announced: false, reasons: [] });
   });
 
+  it("US-VAR-07 US-ONB-09 the variegation function has a switch of its own and is open from the start", () => {
+    expect(state("variegation", input({ activeSpecimens: 0, firstSpecimenDate: null }))).toBe(
+      "open",
+    );
+    expect(state("variegation", off("variegation"))).toBe("keeper_off");
+    expect(of("variegation", off("variegation"))).toMatchObject({ announced: false, reasons: [] });
+  });
+
   it("US-ONB-09 the three achievement functions share the achievements switch", () => {
     for (const id of ["care_rhythm", "anniversaries", "year_in_review"])
       expect(state(id, off("achievement_views"))).toBe("keeper_off");
@@ -338,6 +346,7 @@ describe("US-ONB-09 keeper switch (P-12): a third state beside operator switch a
       "pot_labels",
       "csv_import",
       "repot_planner",
+      "variegation",
     ]);
     expect(UNLOCK_FUNCTIONS.length).toBe(CORE_FUNCTION_IDS.length + keeperFunctions.length);
   });

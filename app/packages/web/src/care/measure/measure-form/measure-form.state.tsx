@@ -7,7 +7,7 @@ import { currentTimeZone, type ApiError } from "../../../shared/data";
 import type { MeasurementRow } from "@pflanzendex/core";
 import { refusalText } from "@/shared/lib/error-text";
 import { photoProblem } from "../measurement-header/measurement-photo";
-import { PhotoInput } from "./form-parts/form-parts";
+import { PhotoInput } from "../../shared/photo-input/photo-input";
 import type { MeasurementInput } from "../../shared/api/measurements-api";
 import { keepOffer } from "./save-refusal/keep-measurement";
 import {
@@ -106,6 +106,7 @@ export function useMeasureForm(props: FormProps) {
   };
   const photoField = (
     <PhotoInput
+      id="measure-photo"
       onPick={setPhoto}
       problem={problem}
       inputKey={inputKey}

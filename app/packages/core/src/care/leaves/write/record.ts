@@ -15,6 +15,7 @@ import {
 } from "../../../kernel";
 import type { SpecimenStore } from "../../../collection";
 import { datedPlant } from "../../shared/dated-plant";
+import { optionalNote } from "../../shared/note";
 import { LEAF_KEEPER_SWITCH, LEAF_LIMITS, type LeafStore } from "../types";
 
 export interface LeafRecordDependencies {
@@ -55,24 +56,13 @@ function sizeOf(field: "lengthMm" | "widthMm", value: unknown): Result<number | 
   return failed(appError("leaf.size_invalid", { details: [{ field, code: "leaf.size_invalid" }] }));
 }
 
-/** A note is missing or non-blank text of 1 to 500 characters after trimming (code points, not bytes). */
-function noteOf(value: unknown): Result<string | null> {
-  if (value === undefined || value === null) return ok(null);
-  const text = typeof value === "string" ? value.trim() : "";
-  const length = [...text].length;
-  if (length >= LEAF_LIMITS.note.min && length <= LEAF_LIMITS.note.max) return ok(text);
-  return failed(
-    appError("leaf.note_invalid", { details: [{ field: "note", code: "leaf.note_invalid" }] }),
-  );
-}
-
 /** The optional sizes and note, each with its own code (US-WAC-07); the first bad one answers. */
 function optionalFields(source: Record<string, unknown>) {
   const lengthMm = sizeOf("lengthMm", source["lengthMm"]);
   if (!lengthMm.ok) return lengthMm;
   const widthMm = sizeOf("widthMm", source["widthMm"]);
   if (!widthMm.ok) return widthMm;
-  const note = noteOf(source["note"]);
+  const note = optionalNote(source["note"], LEAF_LIMITS.note, "leaf.note_invalid");
   if (!note.ok) return note;
   return ok({ lengthMm: lengthMm.value, widthMm: widthMm.value, note: note.value });
 }

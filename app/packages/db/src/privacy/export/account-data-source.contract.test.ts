@@ -9,6 +9,7 @@ import {
 } from "../../kernel/index.ts";
 import { FIXTURES, createFixtureSpeciesAt } from "../../fixtures.ts";
 import {
+  attachEventPhoto,
   attachPhotos,
   createCatalogContributions,
   removeCatalogContributions,
@@ -78,6 +79,20 @@ describe("US-ACC-04 AccountDataSource: export of all own data", () => {
     );
     const species = (snapshot?.tables["species"] ?? []).map((r) => r["id"]);
     expect(species).toEqual(expect.arrayContaining([shared, proposal]));
+  });
+
+  it("US-VAR-07 the export carries the variegation events and their photo names, and none of another account", async () => {
+    await attachEventPhoto(admin, mine, "v-photo.webp");
+    const snapshot = await new AccountDataPostgres(pool).read(mine);
+    const rows = snapshot?.tables["variegation_event"] ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(JSON.stringify(rows)).toContain("reverted_green_leaf");
+    expect(JSON.stringify(rows)).not.toContain(other);
+    expect(snapshot?.photos).toEqual(
+      expect.arrayContaining([
+        { table: "variegation_event", column: "photo", name: "v-photo.webp" },
+      ]),
+    );
   });
 
   it("US-MON-09 the export carries the fertilizing entries of the keeper, and none of another account", async () => {

@@ -23,6 +23,7 @@ import {
   type SharingPreview as Preview,
 } from "../../../../api/friends-api";
 import { dateText } from "../../../../parts/invite-card/invite-card";
+import { VariegationHistory } from "../../../../parts/variegation-history/variegation-history";
 import table from "../../../../social.de.json";
 
 const tx = texts(table);
@@ -105,6 +106,7 @@ function Shared(props: { specimens: readonly PreviewSpecimen[]; access: PhotoAcc
           ))}
         </GroupedList>
       ))}
+      <VariegationHistory plants={props.specimens} level={4} />
     </Stack>
   );
 }

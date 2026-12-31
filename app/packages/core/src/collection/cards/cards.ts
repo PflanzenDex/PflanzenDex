@@ -1,5 +1,6 @@
 // Specimen cards (US-BES-06): a pure derivation from specimens, locations, zones and the ports for measurements and
 // treatments (P-01: computed, never stored). What is missing stays `null` and means "unknown" (P-08).
+import type { Species } from "../../catalog";
 import { lightNeedUnknown, type LightLocationStore, type ZoneStore } from "../../light";
 import type {
   TreatmentSource,
@@ -81,6 +82,11 @@ function growthDisplay(growthFigure: GrowthFigure | undefined) {
   return growthFigure ? { growthFigure } : {};
 }
 
+/** Only a cultivar has an entry of its own for a variegated plant (US-VAR-01); every other card carries no mark. */
+function variegatedMark(species: Pick<Species, "cultivar"> | null | undefined) {
+  return species?.cultivar ? { variegated: true as const } : {};
+}
+
 /**
  * The cards of all specimens of the account (US-BES-06), the AI read included. The ports for measurements and treatments
  * are asked once for all own specimens, never for foreign ones (P-04). `today` is the user's local date.
@@ -148,6 +154,7 @@ export async function cardsOf(
       speciesId: z.speciesId,
       marker: z.marker,
       ...speciesFields(context.species.get(z.speciesId)),
+      ...variegatedMark(context.species.get(z.speciesId)),
       status: z.status,
       location: location?.name ?? null,
       ...zoneFields(z, context),

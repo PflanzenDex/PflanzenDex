@@ -6,7 +6,6 @@ import {
   PlantGrowth,
   PlantGrowthPage,
   PlantGrowthSkeleton,
-  PlantHistory,
 } from "@/care";
 import { GrowthSince } from "@/achievements";
 import { WaterAction } from "@/monitoring";
@@ -41,14 +40,22 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
     growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (
-      <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
+      <PlantCourse
+        api={api}
+        token={token}
+        specimenId={card.id}
+        variegated={card.variegated === true}
+        onMeasure={ctx.measure}
+      />
     ),
     // The page "Verlauf" (`?page=verlauf`): the growth line, the curve and the readings; "Messen" of its empty state is the page's (US-QS-32).
     course: (card, ctx) => (
       <PlantGrowthPage api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
-    // The page of an archived plant shows the same measurements and photos, read-only: no "Messen", no entry of its own (US-QS-32, issue 1912).
-    archivedHistory: (entry) => <PlantHistory api={api} token={token} specimenId={entry.id} />,
+    // The page of an archived plant shows the same measurements, photos and variegation events, read-only: no "Messen", no entry of its own (US-QS-32, US-VAR-07, issue 1912).
+    archivedHistory: (entry) => (
+      <PlantCourse api={api} token={token} specimenId={entry.id} archived />
+    ),
     // A cutting has no care phase (FR-PHA-04): its tab leaves the section out instead of offering a step that cannot give one.
     care: (card) => (
       <PlantCare

@@ -65,6 +65,7 @@ export const KEEPER_SWITCH_IDS = [
   "pot_labels",
   "csv_import",
   "repot_planner",
+  "variegation",
 ] as const;
 export type KeeperSwitchId = (typeof KEEPER_SWITCH_IDS)[number];
 
@@ -106,6 +107,7 @@ export const UNLOCK_FUNCTIONS = [
   fn("pot_labels", "BES", "collection", { rule: "first_plant", keeperSwitch: "pot_labels" }),
   fn("csv_import", "BES", "collection", { rule: "always", keeperSwitch: "csv_import" }),
   fn("repot_planner", "BES", "collection", { rule: "always", keeperSwitch: "repot_planner" }),
+  fn("variegation", "VAR", "collection", { rule: "always", keeperSwitch: "variegation" }),
   fn("treatments", "BEH", "today", { rule: "first_plant" }),
   fn("pokedex", "POK", "collection", { rule: "first_plant" }),
   fn("wishlist", "WUN", "collection", { rule: "wishes_and_discover", keeperSwitch: "wishlist" }),

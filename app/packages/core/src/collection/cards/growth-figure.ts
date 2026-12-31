@@ -11,6 +11,11 @@ export interface WithGrowthFigure {
   readonly growthFigure?: GrowthFigure;
 }
 
+/** Present and `true` for a plant of a variegated cultivar: only such a plant offers event logging (US-VAR-07). */
+export interface VariegationMark {
+  readonly variegated?: true;
+}
+
 /**
  * Port "Growth figure per specimen" (US-ACH-05): `achievements` implements it. A specimen with a growth moment is in the
  * answer; every other one, and every one in calm mode (US-ACH-08), is missing. Only specimens of the account `userId` are

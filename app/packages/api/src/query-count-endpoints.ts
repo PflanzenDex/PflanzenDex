@@ -90,6 +90,7 @@ export const MEASURED: Record<string, Query> = {
   "/specimens/:id/leaves": none,
   "/specimens/:id/measurements": zone,
   "/specimens/:id/repot-plan": zone,
+  "/specimens/:id/variegation-events": none,
   "/specimens/:id/watering": none,
   "/swaps": none,
   "/swaps/history": none,

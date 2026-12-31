@@ -63,6 +63,7 @@ export {
   QUALITY_ETIOLATED,
 } from "./measurements/types";
 export * from "./leaves";
+export * from "./variegation";
 export type {
   RatedBy,
   MeasurementView,

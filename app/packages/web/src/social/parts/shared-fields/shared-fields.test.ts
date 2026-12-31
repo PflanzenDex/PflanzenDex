@@ -26,6 +26,7 @@ const FIELD_OF: Record<keyof SharedSpecimen, (typeof SHARED_FIELDS)[number] | nu
   speciesId: null,
   photoShared: null,
   photo: null,
+  variegationEvents: "variegation",
 };
 
 describe("US-QS-32 · F-0256 · US-QG-05 QG-D2 the shared fields of the friends area are the whitelist of core", () => {
@@ -37,7 +38,19 @@ describe("US-QS-32 · F-0256 · US-QG-05 QG-D2 the shared fields of the friends 
   it("US-QS-32 · F-0256 the phrase of a sentence names exactly the fields of the lists, in the same order", () => {
     const names = sharedFieldNames();
     expect(sharedFieldsText()).toBe(`${names.slice(0, -1).join(", ")} und ${names.at(-1)}`);
-    expect(names).toEqual(["Art", "Name", "Fangdatum", "Steckling (ja oder nein)", "Eintopfdatum"]);
+    expect(names).toEqual([
+      "Art",
+      "Name",
+      "Fangdatum",
+      "Steckling (ja oder nein)",
+      "Eintopfdatum",
+      "Panaschierungs-Ereignisse mit Datum",
+    ]);
+  });
+
+  it("US-VAR-07 · US-SOZ-04 · P-05 the variegation events are named as type and date; a note or a photo is never a shared fact", () => {
+    expect(sharedFieldNames()).toContain("Panaschierungs-Ereignisse mit Datum");
+    expect(sharedFieldNames().join(" ")).not.toMatch(/Notiz|Foto/);
   });
 
   it("US-QS-32 · P-05 what a friend never sees names none of what they see", () => {

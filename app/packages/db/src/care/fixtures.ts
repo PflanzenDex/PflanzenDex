@@ -23,6 +23,13 @@ export const FIXTURES_CARE: Fixtures = {
     width_mm: 12,
     note: null,
   }),
+  variegation_event: async (k) => ({
+    specimen_id: await createFixtureSpecimenAt(k),
+    date: "2026-10-03",
+    type: "reverted_green_leaf",
+    note: null,
+    photo: null,
+  }),
   treatment: async (k) => ({
     specimen_id: await createFixtureSpecimenAt(k),
     reason: "Wollläuse",
