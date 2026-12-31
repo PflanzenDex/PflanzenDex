@@ -7,6 +7,9 @@
     "units": [],
     "support": "builds its own pages with setContent to prove the display checks of the e2e support"
   },
+  "tests/accessibility/display/key-conflict.spec.ts": {
+    "units": ["collection", "care", "app/destinations/collection-area"]
+  },
   "tests/accessibility/display/motion-and-colors.spec.ts": {
     "units": ["app"]
   },
