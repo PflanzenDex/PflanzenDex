@@ -134,6 +134,19 @@ describe("US-BES-12 the row rules of a seed file", () => {
     expect(rulesOf({ ...cultivar("Aloe vera", "Albo"), species: 5 })).toContain("name");
   });
 
+  it("US-VAR-01 a cultivar without species is written Genus 'Cultivar' and names no species (owner decision 2026-12-31)", () => {
+    const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+    expect(check(hybrid).problems).toEqual([]);
+    expect(messagesOf({ ...hybrid, latin: "Philodendron erubescens 'Pink Princess'" })).toContain(
+      "latin is species, a space, a straight quote, the cultivar and a straight quote",
+    );
+    expect(rulesOf({ ...hybrid, latin: "philodendron 'Pink Princess'" })).toContain("name");
+    expect(messagesOf({ ...hybrid, latin: "philodendron 'Pink Princess'" })).toContain(
+      "the genus of a cultivar without species is one capitalised word",
+    );
+    expect(rulesOf({ ...hybrid, species: 5 })).toContain("name");
+  });
+
   it("US-VAR-01 a cultivar row has no family, no GBIF key of its own and no synonyms", () => {
     expect(rulesOf(cultivar("Monstera deliciosa", "Albo", { familyLatin: "Araceae" }))).toContain(
       "row",
@@ -358,9 +371,14 @@ describe("US-BES-12 the values and provenance of a created entry", () => {
     expect(() => cultivarValues("id", "parent", row, "catalog seed x")).toThrow(
       "not a species name: ",
     );
-    expect(() =>
-      cultivarValues("id", "parent", asRow({ latin: "x", species: null, cultivar: "Albo" }), "s"),
-    ).toThrow("not a species name: ");
+    // A cultivar without a species (null) is no error here: it has its genus and no parent (owner decision 2026-12-31).
+    const hybrid = cultivarValues(
+      "id",
+      null,
+      asRow({ latin: "Philodendron 'Albo'", species: null, cultivar: "Albo" }),
+      "s",
+    );
+    expect(hybrid).toMatchObject({ genus: "Philodendron", epithet: null, parent: null });
   });
 
   it("US-BES-12 the provenance has one row per value that is set and has its source", () => {

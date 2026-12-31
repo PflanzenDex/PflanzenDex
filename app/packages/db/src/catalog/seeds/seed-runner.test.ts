@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Pool } from "pg";
 import { describe, expect, it } from "vitest";
-import { createFileDatabase, migrate, openPool } from "../../kernel/index.ts";
+import { createFileDatabase, migrate, openPool, withAccount } from "../../kernel/index.ts";
 import { ensureOperatorAccount, startSeeds } from "../../start-seeds.ts";
 import { SpeciesPostgres } from "../index.ts";
 import { nameKey } from "./name-key.ts";
@@ -402,6 +403,75 @@ describe("US-BES-12 the seed runner", () => {
           parent_name: "Monstera deliciosa",
         },
         { entry_kind: "species", latin_name: "Monstera deliciosa", parent_name: null },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-VAR-01 a cultivar without species has no parent while its genus is no approved entry (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ latin_name: string; parent_name: string | null }>(
+        `select c.latin_name, p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([
+        { latin_name: "Philodendron 'Pink Princess'", parent_name: null },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-VAR-01 a cultivar without species links to the approved entry of its genus alone (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      // An approved genus entry, as the approval of a keeper's proposal writes it: a curated review case, the Latin name, no epithet.
+      const genusId = randomUUID();
+      await withAccount(db.owner, db.operator, async (c) => {
+        await c.query(
+          "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'curated')",
+          [db.operator, genusId],
+        );
+        await c.query(
+          `insert into species (id, created_by, latin_name, genus, difficulty, standard_level, light_demand_lux,
+             growth_measure, etiolation_signs, success_criteria)
+           values ($1, 'operator', 'Philodendron', 'Philodendron', 1, 2, 15000,
+             'height', 'Triebe werden lang.', 'Kompakter Wuchs.')`,
+          [genusId],
+        );
+        await c.query(
+          "insert into species_name (species_id, field, display, norm) values ($1, 'latin', 'Philodendron', 'philodendron')",
+          [genusId],
+        );
+      });
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ latin_name: string; parent_name: string | null }>(
+        `select c.latin_name, p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([
+        { latin_name: "Philodendron 'Pink Princess'", parent_name: "Philodendron" },
       ]);
     } finally {
       await db.drop();

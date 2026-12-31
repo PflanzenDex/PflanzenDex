@@ -639,27 +639,6 @@
     },
     {
       "kind": "cultivar",
-      "latin": "Philodendron erubescens 'Pink Princess'",
-      "species": "Philodendron erubescens",
-      "cultivar": "Pink Princess",
-      "tradeNames": [],
-      "german": null,
-      "english": null,
-      "familyLatin": null,
-      "familyGerman": null,
-      "synonyms": [],
-      "gbifAcceptedKey": null,
-      "sources": {
-        "latin": {
-          "source": "university",
-          "url": "https://plants.ces.ncsu.edu/plants/philodendron-erubescens/",
-          "license": "facts-only",
-          "retrievedOn": "2026-12-31"
-        }
-      }
-    },
-    {
-      "kind": "cultivar",
       "latin": "Philodendron erubescens 'White Princess'",
       "species": "Philodendron erubescens",
       "cultivar": "White Princess",
@@ -716,6 +695,27 @@
         "latin": {
           "source": "university",
           "url": "https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Philodendron 'Pink Princess'",
+      "species": null,
+      "cultivar": "Pink Princess",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/philodendron-erubescens/",
           "license": "facts-only",
           "retrievedOn": "2026-12-31"
         }

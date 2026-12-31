@@ -48,14 +48,23 @@ export function speciesValues(id: string, row: SeedRow, source: string): EntryVa
   };
 }
 
-/** The columns of a cultivar row: its species is the parent, its Latin name is `Genus epithet 'Cultivar'` (DM-VAR-01). */
+/** The genus of a Latin name: its first word (`Genus` of `Genus 'Cultivar'` or of `Genus epithet 'Cultivar'`). */
+export function genusOf(latin: string): string {
+  return latin.split(" ")[0] ?? "";
+}
+
+/**
+ * The columns of a cultivar row: its species is the parent, its Latin name is `Genus epithet 'Cultivar'` (DM-VAR-01). A
+ * cultivar without a species is `Genus 'Cultivar'` with a parent only when the genus alone is an approved entry.
+ */
 export function cultivarValues(
   id: string,
-  parent: string,
+  parent: string | null,
   row: SeedRow,
   source: string,
 ): EntryValues {
-  const name = parseLatin(row.species ?? "");
+  const name =
+    row.species === null ? { genus: genusOf(row.latin), epithet: null } : parseLatin(row.species);
   if (!name) throw new Error(`not a species name: ${row.species ?? ""}`);
   return {
     id,

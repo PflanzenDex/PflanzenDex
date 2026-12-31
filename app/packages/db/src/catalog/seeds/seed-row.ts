@@ -80,16 +80,30 @@ function checkSpecies(r: Loose): Problem[] {
   return [...problems, ...checkSynonyms(r)];
 }
 
+/** A genus name: one capitalised word (DM-BES-01). A cultivar without a species names its genus alone. */
+const isGenusName = (text: unknown): text is string =>
+  typeof text === "string" && /^[A-Z][a-z]+$/.test(text);
+
 function checkCultivar(r: Loose): Problem[] {
   const problems: Problem[] = [];
-  const speciesOk = isSpeciesName(r.species);
-  if (!speciesOk)
-    problems.push(problem("name", "species is the Latin name of a species row in normal form"));
+  // A cultivar without a species (a hybrid, owner decision 2026-12-31) is written `Genus 'Cultivar'`: its genus is the head.
+  const noSpecies = r.species === null;
+  const head = noSpecies ? (String(r.latin).split(" ")[0] ?? "") : String(r.species);
+  const headOk = noSpecies ? isGenusName(head) : isSpeciesName(r.species);
+  if (!headOk)
+    problems.push(
+      problem(
+        "name",
+        noSpecies
+          ? "the genus of a cultivar without species is one capitalised word"
+          : "species is the Latin name of a species row in normal form",
+      ),
+    );
   if (!isCultivarText(r.cultivar)) {
     problems.push(
       problem("name", "cultivar is 1 to 60 characters, no quote character, single spaces"),
     );
-  } else if (speciesOk && r.latin !== `${String(r.species)} '${r.cultivar}'`) {
+  } else if (headOk && r.latin !== `${head} '${r.cultivar}'`) {
     problems.push(
       problem(
         "name",

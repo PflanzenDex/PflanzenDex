@@ -37,6 +37,22 @@ export async function findEntry(
   return r.rows[0]?.id ?? null;
 }
 
+/**
+ * The approved entry of a genus alone that a name key belongs to, a Latin name before a synonym: the species a cultivar
+ * without a species links to (`parentAmong` of the approval code, owner decision 2026-12-31).
+ */
+export async function findGenusEntry(client: PoolClient, norm: string): Promise<string | null> {
+  const r = await client.query<{ id: string }>(
+    `select n.species_id as id from species_name n
+       join species s on s.id = n.species_id
+      where n.field in ('latin', 'synonym') and n.norm = $1 and species_status(s.id) is not null
+        and s.cultivar is null and s.epithet is null
+      order by (n.field = 'latin') desc, n.species_id limit 1`,
+    [norm],
+  );
+  return r.rows[0]?.id ?? null;
+}
+
 /** The approved species that holds a GBIF accepted key (the fold of FR-BES-29). */
 export async function findByGbif(client: PoolClient, key: number): Promise<string | null> {
   const r = await client.query<{ id: string }>(
