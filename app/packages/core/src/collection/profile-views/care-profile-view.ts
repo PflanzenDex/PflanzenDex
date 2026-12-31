@@ -28,7 +28,8 @@ export interface CareProfileEntry {
   readonly deviates: boolean;
   /**
    * Set when the species of this profile was a proposal of mine that a reviewer merged into an existing species
-   * (US-BES-10): the profile stayed because I already had one for the target (P-10, nothing disappears silently).
+   * (US-BES-10), or a cultivar entry that was merged into another one (US-VAR-03): the profile stayed because I already
+   * had one for the target (P-10, nothing disappears silently).
    */
   readonly mergedInto: {
     readonly speciesId: string;
@@ -37,15 +38,18 @@ export interface CareProfileEntry {
     readonly speciesGermanName: string | null;
   } | null;
   /**
-   * What happened to a merged proposal's profile (US-BES-10); the code is worded by the web from its message table, so
-   * core holds no UI text. `null` for an ordinary entry.
+   * What happened to a kept profile of a merged proposal (US-BES-10) or merged cultivar entry (US-VAR-03); the code is
+   * worded by the web from its message table, so core holds no UI text. `null` for an ordinary entry.
    */
-  readonly notice: { readonly code: "proposal_merged" } | null;
+  readonly notice: { readonly code: "proposal_merged" | "cultivar_merged" } | null;
 }
 
-/** Port: the species a merged proposal of mine went into. Implemented by the catalog adapter (ADR 0003). */
+/** Port: where a merged proposal of mine or a merged cultivar entry went. Implemented by the catalog adapter (ADR 0003). */
 export interface MergedSpeciesSource {
-  mergedInto(userId: string, id: string): Promise<{ id: string; latinName: string } | null>;
+  mergedInto(
+    userId: string,
+    id: string,
+  ): Promise<{ id: string; latinName: string; cultivar?: boolean } | null>;
 }
 
 export interface CareProfileViewDependencies {
@@ -115,7 +119,7 @@ async function mergedEntry(
       ...profileOf(species, profile, zones),
       deviates: deviation(profile),
       mergedInto: { speciesId: target.id, speciesName: name, ...names },
-      notice: { code: "proposal_merged" },
+      notice: { code: target.cultivar ? "cultivar_merged" : "proposal_merged" },
     },
   ];
 }

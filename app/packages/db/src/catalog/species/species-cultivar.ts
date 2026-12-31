@@ -12,9 +12,18 @@ const INHERITED: ReadonlySet<string> = new Set(["family_latin", "family_german"]
 export const selectColumn = (column: string): string =>
   INHERITED.has(column) ? `coalesce(${ofSpecies(`p.${column}`)}, a.${column})` : `a.${column}`;
 
-/** The species of a cultivar entry and its aliases: trade names, and for a keeper's proposal the synonyms. */
+/** The names of the entries that were merged into this one, the earliest merge first (US-VAR-03, DM-VAR-01). */
+const FORMER_NAMES = `coalesce((select array_agg(m.former_name order by m.merged_at, m.former_name) from catalog_merge m
+               where m.into_species_id = a.id), '{}')`;
+
+/**
+ * The species of a cultivar entry and its aliases: trade names, and for a keeper's proposal the synonyms. A former name of
+ * a merged entry is an alias too, but it has its own line, so it is not listed again as a name the plant is sold under.
+ */
 export const CULTIVAR_COLUMNS = `${ofSpecies("json_build_object('id', p.id, 'latinName', p.latin_name)")} as "parentSpecies",
   case when a.cultivar is not null then
     coalesce((select array_agg(distinct n.display order by n.display) from species_name n
-               where n.species_id = a.id and n.field in ('trade', 'synonym')), '{}')
-    else '{}' end as "tradeNames"`;
+               where n.species_id = a.id and n.field in ('trade', 'synonym')
+                 and not (n.field = 'synonym' and n.display = any (${FORMER_NAMES}))), '{}')
+    else '{}' end as "tradeNames",
+  ${FORMER_NAMES} as "formerNames"`;

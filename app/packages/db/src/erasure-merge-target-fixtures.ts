@@ -120,6 +120,13 @@ export async function cultivarRows(admin: Pool, latinName: string) {
   return r.rows;
 }
 
+/** A catalog entry that is not approved (any more): a state that no operation produces for a linked cultivar. */
+export async function unapproveSpecies(admin: Pool, latinName: string): Promise<void> {
+  await admin.query("update species set review_status = 'ai_unreviewed' where latin_name = $1", [
+    latinName,
+  ]);
+}
+
 /** The application role clears the target of a merged case: the guard refuses it. */
 export function clearMergedTarget(owner: Pool, operator: string, caseId: string) {
   return withAccount(owner, operator, (c) =>

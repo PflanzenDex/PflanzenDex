@@ -178,6 +178,18 @@ describe("US-BES-10 a care profile kept on a merged proposal does not vanish (FR
     expect(entries[0]?.profile.ownHints.own).toBe("Mein alter Hinweis");
   });
 
+  it("US-VAR-03 a profile kept on a merged cultivar entry says so (P-10)", async () => {
+    await profiles.update("anna", MERGED, { ownHints: "x" });
+    const cultivar = {
+      mergedInto: async () => ({ id: BOGEN, latinName: "Dracaena trifasciata", cultivar: true }),
+    };
+    const [entry] = await careProfileView(
+      { specimens, species, profiles, zones: zoneStore({ anna: ZONES }), merged: cultivar },
+      "anna",
+    );
+    expect(entry).toMatchObject({ speciesId: MERGED, notice: { code: "cultivar_merged" } });
+  });
+
   it("US-BES-10 the merged entry carries no German UI text of its own: the wording is the web's (P-09, FR-QG-26)", async () => {
     await profiles.update("anna", MERGED, { ownHints: "x" });
     const [entry] = await withMerged();

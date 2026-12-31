@@ -339,6 +339,7 @@ describe("US-BES-10 a merge and a concurrent write on the proposal (FR-BES-11, P
     expect(await species.mergedInto(keeper, p.speciesId)).toEqual({
       id: target.speciesId,
       latinName: target.latinName,
+      cultivar: false,
     });
     expect(await species.mergedInto(other, p.speciesId)).toBeNull();
     expect(await species.mergedInto(keeper, target.speciesId)).toBeNull();

@@ -111,6 +111,15 @@ export interface ApprovalUse {
   readonly careProfiles: number;
 }
 
+/** What the store answers to a take-back; anything but the case itself leaves everything as it was. */
+export type TakeBackOutcome =
+  | ReviewCase
+  | { inUse: ApprovalUse }
+  | { linkedCultivars: number }
+  | "unavailable"
+  | "creator_missing"
+  | null;
+
 /** A decided species case as the adapter reads it (US-BES-10 "Entschieden"); the operation cuts it to its fields. */
 export interface DecidedRow {
   readonly id: string;
@@ -176,13 +185,10 @@ export interface ReviewStore {
    * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes.
    * `"unavailable"`: a host that cannot count the references (fail closed, nothing changes). The Postgres adapter does not
    * return it since migrations 0011 and 0012 (the scoped count works with the NOBYPASSRLS owner, #907). The adapter counts the
-   * references itself, across all accounts.
+   * references itself, across all accounts. `{ linkedCultivars }`: approved cultivar entries link to the species
+   * (US-VAR-03); they would lose their species and family, so nothing changes.
    */
-  takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
+  takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome>;
   /**
    * The earlier rejections of the given cases, oldest first (US-BES-10, Q-166). Read under the row rules: the creator
    * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.

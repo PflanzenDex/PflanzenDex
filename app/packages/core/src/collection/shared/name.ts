@@ -7,6 +7,8 @@ export interface SpeciesNames {
   /** The scientific and the German name; `null` or absent (a card the web kept from before them) = unknown (P-08). */
   readonly speciesLatinName?: string | null;
   readonly speciesGermanName?: string | null;
+  /** The names of the cultivar entries merged into the entry of this plant (US-VAR-03); absent without a merge. */
+  readonly formerNames?: readonly string[];
 }
 
 /** The name of the species as the keeper calls it: German, else Latin (assumption; never an invented name, P-08). */
@@ -29,15 +31,17 @@ export function specimenName(speciesName: string, marker: string | null): string
 
 /**
  * The species of a specimen as a view needs it: as it is called and both names apart, so the view can set the scientific one
- * in italics (SG-TYPE-08). A species the account cannot see has none (P-08).
+ * in italics (SG-TYPE-08). A species the account cannot see has none (P-08). A cultivar entry that took in another one also
+ * gives the former names, so the plant page can say what the plant was listed as (US-VAR-03).
  */
 export function speciesFields(
-  species: Pick<Species, "germanName" | "latinName"> | null | undefined,
-): Required<SpeciesNames> {
+  species: Pick<Species, "germanName" | "latinName" | "formerNames"> | null | undefined,
+): Required<Omit<SpeciesNames, "formerNames">> & Pick<SpeciesNames, "formerNames"> {
   if (!species) return { speciesName: null, speciesLatinName: null, speciesGermanName: null };
   return {
     speciesName: speciesDisplayName(species),
     speciesLatinName: species.latinName,
     speciesGermanName: species.germanName,
+    ...(species.formerNames?.length ? { formerNames: species.formerNames } : {}),
   };
 }

@@ -10,13 +10,24 @@ import table from "./kept-profile-card.de.json";
 
 const ui = texts(table);
 
+/** The text keys of each notice: what was merged decides the wording. */
+const WORDING = {
+  proposal_merged: { heading: "heading", notice: "notice", target: "target" },
+  cultivar_merged: {
+    heading: "cultivarHeading",
+    notice: "cultivarNotice",
+    target: "targetCultivar",
+  },
+} as const;
+
 const nameOf = (list: readonly { id: string; name: string }[], id: string | null) =>
   id === null ? null : (list.find((x) => x.id === id)?.name ?? ui("unknown"));
 
 /**
- * A care profile that stayed on a proposal a reviewer merged (US-BES-10, P-10): shown read-only with what happened
- * and what to do next, so it neither vanishes nor can be edited on a species that is gone. The entry carries the
- * target species' name and a notice code; the wording is this card's own message table.
+ * A care profile that stayed on a proposal a reviewer merged (US-BES-10) or on a cultivar entry that was merged into
+ * another one (US-VAR-03, P-10): shown read-only with what happened and what to do next, so it neither vanishes nor can
+ * be edited on a species that is gone. The entry carries the target species' name and a notice code; the wording is this
+ * card's own message table.
  */
 export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }) {
   const { entry, lists } = props;
@@ -40,15 +51,16 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
     [ui("row.wateringDormancy"), p.wateringDormancyDays.own?.toString() ?? null],
     [ui("row.ownHints"), p.ownHints.own],
   ];
+  const words = WORDING[notice?.code ?? "proposal_merged"];
   return (
     <section className={CARD} aria-labelledby={`profile-${entry.speciesId}`}>
       <Stack dense>
         <h3 id={`profile-${entry.speciesId}`} className="text-base font-semibold">
-          {ui("heading")}
+          {ui(words.heading)}
         </h3>
-        {notice?.code === "proposal_merged" && (
+        {notice && (
           <div className="rounded-lg border border-border p-3">
-            <p>{nameInText(ui("notice", { name: target }), species)}</p>
+            <p>{nameInText(ui(words.notice, { name: target }), species)}</p>
             <NextAction>{nameInText(ui("nextAction", { name: target }), species)}</NextAction>
           </div>
         )}
@@ -65,7 +77,7 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
           )}
         </Columns>
         {mergedInto && (
-          <Quiet>{nameInText(ui("target", { name: mergedInto.speciesName }), species)}</Quiet>
+          <Quiet>{nameInText(ui(words.target, { name: mergedInto.speciesName }), species)}</Quiet>
         )}
       </Stack>
     </section>

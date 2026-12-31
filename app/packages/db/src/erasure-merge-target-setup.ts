@@ -106,6 +106,21 @@ export function cultivarSeedRow(speciesName: string, name: string): SeedRow {
   };
 }
 
+/**
+ * The current reads of a species name the record of an entry merge (migration 0048, US-VAR-03). A test that seeds an
+ * older schema through the current adapters stands an empty table in and drops it before the migrations run.
+ */
+export async function standInForEntryMerges(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `create table catalog_merge (from_species_id uuid, into_species_id uuid, former_name text,
+       former_german_name text, merged_at timestamptz);
+     grant select on catalog_merge to pflanzendex_app`,
+  );
+  return async () => {
+    await admin.query("drop table catalog_merge");
+  };
+}
+
 /** The keeper requests the deletion, its deadline has passed, and the erasure runs (the job's order: erase). */
 export async function eraseDueAccount(
   ports: MergeTargetPorts,

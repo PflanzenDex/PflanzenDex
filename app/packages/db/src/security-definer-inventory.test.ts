@@ -33,6 +33,22 @@ const REGISTER: Record<string, readonly [Status, string]> = {
     "gated",
     "operator check in the function; counts other keepers' references of one species through the owner-only policies take_back_count, scoped by the transaction setting app.take_back_species (aggregate, no rows leave it; migrations 0011 and 0012)",
   ],
+  catalog_merge_entries: [
+    "gated",
+    "reviewer check in the function; writes catalog rows of the two cultivar entries of one merge, and their review cases and corrections through owner policies that require is_reviewer() (migration 0048)",
+  ],
+  collection_merge_entry: [
+    "gated",
+    "reviewer; the owner-only policies entry_merge open the plants and care profiles of the two entries of one merge, scoped by the transaction settings app.merge_from and app.merge_into; returns counts only (migration 0049)",
+  ],
+  wishlist_merge_entry: [
+    "gated",
+    "reviewer; the owner-only policies entry_merge open only the wishes and postponements that name one of the two entries, scoped by app.merge_wish_keys; returns a count only (migration 0050)",
+  ],
+  ai_merge_entry: [
+    "gated",
+    "reviewer, after a recorded merge; the owner-only policy entry_merge opens only open or expired drafts that hold a term of the merge, scoped by app.merge_terms; returns nothing (migration 0051)",
+  ],
   catalog_repropose: [
     "gated",
     "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013)",

@@ -15,6 +15,7 @@ import {
   mergeWithoutTarget,
   specimenCount,
   speciesCount,
+  unapproveSpecies,
 } from "../../erasure-merge-target-fixtures.ts";
 import type { MergeTargetPorts } from "../../erasure-merge-target-fixtures.ts";
 import {
@@ -35,7 +36,8 @@ let created: Awaited<ReturnType<typeof createFileDatabase>>;
 let owner: Pool;
 let admin: Pool;
 let ports: MergeTargetPorts;
-const [keeperA, keeperB, keeperC, operator] = [
+const [keeperA, keeperB, keeperC, keeperD, operator] = [
+  randomUUID(),
   randomUUID(),
   randomUUID(),
   randomUUID(),
@@ -88,7 +90,7 @@ beforeAll(async () => {
   admin = openPool(created.fixtureUrl, true);
   await migrate(owner);
   ports = mergeTargetPorts(owner);
-  for (const id of [keeperA, keeperB, keeperC, operator])
+  for (const id of [keeperA, keeperB, keeperC, keeperD, operator])
     await createAccountWithName(owner, id, `Account ${run} ${id.slice(0, 4)}`);
   await assignRole(owner, operator, "operator");
 });
@@ -144,22 +146,41 @@ describe("US-ACC-04 erasure after a take-back: a merged proposal and a seed cult
     );
   });
 
-  it("US-ACC-04 a cultivar the seed path linked to the keeper's species stays without that link when the species is taken back and erased", async () => {
-    const x = await approvedBy(keeperC, "sorte");
-    // The seed writes its rows as the operator under the application role (`writeV` in seed-runner.ts).
+  /** A cultivar of `species` that the seed path loads (the operator, under the application role, `writeV`). */
+  async function seededCultivarOf(species: Proposal, cultivarName: string): Promise<string> {
     const result = await withAccount(owner, operator, (client) =>
-      applyRows(client, operator, "V001__acc-3352-cultivar.json", [
-        cultivarSeedRow(x.latinName, "Albo"),
+      applyRows(client, operator, `V001__acc-3352-${cultivarName.toLowerCase()}.json`, [
+        cultivarSeedRow(species.latinName, cultivarName),
       ]),
     );
     expect(result.report.created).toBe(1);
-    const cultivar = `${x.latinName} 'Albo'`;
-    expect(await cultivarParent(admin, cultivar)).toBe(x.speciesId);
+    const cultivar = `${species.latinName} '${cultivarName}'`;
+    expect(await cultivarParent(admin, cultivar)).toBe(species.speciesId);
+    return cultivar;
+  }
+
+  it("US-ACC-04 US-VAR-03 a species that an approved cultivar is linked to is not taken back; erasure keeps the species and the link", async () => {
+    const x = await approvedBy(keeperC, "sorte");
+    const cultivar = await seededCultivarOf(x, "Albo");
+
+    expect(await ports.reviews.takeBack(operator, x.caseId, "Rücknahme für die Löschung")).toEqual({
+      linkedCultivars: 1,
+    });
+    expect(await eraseAccount(keeperC)).toEqual({ subject: null });
+
+    expect(await speciesCount(admin, x.speciesId)).toBe(1);
+    expect(await cultivarRows(admin, cultivar)).toEqual([{ latin: cultivar, parent: x.speciesId }]);
+  });
+
+  it("US-ACC-04 a cultivar that is not approved stays without its link when its species is taken back and erased", async () => {
+    const x = await approvedBy(keeperD, "offen");
+    const cultivar = await seededCultivarOf(x, "Mint");
+    await unapproveSpecies(admin, cultivar);
 
     expect(
       await ports.reviews.takeBack(operator, x.caseId, "Rücknahme für die Löschung"),
     ).toMatchObject({ status: "proposal" });
-    expect(await eraseAccount(keeperC)).toEqual({ subject: null });
+    expect(await eraseAccount(keeperD)).toEqual({ subject: null });
 
     expect(await speciesCount(admin, x.speciesId)).toBe(0);
     expect(await cultivarRows(admin, cultivar)).toEqual([{ latin: cultivar, parent: null }]);

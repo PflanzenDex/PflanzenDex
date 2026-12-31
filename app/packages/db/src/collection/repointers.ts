@@ -1,5 +1,5 @@
 import { asAccount } from "../kernel/index.ts";
-import type { SpeciesRepointer } from "../catalog/index.ts";
+import type { EntryRepointer, SpeciesRepointer } from "../catalog/index.ts";
 
 /** Specimens of the creator follow the merged proposal to the existing species (US-BES-10, FR-BES-11). */
 const SPECIMENS: SpeciesRepointer = {
@@ -39,3 +39,26 @@ const CARE_PROFILES: SpeciesRepointer = {
 
 /** Ports of the `collection` module for the merge of catalog proposals; the API composes them (ADR 0003). */
 export const COLLECTION_REPOINTERS: readonly SpeciesRepointer[] = [SPECIMENS, CARE_PROFILES];
+
+/**
+ * Plants and care profiles of every keeper follow a merged cultivar entry (US-VAR-03). `collection_merge_entry` of the
+ * migration 0049 does the move with the names of the naming rule; it returns numbers only.
+ */
+export const COLLECTION_ENTRY_REPOINTER: EntryRepointer = {
+  kind: "specimen",
+  count: async (client, p) => {
+    const r = await client.query<{ specimens: number; careProfiles: number }>(
+      `select specimens::int as specimens, care_profiles::int as "careProfiles"
+         from collection_merge_entry($1, $2, '', false)`,
+      [p.fromSpeciesId, p.intoSpeciesId],
+    );
+    return r.rows[0] ?? {};
+  },
+  repoint: async (client, p, wording) => {
+    await client.query("select * from collection_merge_entry($1, $2, $3, true)", [
+      p.fromSpeciesId,
+      p.intoSpeciesId,
+      wording.marker,
+    ]);
+  },
+};

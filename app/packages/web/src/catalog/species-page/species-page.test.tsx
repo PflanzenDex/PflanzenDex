@@ -780,6 +780,19 @@ describe("US-QS-32 · SG-NAV-04 · SG-NAV-08 the species page is a page pushed i
     expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog POP");
   });
 
+  it("US-VAR-03 the address of a merged entry moves to the entry that took it over, in place of the old one (P-10)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) => {
+        const id = new URL(String(url)).pathname.split("/").at(-1);
+        return response(200, { ...species, ...(id === "old" ? { mergedFrom: "old" } : {}) });
+      }),
+    );
+    render(page({ openId: "old" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Bogenhanf" })).toBeTruthy();
+    expect(screen.getByTestId("address").textContent).toBe("/discover/species/a1 REPLACE");
+  });
+
   it("US-QS-32 · SG-NAV-02 the search text lives in the address by replace, so Back from the page shows the same search", async () => {
     fakeServer({ species: [hit] });
     render(page());

@@ -2,6 +2,7 @@ export { catalogReview } from "./review/review";
 export { catalogCurate, catalogPropose } from "./propose";
 export { catalogList } from "./review/list";
 export { catalogMerge } from "./review/merge";
+export * from "./review/entry-merge";
 export { catalogTakeBack } from "./review/take-back";
 export { catalogDecided, DECIDED_LIMIT } from "./review/decided";
 export type { DecidedDecision, DecidedEntry, DecidedList } from "./review/decided";
@@ -18,6 +19,7 @@ export type {
   ApprovedDuplicate,
   ReviewDecision,
   ApprovalUse,
+  TakeBackOutcome,
   DecidedRow,
   Reproposal,
 } from "./types";

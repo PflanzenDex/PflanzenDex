@@ -11,7 +11,9 @@ import { FULL } from "./review/review-sample";
 export { FULL };
 import {
   OPEN,
+  isApprovedSpecies,
   type ApprovalUse,
+  type TakeBackOutcome,
   type ApprovedDuplicate,
   type DecidedRow,
   type MergeMoved,
@@ -120,11 +122,12 @@ export class InMemoryReview implements ReviewStore {
   reproposals = async (_userId: string, caseIds: readonly string[]) =>
     this.history.filter((h) => caseIds.includes(h.caseId));
 
-  async takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null> {
+  linkedCultivars = (speciesId: string) =>
+    this.catalog.rows.filter(
+      (z) => z.parentSpecies?.id === speciesId && isApprovedSpecies(z) && z.cultivar !== null,
+    ).length;
+
+  async takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome> {
     return takeBackFake(this, userId, id, reason);
   }
 

@@ -84,10 +84,10 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | ACH Achievements                 | 8       | 5      | 3       | 0      | 0 · 0 · 0                 | 0                      | 8       |
 | TAU Swipe matching               | 7       | 5      | 2       | 0      | 2 · 5 · 3                 | 0                      | 7       |
 | ONB Introduction and unlocking   | 9       | 5      | 4       | 0      | 1 · 0 · 10                | 0                      | 9       |
-| VAR Variegated cultivars         | 8       | 1      | 3       | 4      | 0 · 4 · 5                 | 0                      | 8       |
+| VAR Variegated cultivars         | 8       | 1      | 4       | 3      | 0 · 5 · 4                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 0       | 10     | 0 · 0 · 9                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **235** | **53** | **151** | **31** |                           | **50**                 | **185** |
+| **Total**                        | **235** | **53** | **152** | **30** |                           | **50**                 | **185** |
 
 <!-- spec-status:end -->
 

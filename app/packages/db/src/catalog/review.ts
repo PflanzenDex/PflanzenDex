@@ -9,7 +9,6 @@ import { takeBackApproval } from "./review-take-back.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type {
-  ApprovalUse,
   ApprovedDuplicate,
   DecidedRow,
   MergeOutcome,
@@ -17,6 +16,7 @@ import type {
   Reproposal,
   ReviewStatus,
   Role,
+  TakeBackOutcome,
 } from "@pflanzendex/core";
 export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 
@@ -161,11 +161,7 @@ export class ReviewPostgres {
   }
 
   /** Takes an approval back (US-BES-10, Q-165): the function `take_back_approval`, see `takeBackApproval`. */
-  takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "creator_missing" | null> {
+  takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome> {
     return takeBackApproval(this.pool, userId, id, reason);
   }
 

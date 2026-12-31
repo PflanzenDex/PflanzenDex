@@ -91,7 +91,8 @@ async function call(
 
 let counter = 0;
 const profile = (extra: Record<string, unknown> = {}) => ({
-  latinName: `Reviewus ${run}${"x".repeat(++counter)}`,
+  // A test that names its entry itself takes no number: a word of a name holds 40 letters at most (LATIN_NAME_RULE).
+  latinName: extra["latinName"] ?? `Reviewus ${run}${"x".repeat(++counter)}`,
   difficulty: 2,
   standardLevel: 3,
   lightDemandLux: 40000,
@@ -352,6 +353,114 @@ describe("US-VAR-01 approving a proposed cultivar", () => {
     expect(found.body["species"]).toMatchObject([
       { id: cultivar.speciesId, hit: { field: "trade", display: alias } },
     ]);
+  });
+});
+
+/** Two approved cultivar entries of one approved species. */
+async function cultivarPair() {
+  const species = `Coalescus ${run}${"c".repeat(++counter)}`;
+  const approved = async (sub: string, latinName: string) => {
+    const p = await propose(sub, { latinName });
+    const answer = await call(subOperator, "POST", `/review/${p.caseId}/decide`, {
+      status: "reviewed",
+    });
+    expect(answer.status).toBe(200);
+    return p;
+  };
+  const parent = await approved(subOther, species);
+  const cultivar = async (name: string) => {
+    const latinName = `${species} '${name}'`;
+    return { id: (await approved(subKeeper, latinName)).speciesId, latinName };
+  };
+  return { parent, from: await cultivar("Alt"), into: await cultivar("Neu") };
+}
+
+describe("US-VAR-03 merge of two approved cultivar entries over HTTP (FR-VAR-04)", () => {
+  const ENTRY: KeyShape = {
+    id: true,
+    latinName: true,
+    germanName: true,
+    tradeNames: true,
+    speciesName: true,
+  };
+  const preview = (sub: string | null, fromId: string, intoId: string) =>
+    call(sub, "GET", `/review/merge-preview?fromId=${fromId}&intoId=${intoId}`);
+  const merge = (sub: string | null, body: unknown) =>
+    call(sub, "POST", "/review/merge-entries", body);
+
+  it("US-VAR-03 without a token nobody previews or merges: 401", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    expect((await preview(null, id, id)).status).toBe(401);
+    expect((await merge(null, { fromId: id, intoId: id, confirm: true })).status).toBe(401);
+  });
+
+  it("US-VAR-03 a keeper neither previews nor merges; the reviewer sees counts only, confirms, and both addresses lead to the remaining entry", async () => {
+    const { from, into } = await cultivarPair();
+    // A keeper of its own: the merge tests of US-BES-10 below count the plants of the shared keeper.
+    const keeper = `merge-${randomUUID()}`;
+    const mine = await call(keeper, "POST", "/specimens", {
+      speciesId: from.id,
+      timeZone: "Europe/Berlin",
+    });
+    expect(mine.status).toBe(201);
+    const pair = { fromId: from.id, intoId: into.id };
+    expect((await preview(keeper, from.id, into.id)).status).toBe(403);
+    expect((await merge(keeper, { ...pair, confirm: true })).status).toBe(403);
+
+    const seen = await preview(subOperator, from.id, into.id);
+    expect(seen.status).toBe(200);
+    expectExactKeys(seen.body, {
+      from: ENTRY,
+      into: ENTRY,
+      counts: { specimens: true, careProfiles: true, wishes: true },
+    });
+    expect(seen.body["counts"]).toEqual({ specimens: 1, careProfiles: 0, wishes: 0 });
+
+    expect((await merge(subOperator, pair)).status).toBe(400);
+    const done = await merge(subOperator, { ...pair, confirm: true });
+    expect(done).toMatchObject({ status: 200, body: pair });
+    expectExactKeys(done.body, { fromId: true, intoId: true });
+
+    const read = await call(subOther, "GET", `/species/${from.id}`);
+    expect(read).toMatchObject({
+      status: 200,
+      body: { id: into.id, mergedFrom: from.id, formerNames: [from.latinName] },
+    });
+    const plant = await call(
+      keeper,
+      "GET",
+      `/specimens/${mine.body["id"]}/card?timeZone=Europe/Berlin`,
+    );
+    expect(plant.body).toMatchObject({ speciesId: into.id, formerNames: [from.latinName] });
+  });
+
+  it("US-VAR-03 entries that cannot be merged answer with their reason", async () => {
+    const first = await cultivarPair();
+    const second = await cultivarPair();
+    const refused = await merge(subOperator, {
+      fromId: first.from.id,
+      intoId: second.into.id,
+      confirm: true,
+    });
+    expect(refused).toMatchObject({
+      status: 409,
+      body: { error: { code: "review.merge_species_differ" } },
+    });
+    expect((await preview(subOperator, first.from.id, first.from.id)).body).toMatchObject({
+      error: { code: "review.merge_same_entry" },
+    });
+  });
+
+  it("US-VAR-03 the approval of a species with linked cultivars is not taken back: 409 review.approval_linked with the number", async () => {
+    const { parent } = await cultivarPair();
+    expect(
+      await call(subOperator, "POST", `/review/${parent.caseId}/take-back`, {
+        reason: "Quelle fehlt",
+      }),
+    ).toMatchObject({
+      status: 409,
+      body: { error: { code: "review.approval_linked", data: { cultivars: 2 } } },
+    });
   });
 });
 

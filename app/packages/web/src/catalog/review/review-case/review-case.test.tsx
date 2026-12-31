@@ -517,6 +517,29 @@ describe("US-BES-10 a decided case", () => {
     ).toBeTruthy();
   });
 
+  it("US-VAR-03 approved cultivars belong to the species: the error card says how many and offers no take-back", async () => {
+    server(
+      list([], 0),
+      () =>
+        response(409, {
+          error: {
+            code: "review.approval_linked",
+            text: ERROR_TEXTS["review.approval_linked"],
+            data: { cultivars: 2 },
+          },
+        }),
+      decidedList([approved]),
+    );
+    const user = userEvent.setup();
+    show("/review/d1", true);
+    await user.type(await screen.findByLabelText("Grund für die Rücknahme"), "Falsche Art");
+    await user.click(screen.getByRole("button", { name: "Freigabe zurücknehmen" }));
+    expect(await screen.findByText("2 freigegebene Sorten gehören zu dieser Art.")).toBeTruthy();
+    expect(hasErrorMark(screen.getByRole("alert"))).toBe(true);
+    expect(screen.getByText(/Die Freigabe bleibt bestehen; nichts wurde geändert/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Freigabe zurücknehmen" })).toBeNull();
+  });
+
   it("US-BES-10 · US-QS-32 · SG-STATE-03 when the server cannot count the use, the error card shows its text and changes nothing", async () => {
     server(
       list([], 0),
