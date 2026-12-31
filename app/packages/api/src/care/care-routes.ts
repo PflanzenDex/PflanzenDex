@@ -3,9 +3,7 @@ import {
   measurementView,
   measurementPhotoFile,
   MEDIA_LIMITS,
-  imageReader,
   type ImageProcessor,
-  type ImageReader,
   type ObjectStore,
 } from "@pflanzendex/core";
 import {
@@ -17,12 +15,11 @@ import {
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { errorBody, statusFor, body, write, imageBody, type AuthEnv } from "../kernel";
+import { errorBody, body, write, type AuthEnv } from "../kernel";
 import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
 import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
+import { plantLogRoutes, plantPhotoRoute, storageUnavailable } from "./plant-log-routes";
 
-/** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
-const STORAGE_UNAVAILABLE = 502;
 /** HTTP 413: the photo is larger than the upload limit. */
 const PAYLOAD_TOO_LARGE = 413;
 
@@ -49,36 +46,11 @@ export const photoBodyLimit = bodyLimit({
   onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
 });
 
-/** The answer of a photo route while the media storage is not configured (TE-05). */
-export const storageUnavailable = (c: Context<AuthEnv>) =>
-  c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-
 /** The uploaded file of a photo route: the raw body and its content type without parameters. */
 export const uploadOf = async (c: Context<AuthEnv>) => ({
   bytes: new Uint8Array(await c.req.arrayBuffer()),
   contentType: (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "",
 });
-
-/**
- * Reads the cleaned photo of a measurement back, for the owner only (US-WAC-05, P-05). `?size=thumb` answers the 256 px
- * thumbnail for tiles and cards (NFR-12); without it the stored copy.
- */
-function addPhotoRead(
-  routes: Hono<AuthEnv>,
-  deps: { measurements: MeasurementsPostgres; specimens: SpecimenPostgres },
-  images: ImageReader | undefined,
-): void {
-  routes.get("/specimens/:id/measurements/:measurementId/photo", async (c) => {
-    if (!images) return storageUnavailable(c);
-    const r = await measurementPhotoFile({ ...deps, images }, c.get("account").id, {
-      specimenId: c.req.param("id"),
-      measurementId: c.req.param("measurementId"),
-      sizes: c.req.queries("size") ?? [],
-    });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return imageBody(c, r.value, "private, max-age=3600");
-  });
-}
 
 /**
  * US-WAC-08: correct, delete and restore a measurement. The path names the measurement; ids in the body are not read
@@ -125,20 +97,14 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const edit = measurementEditFor(pool, opt.clock ?? (() => new Date()));
   const routes = new Hono<AuthEnv>();
 
-  routes.get("/specimens/:id/measurements", async (c) => {
-    const a = await measurementView(
-      { measurements, specimens, species: new SpeciesPostgres(pool) },
-      c.get("account").id,
-      c.req.param("id"),
-    );
-    return a ? c.json(a) : c.json(errorBody(appError("specimen.not_found")), 404);
+  const species = new SpeciesPostgres(pool);
+  plantLogRoutes(routes, {
+    path: "/specimens/:id/measurements",
+    view: (userId, specimenId) =>
+      measurementView({ measurements, specimens, species }, userId, specimenId),
+    record,
+    deps,
   });
-  routes.post("/specimens/:id/measurements", async (c) =>
-    write(c, deps, record, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
-      success: 201,
-    }),
-  );
   measurementEditRoutes(routes, deps, edit);
   routes.post("/specimens/:id/measurements/photo", photoBodyLimit, async (c) => {
     if (!opt.media) return storageUnavailable(c);
@@ -161,10 +127,15 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
       success: 201,
     });
   });
-  addPhotoRead(
-    routes,
-    { measurements, specimens },
-    opt.media ? imageReader(opt.media.store) : undefined,
-  );
+  plantPhotoRoute(routes, {
+    path: "/specimens/:id/measurements/:measurementId/photo",
+    entry: "measurementId",
+    store: opt.media?.store,
+    file: (images, userId, { entryId, ...target }) =>
+      measurementPhotoFile({ measurements, specimens, images }, userId, {
+        ...target,
+        measurementId: entryId,
+      }),
+  });
   return routes;
 }

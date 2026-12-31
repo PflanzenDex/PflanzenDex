@@ -58,7 +58,7 @@ async function call(
   const res = await app.request(path, {
     method,
     headers,
-    ...(init.body === undefined ? {} : { body: body as RequestInit["body"] }),
+    ...(init.body === undefined ? {} : { body: body as NonNullable<RequestInit["body"]> }),
   });
   return { status: res.status, body: (await res.json()) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
 }

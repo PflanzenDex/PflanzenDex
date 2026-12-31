@@ -1,16 +1,11 @@
-import {
-  appError,
-  imageReader,
-  variegationPhotoFile,
-  variegationView,
-  type ImageReader,
-} from "@pflanzendex/core";
+import { variegationPhotoFile, variegationView } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, imageBody, statusFor, write, type AuthEnv } from "../../kernel";
-import { photoBodyLimit, storageUnavailable, uploadOf, type CareOptions } from "../care-routes";
+import { body, write, type AuthEnv } from "../../kernel";
+import { photoBodyLimit, uploadOf, type CareOptions } from "../care-routes";
 import { photoStorage } from "../photo-operation";
+import { plantLogRoutes, plantPhotoRoute, storageUnavailable } from "../plant-log-routes";
 import { variegationOperations, variegationPhotoInput } from "./variegation-operations";
 
 type Operations = ReturnType<typeof variegationOperations>;
@@ -23,7 +18,6 @@ function addPhotoRoutes(
   deps: Deps,
   media: CareOptions["media"],
 ): void {
-  const images: ImageReader | undefined = media ? imageReader(media.store) : undefined;
   routes.post("/specimens/:id/variegation-events/:eventId/photo", photoBodyLimit, async (c) => {
     if (!media) return storageUnavailable(c);
     const upload = await uploadOf(c);
@@ -37,16 +31,12 @@ function addPhotoRoutes(
     );
     return write(c, deps, ops.photo(photoStorage(media), upload), { input, success: 201 });
   });
-  // For the owner only (P-05). `?size=thumb` answers the 256 px thumbnail for the list (NFR-12).
-  routes.get("/specimens/:id/variegation-events/:eventId/photo", async (c) => {
-    if (!images) return storageUnavailable(c);
-    const r = await variegationPhotoFile({ ...ops.ports, images }, c.get("account").id, {
-      specimenId: c.req.param("id"),
-      eventId: c.req.param("eventId"),
-      sizes: c.req.queries("size") ?? [],
-    });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return imageBody(c, r.value, "private, max-age=3600");
+  plantPhotoRoute(routes, {
+    path: "/specimens/:id/variegation-events/:eventId/photo",
+    entry: "eventId",
+    store: media?.store,
+    file: (images, userId, { entryId, ...target }) =>
+      variegationPhotoFile({ ...ops.ports, images }, userId, { ...target, eventId: entryId }),
   });
 }
 
@@ -61,16 +51,12 @@ export function variegationRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthE
   const deps: Deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 
-  routes.get("/specimens/:id/variegation-events", async (c) => {
-    const view = await variegationView(ops.ports, c.get("account").id, c.req.param("id"));
-    return view ? c.json(view) : c.json(errorBody(appError("specimen.not_found")), 404);
+  plantLogRoutes(routes, {
+    path: "/specimens/:id/variegation-events",
+    view: (userId, specimenId) => variegationView(ops.ports, userId, specimenId),
+    record: ops.record,
+    deps,
   });
-  routes.post("/specimens/:id/variegation-events", async (c) =>
-    write(c, deps, ops.record, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
-      success: 201,
-    }),
-  );
   routes.put("/specimens/:id/variegation-events/:eventId", async (c) =>
     write(c, deps, ops.correct, {
       input: {

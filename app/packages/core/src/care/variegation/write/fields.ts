@@ -1,12 +1,5 @@
-import {
-  appError,
-  choiceField,
-  failed,
-  ok,
-  type ErrorDetail,
-  type Result,
-  type Schema,
-} from "../../../kernel";
+import { appError, choiceField, failed, ok, type ErrorDetail, type Schema } from "../../../kernel";
+import { optionalNote } from "../../shared/note";
 import { VARIEGATION_EVENT_TYPES, VARIEGATION_LIMITS } from "../types";
 
 export const typeField = choiceField("type", VARIEGATION_EVENT_TYPES);
@@ -15,27 +8,17 @@ export const typeField = choiceField("type", VARIEGATION_EVENT_TYPES);
 export const confirmedField = (value: unknown) =>
   value === true ? true : ({ field: "confirmed", code: "input.invalid" } satisfies ErrorDetail);
 
-/** A note is missing or non-blank text of at most 500 characters after trimming (code points, not bytes). */
-function noteOf(value: unknown): Result<string | null> {
-  if (value === undefined || value === null) return ok(null);
-  const text = typeof value === "string" ? value.trim() : "";
-  const length = [...text].length;
-  if (length >= VARIEGATION_LIMITS.note.min && length <= VARIEGATION_LIMITS.note.max)
-    return ok(text);
-  return failed(
-    appError("variegation.note_invalid", {
-      details: [{ field: "note", code: "variegation.note_invalid" }],
-    }),
-  );
-}
-
-/** The fields of `base` and the optional leaf note, which answers with a code of its own. */
+/** The fields of `base` and the optional note of the event, which answers with a code of its own. */
 export const withNote =
   <T>(base: Schema<T>): Schema<T & { readonly note: string | null }> =>
   (input) => {
     const fields = base(input);
     if (!fields.ok) return fields;
-    const note = noteOf((input as Record<string, unknown>)["note"]);
+    const note = optionalNote(
+      (input as Record<string, unknown>)["note"],
+      VARIEGATION_LIMITS.note,
+      "variegation.note_invalid",
+    );
     return note.ok ? ok({ ...fields.value, note: note.value }) : note;
   };
 

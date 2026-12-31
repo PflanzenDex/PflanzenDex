@@ -64,7 +64,7 @@ async function call(
     headers,
     ...(body === undefined
       ? {}
-      : { body: (type ? body : JSON.stringify(body)) as RequestInit["body"] }),
+      : { body: (type ? body : JSON.stringify(body)) as NonNullable<RequestInit["body"]> }),
   });
   return { status: res.status, body: await res.json() };
 }

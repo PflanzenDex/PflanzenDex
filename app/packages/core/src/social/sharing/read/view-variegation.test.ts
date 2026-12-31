@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { friendCollection, friendView, sharingPreview } from "../index";
+import { friendCollection, friendView, sharedSpeciesCount, sharingPreview } from "../index";
 import { InMemoryFacts, InMemoryPrivacy, InMemorySharing } from "../test-helpers";
 import type { SharedVariegationEvent } from "../types";
 
@@ -77,5 +77,11 @@ describe("US-VAR-07 what a friend sees of the variegation events (US-SOZ-04)", (
     const mine = { latinNamesOf: async () => [] };
     const { cards } = await friendCollection({ ...deps(), mine }, "ben", "anna");
     expect(JSON.stringify(cards)).not.toContain("reverted_green_leaf");
+  });
+
+  it("US-VAR-07 the count of shared species reads no events (NFR-12)", async () => {
+    const mine = { latinNamesOf: async () => ["Monstera deliciosa"] };
+    expect(await sharedSpeciesCount({ ...deps(), mine }, "ben", "anna")).toBe(1);
+    expect(of).not.toHaveBeenCalled();
   });
 });
