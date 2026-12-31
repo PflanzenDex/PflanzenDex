@@ -55,7 +55,7 @@ Acceptance criteria:
 
 **Open:** a keeper cannot yet propose an alias for an existing entry. The duplicate hint covers the names of a new proposal.
 
-**Open:** which species a hybrid cultivar links to. A cultivar without a species epithet, such as `Philodendron 'Pink Princess'`, is approved without a species unless the catalog holds an entry of its genus alone.
+**Decided** (owner decision 2026-12-31): a hybrid cultivar, or a cultivar whose species is unknown, such as `Philodendron 'Pink Princess'`, has no species row. It is approved as its own entry and counts for no species in the Pokédex. The seed format writes it as a cultivar row with `species: null` and the Latin name `Genus 'Cultivar'`. It links to the approved entry of its genus alone when the catalog holds one, else to no entry (`parentAmong` on approval, `findGenusEntry` in the seed runner). The seeds add no genus entries.
 
 **Data model of the cultivar entry** (owner decision 2026-12-17, issue 2967; DM-VAR-01, FR-BES-29). This part is built first; the views of the other VAR stories are not part of it.
 
@@ -64,6 +64,7 @@ Acceptance criteria:
 - Given a cultivar entry with trade names, when a keeper searches the catalog for one of them, then the search finds the cultivar entry and names the trade name that matched.
 - Given a trade name that another entry already holds as a name or a trade name, when a seed adds it, then the runner does not store it on the second entry and its report names the entry that holds it.
 - Given a cultivar entry whose species is a synonym in the seed, then the link points to the accepted species.
+- Given a cultivar entry whose seed cites a patent, a register, a garden, a university extension, a society or a trade listing (ADR 0026 item 7, issue 3439), then each trade name is stored with the source that states it, its link and its day; a trade listing proves only that the name is in use.
 
 ### US-VAR-02 · Catch a cultivar and see its species as caught · 🟨 new
 

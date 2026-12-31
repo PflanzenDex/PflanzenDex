@@ -28,6 +28,13 @@
   "source.gbif": "GBIF Backbone (CC BY 4.0)",
   "source.wikidata": "Wikidata",
   "source.wikipedia": "Wikipedia",
+  "source.patent": "Pflanzenpatent",
+  "source.register": "Sortenregister",
+  "source.garden": "Botanischer Garten",
+  "source.university": "Universität",
+  "source.society": "Pflanzengesellschaft",
+  "source.shop": "Händler",
+  "source.other": "Andere Quelle",
   "tab.basics": "Steckbrief",
   "tab.care": "Pflege",
   "tab.origin": "Herkunft"

@@ -9,6 +9,12 @@ const NAMES: Record<FieldSource["source"], string> = {
   gbif: t("source.gbif"),
   wikidata: t("source.wikidata"),
   wikipedia: t("source.wikipedia"),
+  patent: t("source.patent"),
+  register: t("source.register"),
+  garden: t("source.garden"),
+  university: t("source.university"),
+  society: t("source.society"),
+  shop: t("source.shop"),
 };
 
 /** Wikipedia text is under CC BY-SA, so the credit of its story names the license (FR-POK-07). */
@@ -16,6 +22,12 @@ const FROM_WIKIPEDIA: Record<FieldSource["source"], boolean> = {
   gbif: false,
   wikidata: false,
   wikipedia: true,
+  patent: false,
+  register: false,
+  garden: false,
+  university: false,
+  society: false,
+  shop: false,
 };
 
 /** One source of the species: its name and, where it has a web address, the link. */
@@ -46,10 +58,15 @@ function webAddress(value: string): URL | null {
   }
 }
 
-const providerLine = (source: FieldSource): SourceLine => ({
-  name: NAMES[source.source],
-  href: webAddress(source.link)?.href ?? null,
-});
+/**
+ * A source kind this page has no name for (a kind that a newer or older app version sends, US-VAR-01) is named by the host
+ * of its link; without a link it is "Andere Quelle", never the raw kind.
+ */
+const providerLine = (source: FieldSource): SourceLine => {
+  const url = webAddress(source.link);
+  const known = Object.hasOwn(NAMES, source.source) ? NAMES[source.source] : undefined;
+  return { name: known ?? url?.hostname ?? t("source.other"), href: url?.href ?? null };
+};
 
 /** The story is German only; one that was entered in the app has no source and is shown (US-POK-09, Q-141). */
 export function storyOf(species: SpeciesView): Story {

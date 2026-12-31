@@ -6,7 +6,13 @@ import { parseSeedFile } from "./seed-file.ts";
 import { checkRow } from "./seed-row.ts";
 import { isKebab, readSeedFolder } from "./seed-folder.ts";
 import { SEED_LICENSES, type SeedRow } from "./seed-types.ts";
-import { cultivarValues, namesOf, provenanceOf, speciesValues } from "./seed-values.ts";
+import {
+  cultivarValues,
+  namesOf,
+  provenanceOf,
+  speciesValues,
+  tradeNameSources,
+} from "./seed-values.ts";
 
 // US-BES-12, FR-BES-28, FR-BES-29, US-VAR-01: the rules of one seed row, of the file around it and of its values, each
 // broken on purpose once, so that every refusal is shown with its rule name.
@@ -14,7 +20,7 @@ const TODAY = "2026-12-18";
 const GBIF = "https://www.gbif.org/species/1";
 const WIKI = "https://en.wikipedia.org/wiki/Monstera";
 
-const source = (name: "gbif" | "wikipedia", url: string, extra: Record<string, unknown> = {}) => ({
+const source = (name: string, url: string, extra: Record<string, unknown> = {}) => ({
   source: name,
   url,
   license: "CC-BY-4.0",
@@ -126,6 +132,19 @@ describe("US-BES-12 the row rules of a seed file", () => {
       "latin is species, a space, a straight quote, the cultivar and a straight quote",
     );
     expect(rulesOf({ ...cultivar("Aloe vera", "Albo"), species: 5 })).toContain("name");
+  });
+
+  it("US-VAR-01 a cultivar without species is written Genus 'Cultivar' and names no species (owner decision 2026-12-31)", () => {
+    const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+    expect(check(hybrid).problems).toEqual([]);
+    expect(messagesOf({ ...hybrid, latin: "Philodendron erubescens 'Pink Princess'" })).toContain(
+      "latin is species, a space, a straight quote, the cultivar and a straight quote",
+    );
+    expect(rulesOf({ ...hybrid, latin: "philodendron 'Pink Princess'" })).toContain("name");
+    expect(messagesOf({ ...hybrid, latin: "philodendron 'Pink Princess'" })).toContain(
+      "the genus of a cultivar without species is one capitalised word",
+    );
+    expect(rulesOf({ ...hybrid, species: 5 })).toContain("name");
   });
 
   it("US-VAR-01 a cultivar row has no family, no GBIF key of its own and no synonyms", () => {
@@ -352,9 +371,14 @@ describe("US-BES-12 the values and provenance of a created entry", () => {
     expect(() => cultivarValues("id", "parent", row, "catalog seed x")).toThrow(
       "not a species name: ",
     );
-    expect(() =>
-      cultivarValues("id", "parent", asRow({ latin: "x", species: null, cultivar: "Albo" }), "s"),
-    ).toThrow("not a species name: ");
+    // A cultivar without a species (null) is no error here: it has its genus and no parent (owner decision 2026-12-31).
+    const hybrid = cultivarValues(
+      "id",
+      null,
+      asRow({ latin: "Philodendron 'Albo'", species: null, cultivar: "Albo" }),
+      "s",
+    );
+    expect(hybrid).toMatchObject({ genus: "Philodendron", epithet: null, parent: null });
   });
 
   it("US-BES-12 the provenance has one row per value that is set and has its source", () => {
@@ -404,5 +428,122 @@ describe("US-BES-12 the values and provenance of a created entry", () => {
       "synonym",
     ]);
     expect(namesOf(asRow(species("Aloe vera"))).map((n) => n.field)).toEqual(["latin"]);
+  });
+});
+
+// FR-BES-29, US-VAR-01 (issue 3439): a cultivar may cite the cited kinds (ADR 0026), with the license facts-only.
+const UNI = "https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/";
+const TRIO = "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/";
+const SHOP = "https://shop.example/tristar";
+const FACTS = "facts-only";
+const E25_TEXT = "gbif, wikidata or wikipedia";
+const CULTIVAR_TEXT = "gbif, wikidata, wikipedia, patent, register, garden, university or society";
+
+/** A cited source (FR-BES-29): its license is facts-only. */
+const cited = (name: string, url: string, extra: Record<string, unknown> = {}) =>
+  source(name, url, { license: FACTS, ...extra });
+
+describe("FR-BES-29 the cited sources of a cultivar row", () => {
+  it("US-VAR-01 a cultivar may cite a university page for its name with facts-only", () => {
+    const raw = cultivar("Chlorophytum comosum", "Variegatum", {
+      sources: { latin: cited("university", UNI) },
+    });
+    expect(check(raw).problems).toEqual([]);
+  });
+
+  it("FR-BES-29 the cited kinds are refused in a species row, which has E-25 sources only", () => {
+    const raw = species("Chlorophytum comosum", { sources: { latin: cited("university", UNI) } });
+    expect(messagesOf(raw)).toContain(`latin: source is ${E25_TEXT}`);
+  });
+
+  it("FR-BES-29 shop is a source of a trade name only, never of a value of the cultivar", () => {
+    const latin = cultivar("Stromanthe thalia", "Triostar", {
+      sources: { latin: cited("shop", SHOP) },
+    });
+    expect(messagesOf(latin)).toEqual([`latin: source is ${CULTIVAR_TEXT}`]);
+    const trade = cultivar("Stromanthe thalia", "Triostar", {
+      tradeNames: ["Tristar"],
+      sources: {
+        latin: source("wikipedia", WIKI),
+        tradeNames: [cited("shop", SHOP, { items: ["Tristar"] })],
+      },
+    });
+    expect(messagesOf(trade)).toEqual(["tradeNames: url is an https link on a host of shop"]);
+  });
+
+  it("FR-BES-29 facts-only is the license of a cited kind and of no E-25 source", () => {
+    const wikiFacts = cultivar("Monstera deliciosa", "Albo", {
+      sources: { latin: source("wikipedia", WIKI, { license: FACTS }) },
+    });
+    expect(messagesOf(wikiFacts)).toEqual([`latin: license is one of ${SEED_LICENSES.join(", ")}`]);
+    const uniCc = cultivar("Chlorophytum comosum", "Variegatum", {
+      sources: { latin: cited("university", UNI, { license: "CC-BY-4.0" }) },
+    });
+    expect(messagesOf(uniCc)).toEqual(["latin: license is facts-only"]);
+  });
+
+  it("FR-BES-29 a cited source is refused on a host that is not on its allowlist", () => {
+    const patent = cultivar("Monstera deliciosa", "Albo", {
+      sources: { latin: cited("patent", "https://patents.google.com/patent/USPP1") },
+    });
+    expect(messagesOf(patent)).toEqual(["latin: url is an https link on a host of patent"]);
+    const uniWiki = cultivar("Chlorophytum comosum", "Variegatum", {
+      sources: { latin: cited("university", WIKI) },
+    });
+    expect(messagesOf(uniWiki)).toEqual(["latin: url is an https link on a host of university"]);
+  });
+
+  it("US-VAR-01 a cultivar trade name with its university source passes", () => {
+    const raw = cultivar("Stromanthe thalia", "Triostar", {
+      tradeNames: ["Tristar"],
+      sources: {
+        latin: source("wikipedia", WIKI),
+        tradeNames: [cited("university", TRIO, { items: ["Tristar"] })],
+      },
+    });
+    expect(check(raw).problems).toEqual([]);
+  });
+});
+
+describe("FR-BES-29 the source of each trade name and the trade-name provenance", () => {
+  const trioRow = (tradeSources: unknown[], tradeNames = ["Tristar", "Mass Cane"]) =>
+    asRow(
+      cultivar("Stromanthe thalia", "Triostar", {
+        tradeNames,
+        sources: { latin: source("wikipedia", WIKI), tradeNames: tradeSources },
+      }),
+    );
+  const tradeRows = (row: SeedRow) =>
+    provenanceOf("id", row).filter((p) => p.field === "trade_names");
+
+  it("FR-BES-29 each trade name keeps the source that states it, a non-shop source first", () => {
+    const row = trioRow([
+      cited("shop", SHOP, { items: ["Tristar"] }),
+      cited("university", TRIO, { items: ["Tristar", "Mass Cane"] }),
+      source("wikipedia", WIKI, { items: ["Tristar"] }),
+    ]);
+    const pairs = tradeNameSources(row).map((n) => [n.name, n.source?.source]);
+    expect(pairs).toEqual([
+      ["Tristar", "university"],
+      ["Mass Cane", "university"],
+    ]);
+  });
+
+  it("FR-BES-29 the trade names cite one source only when one source states all of them", () => {
+    const [one] = tradeRows(
+      trioRow([cited("university", TRIO, { items: ["Tristar", "Mass Cane"] })]),
+    );
+    expect(one).toMatchObject({
+      origin: "source",
+      value: "Tristar; Mass Cane",
+      source: { source: "university" },
+    });
+    const [two] = tradeRows(
+      trioRow([
+        cited("university", TRIO, { items: ["Tristar"] }),
+        source("wikipedia", WIKI, { items: ["Mass Cane"] }),
+      ]),
+    );
+    expect(two).toMatchObject({ origin: "operator", value: "Tristar; Mass Cane", source: null });
   });
 });

@@ -73,7 +73,7 @@ function checkCareSources(values: Loose, sources: Loose, today: string): Problem
   for (const k of Object.keys(values)) {
     if (!Object.hasOwn(sources, k))
       problems.push(problem("source", `${k}: a set value needs its source`));
-    else problems.push(...checkSource(k, sources[k], false, today));
+    else problems.push(...checkSource(k, sources[k], false, { today }));
   }
   return problems;
 }

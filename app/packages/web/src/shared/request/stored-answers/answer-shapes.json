@@ -43,9 +43,9 @@
       }
     },
     "catalog/species": {
-      "shape": 2,
+      "shape": 3,
       "queries": {
-        "catalog/species": "a1a66c0a5063"
+        "catalog/species": "5911cc9d335d"
       }
     },
     "pokedex": {

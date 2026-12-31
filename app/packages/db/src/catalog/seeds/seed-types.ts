@@ -12,11 +12,39 @@ export const SEED_LICENSES: readonly string[] = [
   "CC-BY-SA-3.0",
 ];
 
-/** Hosts a source URL may have, per source (the catalog-seed-format document, "Sources"). */
+/** The license of a cited source (FR-BES-29, ADR 0026): names and short facts with a link and a day, no text, no pictures. */
+export const FACTS_ONLY_LICENSE = "facts-only";
+
+/** The E-25 sources (ADR 0026, items 1 to 3): the only sources of species rows and care rows. */
+export const E25_SOURCES = ["gbif", "wikidata", "wikipedia"] as const;
+
+/**
+ * The cited kinds (FR-BES-28, ADR 0026, issue 3439): cultivar entries only, with facts-only. A shop only proves that a
+ * trade name is in use, so a shop is a source of a trade name and of no other value.
+ */
+export const CITED_SOURCES = [
+  "patent",
+  "register",
+  "garden",
+  "university",
+  "society",
+  "shop",
+] as const;
+
+/**
+ * Hosts a source URL may have, per source: exactly the hosts the data uses (the catalog-seed-format document,
+ * "Sources"). A kind with an empty list has no host yet, so a row that cites it is refused until its host is added.
+ */
 export const SEED_SOURCE_HOSTS = {
   gbif: ["gbif.org", "www.gbif.org", "api.gbif.org"],
   wikidata: ["wikidata.org", "www.wikidata.org"],
   wikipedia: ["de.wikipedia.org", "en.wikipedia.org", "commons.wikimedia.org"],
+  patent: [],
+  register: [],
+  garden: [],
+  university: ["plants.ces.ncsu.edu"],
+  society: [],
+  shop: [],
 } as const;
 
 export type SeedSourceName = keyof typeof SEED_SOURCE_HOSTS;
