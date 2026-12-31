@@ -27,7 +27,8 @@
         "care/treatments/done": "d86697bacc87",
         "care/treatments/history": "40df58d988a1",
         "care/treatments/open": "a7d482b9d918",
-        "care/treatments/specimens": "cc67eb068290"
+        "care/treatments/specimens": "cc67eb068290",
+        "care/variegation": "22a8f4e8203e"
       }
     },
     "onboarding/style": {
@@ -68,7 +69,7 @@
       }
     },
     "collection": {
-      "shape": 3,
+      "shape": 4,
       "queries": {
         "collection/care-profile": "8307551a8af6",
         "collection/care-profile/facts": "c0232a2f7cf5",
@@ -76,11 +77,11 @@
         "collection/hints": "ed39858e5bc2",
         "collection/hints/plants": "327f19228bda",
         "collection/overview": "1d042cb83b26",
-        "collection/overview/card": "e947f2798f49",
-        "collection/overview/cards": "04a3c273218c",
+        "collection/overview/card": "6897f088346c",
+        "collection/overview/cards": "c70cb484c6a2",
         "collection/overview/repot-plan": "4738dfecb894",
-        "collection/overview/siblings": "5d1c7390f79c",
-        "collection/species-plant": "04a3c273218c"
+        "collection/overview/siblings": "1bf4bd737849",
+        "collection/species-plant": "c70cb484c6a2"
       }
     },
     "specimen-notes": {
