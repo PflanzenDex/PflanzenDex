@@ -21,6 +21,7 @@ export type { CollectorProgress, CollectorRank, TreeTotals } from "./rank";
 export type { Browsed, BrowseOptions, FamilyGroup, PokedexFilter, PokedexSort } from "./browse";
 export type {
   CatchDate,
+  CaughtCultivar,
   CaughtSpecies,
   Ownership,
   OwnershipDependencies,

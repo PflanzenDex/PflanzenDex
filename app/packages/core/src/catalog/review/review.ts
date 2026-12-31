@@ -11,7 +11,7 @@ import {
 } from "../../kernel";
 import { checkApprovalReadiness } from "./approval";
 import { isReviewer } from "../permissions";
-import { normalize, type SpeciesStore } from "../species";
+import { normalize, parentAmong, parentKey, type Species, type SpeciesStore } from "../species";
 import {
   DECISION_STATUS,
   DECISION_STATUS_REJECTED,
@@ -50,12 +50,38 @@ interface Deps {
 }
 
 /** The store's answer: the decided case, a refusal naming the approved twin (US-BES-10), or no such open case. */
-function settle(fresh: ReviewCase | { twin: ApprovedTwin } | null): Result<ReviewCase> {
+function settle(
+  fresh: ReviewCase | { twin: ApprovedTwin } | { parentGone: true } | null,
+  content?: Species,
+): Result<ReviewCase> {
   if (fresh === null) return failed(appError("review.not_found"));
   if ("twin" in fresh) {
     return failed(appError("review.name_approved", { data: { existing: fresh.twin } }));
   }
+  if ("parentGone" in fresh) return speciesMissing(content);
   return ok(fresh);
+}
+
+/** A cultivar entry cannot be approved before its species (US-VAR-01). */
+const speciesMissing = (content: Species | undefined): Result<ReviewCase> =>
+  failed(
+    appError("review.species_missing", {
+      data: { species: [content?.genus, content?.epithet].filter(Boolean).join(" ") },
+    }),
+  );
+
+/** A cultivar entry is linked to its approved species, a species to nothing (US-VAR-01, FR-VAR-01). */
+async function approveSpecies(
+  deps: Deps,
+  input: Decision,
+  content: Species,
+): Promise<Result<ReviewCase>> {
+  const { store, species, userId } = deps;
+  const key = parentKey(content);
+  const parent = key === null ? null : parentAmong(await species.exact(userId, key));
+  if (key !== null && !parent) return speciesMissing(content);
+  const latinKey = normalize(content.latinName);
+  return settle(await store.approve(userId, input.id, latinKey, parent?.id ?? null), content);
 }
 
 /**
@@ -82,7 +108,7 @@ async function decideOpenCase(
         }),
       );
     }
-    return settle(await store.approve(userId, input.id, normalize(content.latinName)));
+    return approveSpecies(deps, input, content);
   }
   return settle(await store.decide(userId, input.id, input.status, input.reason));
 }

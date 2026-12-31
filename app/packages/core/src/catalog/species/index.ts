@@ -8,6 +8,8 @@ export { parseSpeciesSearchParams } from "./lookup/search-params";
 export type { SpeciesSearchField, SpeciesSearchParams } from "./lookup/search-params";
 export type { SpeciesHint } from "./lookup/hints";
 export { LATIN_NAME_RULE, normalize, parseLatin } from "./naming/name";
+export { parentAmong, parentKey } from "./naming/link";
+export type { CultivarFacts, ParentSpecies } from "./link-types";
 export { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "./naming/distance";
 export { SPECIES_NAMING_RULE, checkSpeciesName } from "./naming/rule";
 export type { NameExample, SpeciesNameCheck } from "./naming/rule";

@@ -146,14 +146,17 @@ export interface ReviewStore {
   ): Promise<ReviewCase | null>;
   /**
    * Approves an open species case (US-BES-10). The check for an approved species that holds the Latin name key
-   * `latinKey` and the approval are one step: `{ twin }` names such a species and nothing is decided. `null`: the case
-   * does not exist. A separate method, because the check and the approval must share one transaction.
+   * `latinKey` and the approval are one step: `{ twin }` names such a species and nothing is decided. `parentId` (a
+   * cultivar entry, US-VAR-01) links the entry to that species in the same step; `{ parentGone }` when it cannot be
+   * linked any more and nothing is decided. `null`: the case does not exist. A separate method, because the check, the
+   * link and the approval must share one transaction.
    */
   approve(
     userId: string,
     id: string,
     latinKey: string,
-  ): Promise<ReviewCase | { twin: ApprovedTwin } | null>;
+    parentId: string | null,
+  ): Promise<ReviewCase | { twin: ApprovedTwin } | { parentGone: true } | null>;
   /** Approved species that share a Latin name key (two or more), for the read-only notice of the review list. */
   approvedDuplicates(userId: string): Promise<readonly ApprovedDuplicate[]>;
   /**

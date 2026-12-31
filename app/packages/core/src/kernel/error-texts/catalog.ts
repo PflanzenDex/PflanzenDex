@@ -24,6 +24,8 @@ export const REVIEW_ERROR_TEXTS = {
     "Der Vorschlag konnte für das Zusammenführen gerade nicht gesperrt werden. Es wurde nichts geändert; versuche es gleich noch einmal.",
   "review.name_approved":
     "Diesen lateinischen Namen gibt es schon freigegeben. Führe den Vorschlag mit der vorhandenen Art zusammen.",
+  "review.species_missing":
+    "Die Art zu dieser Sorte ist noch nicht freigegeben. Gib zuerst die Art frei, dann die Sorte. Es wurde nichts geändert.",
 } as const;
 
 export const CORRECTION_ERROR_TEXTS = {
