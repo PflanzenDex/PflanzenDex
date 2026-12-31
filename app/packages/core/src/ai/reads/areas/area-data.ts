@@ -58,7 +58,8 @@ export const WISH_TEXTS = ["name", "title", "german"];
 
 /**
  * The caught species (POK) and the unidentified specimens beside them: a Latin name is a catalog text, a species
- * proposal of a keeper can become one (FR-KI-07); a specimen name is the keeper's.
+ * proposal of a keeper can become one (FR-KI-07), so can the names of a cultivar (US-VAR-02); a specimen name is the
+ * keeper's.
  */
 export const POKEDEX_OWNERSHIP_TEXTS = [
   "germanName",
@@ -67,6 +68,8 @@ export const POKEDEX_OWNERSHIP_TEXTS = [
   "genus",
   "chips",
   "familyLatin",
+  "cultivars[].latinName",
+  "cultivars[].germanName",
   "unidentified[].specimenName",
   "unidentified[].latinName",
   "unidentified[].text",
@@ -82,6 +85,8 @@ export const POKEDEX_CARD_TEXTS = [
   "species",
   "genus",
   "family",
+  "cultivars[].latinName",
+  "cultivars[].germanName",
 ];
 
 /** The overview of the achievements (ACH): the specimen names of the first step and of every open step. */

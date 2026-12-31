@@ -55,6 +55,13 @@ function familyValue(species: SpeciesView) {
   );
 }
 
+/** The synonyms of a species; those of a cultivar entry are its trade names, shown at the top of the page (US-VAR-01). */
+function synonymFacts(species: SpeciesView): Fact[] {
+  if (species.cultivar !== null) return [];
+  const value = species.synonyms.length > 0 ? species.synonyms.join(", ") : null;
+  return [{ label: t("fact.synonyms"), value }];
+}
+
 /**
  * Herkunft of the species page (US-POK-09, issue 1985): genus, family, synonyms and story, then one line per source. With no
  * source at all the source is a row with "unbekannt" (P-08).
@@ -71,10 +78,7 @@ export function OriginTab({
   const facts: Fact[] = [
     { label: t("fact.genus"), value: species.genus },
     { label: t("fact.family"), value: familyValue(species) },
-    {
-      label: t("fact.synonyms"),
-      value: species.synonyms.length > 0 ? species.synonyms.join(", ") : null,
-    },
+    ...synonymFacts(species),
     ...(story.shown ? [{ label: t("fact.story"), value: storyValue(story, parts) }] : []),
     ...(lines.length === 0 && !story.credit ? [{ label: t("fact.source"), value: null }] : []),
   ];

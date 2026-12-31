@@ -37,6 +37,10 @@ const REGISTER: Record<string, readonly [Status, string]> = {
     "gated",
     "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013)",
   ],
+  catalog_link_parent: [
+    "gated",
+    "reviewer check in the function; sets the parent species of the cultivar behind one review case, found by its id, and reads only catalog rows with an explicit status (migration 0043)",
+  ],
   invitation_required: ["gated", "one global setting row"],
   set_invitation_only: ["gated", "operator"],
   create_invitation: ["scoped", "operator, created_by is the caller"],

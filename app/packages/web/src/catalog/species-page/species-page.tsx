@@ -133,6 +133,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             shownTab={shownTab}
             {...(pane ? { notice: notes } : {})}
             edit={props.profileSection && <CareOpener />}
+            tab={props.tab}
           />
           <ReproposeLayer
             api={props.api}

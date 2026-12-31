@@ -1,10 +1,12 @@
 // Ownership of species ("gefangen") derived from the specimens (US-POK-06, P-01): nothing is stored. Caught means at
 // least one active specimen of the account refers to the species (the same `isActive` rule as everywhere,
-// US-BES-07). A specimen without an epithet or with an unreadable species does not count, but is named with what fixes
-// it instead of vanishing (P-09, P-10). Only the data of the account flows in (P-04).
+// US-BES-07). A specimen of a linked cultivar entry counts for its species (US-VAR-02). A specimen without an epithet
+// or with an unreadable species does not count, but is named with what fixes it instead of vanishing (P-09, P-10). Only
+// the data of the account flows in (P-04).
 import type { Species } from "../../catalog";
 import { isActive, type SpecimenRow } from "../../collection";
 import { earliest, specimenCatchDate } from "./catch-date";
+import { countedAs, cultivarCards, cultivarsOf, readParents, type SpeciesRead } from "./cultivars";
 import { speciesKey } from "./species-key";
 import type {
   CatchDate,
@@ -69,12 +71,14 @@ const NONE: Details = {
 /** Catch date per species key across ALL specimens, archived too (US-POK-07). */
 function catchDates(
   all: readonly SpecimenRow[],
-  read: ReadonlyMap<string, Species | null>,
+  read: SpeciesRead,
+  parents: SpeciesRead,
   timeZone: string,
 ): Map<string, CatchDate> {
   const per = new Map<string, CatchDate[]>();
   for (const z of all) {
-    const name = read.get(z.speciesId)?.latinName ?? null;
+    const row = read.get(z.speciesId) ?? null;
+    const name = row === null ? null : countedAs(row, parents).latinName;
     const species = name === null ? null : speciesKey(name).species;
     if (species === null) continue;
     per.set(species, [...(per.get(species) ?? []), specimenCatchDate(z, timeZone)]);
@@ -91,23 +95,32 @@ interface Entry extends Details {
   count: number;
 }
 
-/** The key of a species that can be caught: with both genus and epithet (US-POK-06); otherwise `null`. */
-function countable(row: Species | null) {
-  const key = row === null ? null : speciesKey(row.latinName);
-  return key !== null && key.species !== null && key.genus !== null
-    ? { species: key.species, genus: key.genus, chip: key.chip }
-    : null;
+/**
+ * The key a specimen of `row` counts under: the species it counts as needs both genus and epithet (US-POK-06), else
+ * `null`. The chip comes from the specimen's own name; `card` is the plain species before a cultivar.
+ */
+function countable(row: Species, parents: SpeciesRead) {
+  const card = countedAs(row, parents);
+  const key = speciesKey(card.latinName);
+  if (key.species === null || key.genus === null) return null;
+  const { chip } = speciesKey(row.latinName);
+  return {
+    species: key.species,
+    genus: key.genus,
+    chip,
+    card,
+    plain: card !== row || chip === null,
+  };
 }
 
-/** The entry of a species after one more specimen of `row` joined it. */
+/** The entry of a species after one more specimen joined it. */
 function addSpecimen(
   have: Entry | undefined,
-  row: Species,
-  key: { genus: string; chip: string | null },
+  key: NonNullable<ReturnType<typeof countable>>,
 ): Entry {
   const entry = have ?? {
     ...NONE,
-    speciesId: row.id,
+    speciesId: key.card.id,
     plain: false,
     genus: key.genus,
     chips: new Set(),
@@ -116,15 +129,15 @@ function addSpecimen(
   if (key.chip !== null) entry.chips.add(key.chip);
   return {
     ...entry,
-    ...merged(entry, row, key.chip === null),
-    speciesId: key.chip === null && !entry.plain ? row.id : entry.speciesId,
-    plain: entry.plain || key.chip === null,
+    ...merged(entry, key.card, key.plain),
+    speciesId: key.plain && !entry.plain ? key.card.id : entry.speciesId,
+    plain: entry.plain || key.plain,
     count: entry.count + 1,
   };
 }
 
 /** Splits the active specimens into caught species (by key) and the ones that cannot count yet (P-10). */
-function collect(rows: readonly SpecimenRow[], read: ReadonlyMap<string, Species | null>) {
+function collect(rows: readonly SpecimenRow[], read: SpeciesRead, parents: SpeciesRead) {
   const caught = new Map<string, Entry>();
   const open: UnidentifiedSpecimen[] = [];
   // Fixed order, so which cultivar represents a card never depends on the order of the specimens.
@@ -137,12 +150,12 @@ function collect(rows: readonly SpecimenRow[], read: ReadonlyMap<string, Species
   );
   for (const z of ordered) {
     const row = read.get(z.speciesId) ?? null;
-    const key = countable(row);
-    if (row === null || key === null) {
+    const key = row === null ? null : countable(row, parents);
+    if (key === null) {
       open.push(unidentified(z, row?.latinName ?? null));
       continue;
     }
-    caught.set(key.species, addSpecimen(caught.get(key.species), row, key));
+    caught.set(key.species, addSpecimen(caught.get(key.species), key));
   }
   return { caught, open };
 }
@@ -154,12 +167,16 @@ export async function pokedexOwnership(
 ): Promise<Ownership> {
   const all = await deps.specimens.list(userId);
   const read = await readSpecies(deps, userId, all);
-  const dates = catchDates(all, read, timeZone);
-  const { caught, open } = collect(all.filter(isActive), read);
+  const parents = await readParents(deps, userId, read);
+  const dates = catchDates(all, read, parents, timeZone);
+  const active = all.filter(isActive);
+  const { caught, open } = collect(active, read, parents);
+  const cultivars = cultivarCards({ all, active }, { read, parents }, timeZone);
   const byName = (a: string, b: string) => a.localeCompare(b, "de");
   const list: CaughtSpecies[] = [...caught]
     .map(([species, e]) => ({
       species,
+      ...cultivarsOf(cultivars, species),
       speciesId: e.speciesId,
       source: e.source,
       genus: e.genus,

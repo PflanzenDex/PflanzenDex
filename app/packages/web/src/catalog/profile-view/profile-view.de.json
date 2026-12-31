@@ -16,6 +16,8 @@
   "fact.hacks": "Wuchs-Hacks",
   "fact.etiolation": "Vergeilungsanzeichen",
   "fact.success": "Erfolgskriterien",
+  "cultivar.soldAs": "Auch verkauft als {names}",
+  "cultivar.species": "Art",
   "fact.genus": "Gattung",
   "fact.family": "Familie",
   "fact.synonyms": "Synonyme",

@@ -12,7 +12,7 @@ import type {
 
 import type { ApprovedDuplicate, ApprovedTwin } from "../types";
 
-const RANK = { latin: 0, german: 1, english: 2, synonym: 3 } as const;
+const RANK = { latin: 0, german: 1, english: 2, synonym: 3, trade: 4 } as const;
 
 type Row = Species & { creator: string; names: readonly SpeciesName[] };
 

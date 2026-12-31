@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigationType } from "react-router";
-import type { CollectorCard as Card } from "@pflanzendex/core";
+import type { CaughtCultivar, CollectorCard as Card } from "@pflanzendex/core";
 import { useCardPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page.ids";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { GALLERY_LIST } from "@/shared/patterns/layout/columns/gallery-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { CARD_PART, lastCard, partsFor, rememberShown, shownAt } from "../card-place";
-import { CollectorTile } from "../collector-tile/collector-tile";
+import { CollectorTile, CultivarTile } from "../collector-tile/collector-tile";
 import table from "./collector-grid.de.json";
 
 const t = texts(table);
 
 const tilesFor = (cards: readonly Card[], species: string | null) =>
   partsFor(cards.findIndex((c) => c.species === species));
+
+/** One tile of the grid: the card of a species, or the extra card of a caught cultivar of it (US-VAR-02). */
+type Tile = { card: Card; cultivar?: CaughtCultivar };
+
+/** The tiles of the cards in their order, each cultivar right after its species. The parts of the grid count cards only. */
+const withCultivars = (cards: readonly Card[]): Tile[] =>
+  cards.flatMap((card) => [
+    { card },
+    ...(card.cultivars ?? []).map((cultivar) => ({ card, cultivar })),
+  ]);
 
 /**
  * How many tiles the grid draws: one part, one more each time its end comes near. It holds at least the part with the card
@@ -46,20 +56,28 @@ export function CollectorGrid({ cards }: { cards: readonly Card[] }) {
   const { count, more } = useShown(cards, open);
   return (
     <ScrollEntries
-      items={cards.slice(0, count)}
+      items={withCultivars(cards.slice(0, count))}
       pageSize={CARD_PART}
       label={t("label")}
-      getKey={(c) => c.species}
+      getKey={({ card, cultivar }) => cultivar?.speciesId ?? card.species}
       listClassName={GALLERY_LIST}
+      // The end marker names the species cards: a cultivar card counts as no species (US-VAR-02).
+      end={cards.length}
       paging={{
-        total: cards.length,
+        total: withCultivars(cards).length,
         loading: false,
         onMore: more,
         onRetry: more,
         loadingText: t("loading"),
         retryText: t("retry"),
       }}
-      renderItem={(c) => <CollectorTile card={c} current={c.species === open} />}
+      renderItem={({ card, cultivar }) =>
+        cultivar ? (
+          <CultivarTile card={card} cultivar={cultivar} />
+        ) : (
+          <CollectorTile card={card} current={card.species === open} />
+        )
+      }
     />
   );
 }

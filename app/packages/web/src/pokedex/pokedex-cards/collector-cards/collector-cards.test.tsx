@@ -215,6 +215,74 @@ describe("US-POK-01 · US-QS-32 the collector cards are a page with a grid of sm
   });
 });
 
+/** A caught species with one caught cultivar of it, and a species not caught yet. */
+const WITH_CULTIVAR = [
+  card({
+    species: "Monstera deliciosa",
+    state: "caught",
+    specimenCount: 1,
+    cultivars: [
+      {
+        speciesId: "c1",
+        latinName: "Monstera deliciosa 'Thai Constellation'",
+        germanName: null,
+        specimenCount: 1,
+        caughtDate: { date: "2027-01-02", source: "caught_at" },
+      },
+    ],
+  }),
+  card({ number: 2, species: "Ficus lyrata" }),
+];
+
+/** A grid longer than the window: jsdom has no layout, so the end marker reads this. */
+function stubTallList() {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly callback: () => void) {}
+      observe() {
+        this.callback();
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({
+    top: 0,
+    bottom: 5000,
+  } as DOMRect);
+}
+
+describe("US-VAR-02 a caught cultivar is an extra card under its species (US-POK-01)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("US-VAR-02 it stands after its species card with the same number, marked as a cultivar, and opens its entry", async () => {
+    vi.stubGlobal("fetch", answer(WITH_CULTIVAR));
+    view();
+    await screen.findByRole("grid", { name: "Sammlerkarten" });
+    expect(links().map((l) => l.getAttribute("href"))).toEqual([
+      "/collection/card/Monstera%20deliciosa",
+      "/collection/species/c1",
+      "/collection/card/Ficus%20lyrata",
+    ]);
+    const cultivar = links()[1] as HTMLElement;
+    expect(plain(cultivar.textContent).replace(/\s+/g, " ").trim()).toBe(
+      "#001 · Sorte, gefangenMonstera deliciosa 'Thai Constellation'",
+    );
+    expect(cultivar.querySelector("img")).toBeNull();
+    await userEvent.click(cultivar);
+    expect(screen.getByTestId("where").textContent).toBe("/collection/species/c1");
+  });
+
+  it("US-VAR-02 it counts as no species: the end of the grid names the species cards only", async () => {
+    stubTallList();
+    vi.stubGlobal("fetch", answer(WITH_CULTIVAR));
+    view();
+    expect(await screen.findByText("Das waren alle 2")).toBeTruthy();
+    expect(links()).toHaveLength(3);
+  });
+});
+
 describe("US-QS-32 · the collector cards open with the skeleton of the grid at once (SG-STATE-02)", () => {
   it("US-QS-32 · the skeleton shows one status with the loading text and a quiet line after 1 s", () =>
     expectQuietLoadingLine(<CollectorCardsSkeleton label={table["loading"]} />));

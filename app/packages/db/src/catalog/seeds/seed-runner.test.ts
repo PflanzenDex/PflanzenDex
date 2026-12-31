@@ -138,7 +138,7 @@ describe("US-VAR-02 a cultivar by its trade names", () => {
       for (const [term, display] of cases) {
         const hits = (await reader.search(db.operator, nameKey(term))).species;
         expect(hits.map((h) => [h.latinName, h.hit])).toEqual([
-          ["Monstera deliciosa 'Albo'", { field: "synonym", display }],
+          ["Monstera deliciosa 'Albo'", { field: "trade", display }],
         ]);
       }
     } finally {

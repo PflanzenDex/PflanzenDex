@@ -208,6 +208,33 @@ describe("US-POK-01 collector cards", () => {
   });
 });
 
+describe("US-VAR-02 the cultivar cards of a species card", () => {
+  const cultivar = {
+    speciesId: "c1",
+    latinName: "Monstera deliciosa 'Thai Constellation'",
+    germanName: null,
+    specimenCount: 1,
+    caughtDate: { date: "2026-05-02", source: "caught_at" },
+  } as const;
+
+  it("US-VAR-02 carries the caught cultivars on the species card, without a card number or count of their own", () => {
+    const cards = collectorCards(
+      [row("Monstera deliciosa"), row("Zamia furfuracea", { order: "Zamiales" })],
+      [],
+      [caught("Monstera deliciosa", { cultivars: [cultivar] })],
+    );
+    expect(cards).toHaveLength(2);
+    expect(cards[0]?.cultivars).toEqual([cultivar]);
+    expect(cards.map((c) => c.number)).toEqual([1, 2]);
+    expect(cards[1]).not.toHaveProperty("cultivars");
+  });
+
+  it("US-VAR-02 a caught species without a cultivar has no cultivar list", () => {
+    const [card] = collectorCards([row("Ficus benjamina")], [], [caught("Ficus benjamina")]);
+    expect(card).not.toHaveProperty("cultivars");
+  });
+});
+
 describe("US-POK-13 rarity in nature on the card", () => {
   const source = { url: "https://api.gbif.org/v1/x", retrievedAt: "2026-10-16T10:00:00.000Z" };
   const rarity = (category: "LC" | "VU" | "EW" | "DD") => ({
