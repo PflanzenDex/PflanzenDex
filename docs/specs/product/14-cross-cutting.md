@@ -874,7 +874,7 @@ Context: issue 3449 and the owner decisions of 2026-12-31. A swipe moves to the 
 
 A **neighbour** is the item before or after the shown one in the list that the keeper came from. A **section switch** is a visible control that exchanges the content below it between named parts of one page: a tab strip, or a segmented control that changes the mode. A filter, a grouping, an order, a form value and a setting are no section switch.
 
-Pages with neighbours: the plant page, the archived plant page, the species page, the collector card page (built) and the wish page (assumption: a wish counts as a species of its list). Pages with a section switch: the Sammlung (four modes), "Entdecken" (two modes), the plant page (four tabs, and the switch inside "Verlauf"), the species page (three tabs), "Lichtbedarf und Einstufung", the treatments, the exchange and the review list.
+Pages with neighbours: the plant page, the archived plant page, the species page, and the collector card page (built). Whether the wish page has neighbours too is an open owner question. Pages with a section switch: the Sammlung (four modes), "Entdecken" (two modes), the plant page (four tabs, and the switch inside "Verlauf"), the species page (three tabs), "Lichtbedarf und Einstufung", the treatments, the exchange and the review list.
 
 Acceptance criteria, both kinds:
 
