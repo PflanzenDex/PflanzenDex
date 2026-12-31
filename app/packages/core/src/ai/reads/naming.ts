@@ -68,6 +68,21 @@ export function nearestNames(items: readonly Named[], norm: string): string[] {
     .map((x) => x.label);
 }
 
+const NUMBER = /^\s*\d+\s*$/;
+
+/**
+ * A light zone by id, number or name (FR-KI-15). A plain number is the number of a zone or a whole name, never a part of a
+ * name: "5" is not the zone "LED 5000K" (issue 3406).
+ */
+export function resolveZone(
+  zones: readonly { id: string; name: string }[],
+  numbers: ReadonlyMap<string, number>,
+  ref: string,
+): Resolution {
+  const items = named(zones, (id) => [String(numbers.get(id) ?? "")]);
+  return resolveName(items, ref, { partial: !NUMBER.test(ref) });
+}
+
 const toCandidates = (items: readonly Named[]): Candidate[] =>
   items.slice(0, NAMING_LIMITS.candidates).map((i) => ({ id: i.id, name: i.label }));
 
@@ -89,9 +104,14 @@ function decide(hits: readonly Named[], cut: boolean): Resolution | null {
  * Resolves a reference among the entities of the account (FR-KI-15): an id is taken as it is (the read that follows
  * answers `not_found` for an id the account does not have); a name is matched exactly first, then as a part of a name.
  * One hit is used, several hits are candidates and nothing is done (KI-R4), none gives the nearest names. `cut` says that
- * the pool was cut at a cap (FR-BES-24): exact names are complete anyway, so it applies to partial names only.
+ * the pool was cut at a cap (FR-BES-24): exact names are complete anyway, so it applies to partial names only. With `partial`
+ * false only a whole name counts.
  */
-export function resolveName(items: readonly Named[], ref: string, cut = false): Resolution {
+export function resolveName(
+  items: readonly Named[],
+  ref: string,
+  { cut = false, partial = true }: { readonly cut?: boolean; readonly partial?: boolean } = {},
+): Resolution {
   if (isId(ref)) return { kind: "found", id: ref.toLowerCase() };
   const norm = normalizeName(ref);
   const names = (i: Named) => i.names.map(normalizeName);
@@ -100,11 +120,11 @@ export function resolveName(items: readonly Named[], ref: string, cut = false): 
     false,
   );
   if (exact) return exact;
-  const partial = decide(
-    items.filter((i) => names(i).some((n) => norm !== "" && n.includes(norm))),
+  const parts = decide(
+    items.filter((i) => partial && names(i).some((n) => norm !== "" && n.includes(norm))),
     cut,
   );
-  return partial ?? { kind: "none", nearest: nearestNames(items, norm) };
+  return parts ?? { kind: "none", nearest: nearestNames(items, norm) };
 }
 
 /** The refusal of an unresolved reference: candidates (KI-R4) or the entity's `not_found` with the nearest names. */

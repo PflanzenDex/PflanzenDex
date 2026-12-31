@@ -417,6 +417,51 @@ describe("US-LIC-05 renaming changes no assignment (id instead of text)", () => 
     expect(store.locations[0]).toMatchObject({ name: "Regal", lightZoneId: z.value.id });
   });
 
+  it("US-KI-15 P-10 issue 3406 an update of named fields writes those only, whatever else its input says", async () => {
+    const z = await call(create(), { name: "Lampe 2", luxCeiling: 15000, ppfd: 300 });
+    const s = await call(locationSetUp(store.locationAdapter()), {
+      name: "Regal",
+      kind: "outdoor",
+    });
+    if (!z.ok || !s.ok) throw new Error("Create failed");
+    const only = new Set(["name"]);
+    const zone = await call(lightZoneUpdate(store.zoneAdapter(), only), {
+      id: z.value.id,
+      name: "Neu",
+      luxCeiling: 5,
+      ppfd: null,
+      daylight: true,
+    });
+    expect(zone.ok && zone.value).toMatchObject({ ...z.value, name: "Neu" });
+    const place = await call(locationUpdate(store.locationAdapter(), only), {
+      id: s.value.id,
+      name: "Bad",
+      kind: "indoor",
+      lightZoneId: z.value.id,
+    });
+    expect(place.ok && place.value).toMatchObject({ ...s.value, name: "Bad" });
+  });
+
+  it("Q-123 P-10 issue 3406 a zone that moves up gets its new order number and nothing else", async () => {
+    for (const [name, luxCeiling] of [
+      ["Eins", 10],
+      ["Zwei", 20],
+      ["Drei", 40],
+    ] as const)
+      await call(create(), { name, luxCeiling });
+    const adapter = store.zoneAdapter();
+    const writes: object[] = [];
+    const watched = {
+      ...adapter,
+      update: async (...args: Parameters<typeof adapter.update>) => {
+        writes.push(args[2]);
+        return adapter.update(...args);
+      },
+    };
+    await call(lightZoneCreate(watched), { name: "Mitte", luxCeiling: 30 });
+    expect(writes).toEqual([{ sortOrder: 4 }]);
+  });
+
   it("renaming a location leaves zone and kind untouched", async () => {
     const z = await call(create(), { name: "Lampe 2", luxCeiling: 15000 });
     if (!z.ok) throw new Error("Create failed");

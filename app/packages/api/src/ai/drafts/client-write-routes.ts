@@ -4,13 +4,14 @@ import {
   type AiLogStore,
   type CollectionReadSource,
   type DraftStore,
+  type IdempotencyStore,
   type ClientWrite,
   type ClientWriteSource,
   type TreatmentPort,
   type WateringStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { answeredFailure, errorBody, keyMissing, statusFor } from "../../kernel";
 import { imageLimit, textLimit } from "../guard/message-size";
 import {
   aiCall,
@@ -18,6 +19,7 @@ import {
   type AiEnv,
   type ClientGuardOptions,
 } from "../guard/client-auth";
+import { digestedKeys } from "./write-keys";
 
 /** The path of each write tool; a parameter is the argument of that name, an id or a readable name (FR-KI-15). */
 export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
@@ -62,7 +64,8 @@ const objectOf = (b: unknown): Record<string, unknown> =>
  * With the right "write" the app's own operation runs at once (KI-R10) and the answer shows what changed; with "create
  * drafts" a draft of the same content arises (201) and the answer names the right to request (step-up, US-KI-07). A
  * measurement whose quality the client declares as judged by the AI is a draft with either right (KI-R3). A
- * foreign or unknown reference answers `not_found` (P-04).
+ * foreign or unknown reference answers `not_found` (P-04). A retry with the same key and arguments gets the first answer of a
+ * write, also when its reference no longer resolves (US-QS-03, issue 3406).
  */
 export function clientWriteRoutes(
   guard: ClientGuardOptions,
@@ -73,6 +76,7 @@ export function clientWriteRoutes(
     treatments: TreatmentPort;
     drafts: DraftStore;
     log: AiLogStore;
+    idempotency: IdempotencyStore;
   },
   clock: () => Date,
 ): Hono<AiEnv> {
@@ -84,6 +88,7 @@ export function clientWriteRoutes(
     treatments: stores.treatments,
     drafts: stores.drafts,
     log: stores.log,
+    idempotency: digestedKeys(stores.idempotency),
   };
   for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][]) {
     const limit = write === PHOTO_WRITE ? imageLimit : textLimit;
@@ -96,7 +101,10 @@ export function clientWriteRoutes(
         input: { ...body, ...c.req.param() },
         key,
       });
-      if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
+      if (!r.ok) {
+        const failure = answeredFailure(r.error);
+        return c.json(errorBody(failure), statusFor(failure));
+      }
       const created = r.value.mode === "draft" ? r.value.created : CREATES.has(write);
       return c.json(r.value, created ? 201 : 200);
     });

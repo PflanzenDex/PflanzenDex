@@ -29,6 +29,7 @@ import { clientDiscoverRoutes } from "./discover/client-discover-routes";
 import { clientReadRoutes } from "./reads/client-read-routes";
 import { clientRulesRoutes } from "./reads/rules-routes";
 import { clientTaskRoutes } from "./tasks/client-task-routes";
+import { IdempotencyPostgres } from "@pflanzendex/db";
 import { clientDraftRoutes } from "./drafts/client-draft-routes";
 import { clientWriteRoutes } from "./drafts/client-write-routes";
 import { clientAuthentication, type AiEnv } from "./guard/client-auth";
@@ -43,6 +44,12 @@ export const WELL_KNOWN = "/.well-known/oauth-protected-resource";
  * (`/api/x` becomes `/x`); `http://localhost:3000/mcp` names `http://localhost:3000/.well-known/...`.
  */
 export const metadataUrlOf = (resource: string) => new URL(`.${WELL_KNOWN}`, resource).toString();
+
+/**
+ * How long a write tool may run (starting value, assumption). A retry after that time runs again, in case the first call was
+ * cut off; the key of the app's operation still keeps it from writing twice (US-QS-03, issue 3406).
+ */
+const WRITE_RUNS_SECONDS = 60;
 
 /** What the client routes read from: the stores of the connection, drafts and tasks and the ports of the app. */
 export interface ClientStores {
@@ -126,7 +133,8 @@ export function clientRoutes(pool: Pool, opt: AiAccessOptions, stores: ClientSto
   client.route("/", clientDraftRoutes(guard, { drafts, types, log, tasks }, clock));
   client.route("/", clientDiscoverRoutes(guard, { discover, drafts, log }, clock));
   client.route("/", clientReadRoutes(guard, readStores(stores, clock), clock));
-  client.route("/", clientWriteRoutes(guard, stores, clock));
+  const idempotency = new IdempotencyPostgres(pool, { runningSeconds: WRITE_RUNS_SECONDS });
+  client.route("/", clientWriteRoutes(guard, { ...stores, idempotency }, clock));
   client.route("/", clientTaskRoutes(guard, { tasks, log }, opt.resource, clock));
   client.route("/", clientRulesRoutes(guard, { log }, stores.sources !== undefined, clock));
   // The MCP endpoint (E-04): JSON-RPC tools over the routes above, with the caller's token and the same guards.

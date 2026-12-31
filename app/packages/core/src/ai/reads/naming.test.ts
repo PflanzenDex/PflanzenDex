@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { normalizeName, referenceError, resolveName, type Named, type Resolution } from "./naming";
+import {
+  normalizeName,
+  referenceError,
+  resolveName,
+  resolveZone,
+  type Named,
+  type Resolution,
+} from "./naming";
 
 const item = (id: string, ...names: string[]): Named => ({ id, label: names[0] ?? id, names });
 const specimens = [
@@ -84,7 +91,7 @@ describe("FR-KI-15 candidates say when more match than they list", () => {
   });
 
   it("FR-KI-15 partial hits with a cut pool: more true, even with few hits", () => {
-    expect(resolveName(specimens, "Aloe vera", true)).toMatchObject({
+    expect(resolveName(specimens, "Aloe vera", { cut: true })).toMatchObject({
       kind: "ambiguous",
       more: true,
     });
@@ -92,11 +99,14 @@ describe("FR-KI-15 candidates say when more match than they list", () => {
 
   it("FR-KI-15 exact hits with a cut pool: more false", () => {
     const twins = [item("x", "Regal"), item("y", "Regal")];
-    expect(resolveName(twins, "regal", true)).toMatchObject({ kind: "ambiguous", more: false });
+    expect(resolveName(twins, "regal", { cut: true })).toMatchObject({
+      kind: "ambiguous",
+      more: false,
+    });
   });
 
   it("FR-KI-15 one partial hit with a cut pool: ambiguous with that one candidate and more true, not found", () => {
-    expect(resolveName([item("m", "Monstera deliciosa")], "monstera", true)).toEqual({
+    expect(resolveName([item("m", "Monstera deliciosa")], "monstera", { cut: true })).toEqual({
       kind: "ambiguous",
       candidates: [{ id: "m", name: "Monstera deliciosa" }],
       more: true,
@@ -104,12 +114,35 @@ describe("FR-KI-15 candidates say when more match than they list", () => {
   });
 
   it("FR-KI-15 one exact hit with a cut pool: found", () => {
-    expect(resolveName(specimens, "Monstera deliciosa", true)).toEqual({ kind: "found", id: "c" });
+    expect(resolveName(specimens, "Monstera deliciosa", { cut: true })).toEqual({
+      kind: "found",
+      id: "c",
+    });
   });
 
   it("FR-KI-15 one partial hit with a complete pool: found", () => {
-    expect(resolveName(specimens, "monstera", false)).toEqual({ kind: "found", id: "c" });
+    expect(resolveName(specimens, "monstera", { cut: false })).toEqual({ kind: "found", id: "c" });
   });
+
+  it.each([
+    ["3", { kind: "found", id: "z3" }],
+    [" 2 ", { kind: "found", id: "z2" }],
+    ["7", { kind: "found", id: "z1" }],
+    ["5000K", { kind: "found", id: "z3" }],
+    ["5", { kind: "none" }],
+    ["5000", { kind: "none" }],
+  ])(
+    "FR-KI-15 issue 3406 the zone reference %o: a number is a zone's number or whole name, never a part",
+    (ref, found) => {
+      const zones = [
+        { id: "z1", name: "7" },
+        { id: "z2", name: "Fenster" },
+        { id: "z3", name: "LED 5000K" },
+      ];
+      const numbers = new Map(zones.map((z, i) => [z.id, i + 1]));
+      expect(resolveZone(zones, numbers, ref)).toMatchObject(found);
+    },
+  );
 
   it("FR-KI-15 the refusal carries more in its data", () => {
     const amb = referenceError(

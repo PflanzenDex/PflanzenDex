@@ -4,6 +4,7 @@ export { errorBody, statusFor } from "./error-http";
 export { runningVersion } from "./route-helpers";
 export type { AuthEnv } from "./auth-env";
 export {
+  answeredFailure,
   body,
   imageBody,
   keyMissing,

@@ -44,8 +44,6 @@ export async function write<E, A>(
   });
   if (!r.ok) {
     const failure = answeredFailure(r.error);
-    if (failure.code === "system.unexpected")
-      console.error(`Operation failed (version ${runningVersion()})`, failure.cause);
     return c.json(errorBody(savedInShape(failure, form.wrapper)), statusFor(failure));
   }
   return c.json(form.wrapper ? form.wrapper(r.value) : (r.value as object), form.success ?? 200);
@@ -73,10 +71,15 @@ export function keyMissing(c: Context) {
 
 /**
  * A database that did not answer inside an operation (statement or lock timeout, no connection) is answered with its own
- * stable code instead of `system.unexpected`, so the client knows that a retry may help (NFR-12, P-10).
+ * stable code instead of `system.unexpected`, so the client knows that a retry may help (NFR-12, P-10). The cause of any
+ * other unexpected failure is logged with the running version (US-DEV-06), never sent.
  */
-function answeredFailure(error: AppError): AppError {
-  if (error.code !== "system.unexpected" || !isDatabaseUnavailable(error.cause)) return error;
+export function answeredFailure(error: AppError): AppError {
+  if (error.code !== "system.unexpected") return error;
+  if (!isDatabaseUnavailable(error.cause)) {
+    console.error(`Operation failed (version ${runningVersion()})`, error.cause);
+    return error;
+  }
   console.error("Database unavailable", (error.cause as { message?: unknown }).message);
   return appError("system.database_unavailable");
 }

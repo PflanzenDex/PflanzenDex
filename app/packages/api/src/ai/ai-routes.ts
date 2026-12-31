@@ -3,6 +3,7 @@ import {
   aiConnections,
   aiRevoke,
   aiSetRights,
+  type AddedNameSource,
   type AppAreaReadSource,
   type CollectionReadSource,
   type ClientWriteSource,
@@ -59,7 +60,8 @@ export interface AiPorts {
   status: StatusSource;
   photo: PhotoSource;
   discover: DiscoverSource;
-  collection: CollectionReadSource;
+  /** Also what a photo assessment judges and where a new plant without a location goes (US-KI-09, issue 3410). */
+  collection: CollectionReadSource & AddedNameSource;
   /** The account's pots, so the inbox names the pot of a drafted repot (US-KI-09). */
   pots: DraftNameSource["pots"];
   /** What a care draft is called in the inbox: its treatment, and where a move takes the plants (US-KI-14). */

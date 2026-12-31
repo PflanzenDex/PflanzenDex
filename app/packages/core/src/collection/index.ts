@@ -89,7 +89,7 @@ export type { ArchivedDependencies, ArchivedEntry } from "./specimen/archived";
 export { specimenLoad, specimenList } from "./shared/read";
 export { shownSpeciesName, speciesDisplayName, specimenName } from "./shared/name";
 export { planMarkers } from "./shared/markers";
-export { NO_TARGET_LOCATION } from "./placement/target-location";
+export { derivedLocation, NO_TARGET_LOCATION } from "./placement/target-location";
 export {
   NO_TREATMENTS,
   NO_MEASUREMENTS,
