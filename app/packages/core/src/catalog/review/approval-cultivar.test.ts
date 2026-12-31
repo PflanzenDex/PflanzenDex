@@ -68,6 +68,22 @@ describe("US-VAR-01 approving a proposed cultivar links it to exactly one approv
     expect(rowOf(cultivar.speciesId)?.reviewStatus).toBe("proposal");
   });
 
+  it("approves a cultivar without epithet unlinked when its genus has no entry (a hybrid)", async () => {
+    await world.approvedSpecies(values("Philodendron erubescens"));
+    const cultivar = await world.proposeSpecies("keeper", values("Philodendron 'Pink Princess'"));
+    const r = await decide(cultivar.caseId);
+    expect(r.ok && r.value.status).toBe("reviewed");
+    expect(rowOf(cultivar.speciesId)?.parentSpecies ?? null).toBeNull();
+  });
+
+  it("links a cultivar without epithet to no species of the genus, also not by a synonym", async () => {
+    await world.approvedSpecies(values("Philodendron erubescens", ["Philodendron"]));
+    const cultivar = await world.proposeSpecies("keeper", values("Philodendron 'Pink Princess'"));
+    const r = await decide(cultivar.caseId);
+    expect(r.ok && r.value.status).toBe("reviewed");
+    expect(rowOf(cultivar.speciesId)?.parentSpecies ?? null).toBeNull();
+  });
+
   it("rejects a cultivar without a species as usual", async () => {
     const cultivar = await world.proposeSpecies("keeper", values("Monstera deliciosa 'Albo'"));
     const r = await decide(cultivar.caseId, "rejected", "Keine Sorte");

@@ -6,6 +6,7 @@ import { parentAmong, parentKey } from "./link";
 const hit = (field: NameField, extra: Partial<SpeciesHit>) =>
   ({
     id: "id",
+    epithet: "deliciosa",
     cultivar: null,
     reviewStatus: "curated",
     hit: { field, display: "x" },
@@ -30,17 +31,23 @@ describe("US-VAR-01 the species of a cultivar entry has the same genus and epith
   it("takes an approved species under its name before one that carries it as a synonym", () => {
     const synonym = hit("synonym", { id: "s", cultivar: null });
     const latin = hit("latin", { id: "l", cultivar: null });
-    expect(parentAmong([synonym, latin])?.id).toBe("l");
-    expect(parentAmong([synonym])?.id).toBe("s");
+    expect(parentAmong([synonym, latin], "deliciosa")?.id).toBe("l");
+    expect(parentAmong([synonym], "deliciosa")?.id).toBe("s");
+  });
+
+  it("takes only an entry of the genus alone for a cultivar without epithet", () => {
+    const species = hit("synonym", { id: "s" });
+    const genus = hit("latin", { id: "g", epithet: null });
+    expect(parentAmong([species], null)).toBeNull();
+    expect(parentAmong([species, genus], null)?.id).toBe("g");
   });
 
   it("takes neither a proposal nor another cultivar entry nor a common-name match", () => {
-    expect(
-      parentAmong([
-        hit("latin", { id: "p", cultivar: null, reviewStatus: "proposal" }),
-        hit("latin", { id: "c", cultivar: "Albo" }),
-        hit("german", { id: "g", cultivar: null }),
-      ]),
-    ).toBeNull();
+    const others = [
+      hit("latin", { id: "p", cultivar: null, reviewStatus: "proposal" }),
+      hit("latin", { id: "c", cultivar: "Albo" }),
+      hit("german", { id: "g", cultivar: null }),
+    ];
+    expect(parentAmong(others, "deliciosa")).toBeNull();
   });
 });

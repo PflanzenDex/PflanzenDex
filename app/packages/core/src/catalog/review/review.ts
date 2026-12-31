@@ -70,7 +70,10 @@ const speciesMissing = (content: Species | undefined): Result<ReviewCase> =>
     }),
   );
 
-/** A cultivar entry is linked to its approved species, a species to nothing (US-VAR-01, FR-VAR-01). */
+/**
+ * A cultivar entry is linked to its approved species, a species to nothing (US-VAR-01, FR-VAR-01). A cultivar with an
+ * epithet waits for its species; one without (a hybrid) has none to wait for and may be approved unlinked.
+ */
 async function approveSpecies(
   deps: Deps,
   input: Decision,
@@ -78,8 +81,9 @@ async function approveSpecies(
 ): Promise<Result<ReviewCase>> {
   const { store, species, userId } = deps;
   const key = parentKey(content);
-  const parent = key === null ? null : parentAmong(await species.exact(userId, key));
-  if (key !== null && !parent) return speciesMissing(content);
+  const parent =
+    key === null ? null : parentAmong(await species.exact(userId, key), content.epithet);
+  if (key !== null && !parent && content.epithet !== null) return speciesMissing(content);
   const latinKey = normalize(content.latinName);
   return settle(await store.approve(userId, input.id, latinKey, parent?.id ?? null), content);
 }

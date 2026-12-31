@@ -55,6 +55,8 @@ Acceptance criteria:
 
 **Open:** a keeper cannot yet propose an alias for an existing entry. The duplicate hint covers the names of a new proposal.
 
+**Open:** which species a hybrid cultivar links to. A cultivar without a species epithet, such as `Philodendron 'Pink Princess'`, is approved without a species unless the catalog holds an entry of its genus alone.
+
 **Data model of the cultivar entry** (owner decision 2026-12-17, issue 2967; DM-VAR-01, FR-BES-29). This part is built first; the views of the other VAR stories are not part of it.
 
 - Given a cultivar entry, then its entry kind is `cultivar`, it links to exactly one approved species entry, and its name key is the name key of its whole Latin name, cultivar included.
