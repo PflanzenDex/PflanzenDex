@@ -90,9 +90,9 @@ A source object has these keys and no other:
 
 | Key           | Type         | Rule                                                                                                                                      |
 | ------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`      | text         | `gbif`, `wikidata` or `wikipedia` (the sources of E-25)                                                                                   |
+| `source`      | text         | `gbif`, `wikidata` or `wikipedia` (the sources of E-25), or a cited kind of a cultivar entry (see "Cited sources of a cultivar entry")                                                                                   |
 | `url`         | text         | An `https` link to the page or record that states the value. Its host fits `source`: see the table below                                  |
-| `license`     | text         | The license of the data as the source states it: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0` or `CC-BY-SA-3.0` (the list of `core`, FR-BES-20) |
+| `license`     | text         | The license of the data as the source states it: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0` or `CC-BY-SA-3.0` (the list of `core`, FR-BES-20), or `facts-only` for a cited kind |
 | `retrievedOn` | text         | The day of the retrieval as `YYYY-MM-DD`. A day of the calendar, not after the day of the check                                           |
 | `items`       | list of text | Only in the source objects of a list value (see above)                                                                                    |
 
@@ -103,6 +103,28 @@ A source object has these keys and no other:
 | `wikipedia` | `de.wikipedia.org`, `en.wikipedia.org`, `commons.wikimedia.org` |
 
 These are the hosts of the research data check (`catalog/load/research/check-data.ts`) plus `www.gbif.org`. A new source or license is an owner decision (E-25).
+
+### Cited sources of a cultivar entry
+
+A cultivar entry (`kind` `cultivar`, FR-BES-29) may also cite six kinds of source (ADR 0026 item 7, issue 3439; owner decision 2026-12-31). A species entry or a care entry cannot: the check refuses a cited kind there.
+
+| `source`     | Kind of source                                      | Allowed hosts of `url`                              |
+| ------------ | --------------------------------------------------- | --------------------------------------------------- |
+| `patent`     | A plant patent                                      | none yet                                            |
+| `register`   | A cultivar register                                 | none yet                                            |
+| `garden`     | A botanic garden                                    | none yet                                            |
+| `university` | A university extension                              | `plants.ces.ncsu.edu`                               |
+| `society`    | A plant society                                     | none yet                                            |
+| `shop`       | A trade listing, for a trade name only              | none yet                                            |
+
+A kind without hosts is refused until the owner adds its hosts to `SEED_SOURCE_HOSTS` (`catalog/seeds/seed-types.ts`).
+
+- The license of a cited kind is `facts-only`, and only a cited kind has it. The check refuses any other pairing.
+- Any value of a cultivar entry may cite a cited kind, except that `shop` is allowed only for `tradeNames`.
+- Store names and short facts only, with the link and the day of the retrieval. No text and no pictures of the source are stored.
+- A `shop` source proves only that a trade name is in use. It is never the source of a fact.
+
+**Trade names.** Each trade name keeps its own source: the first source that states it, a non-`shop` source first. Its link, license and day are stored on the trade name's row. The provenance row of the trade names (`trade_names`) cites one source only when one source object's `items` cover all the trade names, a non-`shop` source first. Otherwise its origin is `operator` with no source, and the value is still stored.
 
 ## Rules of a file
 
@@ -315,7 +337,7 @@ The keys of `values`:
 
 The check refuses any other key in `values`. A light zone, a default level and a light demand (lux) are never in a care seed: no open source states them as numbers, and nothing derives them from prose (P-08). A light description stays a statement in the species attributes (DM-ENT-01).
 
-A source object has the keys of the section "Sources" above (`source`, `url`, `license`, `retrievedOn`), without `items`. The sources are `gbif`, `wikidata` and `wikipedia` (E-25), with the hosts of the table above.
+A source object has the keys of the section "Sources" above (`source`, `url`, `license`, `retrievedOn`), without `items`. The sources are `gbif`, `wikidata` and `wikipedia` (E-25), with the hosts of the table above. A care entry takes no cited kind (ADR 0026 item 7).
 
 Owner decision 2026-12-18 (issue 2984, US-BES-12): the source gives a rest period in months. Write day 1 of the first month as `from` and the last day of the last month as `until`. February ends on `02-28`.
 

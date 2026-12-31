@@ -30,7 +30,7 @@ How to add species and variegated cultivar entries to the shared catalog through
 A care seed fills difficulty, watering hint, substrate and dormancy of existing entries (FR-BES-30, owner decision 2026-12-18, issue 2984). The format is in the section "Care seeds" of [catalog-seed-format.md](../reference/catalog-seed-format.md). Status: built (FR-BES-30 🟨: batch 1 is not filled yet). The check of step 4 and the runner read the care seeds too.
 
 1. Find the next care version: the highest `C<nnn>` in the folder plus one. Name it `C<nnn>__<name>.json`. The `V` numbers do not count.
-2. Use only GBIF, Wikidata and Wikipedia (E-25). Write a value only when the source states it.
+2. Use only GBIF, Wikidata and Wikipedia (E-25); a cultivar entry may also cite the cited kinds of `docs/guides/reference/catalog-seed-format.md` ("Cited sources of a cultivar entry", issue 3439). Write a value only when the source states it.
 3. Map the difficulty from an explicit statement only. "Easy" gives `1`, "demanding" gives `3`. Write `2` only when the source says "medium" or "moderate".
 4. Write the watering hint and the substrate as one short sentence in your own words, at most 200 characters. Do not copy the text of the source.
 5. Write the rest period as a month range in month-day form. Do not write a light zone, a level or a lux value. Do not derive them from a light description.

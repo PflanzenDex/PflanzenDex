@@ -181,6 +181,25 @@ describe("US-BES-12 FR-BES-30 care seed check", () => {
     expect(rulesOf([careFile("C001__a.json", [unknownSource])])).toEqual(["source"]);
   });
 
+  it("FR-BES-29 a care source stays E-25: a cited kind with facts-only is refused in a care row", () => {
+    const citedKind = care(
+      "Monstera deliciosa",
+      { difficulty: 1 },
+      {
+        difficulty: {
+          ...src("wikipedia", WIKI),
+          source: "university",
+          url: "https://plants.ces.ncsu.edu/plants/monstera/",
+          license: "facts-only",
+        },
+      },
+    );
+    const messages = checkSeedFolder([careFile("C001__a.json", [citedKind])], TODAY).issues.map(
+      (i) => i.message,
+    );
+    expect(messages).toContain("difficulty: source is gbif, wikidata or wikipedia");
+  });
+
   it("FR-BES-30 latin is a Latin name in normal form: a species or a cultivar, not a lower-case text", () => {
     expect(
       rulesOf([careFile("C001__a.json", [care("monstera deliciosa", { difficulty: 1 })])]),

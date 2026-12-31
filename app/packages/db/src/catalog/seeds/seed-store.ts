@@ -2,6 +2,7 @@
 // an entry, its names and its trade names. The rows are written by seed-apply.ts; the runner runs them under the lock.
 import type { PoolClient } from "pg";
 import { nameKey } from "./name-key.ts";
+import type { SeedListSource } from "./seed-types.ts";
 
 /** The columns of a new entry; a cultivar has its species, no family and no GBIF key. */
 export interface EntryValues {
@@ -59,22 +60,34 @@ export async function addSynonyms(
   );
 }
 
-/** Stores the trade names of a cultivar; returns the ones another entry holds (not stored, reported). */
+/**
+ * Stores the trade names of a cultivar with the source that states each one (FR-BES-29: its link and its day); returns
+ * the names another entry holds (not stored, reported).
+ */
 export async function storeTradeNames(
   client: PoolClient,
   id: string,
-  names: readonly string[],
+  names: readonly { name: string; source: SeedListSource | null }[],
 ): Promise<string[]> {
   if (names.length === 0) return [];
-  const norms = names.map(nameKey);
+  const norms = names.map((n) => nameKey(n.name));
   const stored = await client.query<{ norm: string }>(
-    `insert into species_name (species_id, field, display, norm)
-     select $1, 'trade', d, n from unnest($2::text[], $3::text[]) as t(d, n)
+    `insert into species_name (species_id, field, display, norm, source, link, license, retrieved_on)
+     select $1, 'trade', d, n, s, l, c, r::date
+       from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[]) as t(d, n, s, l, c, r)
      on conflict (norm) where field = 'trade' do nothing returning norm`,
-    [id, names, norms],
+    [
+      id,
+      names.map((n) => n.name),
+      norms,
+      names.map((n) => n.source?.source ?? null),
+      names.map((n) => n.source?.url ?? null),
+      names.map((n) => n.source?.license ?? null),
+      names.map((n) => n.source?.retrievedOn ?? null),
+    ],
   );
   const written = new Set(stored.rows.map((r) => r.norm));
-  return names.filter((_, i) => !written.has(norms[i] ?? ""));
+  return names.filter((_, i) => !written.has(norms[i] ?? "")).map((n) => n.name);
 }
 
 /** The entry's Latin, German and English names and its synonyms, as the search reads them (FR-BES-02, US-BES-10). */

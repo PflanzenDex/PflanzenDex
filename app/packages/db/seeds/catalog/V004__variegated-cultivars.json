@@ -1,0 +1,881 @@
+{
+  "format": 1,
+  "rows": [
+    {
+      "kind": "cultivar",
+      "latin": "Chlorophytum comosum 'Variegatum'",
+      "species": "Chlorophytum comosum",
+      "cultivar": "Variegatum",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Chlorophytum comosum 'Vittatum'",
+      "species": "Chlorophytum comosum",
+      "cultivar": "Vittatum",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/chlorophytum-comosum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Crassula ovata 'Tricolor'",
+      "species": "Crassula ovata",
+      "cultivar": "Tricolor",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Crassula_ovata",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dieffenbachia seguine 'Camille'",
+      "species": "Dieffenbachia seguine",
+      "cultivar": "Camille",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dieffenbachia-seguine/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dieffenbachia seguine 'Tropic Snow'",
+      "species": "Dieffenbachia seguine",
+      "cultivar": "Tropic Snow",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dieffenbachia-seguine/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena fragrans 'Lemon Lime'",
+      "species": "Dracaena fragrans",
+      "cultivar": "Lemon Lime",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-fragrans/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena fragrans 'Massangeana'",
+      "species": "Dracaena fragrans",
+      "cultivar": "Massangeana",
+      "tradeNames": ["Mass Cane"],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-fragrans/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        },
+        "tradeNames": [
+          {
+            "source": "university",
+            "url": "https://plants.ces.ncsu.edu/plants/dracaena-fragrans/",
+            "license": "facts-only",
+            "retrievedOn": "2026-12-31",
+            "items": ["Mass Cane"]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena fragrans 'Warneckii'",
+      "species": "Dracaena fragrans",
+      "cultivar": "Warneckii",
+      "tradeNames": ["Warneckei"],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-fragrans/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        },
+        "tradeNames": [
+          {
+            "source": "wikipedia",
+            "url": "https://en.wikipedia.org/wiki/Dracaena_fragrans",
+            "license": "CC-BY-SA-4.0",
+            "retrievedOn": "2026-12-31",
+            "items": ["Warneckei"]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena trifasciata 'Black Gold'",
+      "species": "Dracaena trifasciata",
+      "cultivar": "Black Gold",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena trifasciata 'Laurentii'",
+      "species": "Dracaena trifasciata",
+      "cultivar": "Laurentii",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Dracaena trifasciata 'Twisted Sister'",
+      "species": "Dracaena trifasciata",
+      "cultivar": "Twisted Sister",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/dracaena-trifasciata/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Epipremnum aureum 'Manjula'",
+      "species": "Epipremnum aureum",
+      "cultivar": "Manjula",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Epipremnum_aureum",
+          "license": "CC-BY-SA-4.0",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Epipremnum aureum 'Marble Queen'",
+      "species": "Epipremnum aureum",
+      "cultivar": "Marble Queen",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/epipremnum-aureum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Epipremnum aureum 'Njoy'",
+      "species": "Epipremnum aureum",
+      "cultivar": "Njoy",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/epipremnum-aureum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Epipremnum aureum 'Pearls and Jade'",
+      "species": "Epipremnum aureum",
+      "cultivar": "Pearls and Jade",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/epipremnum-aureum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Epipremnum aureum 'Snow Queen'",
+      "species": "Epipremnum aureum",
+      "cultivar": "Snow Queen",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/epipremnum-aureum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Fatsia japonica 'Variegata'",
+      "species": "Fatsia japonica",
+      "cultivar": "Variegata",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/fatsia-japonica/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Ficus benjamina 'Golden King'",
+      "species": "Ficus benjamina",
+      "cultivar": "Golden King",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/ficus-benjamina/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Ficus benjamina 'Variegata'",
+      "species": "Ficus benjamina",
+      "cultivar": "Variegata",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/ficus-benjamina/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Ficus elastica 'Doescheri'",
+      "species": "Ficus elastica",
+      "cultivar": "Doescheri",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/ficus-elastica/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Ficus elastica 'Tineke'",
+      "species": "Ficus elastica",
+      "cultivar": "Tineke",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/ficus-elastica/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Ficus elastica 'Tricolor'",
+      "species": "Ficus elastica",
+      "cultivar": "Tricolor",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/ficus-elastica/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Hedera helix 'Glacier'",
+      "species": "Hedera helix",
+      "cultivar": "Glacier",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/hedera-helix/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Hedera helix 'Gold Child'",
+      "species": "Hedera helix",
+      "cultivar": "Gold Child",
+      "tradeNames": ["Goldchild"],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/hedera-helix/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        },
+        "tradeNames": [
+          {
+            "source": "university",
+            "url": "https://plants.ces.ncsu.edu/plants/hedera-helix/",
+            "license": "facts-only",
+            "retrievedOn": "2026-12-31",
+            "items": ["Goldchild"]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Hoya carnosa 'Krimson Princess'",
+      "species": "Hoya carnosa",
+      "cultivar": "Krimson Princess",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/hoya-carnosa/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Hoya carnosa 'Krimson Queen'",
+      "species": "Hoya carnosa",
+      "cultivar": "Krimson Queen",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/hoya-carnosa/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Monstera deliciosa 'Albo Variegata'",
+      "species": "Monstera deliciosa",
+      "cultivar": "Albo Variegata",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/monstera-deliciosa/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Monstera deliciosa 'Thai Constellation'",
+      "species": "Monstera deliciosa",
+      "cultivar": "Thai Constellation",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/monstera-deliciosa/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Peperomia obtusifolia 'Variegata'",
+      "species": "Peperomia obtusifolia",
+      "cultivar": "Variegata",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/peperomia-obtusifolia/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Philodendron erubescens 'Pink Princess'",
+      "species": "Philodendron erubescens",
+      "cultivar": "Pink Princess",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/philodendron-erubescens/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Philodendron erubescens 'White Princess'",
+      "species": "Philodendron erubescens",
+      "cultivar": "White Princess",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/philodendron-erubescens/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Philodendron hederaceum 'Brasil'",
+      "species": "Philodendron hederaceum",
+      "cultivar": "Brasil",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Philodendron hederaceum 'Rio'",
+      "species": "Philodendron hederaceum",
+      "cultivar": "Rio",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/philodendron-hederaceum/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Schefflera arboricola 'Gold Capella'",
+      "species": "Schefflera arboricola",
+      "cultivar": "Gold Capella",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/heptapleurum-arboricola/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Schefflera arboricola 'Trinette'",
+      "species": "Schefflera arboricola",
+      "cultivar": "Trinette",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/heptapleurum-arboricola/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Scindapsus pictus 'Exotica'",
+      "species": "Scindapsus pictus",
+      "cultivar": "Exotica",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/scindapsus-pictus/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Stromanthe thalia 'Magic Star'",
+      "species": "Stromanthe thalia",
+      "cultivar": "Magic Star",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Stromanthe thalia 'Triostar'",
+      "species": "Stromanthe thalia",
+      "cultivar": "Triostar",
+      "tradeNames": ["Tristar"],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        },
+        "tradeNames": [
+          {
+            "source": "university",
+            "url": "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/",
+            "license": "facts-only",
+            "retrievedOn": "2026-12-31",
+            "items": ["Tristar"]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Tradescantia zebrina 'Quadricolor'",
+      "species": "Tradescantia zebrina",
+      "cultivar": "Quadricolor",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/tradescantia-zebrina/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    },
+    {
+      "kind": "cultivar",
+      "latin": "Yucca gigantea 'Variegata'",
+      "species": "Yucca gigantea",
+      "cultivar": "Variegata",
+      "tradeNames": [],
+      "german": null,
+      "english": null,
+      "familyLatin": null,
+      "familyGerman": null,
+      "synonyms": [],
+      "gbifAcceptedKey": null,
+      "sources": {
+        "latin": {
+          "source": "university",
+          "url": "https://plants.ces.ncsu.edu/plants/yucca-gigantea/",
+          "license": "facts-only",
+          "retrievedOn": "2026-12-31"
+        }
+      }
+    }
+  ]
+}

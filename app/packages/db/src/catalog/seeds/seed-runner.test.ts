@@ -147,6 +147,92 @@ describe("US-VAR-02 a cultivar by its trade names", () => {
   }, 120_000);
 });
 
+const UNI_LINK = "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/";
+const WIKI_LINK = "https://en.wikipedia.org/wiki/Stromanthe_thalia";
+const SEED_FOLDER = new URL("../../../seeds/catalog", import.meta.url).pathname;
+
+describe("FR-BES-29 US-VAR-01 the sources of the trade names of a cultivar", () => {
+  it("FR-BES-29 each trade name keeps the source, link and day of the source that states it; a split list cites none", async () => {
+    const db = await freshDb();
+    try {
+      const cultivarRow = {
+        ...cultivar("Stromanthe thalia", "Triostar"),
+        tradeNames: ["Tristar", "Happy Leaf"],
+        sources: {
+          latin: src("wikipedia", WIKI_LINK),
+          tradeNames: [
+            {
+              source: "university",
+              url: UNI_LINK,
+              license: "facts-only",
+              retrievedOn: "2026-12-02",
+              items: ["Tristar"],
+            },
+            {
+              source: "wikipedia",
+              url: WIKI_LINK,
+              license: "CC-BY-SA-4.0",
+              retrievedOn: "2026-12-03",
+              items: ["Happy Leaf"],
+            },
+          ],
+        },
+      };
+      await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [species("Stromanthe thalia", 2_000_001), cultivarRow])],
+        db.operator,
+        TODAY,
+      );
+      const names = await db.admin.query(
+        `select display, source, link, license, retrieved_on::text as day
+           from species_name where field = 'trade' order by display`,
+      );
+      expect(names.rows).toEqual([
+        {
+          display: "Happy Leaf",
+          source: "wikipedia",
+          link: WIKI_LINK,
+          license: "CC-BY-SA-4.0",
+          day: "2026-12-03",
+        },
+        {
+          display: "Tristar",
+          source: "university",
+          link: UNI_LINK,
+          license: "facts-only",
+          day: "2026-12-02",
+        },
+      ]);
+      const trade = await db.admin.query(
+        "select origin, source, value from catalog_field_provenance where field = 'trade_names'",
+      );
+      expect(trade.rows).toEqual([
+        { origin: "operator", source: null, value: "Tristar; Happy Leaf" },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("FR-BES-29 the seed folder of the repository applies on a fresh database with no skip and no held trade name", async () => {
+    const db = await freshDb();
+    try {
+      const reports = await startSeeds(
+        db.owner,
+        SEED_FOLDER,
+        { CATALOG_SEED: "on" },
+        new Date(2026, 11, 31, 12),
+      );
+      expect(reports?.map((r) => r.state)).toEqual(reports?.map(() => "applied"));
+      expect(reports?.flatMap((r) => r.skipped)).toEqual([]);
+      expect(reports?.flatMap((r) => r.heldTradeNames)).toEqual([]);
+    } finally {
+      await db.drop();
+    }
+  }, 300_000);
+});
+
 describe("US-BES-12 the start of the seeds after the schema", () => {
   it("US-BES-12 CATALOG_SEED=off skips the seeds: the folder is not read and no history row is written", async () => {
     const db = await freshDb();

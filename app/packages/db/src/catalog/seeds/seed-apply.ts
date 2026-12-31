@@ -18,6 +18,7 @@ import {
   namesOf,
   provenanceOf,
   speciesValues,
+  tradeNameSources,
   type PendingProvenance,
 } from "./seed-values.ts";
 
@@ -67,7 +68,7 @@ async function applyRow(ctx: RowContext, row: SeedRow): Promise<string | null> {
     await insertEntry(client, operator, cultivarValues(id, parent, row, source));
   }
   await insertNames(client, id, namesOf(row));
-  report.heldTradeNames.push(...(await storeTradeNames(client, id, row.tradeNames)));
+  report.heldTradeNames.push(...(await storeTradeNames(client, id, tradeNameSources(row))));
   report.created += 1;
   return id;
 }

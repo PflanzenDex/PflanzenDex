@@ -9,6 +9,12 @@ const NAMES: Record<FieldSource["source"], string> = {
   gbif: t("source.gbif"),
   wikidata: t("source.wikidata"),
   wikipedia: t("source.wikipedia"),
+  patent: t("source.patent"),
+  register: t("source.register"),
+  garden: t("source.garden"),
+  university: t("source.university"),
+  society: t("source.society"),
+  shop: t("source.shop"),
 };
 
 /** Wikipedia text is under CC BY-SA, so the credit of its story names the license (FR-POK-07). */
@@ -16,6 +22,12 @@ const FROM_WIKIPEDIA: Record<FieldSource["source"], boolean> = {
   gbif: false,
   wikidata: false,
   wikipedia: true,
+  patent: false,
+  register: false,
+  garden: false,
+  university: false,
+  society: false,
+  shop: false,
 };
 
 /** One source of the species: its name and, where it has a web address, the link. */
