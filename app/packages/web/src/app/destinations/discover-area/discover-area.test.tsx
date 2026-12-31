@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { FeaturesProvider, type FeatureStates } from "@/shared/data";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
@@ -38,13 +39,26 @@ function stubServer(suggestions: unknown = empty) {
 
 function Probe() {
   const l = useLocation();
-  return <p data-testid="address">{l.pathname + l.search}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="address">{l.pathname + l.search}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        system back
+      </button>
+    </>
+  );
 }
 
-const renderAt = (path: string, features?: FeatureStates, account?: string) =>
+const renderAt = (
+  path: InitialEntry,
+  features?: FeatureStates,
+  account?: string,
+  before: InitialEntry[] = [],
+) =>
   render(
     <FeaturesProvider features={features}>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[...before, path]} initialIndex={before.length}>
         <AnnouncerProvider>
           <DiscoverArea
             api="http://api"
@@ -180,6 +194,20 @@ describe("US-QS-14 the destination Entdecken with its switch Vorschläge | Katal
     await catalogShown();
     expect(document.activeElement).toBe(radio("Katalog"));
     expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Katalog");
+  });
+
+  it("US-QS-34 · SG-NAV-05 · SG-TOUCH-07 a tap and a swipe below the switch both replace the history entry, so one Back leaves Entdecken", async () => {
+    renderAt("/discover", undefined, undefined, ["/today"]);
+    swipeSideways(await suggestionsShown());
+    expect(screen.getByTestId("address").textContent).toBe("/discover?view=catalog");
+    expect(checked("Katalog")).toBe(true);
+    expect(document.activeElement).toBe(radio("Katalog"));
+    expect(window.localStorage.getItem(DISCOVER_VIEW_KEY)).toBe("catalog");
+    swipeSideways(await catalogShown(), "right");
+    expect(checked("Vorschläge")).toBe(true);
+    await userEvent.click(radio("Katalog"));
+    await userEvent.click(radio("system back"));
+    expect(screen.getByTestId("address").textContent).toBe("/today");
   });
 
   it("US-QS-14 the switch works from the keyboard and the focus stays on it", async () => {

@@ -18,6 +18,7 @@ import {
   token,
 } from "../review.test-helpers";
 import { ReviewPage } from "./review-page";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 
 /** The list at `/review`, with a Konto page behind its chevron and a case page behind its rows. */
 const show = (at: InitialEntry = "/review") =>
@@ -286,6 +287,16 @@ describe("US-QS-15 the list is a page of the app", () => {
     show("/review?from=4");
     await user.click(await screen.findByRole("button", { name: "Entschieden" }));
     expect(address()).not.toContain("from=");
+  });
+
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the choice opens Entschieden and keeps the focus on its control, as a tap does", async () => {
+    server(list([entry()]));
+    show();
+    swipeSideways(await screen.findByRole("link", { name: /Echeveria elegans/ }));
+    const decided = screen.getByRole("button", { name: "Entschieden" });
+    expect(decided.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(decided);
+    expect(screen.getByTestId("address").getAttribute("data-keep-focus")).toBe("true");
   });
 
   it("US-QS-08 the choice Offen or Entschieden keeps the focus on its control (issue 1315)", async () => {

@@ -41,6 +41,15 @@ export function planTabSwitch(here: Here, to: string): TabStep {
   return "rebuild";
 }
 
+/**
+ * The history state of the entry that a change of mode puts in the place of the shown one (SG-NAV-05): the focus stays on the
+ * switch, and the tab keeps its own entry above "Heute". The flags of the step that showed the entry do not stay.
+ */
+export const modeChangeState = (state: unknown) => ({
+  keepFocus: true,
+  ...(isAboveHome(state) ? { [ABOVE_HOME]: true } : {}),
+});
+
 /** The path of an address, without its search and hash. */
 const pathOf = (address: string): string => address.split(/[?#]/, 1)[0] ?? address;
 

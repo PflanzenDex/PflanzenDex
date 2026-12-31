@@ -12,6 +12,7 @@ import { ownsHeader, useAreaView } from "./wiring/area-view/area-view";
 import { Waiting } from "./collection-area.waiting";
 import type { FormAddress } from "@/collection";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 
 /**
  * What the shown mode reports to the area: whether it is a full view with its own heading, and what its bar holds
@@ -59,28 +60,30 @@ export function CollectionArea(props: AreaProps & { page?: ReactNode }) {
           bar={bar}
           bare={own}
           body={
-            <FormFrame form={form}>
-              <Suspense fallback={<Waiting report={host.onActions} shape={shape} />}>
-                <ModeBody
-                  {...area}
-                  view={view}
-                  group={group}
-                  managing={managing}
-                  onReference={onReference}
-                  onCloseManage={() => manage.setOpen(false)}
-                  onOpenManage={() => manage.setOpen(true)}
-                  host={host}
-                  measure={plantForm.measure}
-                  measureOpen={measureOpen}
-                  openMeasure={plantForm.openMeasure}
-                  measureStart={plantForm.measureStart}
-                  leaveMeasure={plantForm.leaveMeasure}
-                  measureSaved={plantForm.measureSaved}
-                  form={form}
-                  formPlant={plantForm.formPlant}
-                />
-              </Suspense>
-            </FormFrame>
+            <SectionSwipe>
+              <FormFrame form={form}>
+                <Suspense fallback={<Waiting report={host.onActions} shape={shape} />}>
+                  <ModeBody
+                    {...area}
+                    view={view}
+                    group={group}
+                    managing={managing}
+                    onReference={onReference}
+                    onCloseManage={() => manage.setOpen(false)}
+                    onOpenManage={() => manage.setOpen(true)}
+                    host={host}
+                    measure={plantForm.measure}
+                    measureOpen={measureOpen}
+                    openMeasure={plantForm.openMeasure}
+                    measureStart={plantForm.measureStart}
+                    leaveMeasure={plantForm.leaveMeasure}
+                    measureSaved={plantForm.measureSaved}
+                    form={form}
+                    formPlant={plantForm.formPlant}
+                  />
+                </Suspense>
+              </FormFrame>
+            </SectionSwipe>
           }
         />
       </div>
