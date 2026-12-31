@@ -31,7 +31,7 @@ const written = (number: number) => `#${String(number).padStart(3, "0")}`;
 function TileLink(props: {
   id: string;
   page: "card" | "species";
-  target: string;
+  arg: string;
   state: Card["state"];
   species?: string;
   current?: boolean;
@@ -41,7 +41,7 @@ function TileLink(props: {
   return (
     <Link
       id={props.id}
-      {...pushedPageLink("collection", props.page, props.target)}
+      {...pushedPageLink("collection", props.page, props.arg)}
       aria-current={props.current ? "true" : undefined}
       data-state={props.state}
       data-species={props.species}
@@ -57,7 +57,7 @@ function TileLink(props: {
         event.preventDefault();
         // A tap focuses no link in Safari: the tile takes the focus first, so Back finds it again (WCAG 2.4.3).
         event.currentTarget.focus();
-        openPage("collection", props.page, props.target);
+        openPage("collection", props.page, props.arg);
       }}
     >
       <Stack dense>{props.children}</Stack>
@@ -101,7 +101,7 @@ export function CollectorTile({ card: c, current }: { card: Card; current: boole
     <TileLink
       id={cardTileId(c.species)}
       page="card"
-      target={c.species}
+      arg={c.species}
       state={c.state}
       species={c.species}
       current={current}
@@ -129,7 +129,7 @@ export function CultivarTile({ card: c, cultivar }: { card: Card; cultivar: Caug
     <TileLink
       id={cardTileId(cultivar.speciesId)}
       page="species"
-      target={cultivar.speciesId}
+      arg={cultivar.speciesId}
       state="caught"
     >
       <CardPicture

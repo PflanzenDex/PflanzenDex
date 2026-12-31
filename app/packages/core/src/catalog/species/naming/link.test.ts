@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { testSpecies } from "../../../collection/shared/test-helpers";
 import type { NameField, SpeciesHit } from "../types";
 import { parentAmong, parentKey } from "./link";
 
-const hit = (field: NameField, extra: Partial<SpeciesHit>): SpeciesHit => ({
-  ...testSpecies("id", extra),
-  reviewStatus: "curated",
-  hit: { field, display: "x" },
-  ...extra,
-});
+// `parentAmong` reads the id, the review state, the cultivar and the matched field only.
+const hit = (field: NameField, extra: Partial<SpeciesHit>) =>
+  ({
+    id: "id",
+    cultivar: null,
+    reviewStatus: "curated",
+    hit: { field, display: "x" },
+    ...extra,
+  }) as SpeciesHit;
 
 describe("US-VAR-01 the species of a cultivar entry has the same genus and epithet", () => {
   it("is the key of genus and epithet, without the cultivar", () => {

@@ -1,5 +1,5 @@
 import type { PoolClient } from "pg";
-import type { CaughtSpecies } from "./caught-species.ts";
+import { caughtWithCultivars, type CaughtSpecies } from "./caught-species.ts";
 import { CULTIVAR_COLUMNS, selectColumn } from "./species-cultivar.ts";
 import type { Species, SpeciesSearchOptions, SpeciesValues } from "@pflanzendex/core";
 
@@ -109,7 +109,7 @@ function conditions(
     // A search that asks for `uncaught` without the port is a wiring mistake: it is refused, never answered unfiltered (P-10).
     if (!caught)
       throw new Error("The filter uncaught needs the port CaughtSpecies of the module collection");
-    parts.push(`not ${caught.condition("a")}`);
+    parts.push(`not ${caughtWithCultivars(caught, "a")}`);
   }
   if (options.after) {
     const name = bind(options.after.latinName, "text");
