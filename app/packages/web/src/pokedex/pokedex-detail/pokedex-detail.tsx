@@ -1,4 +1,4 @@
-import type { CaughtSpecies, Ownership } from "@pflanzendex/core";
+import type { CaughtCultivar, CaughtSpecies, Ownership } from "@pflanzendex/core";
 import { useCallback } from "react";
 import { loadCardPage } from "@/collection";
 import { SCREEN_STALE_TIME, useRequest } from "@/shared/data";
@@ -7,6 +7,8 @@ import {
   PLANTS_MODE_ADDRESS,
   plantAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedPageLink } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { OutsideLinkText } from "@/shared/patterns/elements/outside-link-text/outside-link-text";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -21,16 +23,25 @@ const ui = texts(table);
 /** Where the account's data is read from. */
 export type PlantsSource = { api: string; token: () => Promise<string | undefined> };
 
+/** What the keeper has of one species, or of one cultivar entry (which carries no chips and no cultivars of its own). */
+type Catch = Pick<CaughtSpecies, "speciesId" | "specimenCount" | "caughtDate"> &
+  Partial<Pick<CaughtSpecies, "chips" | "cultivars">>;
+
+/** The entry whose plants these are: a species whose plants are all of one cultivar entry has them under that entry. */
+const plantsOf = (c: Catch): string =>
+  c.cultivars?.find((v) => v.specimenCount === c.specimenCount)?.speciesId ?? c.speciesId;
+
 /**
  * The address "Deine Pflanzen" opens: the plant itself when the species has exactly one, else the list of the plants. The
  * plants list has no filter by species yet, so a species with several plants opens the whole list (US-QS-32, F-0218). The one
  * plant is read only then, and a failed or pending read leaves the list as the target: the row is never dead (P-10).
  */
-function usePlantsAddress(c: CaughtSpecies, { api, token }: PlantsSource): string {
+function usePlantsAddress(c: Catch, { api, token }: PlantsSource): string {
+  const species = plantsOf(c);
   const plant = useRequest({
-    queryKey: ["collection", "species-plant", c.speciesId],
+    queryKey: ["collection", "species-plant", species],
     token,
-    load: (t) => loadCardPage(api, t, { species: c.speciesId, limit: 2 }),
+    load: (t) => loadCardPage(api, t, { species, limit: 2 }),
     enabled: c.specimenCount === 1,
     fresh: true,
   });
@@ -39,8 +50,33 @@ function usePlantsAddress(c: CaughtSpecies, { api, token }: PlantsSource): strin
   return only ? plantAddress(only.id) : PLANTS_MODE_ADDRESS;
 }
 
+/** The caught cultivar entries of a species, each a row to its own page (US-VAR-02). */
+function Cultivars({ cultivars }: { cultivars: readonly CaughtCultivar[] }) {
+  return (
+    <GroupedList label={ui("detail.cultivars")}>
+      {cultivars.map((v) => {
+        const link = pushedPageLink("collection", "species", v.speciesId);
+        const name = speciesLines(v.latinName, v.germanName);
+        return (
+          <GroupedRow
+            key={v.speciesId}
+            to={link.to}
+            linkState={link.state}
+            title={name.title}
+            meta={name.meta}
+          />
+        );
+      })}
+    </GroupedList>
+  );
+}
+
+/** A chip that names a cultivar with a row of its own is not said a second time. */
+const otherChips = (c: Catch): readonly string[] =>
+  (c.chips ?? []).filter((chip) => !c.cultivars?.some((v) => v.latinName.endsWith(` ${chip}`)));
+
 /** The catch date once and "Deine Pflanzen" with the count, which opens the plant or the list (US-QS-32, F-0218). */
-function Caught({ species: c, source }: { species: CaughtSpecies; source: PlantsSource }) {
+function Caught({ species: c, source }: { species: Catch; source: PlantsSource }) {
   const plantsAddress = usePlantsAddress(c, source);
   return (
     <Stack dense>
@@ -51,10 +87,16 @@ function Caught({ species: c, source }: { species: CaughtSpecies; source: Plants
         />
         <GroupedRow title={ui("detail.plants")} trailing={c.specimenCount} to={plantsAddress} />
       </GroupedList>
-      <Chips chips={c.chips} />
+      {c.cultivars && <Cultivars cultivars={c.cultivars} />}
+      <Chips chips={otherChips(c)} />
     </Stack>
   );
 }
+
+/** The catch behind the page of a species or of a cultivar entry; `undefined` where nothing is caught. */
+const catchOf = (caught: readonly CaughtSpecies[], speciesId: string): Catch | undefined =>
+  caught.find((c) => c.speciesId === speciesId) ??
+  caught.flatMap((c) => c.cultivars ?? []).find((v) => v.speciesId === speciesId);
 
 /**
  * What the keeper has of one species, on top of its species page (US-POK-09): nothing for a species that is not caught.
@@ -74,7 +116,7 @@ export function SpeciesKeeper(props: PlantsSource & { speciesId: string }) {
       retryOnMount={false}
     >
       {(ownership: Ownership) => {
-        const species = ownership.caught.find((c) => c.speciesId === speciesId);
+        const species = catchOf(ownership.caught, speciesId);
         return species ? <Caught species={species} source={{ api, token }} /> : null;
       }}
     </LoadFrame>

@@ -210,3 +210,64 @@ describe("US-POK-09 the source link of a species", () => {
     expect(link.querySelector("svg.lucide-external-link")).not.toBeNull();
   });
 });
+
+describe("US-VAR-02 the caught cultivar entries are reachable from their species", () => {
+  const thai = {
+    speciesId: "id-thai",
+    latinName: "Monstera deliciosa 'Thai Constellation'",
+    germanName: null,
+    specimenCount: 1,
+    caughtDate: { date: "2026-04-02", source: "caught_at" },
+  };
+  const monstera = species("Monstera deliciosa", {
+    specimenCount: 2,
+    chips: ["'Half Moon'", "'Thai Constellation'"],
+    cultivars: [thai],
+  });
+  const sorts = () => screen.getByRole("region", { name: "Deine Sorten" });
+  const lookups = () =>
+    vi
+      .mocked(fetch)
+      .mock.calls.map(([url]) => new URL(String(url)))
+      .filter((u) => u.pathname === "/specimens/cards")
+      .map((u) => u.searchParams.get("species"));
+
+  it("US-VAR-02 a caught cultivar is a row under its species and opens the page of its entry", async () => {
+    await keeper("id-Monstera-deliciosa", [monstera]);
+    const link = within(sorts()).getByRole("link");
+    expect(plain(link.textContent ?? "")).toContain("Monstera deliciosa 'Thai Constellation'");
+    expect(link.getAttribute("href")).toBe("/collection/species/id-thai");
+    await userEvent.click(link);
+    expect(where()).toBe("/collection/species/id-thai");
+  });
+
+  it("US-VAR-02 a chip without an entry stays, a chip with a row is not said twice", async () => {
+    await keeper("id-Monstera-deliciosa", [monstera]);
+    expect(screen.getByText("'Half Moon'")).toBeTruthy();
+    expect(screen.queryByText("'Thai Constellation'")).toBeNull();
+  });
+
+  it("US-VAR-02 a species without a caught cultivar entry has no list of cultivars", async () => {
+    await keeper("id-Ficus-lyrata");
+    expect(screen.queryByText("Deine Sorten")).toBeNull();
+  });
+
+  it("US-VAR-02 the page of the cultivar entry shows its own catch and plant", async () => {
+    await keeper("id-thai", [monstera]);
+    expect(valueOf("Gefangen am")).toBe("02.04.2026");
+    expect(valueOf("Deine Pflanzen")).toBe("1");
+    expect(screen.queryByText("Deine Sorten")).toBeNull();
+    await waitFor(() => expect(lookups()).toEqual(["id-thai"]));
+  });
+
+  it("US-VAR-02 a species whose only plant is a cultivar opens that plant", async () => {
+    const onlyThai = { ...monstera, specimenCount: 1 };
+    await keeper("id-Monstera-deliciosa", [onlyThai]);
+    await waitFor(() =>
+      expect(within(fact("Deine Pflanzen")).getByRole("link").getAttribute("href")).toBe(
+        `/collection/plant/${PLANT_ID}`,
+      ),
+    );
+    expect(lookups()).toEqual(["id-thai"]);
+  });
+});

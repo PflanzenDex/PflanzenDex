@@ -43,16 +43,16 @@
       }
     },
     "catalog/species": {
-      "shape": 1,
+      "shape": 2,
       "queries": {
-        "catalog/species": "b0f6f5b7b21f"
+        "catalog/species": "a1a66c0a5063"
       }
     },
     "pokedex": {
-      "shape": 1,
+      "shape": 2,
       "queries": {
-        "pokedex/cards": "3d75b604a215",
-        "pokedex/ownership": "d0e1c47daf5f",
+        "pokedex/cards": "f7c48fe6aac6",
+        "pokedex/ownership": "dbbea321db49",
         "pokedex/picture": "4e1b3bd7c58e",
         "pokedex/seen": "41c2e7c32951",
         "pokedex/tree": "a4c4f85b7983"

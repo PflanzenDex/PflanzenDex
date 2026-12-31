@@ -131,6 +131,20 @@ describe("US-QS-32 · US-QS-15 the meta line of a catalog hit breaks only betwee
     ]);
   });
 
+  it("US-VAR-01 a hit on a trade name says under which other name the entry is sold, not a synonym", () => {
+    list([
+      hit({
+        latinName: "Monstera deliciosa 'Thai Constellation'",
+        germanName: null,
+        familyGerman: null,
+        familyLatin: null,
+        hit: { field: "trade", display: "Thai Stern" },
+      }),
+    ]);
+    expect(plain(rowOf().textContent)).toContain("Auch verkauft als Thai Stern");
+    expect(screen.queryByText(/Synonym/)).toBeNull();
+  });
+
   it("US-QS-15 a fact found by the own Latin or German name is self-evident and not repeated", () => {
     list([
       hit({ hit: { field: "latin", display: "Adiantum raddianum" } }),

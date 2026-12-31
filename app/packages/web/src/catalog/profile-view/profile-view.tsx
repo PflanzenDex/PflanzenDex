@@ -5,6 +5,8 @@ import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import type { PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { CultivarInfo } from "./cultivar-info/cultivar-info";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import { ScientificLine } from "@/shared/species-name/species-name";
@@ -48,6 +50,8 @@ type ProfileProps = {
   picture?: ((species: Species) => ReactNode) | undefined;
   /** The tab that shows and how another is chosen (`ProfileTabs`). */
   shownTab?: { value: string; choose: (value: string) => void } | undefined;
+  /** The tab of the app the page stands in, "discover" by default: the link to the species of a cultivar stays in it. */
+  tab?: PageTab | undefined;
 };
 
 /**
@@ -160,6 +164,7 @@ export function SpeciesProfile(props: ProfileProps) {
               scientific={props.species.latinName}
               german={props.species.germanName}
             />
+            <CultivarInfo species={props.species} tab={props.tab ?? "discover"} />
             {keeper}
             <Identity {...props} />
             <Actions {...props} />
@@ -175,6 +180,7 @@ export function SpeciesProfile(props: ProfileProps) {
         <Stack dense>
           <Heading {...props} bar={false} />
           <ScientificLine scientific={props.species.latinName} german={props.species.germanName} />
+          <CultivarInfo species={props.species} tab={props.tab ?? "discover"} />
           {keeper}
           <Identity {...props} />
         </Stack>
