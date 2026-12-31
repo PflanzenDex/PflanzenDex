@@ -66,7 +66,7 @@ Acceptance criteria:
 - Given a cultivar entry whose species is a synonym in the seed, then the link points to the accepted species.
 - Given a cultivar entry whose seed cites a patent, a register, a garden, a university extension, a society or a trade listing (ADR 0026 item 7, issue 3439), then each trade name is stored with the source that states it, its link and its day; a trade listing proves only that the name is in use.
 
-### US-VAR-02 · Catch a cultivar and see its species as caught · 🟨 new
+### US-VAR-02 · Catch a cultivar and see its species as caught · ✅ new
 
 Issue #1344. As a **plant keeper** I want a variegated cultivar I own to count as its species and to have its own card, so that the Pokédex shows both.
 

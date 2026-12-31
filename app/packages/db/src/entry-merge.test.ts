@@ -61,7 +61,7 @@ const speciesOfProfiles = async (user: string) =>
   (await w.ports.profiles.list(user)).map((p) => [p.speciesId, p.ownHints]);
 
 describe("US-VAR-03 the merge moves every keeper's rows, and only those of the pair", () => {
-  it("US-VAR-03 plants and care profiles of two keepers follow; other rows stay", async () => {
+  it("US-VAR-03 US-VAR-02 plants and care profiles of two keepers follow, so caught status follows; other rows stay", async () => {
     const { from, into } = await w.pair();
     const elsewhere = await w.pair();
     const a = await w.plant(w.keeperA, from.id, null);
