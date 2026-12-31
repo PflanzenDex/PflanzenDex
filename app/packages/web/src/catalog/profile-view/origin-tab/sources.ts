@@ -58,10 +58,15 @@ function webAddress(value: string): URL | null {
   }
 }
 
-const providerLine = (source: FieldSource): SourceLine => ({
-  name: NAMES[source.source],
-  href: webAddress(source.link)?.href ?? null,
-});
+/**
+ * A source kind this page has no name for (a kind that a newer or older app version sends, US-VAR-01) is named by the host
+ * of its link; without a link it is "Andere Quelle", never the raw kind.
+ */
+const providerLine = (source: FieldSource): SourceLine => {
+  const url = webAddress(source.link);
+  const known = Object.hasOwn(NAMES, source.source) ? NAMES[source.source] : undefined;
+  return { name: known ?? url?.hostname ?? t("source.other"), href: url?.href ?? null };
+};
 
 /** The story is German only; one that was entered in the app has no source and is shown (US-POK-09, Q-141). */
 export function storyOf(species: SpeciesView): Story {

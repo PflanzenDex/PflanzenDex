@@ -13,7 +13,7 @@ How to add species and variegated cultivar entries to the shared catalog through
 ## Add a version
 
 1. Find the next version: the highest `V<nnn>` in `app/packages/db/seeds/catalog/` plus one. Name it `V<nnn>__<name>.json`, `<name>` in kebab-case, for example `V002__variegated-monstera.json`.
-2. Write the rows as the format document says. Sort them by name key (`normalize` of `latin`), keep every key in every row, and give every set value its source: `gbif`, `wikidata` or `wikipedia`, with the `https` link that states it, the license, and the day you retrieved it (`YYYY-MM-DD`, not after today). A value without a source stays `null` or `[]`.
+2. Write the rows as the format document says. Sort them by name key (`normalize` of `latin`), keep every key in every row, and give every set value its source: `gbif`, `wikidata` or `wikipedia`, with the `https` link that states it, the license, and the day you retrieved it (`YYYY-MM-DD`, not after today). A cultivar row may also cite the cited kinds (`patent`, `register`, `garden`, `university`, `society`, `shop`) under the rules of `docs/guides/reference/catalog-seed-format.md` ("Cited sources of a cultivar entry", issue 3439). They are cultivar rows only, with the license `facts-only`. A value without a source stays `null` or `[]`.
 3. A cultivar row needs its species row in the same file or in an earlier version. The check refuses a trade name that equals the name key of any row of the folder, or that two rows of the folder both list.
 4. Run the check. It is the test of the folder, so run it with the database of the test suite up (`make db-up`):
 
@@ -30,7 +30,7 @@ How to add species and variegated cultivar entries to the shared catalog through
 A care seed fills difficulty, watering hint, substrate and dormancy of existing entries (FR-BES-30, owner decision 2026-12-18, issue 2984). The format is in the section "Care seeds" of [catalog-seed-format.md](../reference/catalog-seed-format.md). Status: built (FR-BES-30 🟨: batch 1 is not filled yet). The check of step 4 and the runner read the care seeds too.
 
 1. Find the next care version: the highest `C<nnn>` in the folder plus one. Name it `C<nnn>__<name>.json`. The `V` numbers do not count.
-2. Use only GBIF, Wikidata and Wikipedia (E-25); a cultivar entry may also cite the cited kinds of `docs/guides/reference/catalog-seed-format.md` ("Cited sources of a cultivar entry", issue 3439). Write a value only when the source states it.
+2. Use only GBIF, Wikidata and Wikipedia (E-25). Write a value only when the source states it.
 3. Map the difficulty from an explicit statement only. "Easy" gives `1`, "demanding" gives `3`. Write `2` only when the source says "medium" or "moderate".
 4. Write the watering hint and the substrate as one short sentence in your own words, at most 200 characters. Do not copy the text of the source.
 5. Write the rest period as a month range in month-day form. Do not write a light zone, a level or a lux value. Do not derive them from a light description.
