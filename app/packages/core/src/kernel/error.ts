@@ -8,6 +8,8 @@ import { CARE_ERROR_TEXTS } from "./error-texts/care";
 import { SWAP_ERROR_TEXTS } from "./error-texts/swap";
 export const ERROR_TEXTS = {
   "input.invalid": "Die Eingabe ist ungültig. Prüfe die markierten Felder.",
+  "input.too_large":
+    "Die Eingabe ist zu groß. Es wurde nichts gespeichert; teile sie in kleinere Teile auf.",
   "idempotency.key_missing": "Der Wiederholungsschutz-Schlüssel fehlt.",
   "idempotency.key_conflict":
     "Deine erste Eingabe ist gesichert. Deine Änderung ist noch nicht gesichert.",

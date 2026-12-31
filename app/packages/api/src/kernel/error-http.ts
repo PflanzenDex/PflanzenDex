@@ -6,6 +6,7 @@ type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 
 const STATUS: Partial<Record<ErrorCode, Status>> = {
   ...SWAP_STATUS,
   "input.invalid": 400,
+  "input.too_large": 413,
   "idempotency.key_missing": 400,
   "import.file_unreadable": 400,
   "import.no_species_column": 400,

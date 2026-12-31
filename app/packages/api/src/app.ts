@@ -37,7 +37,14 @@ import {
 import { wishZoneUsageFor } from "./wishlist";
 import { equipmentLocationUsageFor, equipmentZoneUsageFor } from "./equipment";
 import { bindFriends } from "./friends-bindings";
-import { accountEtag, featureAccess, redeemGate, writeLimit, type FeatureAccess } from "./kernel";
+import {
+  accountEtag,
+  featureAccess,
+  redeemGate,
+  requestBodyLimit,
+  writeLimit,
+  type FeatureAccess,
+} from "./kernel";
 import { bindHealth } from "./health";
 import { LIGHT_PATHS, lightRoutes } from "./light";
 import { POKEDEX_PATHS, pokedexRoutes } from "./pokedex";
@@ -170,6 +177,8 @@ export function createApp(opt: AppOptions = {}): Hono {
       }),
     );
   if (opt.writeLimit) app.use("*", writeLimit(opt.writeLimit));
+  // NFR-12 (issue 3423): no route without an own limit reads a body above the default limit, before any route runs.
+  app.use("*", requestBodyLimit());
   bindHealth(app, { pool: opt.pool, version, commit, storage: opt.media !== undefined });
   if (opt.demo) app.route("/", demoRoutes(opt.demo));
   const reviewer = opt.reviewer && reviewerWithDemo(opt.reviewer, opt.demo);

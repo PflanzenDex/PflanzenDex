@@ -17,6 +17,7 @@ export { appSourceClient, createMemorySourceCache, createSourceClient } from "./
 export { featureAccess, featureGate } from "./feature-gate";
 export { readOnly, sharedFindMany, sharedReads } from "./read-scope";
 export { accountEtag } from "./account-etag";
+export { REQUEST_BODY_LIMIT, requestBodyLimit } from "./body-limit";
 export { REDEEM_LIMIT, WRITE_LIMIT, rateLimited, redeemGate, writeLimit } from "./write-limit";
 export type { RedeemLimit, WriteLimit } from "./write-limit";
 export type { FeatureAccess } from "./feature-gate";
