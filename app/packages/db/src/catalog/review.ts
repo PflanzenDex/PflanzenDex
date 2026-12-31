@@ -1,7 +1,7 @@
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { accountRoles, withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
-import { lockedTwin } from "./species/latin-twin.ts";
+import { approveCase, setStatus } from "./review-approve.ts";
 import { COLUMNS } from "./review-columns.ts";
 import { listDecidedCases } from "./review-decided.ts";
 import { reproposalsOf } from "./review-repropose.ts";
@@ -11,7 +11,6 @@ import { takeBackApproval } from "./review-take-back.ts";
 import type {
   ApprovalUse,
   ApprovedDuplicate,
-  ApprovedTwin,
   DecidedRow,
   MergeOutcome,
   ReviewCase,
@@ -24,20 +23,6 @@ export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 const UNIQUE_VIOLATION = "23505";
 /** Latest operator batches shown next to the open proposals (assumption: starting value, no paging yet). */
 const BATCH_LIMIT = 50;
-
-/** Sets the status of an open case and returns it; `null` if there is no such case. */
-async function setStatus(
-  c: PoolClient,
-  id: string,
-  status: "reviewed" | "rejected",
-  reason: string | null,
-): Promise<ReviewCase | null> {
-  const r = await c.query<ReviewCase>(
-    `update review_case set status = $2, reason = $3 where id = $1 returning ${COLUMNS}`,
-    [id, status, reason],
-  );
-  return r.rows[0] ?? null;
-}
 
 /** Adapter for the review status; every call runs as the caller's account under the row rules (P-04). */
 export class ReviewPostgres {
@@ -96,18 +81,11 @@ export class ReviewPostgres {
   }
 
   /**
-   * Approves an open species case (US-BES-10). The check for an approved twin and the approval are one transaction:
-   * `{ twin }` names the approved species and nothing is decided.
+   * Approves an open species case (US-BES-10). The checks for an approved twin and for the species of a cultivar
+   * (`parentId`, US-VAR-01) and the approval are one transaction, see `approveCase`.
    */
-  async approve(
-    userId: string,
-    id: string,
-    latinKey: string,
-  ): Promise<ReviewCase | { twin: ApprovedTwin } | null> {
-    return withAccount(this.pool, userId, async (c) => {
-      const twin = await lockedTwin(c, id, latinKey);
-      return twin ? { twin } : setStatus(c, id, "reviewed", null);
-    });
+  async approve(userId: string, id: string, latinKey: string, parentId: string | null = null) {
+    return withAccount(this.pool, userId, (c) => approveCase(c, id, latinKey, parentId));
   }
 
   /** Approved species that share a Latin name key (two or more), one query, ordered by name (US-BES-10). */

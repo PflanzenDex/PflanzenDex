@@ -83,6 +83,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "review.creator_missing": 409,
   "review.approval_incomplete": 409,
   "review.name_approved": 409,
+  "review.species_missing": 409,
   "review.merge_target_invalid": 409,
   "review.merge_conflict": 409,
   "species.duplicate": 409,

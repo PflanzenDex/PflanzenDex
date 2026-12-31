@@ -120,9 +120,10 @@ describe("US-BES-01 search", () => {
     expect(screen.getByText(/Vorschlag, nur für dich sichtbar/)).toBeTruthy();
   });
 
-  it('without hits: offers "Propose species" (P-09)', async () => {
+  it('US-VAR-01 without hits it says "Nicht im Katalog" and offers to propose the species or cultivar (P-09)', async () => {
     search([], "/discover?view=catalog", "Zzyzx");
-    expect(screen.getByText("Keine Art zu „Zzyzx“ gefunden")).toBeTruthy();
+    expect(screen.getByText("Nicht im Katalog: „Zzyzx“")).toBeTruthy();
+    expect(screen.getByText(/schlage die Art oder Sorte vor/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Art vorschlagen" }));
     expect(onPropose).toHaveBeenCalled();
   });

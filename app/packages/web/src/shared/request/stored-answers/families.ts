@@ -22,7 +22,7 @@ export const STORED: Readonly<Record<string, number>> = {
   wishlist: 1,
   equipment: 1,
   light: 1,
-  pokedex: 1,
+  pokedex: 2,
   achievements: 1,
   today: 2,
   "onboarding/hints": 1,
@@ -31,7 +31,7 @@ export const STORED: Readonly<Record<string, number>> = {
   "onboarding/kept/equipment": 1,
   "onboarding/kept/wishlist": 1,
   "account/profile": 1,
-  "catalog/species": 1,
+  "catalog/species": 2,
 };
 
 /** The shape number of the account record, which the start without a network reads. */

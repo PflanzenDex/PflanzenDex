@@ -2,6 +2,7 @@ import { execute, type Operation } from "../kernel";
 import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { speciesPropose } from "./species/naming/propose";
 import { InMemorySpecies } from "./species/test-helpers";
+import { linkRow } from "./species/test-helpers.link";
 import { catalogPropose } from "./propose";
 import { takeBackFake } from "./review/take-back-fake";
 import { decidedFake } from "./review/decided-fake";
@@ -12,7 +13,6 @@ import {
   OPEN,
   type ApprovalUse,
   type ApprovedDuplicate,
-  type ApprovedTwin,
   type DecidedRow,
   type MergeMoved,
   type Reproposal,
@@ -91,14 +91,14 @@ export class InMemoryReview implements ReviewStore {
   }
 
   async approve(
-    userId: string,
-    id: string,
-    latinKey: string,
-  ): Promise<ReviewCase | { twin: ApprovedTwin } | null> {
+    ...[userId, id, latinKey, parentId]: Parameters<ReviewStore["approve"]>
+  ): ReturnType<ReviewStore["approve"]> {
     const alt = this.rows.find((z) => z.id === id);
     if (!alt) return null;
     const twin = this.catalog.approvedTwin(latinKey, alt.objectId);
     if (twin) return { twin };
+    if (parentId && !linkRow(this.catalog.rows, alt.objectId, parentId))
+      return { parentGone: true };
     return this.decide(userId, id, "reviewed", null);
   }
 

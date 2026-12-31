@@ -1,6 +1,7 @@
 // Species catalog (US-BES-01, DM-BES-01). Ports for persistence; adapters live in `db` (AB-1).
 import type { ProvenanceSource } from "../sources/types";
 import type { ReviewStatus } from "../types";
+import type { CultivarFacts } from "./link-types";
 
 /** What a species is measured by (DM-BES-01, FR-BES-22: the leaf length, in cm, of the longest fully grown leaf). */
 export const GROWTH_MEASURES = [
@@ -22,7 +23,8 @@ export const SPECIES_LIMITS = {
   synonyms: 20,
 } as const;
 
-export type NameField = "latin" | "german" | "english" | "synonym";
+/** `trade`: a name a cultivar entry is also sold under (US-VAR-01). */
+export type NameField = "latin" | "german" | "english" | "synonym" | "trade";
 
 /** A name of the species with a key for search and duplicate check. */
 export interface SpeciesName {
@@ -70,7 +72,7 @@ export interface SpeciesValues {
   readonly source: string | null;
 }
 
-export interface Species extends SpeciesValues {
+export interface Species extends SpeciesValues, CultivarFacts {
   readonly id: string;
   readonly reviewStatus: ReviewStatus;
   readonly createdBy: "operator" | "reviewer" | "user";

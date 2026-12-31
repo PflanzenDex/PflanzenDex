@@ -325,6 +325,36 @@ describe("US-BES-10 an approval refuses a Latin name that an approved species ha
   });
 });
 
+describe("US-VAR-01 approving a proposed cultivar", () => {
+  const approveCase = (caseId: string) =>
+    call(subOperator, "POST", `/review/${caseId}/decide`, { status: "reviewed" });
+
+  it("US-VAR-01 answers 409 review.species_missing while the species is not approved, then links it", async () => {
+    const species = `Varius ${run}${"v".repeat(++counter)}`;
+    const alias = `Mint${run}${counter}`;
+    const cultivar = await propose(subKeeper, {
+      latinName: `${species} 'Albo'`,
+      synonyms: [alias],
+    });
+    expect(await approveCase(cultivar.caseId)).toMatchObject({
+      status: 409,
+      body: { error: { code: "review.species_missing", data: { species } } },
+    });
+    const parent = await propose(subOther, { latinName: species });
+    expect((await approveCase(parent.caseId)).status).toBe(200);
+    expect((await approveCase(cultivar.caseId)).status).toBe(200);
+    const read = await call(subOther, "GET", `/species/${cultivar.speciesId}`);
+    expect(read.body).toMatchObject({
+      parentSpecies: { id: parent.speciesId, latinName: species },
+      tradeNames: [alias],
+    });
+    const found = await call(subOther, "GET", `/species?q=${alias}`);
+    expect(found.body["species"]).toMatchObject([
+      { id: cultivar.speciesId, hit: { field: "trade", display: alias } },
+    ]);
+  });
+});
+
 describe("US-BES-10 merge (FR-BES-11, P-10)", () => {
   it("US-BES-10 the creator's specimens move to the existing species, the proposal disappears", async () => {
     const target = await approve(subOther);

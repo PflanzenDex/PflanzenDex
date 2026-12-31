@@ -219,3 +219,33 @@ describe("US-BES-10 Q-164 near-spelling duplicates", () => {
     expect(far?.nearSpelling).toEqual([]);
   });
 });
+
+describe("US-VAR-01 an alias that another entry holds", () => {
+  it("US-VAR-01 shows the reviewer the approved entry that holds the proposed alias as a trade name, and changes nothing", async () => {
+    const w = new ReviewWorld();
+    const held = await w.approvedSpecies({
+      ...FULL,
+      latinName: "Monstera deliciosa 'Thai Constellation'",
+      synonyms: [],
+    });
+    const i = w.species.rows.findIndex((z) => z.id === held.speciesId);
+    const row = w.species.rows[i];
+    if (!row) throw new Error("missing");
+    const trade = { field: "trade" as const, norm: "monstera galaxy", display: "Monstera Galaxy" };
+    w.species.rows[i] = { ...row, names: [...row.names, trade] };
+    const before = w.species.rows[i];
+    const p = await w.proposeSpecies("keeper", {
+      ...FULL,
+      latinName: "Monstera deliciosa 'Sternenhimmel'",
+      synonyms: ["Monstera Galaxy"],
+    });
+    const r = await catalogList(w.reviews, w.species, "reviewer");
+    if (!r.ok) throw new Error(r.error.code);
+    const entry = r.value.entries.find((e) => e.reviewCase.id === p.caseId);
+    expect(entry?.similar).toEqual([
+      { id: held.speciesId, latinName: row.latinName, matchedOn: "Monstera Galaxy" },
+    ]);
+    expect(entry?.reviewCase.status).toBe("proposal");
+    expect(w.species.rows[i]).toBe(before);
+  });
+});

@@ -130,7 +130,11 @@ export class SpeciesPostgres {
     if (ids.length === 0) return [];
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<{ latinName: string }>(
-        `select distinct a.latin_name as "latinName" from species a where a.id = any($1::uuid[]) and ${VISIBLE}`,
+        // A linked cultivar entry counts for its species too (US-VAR-02).
+        `select distinct a.latin_name as "latinName" from species a
+          where a.id in (select unnest($1::uuid[])
+                          union select c.parent_species_id from species c where c.id = any($1::uuid[]))
+            and ${VISIBLE}`,
         [ids],
       ),
     );

@@ -5,8 +5,14 @@
  */
 export interface CaughtSpecies {
   /**
-   * A SQL predicate over the species row of the table alias `alias`: true when the current account (`current_account()`,
-   * the search runs under `withAccount`) has caught the species. `alias` is an identifier of the query, never user input.
+   * A SQL predicate over the species id `speciesId`, a column of the query: true when the current account
+   * (`current_account()`, the search runs under `withAccount`) has a specimen that catches that species. `speciesId` is an
+   * identifier of the query, never user input.
    */
-  condition(alias: string): string;
+  condition(speciesId: string): string;
 }
+
+/** The species of the alias `alias` is caught by a specimen of it or of a cultivar entry linked to it (US-VAR-02). */
+export const caughtWithCultivars = (caught: CaughtSpecies, alias: string): string =>
+  `(${caught.condition(`${alias}.id`)} or exists (select from species cv
+     where cv.parent_species_id = ${alias}.id and ${caught.condition("cv.id")}))`;

@@ -41,6 +41,7 @@
   "difficultyUnknown.other": "Schwierigkeit unbekannt · {count} Arten",
   "detail.caughtOn": "Gefangen am",
   "detail.plants": "Deine Pflanzen",
+  "detail.cultivars": "Deine Sorten",
   "detail.unknown": "unbekannt",
   "keeper.loading": "Deine Pflanzen werden geladen"
 }
