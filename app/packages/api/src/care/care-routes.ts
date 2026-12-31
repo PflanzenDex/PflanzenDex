@@ -15,6 +15,7 @@ import {
   MeasurementsPostgres,
 } from "@pflanzendex/db";
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
 import { errorBody, statusFor, body, write, imageBody, type AuthEnv } from "../kernel";
 import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
@@ -121,12 +122,15 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
     }),
   );
   measurementEditRoutes(routes, deps, edit);
-  routes.post("/specimens/:id/measurements/photo", async (c) => {
+  // The photo's own limit (NFR-12, issue 3423): refused before the body is read, with or without a Content-Length. The
+  // pipeline checks the real size again.
+  const photoLimit = bodyLimit({
+    maxSize: MEDIA_LIMITS.uploadMaxBytes,
+    onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
+  });
+  routes.post("/specimens/:id/measurements/photo", photoLimit, async (c) => {
     if (!opt.media)
       return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-    // Refuse before reading when the announced size is already too large (the pipeline checks the real size again).
-    if (Number(c.req.header("content-length") ?? 0) > MEDIA_LIMITS.uploadMaxBytes)
-      return c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE);
     const bytes = new Uint8Array(await c.req.arrayBuffer());
     const contentType = (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "";
     const photo = measurementPhotoFor(

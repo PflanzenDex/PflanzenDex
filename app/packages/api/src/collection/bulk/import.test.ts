@@ -392,6 +392,20 @@ describe("US-BES-18 limits of the request (FR-BES-26)", () => {
     expect(tooBig).toMatchObject({ status: 413, body: { error: { code: "import.too_large" } } });
   });
 
+  it("NFR-12 a file under 1 MB whose JSON body is above the default limit goes through the own limit", async () => {
+    // Each backslash is two bytes in JSON, so the body is about twice the file, above the default of 1 MiB; the file
+    // itself stays under the 1 MB of the import (FR-BES-26).
+    const notes = "\\".repeat(2000);
+    const csv = [HEADER, ...Array.from({ length: 500 }, () => `Ficus lyrata,,,,${notes}`)].join(
+      "\n",
+    );
+    expect(new TextEncoder().encode(csv).length).toBeLessThan(1024 * 1024);
+    expect(JSON.stringify({ csv, timeZone: "Europe/Berlin" }).length).toBeGreaterThan(1024 * 1024);
+    const ok = await preview(subA, csv);
+    expect(ok.status).toBe(200);
+    expect(ok.body["rows"]).toHaveLength(500);
+  });
+
   it("US-BES-18 more than 500 rows answer import.too_large (413)", async () => {
     const many = [HEADER, ...Array.from({ length: 501 }, (_, i) => `Pflanze ${i}`)].join("\n");
     expect(await preview(subA, many)).toMatchObject({

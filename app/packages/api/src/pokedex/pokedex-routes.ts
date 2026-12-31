@@ -6,6 +6,7 @@ import {
   pokedexTreeOf,
   readAppRarityBasis,
   readCollectorCards,
+  SEEN_LIMITS,
   speciesLoad,
 } from "@pflanzendex/core";
 import {
@@ -18,8 +19,9 @@ import {
   TaxonomyPostgres,
 } from "@pflanzendex/db";
 import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { body, errorBody, write, type AuthEnv } from "../kernel";
+import { body, errorBody, statusFor, write, type AuthEnv } from "../kernel";
 import { sharedTreeCache } from "./cards-cache";
 
 const zoneOf = (c: Context<AuthEnv>) => {
@@ -35,6 +37,21 @@ const invalidZone = (c: Context<AuthEnv>) =>
   );
 
 export const POKEDEX_PATHS = ["/pokedex"] as const;
+
+/** A control character in a JSON string is written as the six-byte escape `\u00XX` (NFR-12, issue 3423). */
+const SEEN_ESCAPE_BYTES = 6;
+/** The two quotes and the comma around one key of the seen list. */
+const SEEN_KEY_FRAME_BYTES = 3;
+/** The object around the keys of `POST /pokedex/seen`. */
+const SEEN_BODY_FRAME_BYTES = 64;
+/**
+ * The largest body of `POST /pokedex/seen` the schema allows, as JSON writes it: `SEEN_LIMITS.keys` keys of
+ * `SEEN_LIMITS.key` characters, each as an escape in the worst case. Above it the route answers 413 input.too_large
+ * before it reads the keys.
+ */
+const SEEN_BODY_LIMIT =
+  SEEN_LIMITS.keys * (SEEN_LIMITS.key * SEEN_ESCAPE_BYTES + SEEN_KEY_FRAME_BYTES) +
+  SEEN_BODY_FRAME_BYTES;
 
 /**
  * Ownership of species derived from the specimens (US-POK-06) with the catch date (US-POK-07): read only, nothing
@@ -58,8 +75,16 @@ export function pokedexRoutes(pool: Pool): Hono<AuthEnv> {
   routes.get("/pokedex/seen", async (c) =>
     c.json({ seen: await states.find(c.get("account").id) }),
   );
-  routes.post("/pokedex/seen", async (c) =>
-    write(c, writeDeps, markSeen, { input: await body(c) }),
+  routes.post(
+    "/pokedex/seen",
+    bodyLimit({
+      maxSize: SEEN_BODY_LIMIT,
+      onError: (c) => {
+        const failure = appError("input.too_large");
+        return c.json(errorBody(failure), statusFor(failure));
+      },
+    }),
+    async (c) => write(c, writeDeps, markSeen, { input: await body(c) }),
   );
   // One kept tree per app instance, read by the cards and by the tree route alike (FR-POK-13, NFR-12).
   const kept = keptTaxonomy(pool);
