@@ -639,3 +639,23 @@ test("US-DEV-08 db-prune is declared in .PHONY, has a help sentence and runs the
     );
   }
 });
+
+// US-DEV-08 (issue 3431): worktree-clean deletes folders, so only the exact value APPLY=1 reaches the tool; any other value lists.
+test("US-DEV-08 worktree-clean is declared in .PHONY, has a help sentence and passes on APPLY=1 only", () => {
+  const phony = lines.find((l) => l.startsWith(".PHONY:")).split(/\s+/);
+  assert.ok(phony.includes("worktree-clean"), "worktree-clean is not in .PHONY");
+  const header = lines.find((l) => l.startsWith("worktree-clean:"));
+  assert.ok(header?.split("## ")[1]?.trim(), "worktree-clean has no help sentence after ##");
+
+  const tool = "node tools/workflow/worktree/worktree-clean.mjs";
+  for (const [args, command] of [
+    [[], tool],
+    [["APPLY=0"], tool],
+    [["APPLY=no"], tool],
+    [["APPLY=1"], `APPLY=1 ${tool}`],
+  ]) {
+    const run = dryRun(["worktree-clean", ...args]);
+    assert.equal(run.status, 0, run.err);
+    assert.ok(run.out.split("\n").includes(`cd app && ${command}`), `${args}: ${run.out}`);
+  }
+});
