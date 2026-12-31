@@ -145,6 +145,7 @@ Acceptance criteria:
   - A new plant without a catch date gets the day I adopt it. Without a location it gets the one of my care profile (US-BES-02), named as it is today, or the line says that the location is unknown (P-08).
   - A repot without a day gets the day I adopt it, or the line says that the day is unknown, when the client gave no time zone (NFR-08).
   - A "Yes" on a suggestion of Discover says that the species goes onto the wishlist with the values of Discover (US-ENT-08).
+- Not built yet: a "Yes" draft of Discover does not list the values that adopting writes, and right-to-left client text is not isolated (issue 3450).
 - Given the draft of a wish, when I look at it, then a line per value shows the German name, the target zone, the difficulty, the reasoning, the image address, its source and its license (issue 3410). Built.
 - Given the draft of a species profile, when I look at it, then its title names the species, and "Alle Angaben ansehen" opens every other value of the profile, one line each (issue 3410). A value the draft leaves out is not named. Built.
 
