@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, openOwnerPool, openFixturePool } from "@pflanzendex/db";
 import { createApp, type AppOptions } from "../app";
+import { reminderOccasionsFor } from "./index";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 
@@ -15,6 +16,7 @@ const run = randomUUID()
   .slice(0, 10);
 const subA = `today-${randomUUID()}`;
 const subB = `today-${randomUUID()}`;
+const subC = `today-${randomUUID()}`; // the account of the variegation cases (US-VAR-08)
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
   return kind === "valid"
@@ -76,14 +78,14 @@ beforeAll(async () => {
 afterAll(async () => {
   await admin.query(
     "delete from specimen where account_id in (select id from account where subject = any($1))",
-    [[subA, subB]],
+    [[subA, subB, subC]],
   );
   await admin.query(
     `delete from species where id in (select object_id from review_case
        where account_id in (select id from account where subject = any($1)))`,
-    [[subA, subB]],
+    [[subA, subB, subC]],
   );
-  await admin.query("delete from account where subject = any($1)", [[subA, subB]]);
+  await admin.query("delete from account where subject = any($1)", [[subA, subB, subC]]);
   await pool.end();
   await admin.end();
 });
@@ -192,5 +194,123 @@ describe("US-WUN-02 US-ENT-07 Discover from the buffer items of GET /today", () 
       ["buffer:z3", 3],
     ]);
     expect(buffer[0]).not.toHaveProperty("discoverZone");
+  });
+});
+
+describe("US-VAR-08 variegation warnings in GET /today and on the variegation read", () => {
+  const events = (plant: string) => `/specimens/${plant}/variegation-events`;
+  const log = async (plant: string, date: string) => {
+    const r = await call(subC, "POST", events(plant), {
+      type: "reverted_green_leaf",
+      date,
+      timeZone: "Europe/Berlin",
+    });
+    expect(r.status).toBe(201);
+    return r.body["id"] as string;
+  };
+  const warned = async (sub: string) =>
+    (await items(sub)).filter((i) => i.kind === "variegation_warning");
+  const onRead = async (plant: string) =>
+    (await call(subC, "GET", events(plant))).body["warning"] as {
+      risks: { kind: string }[];
+    } | null;
+  let plant = "";
+  let last = "";
+
+  beforeAll(async () => {
+    const name = `Warnung${run} variabilis 'Albo'`;
+    const made = await call(subC, "POST", "/species", {
+      latinName: name,
+      germanName: name,
+      difficulty: 2,
+      standardLevel: 3,
+      lightDemandLux: 40000,
+      growthMeasure: "rosette_diameter",
+      etiolationSigns: "Rosette streckt sich.",
+      successCriteria: "Dichte, flache Rosette.",
+    });
+    const specimen = await call(subC, "POST", "/specimens", {
+      speciesId: made.body["id"],
+      timeZone: "Europe/Berlin",
+    });
+    plant = specimen.body["id"] as string;
+    await log(plant, "2026-09-21");
+    await log(plant, "2026-09-22");
+    last = await log(plant, "2026-09-23");
+  });
+
+  it("US-VAR-08 three green leaves in a row warn in both places, with the source, for this keeper only", async () => {
+    expect(await warned(subC)).toEqual([
+      expect.objectContaining({
+        specimenId: plant,
+        target: "variegation",
+        sources: [expect.objectContaining({ url: "https://www.rhs.org.uk/problems/reversion" })],
+      }),
+    ]);
+    expect((await onRead(plant))?.risks.map((r) => r.kind)).toEqual(["green_leaves"]);
+    expect(await warned(subB)).toEqual([]);
+    expect((await call(subB, "GET", events(plant))).status).toBe(404);
+  });
+
+  it("US-VAR-08 US-ACH-08 calm mode does not hide the warning", async () => {
+    const calm = (calmMode: boolean) =>
+      call(subC, "PUT", "/achievements/settings/calm-mode", { calmMode });
+    expect((await calm(true)).body).toEqual({ calmMode: true });
+    expect(await warned(subC)).toHaveLength(1);
+    expect(await onRead(plant)).not.toBeNull();
+    await calm(false);
+  });
+
+  it("US-VAR-08 a warning is no occasion of a reminder or push (FR-MON-03)", async () => {
+    await call(subC, "POST", "/treatments", {
+      specimenIds: [plant],
+      reason: "Wollläuse",
+      date: "2026-10-01",
+    });
+    const account = await admin.query<{ id: string }>("select id from account where subject = $1", [
+      subC,
+    ]);
+    const source = reminderOccasionsFor(pool, {
+      measurements: { forSpecimens: async () => new Map() },
+      zoneStock: { stock: async () => [] },
+    });
+    const occasions = await source.occasions(account.rows[0]?.id ?? "", "Europe/Berlin", NOW);
+    expect(occasions.map((o) => o.occasion)).toContain("treatment");
+    expect(occasions.filter((o) => o.id.startsWith("variegation"))).toEqual([]);
+  });
+
+  it("US-VAR-08 correcting and removing an event changes both places", async () => {
+    const change = (type: string) =>
+      call(subC, "PUT", `${events(plant)}/${last}`, {
+        timeZone: "Europe/Berlin",
+        date: "2026-09-23",
+        type,
+        note: null,
+        confirmed: true,
+      });
+    expect((await change("half_moon_leaf")).status).toBe(200);
+    expect([await warned(subC), await onRead(plant)]).toEqual([[], null]);
+    expect((await change("reverted_green_leaf")).status).toBe(200);
+    expect(await warned(subC)).toHaveLength(1);
+    await call(subC, "DELETE", `${events(plant)}/${last}`, { confirmed: true });
+    expect([await warned(subC), await onRead(plant)]).toEqual([[], null]);
+    await log(plant, "2026-09-23");
+  });
+
+  it("US-VAR-08 US-ONB-09 with the keeper switch off there is no warning in either place", async () => {
+    const set = (enabled: boolean) =>
+      call(subC, "PUT", "/onboarding/switches/variegation", { enabled, timeZone: "Europe/Berlin" });
+    expect((await set(false)).status).toBe(200);
+    expect([await warned(subC), await onRead(plant)]).toEqual([[], null]);
+    expect((await set(true)).status).toBe(200);
+    expect(await warned(subC)).toHaveLength(1);
+  });
+
+  it("US-VAR-08 an archived plant has no warning in either place", async () => {
+    await call(subC, "POST", `/specimens/${plant}/archive`, {
+      reason: "eingegangen",
+      timeZone: "Europe/Berlin",
+    });
+    expect([await warned(subC), await onRead(plant)]).toEqual([[], null]);
   });
 });

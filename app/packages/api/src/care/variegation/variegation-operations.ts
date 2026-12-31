@@ -22,17 +22,22 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { digestOf } from "../photo-operation";
 
+/** Whether the keeper switched the variegation function off (US-ONB-09): no writes (US-VAR-07), no warning (US-VAR-08). */
+export function variegationOff(pool: Pool) {
+  const switches = new KeeperSwitchPostgres(pool);
+  return async (userId: string) =>
+    keeperOffOf(await switches.list(userId)).has(VARIEGATION_KEEPER_SWITCH);
+}
+
 /** The ports every write and read of a variegation event share (US-VAR-07), with one clock (NFR-08). */
 function variegationPorts(pool: Pool, clock: () => Date) {
-  const switches = new KeeperSwitchPostgres(pool);
   return {
     events: new VariegationPostgres(pool),
     specimens: new SpecimenPostgres(pool),
     species: new SpeciesPostgres(pool),
     queue: new JobsPostgres(pool),
     clock,
-    keeperOff: async (userId: string) =>
-      keeperOffOf(await switches.list(userId)).has(VARIEGATION_KEEPER_SWITCH),
+    keeperOff: variegationOff(pool),
   };
 }
 

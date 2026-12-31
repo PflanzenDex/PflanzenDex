@@ -19,6 +19,7 @@
   "kind.specimenIncomplete": "Angaben fehlen",
   "kind.bufferLow": "Nachschub",
   "kind.equipmentCheckDue": "Prüfung fällig",
+  "kind.variegationWarning": "Panaschierung prüfen",
   "kind.other": "Hinweis",
   "discover.action": "Entdecken",
   "discover.label": "Entdecken für Zone {zone}",

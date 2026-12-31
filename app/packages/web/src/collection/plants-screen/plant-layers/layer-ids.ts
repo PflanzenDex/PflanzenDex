@@ -102,6 +102,11 @@ export type PlantSlots = {
   /** The measurements and photos, paged (`care`). */
   history?: SlotRender | undefined;
   /**
+   * The warnings of a variegated plant above the given part of its page (`care`, US-VAR-08). "Überblick" and "Verlauf" wait
+   * for them, so no warning appears above what is already read (DS-54). Only a variegated plant asks for them.
+   */
+  warning?: ((card: SpecimenCard, content: ReactNode) => ReactNode) | undefined;
+  /**
    * The page "Verlauf" of the plant (`?page=verlauf`, `care`, US-QS-32): the growth line, the curve and the readings. The
    * tab "Verlauf" and the growth line of "Überblick" open it; without the slot they open nothing.
    */

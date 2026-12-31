@@ -4,6 +4,8 @@ import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/la
 import { HintsPage } from "@/collection";
 import { PlanLayer, TreatmentsPage } from "@/care";
 import { WateringList } from "@/monitoring";
+import { SourceLink } from "@/pokedex";
+import { SourceLinkContext } from "@/shared/patterns/elements/source-links/source-link-context";
 import type { TodayItem } from "@pflanzendex/core";
 import { OPENS, TodayPage, TodaySkeleton, type TodayDestination } from "@/today";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
@@ -101,13 +103,15 @@ export function TodayArea(props: {
     <Tasks {...props} open={open} />
   );
   return (
-    <LayerHost className="min-h-0" {...(wide && page ? { page } : {})}>
-      {/* The blocks of "Heute" (the notes, the tasks, the hint) stand apart by the stack (SG-SHAPE-07). */}
-      <Stack fill>
-        <Suspense fallback={<TodaySkeleton />}>{page && !wide ? page : overview}</Suspense>
-      </Stack>
-      <PlanLayer api={props.api} token={props.token} />
-    </LayerHost>
+    <SourceLinkContext.Provider value={SourceLink}>
+      <LayerHost className="min-h-0" {...(wide && page ? { page } : {})}>
+        {/* The blocks of "Heute" (the notes, the tasks, the hint) stand apart by the stack (SG-SHAPE-07). */}
+        <Stack fill>
+          <Suspense fallback={<TodaySkeleton />}>{page && !wide ? page : overview}</Suspense>
+        </Stack>
+        <PlanLayer api={props.api} token={props.token} />
+      </LayerHost>
+    </SourceLinkContext.Provider>
   );
 }
 

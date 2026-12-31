@@ -6,11 +6,14 @@ import { InMemoryTreatments } from "../care/treatment-data/treatment-test-helper
 import { InMemoryCareProfiles } from "../collection/care-profile/care-profile-test-helpers";
 import { SpeciesStub, testSpecies } from "../collection/shared/test-helpers";
 import { PhaseLocationStub } from "../care/shared/test-helpers";
+import { InMemoryVariegation } from "../care/shared/variegation-test-helpers";
+import type { VariegationEventType } from "../care";
 import type { CardMeasurementView } from "../collection";
 import type { WishRow, ZoneStock } from "../wishlist";
 
 const WINTER = "11111111-1111-4111-8111-111111111111"; // dormancy 11-01 to 03-15
 const SUMMER = "22222222-2222-4222-8222-222222222222"; // dormancy 06-01 to 08-31
+const ALBO = "33333333-3333-4333-8333-333333333333"; // a variegated cultivar, no dormancy
 const SOLL = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ELSEWHERE = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 // 2026-10-02 23:30 UTC is already 2026-10-03 in Berlin (NFR-08): growth phase for WINTER, growth for SUMMER.
@@ -48,6 +51,9 @@ interface Extra {
   readonly measured?: Readonly<Record<string, CardMeasurementView["last"]["quality"]>>;
   readonly wishes?: readonly Pick<WishRow, "targetZoneId">[];
   readonly stock?: readonly ZoneStock[];
+  /** Variegation events of anna's plants (US-VAR-08), and whether she switched the function off. */
+  readonly leaves?: readonly (readonly [string, string, VariegationEventType])[];
+  readonly switchedOff?: boolean;
   /** Every planned treatment is done. */
   readonly done?: boolean;
   /** The buffer of the account (US-WUN-02); without it the default applies. */
@@ -84,6 +90,9 @@ async function setUp(
     { specimenId: "e9", reason: "Fremd", agent: null, dueAt: "2026-09-01", courseId: null },
   ]);
   const own: Record<string, readonly SpecimenRow[]> = { anna: rows, ben: [row("e9", "Fremd")] };
+  const variegation = new InMemoryVariegation({ anna: rows.map((r) => r.id), ben: ["e9"] });
+  for (const [specimenId, date, type] of extra.leaves ?? [])
+    await variegation.create("anna", { specimenId, date, type, note: null });
   const species = new SpeciesStub([
     {
       species: testSpecies(WINTER, {
@@ -99,6 +108,7 @@ async function setUp(
         dormancyUntil: "08-31",
       }),
     },
+    { species: testSpecies(ALBO, { germanName: "Monstera", cultivar: "Albo" }) },
   ]);
   const deps = {
     specimens: { list: async (u: string) => own[u] ?? [] },
@@ -111,6 +121,8 @@ async function setUp(
       anna: { [WINTER]: { growth: SOLL }, [SUMMER]: { growth: SOLL } },
     }),
     clock,
+    variegationEvents: variegation,
+    variegationOff: async () => extra.switchedOff === true,
     measurements: {
       forSpecimens: async (_u: string, ids: readonly string[]) => {
         asked.push([...ids]);
@@ -503,5 +515,86 @@ describe("US-EQU-04 a due device check in the today list", () => {
     expect(kinds(await foreign("Europe/Berlin", "ben")).join()).not.toContain(
       "equipment_check_due",
     );
+  });
+});
+
+describe("US-VAR-08 variegation warnings in the today list", () => {
+  type Leaf = readonly [string, string, VariegationEventType];
+  const white = (id: string): Leaf => [id, "2026-09-20", "all_white_leaf"];
+  const green = (id: string): Leaf[] =>
+    ["21", "22", "23"].map((day) => [id, `2026-09-${day}`, "reverted_green_leaf"]);
+  const albo = (id: string, name: string, extra: Partial<SpecimenRow> = {}) =>
+    row(id, name, { speciesId: ALBO, ...extra });
+
+  it("US-VAR-08 lists one item per plant with both risks, their steps and their sources", async () => {
+    const today = await setUp([albo("e1", "Monstera")], [], {
+      leaves: [white("e1"), ...green("e1")],
+    });
+    const r = await today();
+    if (!r.ok) throw new Error("failed");
+    expect(r.value.items).toHaveLength(1);
+    const [item] = r.value.items;
+    expect(item).toMatchObject({
+      id: "variegation:e1",
+      kind: "variegation_warning",
+      specimenId: "e1",
+      specimenName: "Monstera",
+      target: "variegation",
+    });
+    expect(item?.text).toBe(
+      "„Monstera“: 3 ganz grüne Blätter in Folge. Grün gewordene Triebe wachsen stärker und können mit der Zeit die Pflanze übernehmen. Ganz weißes Blatt am 20.09.2026. Weiße Bereiche bilden kein Chlorophyll und brauchen die grünen Teile zum Überleben.",
+    );
+    expect(item?.nextAction).toContain("Schneide den grün gewordenen Trieb ganz heraus");
+    expect(item?.nextAction).toContain("Ein gesundes weißes Blatt kann bleiben.");
+    expect(item?.sources?.map((s) => s.url.split("/")[2])).toEqual([
+      "www.rhs.org.uk",
+      "blogs.ifas.ufl.edu",
+      "variegated.co",
+    ]);
+  });
+
+  it("US-VAR-08 stands after the measurements and before incomplete plants, plants by name", async () => {
+    const today = await setUp(
+      [
+        albo("e1", "Philodendron"),
+        albo("e2", "Monstera"),
+        row("e3", "Aloe"),
+        row("e4", "Ohne Ort", { locationId: null }),
+      ],
+      [],
+      { measured: { e3: "etiolated" }, leaves: [white("e1"), white("e2")] },
+    );
+    expect(kinds(await today())).toEqual([
+      "measurement_etiolated:Aloe",
+      "variegation_warning:Monstera",
+      "variegation_warning:Philodendron",
+      "specimen_incomplete:Ohne Ort",
+    ]);
+  });
+
+  it("US-VAR-08 a cutting gets the warning too; an archived or no-longer-cultivar plant does not", async () => {
+    const today = await setUp(
+      [
+        albo("e1", "Steckling", { status: "cutting" }),
+        albo("e2", "Alt", { status: "archived", archivedAt: "2026-10-02", archivedReason: "x" }),
+        row("e3", "Aloe"),
+      ],
+      [],
+      { leaves: [white("e1"), white("e2"), white("e3")] },
+    );
+    expect(kinds(await today())).toEqual(["variegation_warning:Steckling"]);
+  });
+
+  it("US-VAR-08 US-ONB-09 with the switch off there is no warning", async () => {
+    const today = await setUp([albo("e1", "Monstera")], [], {
+      leaves: [white("e1")],
+      switchedOff: true,
+    });
+    expect(kinds(await today())).toEqual([]);
+  });
+
+  it("US-VAR-08 another keeper sees none of it (P-04)", async () => {
+    const today = await setUp([albo("e1", "Monstera")], [], { leaves: [white("e1")] });
+    expect(kinds(await today("Europe/Berlin", "ben")).join()).not.toContain("variegation_warning");
   });
 });

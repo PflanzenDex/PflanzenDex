@@ -13,10 +13,12 @@ import {
   SpeciesPostgres,
   SpecimenPostgres,
   TreatmentsPostgres,
+  VariegationPostgres,
   WishesPostgres,
 } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
+import { variegationOff } from "../care";
 import {
   errorBody,
   readOnly,
@@ -56,6 +58,8 @@ export function todayDependencies(pool: Pool, opt: TodayOptions) {
     measurements: opt.measurements,
     equipment: new EquipmentPostgres(pool),
     lampMeasurements: new LampMeasurementsPostgres(pool),
+    variegationEvents: new VariegationPostgres(pool),
+    variegationOff: variegationOff(pool),
     // The open wishes of the buffer warning and of the Discover candidates (`zoneStock.discoverable`) are one read per
     // request (NFR-12): same label and method as in `discoverDependencies`, so both are answered from one scope.
     wishes: sharedReads(new WishesPostgres(pool), "wish", ["open"]),

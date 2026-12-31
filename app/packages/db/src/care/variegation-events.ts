@@ -75,6 +75,15 @@ export class VariegationPostgres implements VariegationStore {
     }
   }
 
+  /** All plants of the account at once: the row rule alone keeps it to the own rows (US-VAR-08, P-04). */
+  async listAll(userId: string): Promise<readonly VariegationEventRow[]> {
+    return this.rows<VariegationEventRow>(
+      userId,
+      `select ${COLUMNS} from variegation_event ${NEWEST_FIRST}`,
+      [],
+    );
+  }
+
   async update(userId: string, specimenId: string, eventId: string, change: VariegationChange) {
     const changed = await this.rows<Changed>(
       userId,

@@ -84,6 +84,49 @@ describe("US-ONB-07 · US-QS-23 the app starts the hint request before the plant
   });
 });
 
+describe("US-VAR-08 the app wires the warning of a variegated plant", () => {
+  it("US-VAR-08 the warning slot asks for the events of the plant of the card and keeps the content", () => {
+    const content = <p>Inhalt</p>;
+    const provided = slots.warning?.(card({ id: "e7" }), content) as ReactElement<{
+      children: ReactElement<{ specimenId: string; children: unknown }>;
+    }>;
+    const gate = provided.props.children;
+    expect(gate.props.specimenId).toBe("e7");
+    expect(gate.props.children).toBe(content);
+  });
+
+  it("US-VAR-08 the source of a warning opens its page in a new tab, with the registered link (F-0045)", async () => {
+    const source = {
+      about: "Grüne Triebe",
+      name: "Royal Horticultural Society (englisch)",
+      url: "https://www.rhs.org.uk/problems/reversion",
+      retrievedAt: "2026-12-31",
+    };
+    const risk = { kind: "green_leaves", finding: "Grün.", risk: "Risiko.", step: "Schritt." };
+    const view = {
+      specimenId: "e1",
+      variegated: true,
+      keeperOff: false,
+      events: [],
+      warning: { risks: [{ ...risk, sources: [source] }] },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async () => Response.json(view)),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Suspense fallback={null}>{slots.warning?.(card(), <p>Inhalt</p>)}</Suspense>
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: source.name });
+    expect(link.getAttribute("href")).toBe(source.url);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.querySelector("svg")).not.toBeNull();
+  });
+});
+
 describe("US-QS-32 · SG-FEED-05 the app hands the result place of the plant layer to 'Gießen' (issue 2462)", () => {
   it("US-QS-32 · SG-FEED-05 the water slot passes the result host of its context to the action, and none when the context has none", () => {
     const host = document.createElement("div");

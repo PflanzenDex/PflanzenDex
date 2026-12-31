@@ -38,6 +38,7 @@ const view = (
   variegated: true,
   keeperOff: false,
   events,
+  warning: null,
   ...extra,
 });
 

@@ -18,7 +18,7 @@
       }
     },
     "care": {
-      "shape": 2,
+      "shape": 3,
       "queries": {
         "care/leaves": "e781e79ed5d1",
         "care/measurements": "d8678d238adb",
@@ -28,7 +28,7 @@
         "care/treatments/history": "40df58d988a1",
         "care/treatments/open": "a7d482b9d918",
         "care/treatments/specimens": "cc67eb068290",
-        "care/variegation": "22a8f4e8203e"
+        "care/variegation": "7778a6a9b90e"
       }
     },
     "onboarding/style": {
@@ -149,10 +149,10 @@
       }
     },
     "today": {
-      "shape": 2,
+      "shape": 3,
       "queries": {
         "today/intro-counts": "2145e993050a",
-        "today/list": "8c290f3697b2"
+        "today/list": "047a5a2295fe"
       }
     },
     "onboarding/unlocks": {

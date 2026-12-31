@@ -14,6 +14,13 @@ export type { VariegationPhotoFileDependencies } from "./photo/photo-file";
 export { variegationPhotoPath } from "./photo/address";
 export { VARIEGATION_PHOTO_PURGE_JOB, variegationPhotoPurgeJob } from "./photo/purge";
 export { VARIEGATION_EVENT_TYPES, VARIEGATION_KEEPER_SWITCH, VARIEGATION_LIMITS } from "./types";
+export { variegationWarning, warningApplies } from "./warning";
+export type {
+  VariegationRisk,
+  VariegationRiskKind,
+  VariegationWarning,
+  WarningSource,
+} from "./warning";
 export type {
   VariegationChange,
   VariegationEventRow,

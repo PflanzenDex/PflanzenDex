@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import { Suspense, type ReactNode, type Ref } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
 import type { MenuItem } from "@/shared/patterns/display/panels/menu/menu";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -16,7 +16,10 @@ import { PlantCareTab } from "../../plant-layers/plant-layer/plant-care-tab/plan
 import { PlantLocation } from "../../plant-layers/plant-layer/plant-location/plant-location";
 import { RepotFacts } from "../../../markers/repot/repot-plan/repot-facts/repot-facts";
 import { PlantOverview } from "../../plant-layers/plant-layer/plant-overview/plant-overview";
-import type { SlotPart } from "../../plant-layers/plant-layer/plant-layer.skeleton";
+import {
+  PlantSlotSkeleton,
+  type SlotPart,
+} from "../../plant-layers/plant-layer/plant-layer.skeleton";
 import { HistoryTab, Slot } from "../../plant-layers/plant-layer/plant-layer.slot";
 import { TABS, type usePlantTab } from "../use-plant-tab";
 import { GrowthLink, HistoryRow } from "../history-link/history-link";
@@ -80,6 +83,20 @@ function locationTab(p: PlantPageProps): ReactNode {
 }
 
 /**
+ * A tab under the warnings of a variegated plant (US-VAR-08); only such a plant asks for them. While the part that reads them
+ * loads, the tab keeps the shape of the history.
+ */
+function warned(p: PlantPageProps, content: ReactNode): ReactNode {
+  const render = p.slots?.warning;
+  if (!render || p.card.variegated !== true) return content;
+  return (
+    <Suspense fallback={<PlantSlotSkeleton part="history" label={t("slot.loading")} />}>
+      {render(p.card, content)}
+    </Suspense>
+  );
+}
+
+/**
  * The tabs with their content (US-QS-23): the overview, the history, the care and the location of the plant. `lastHost` receives
  * the place in the overview for "Zuletzt gegossen" (`SlotContext.lastHost`).
  */
@@ -103,7 +120,8 @@ export function plantTabs(
     ? slot(p.slots.growth, "growth", p.slots.growthFallback)
     : undefined;
   const content: Record<(typeof TABS)[number]["value"], ReactNode> = {
-    ueberblick: (
+    ueberblick: warned(
+      p,
       <PlantOverview
         card={card}
         access={p.photoAccess}
@@ -117,12 +135,13 @@ export function plantTabs(
         )}
         lastHost={lastHost}
         onTreat={() => tab.choose("pflege")}
-      />
+      />,
     ),
-    verlauf: (
+    verlauf: warned(
+      p,
       <HistoryTab note={note("first_measurement")} link={opensPage ? <HistoryRow /> : null}>
         {history}
-      </HistoryTab>
+      </HistoryTab>,
     ),
     pflege: (
       <PlantCareTab

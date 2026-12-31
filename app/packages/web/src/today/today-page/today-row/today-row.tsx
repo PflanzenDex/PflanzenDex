@@ -12,6 +12,7 @@ import { planTreatmentAddress } from "@/shared/patterns/navigation/navigation/to
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { Button } from "@/shared/ui/button";
 import { opensOf } from "../../today-destinations";
+import { SourcedRow } from "./sourced-row/sourced-row";
 import table from "../../today.de.json";
 
 const t = texts(table);
@@ -26,6 +27,7 @@ const KIND: Record<TodayKind, Parameters<typeof t>[0]> = {
   specimen_incomplete: "kind.specimenIncomplete",
   buffer_low: "kind.bufferLow",
   equipment_check_due: "kind.equipmentCheckDue",
+  variegation_warning: "kind.variegationWarning",
 };
 
 export const isTreatment = (item: TodayItem) =>
@@ -172,14 +174,20 @@ function PageRow(props: RowProps & { to: string }) {
 /**
  * One item as a row of "Heute" (US-QS-18, US-QS-32): the state as its title, one meta line with the item's text, and the whole
  * row as its target. A row links to the view or the page it opens. A buffer warning with `discoverZone` has the second
- * action "Entdecken" beside it, a conspicuous plant "Behandlung planen".
+ * action "Entdecken" beside it, a conspicuous plant "Behandlung planen". A warning with sources (US-VAR-08) says what is
+ * wrong and the next step, with its sources under the row.
  */
 export function TodayRow(props: RowProps) {
   const opens = opensOf(props.item);
   if (!opens) return <ViewRow {...props} />;
   if ("page" in opens) return <PageRow {...props} to={todayAddress(opens.page)} />;
   const to = "view" in opens ? viewAddress(opens.view) : opens.address;
-  const { discoverZone: zone, specimenId } = props.item;
+  const { discoverZone: zone, specimenId, sources, text, nextAction } = props.item;
+  if (sources) {
+    const meta = keepTogether(`${text} ${nextAction}`);
+    const warned = { to, meta, sources, bare: props.bare, ...standOf(props.date) };
+    return <SourcedRow {...warned} title={chipOf(props.item)} />;
+  }
   if (props.item.kind === "measurement_conspicuous" && specimenId)
     return <ConspicuousRow {...props} to={to} specimenId={specimenId} />;
   if (zone === undefined) return <ViewRow {...props} to={to} />;

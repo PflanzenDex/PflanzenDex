@@ -328,6 +328,33 @@ afterEach(() => {
   setViewportWidth(360);
 });
 
+describe("US-VAR-08 the app hands the link of the sources to the rows of Heute", () => {
+  it("US-VAR-08 a source of a warning opens its page in a new tab, with the registered link (F-0045)", async () => {
+    const url = "https://www.rhs.org.uk/problems/reversion";
+    const name = "Royal Horticultural Society (englisch)";
+    fakeServer({
+      items: [
+        {
+          id: "variegation:p1",
+          kind: "variegation_warning",
+          specimenId: "p1",
+          specimenName: "Monstera Albo",
+          text: "„Monstera Albo“: 3 ganz grüne Blätter in Folge.",
+          nextAction: "Schneide den grün gewordenen Trieb ganz heraus.",
+          target: "variegation",
+          sources: [{ about: "Grüne Triebe", name, url, retrievedAt: "2026-12-31" }],
+        },
+      ],
+    });
+    show();
+    const link = await screen.findByRole("link", { name });
+    expect(link.getAttribute("href")).toBe(url);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.querySelector("svg")).not.toBeNull();
+  });
+});
+
 describe("US-QS-18 Heute fits one screen", () => {
   it("US-QS-18 Q-39 with an urgent treatment first, it is one amber row and the tile Behandlungen stays: no second entry (issue 1875)", async () => {
     fakeServer({ items: [todayItem] });

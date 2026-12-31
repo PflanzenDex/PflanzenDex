@@ -42,6 +42,10 @@ export class InMemoryVariegation implements VariegationStore {
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
   }
 
+  async listAll(userId: string): Promise<readonly VariegationEventRow[]> {
+    return this.rows.filter((z) => z.userId === userId).map((z) => this.strip(z));
+  }
+
   async find(userId: string, specimenId: string, eventId: string) {
     const z = this.rows[this.at(userId, specimenId, eventId)];
     return z ? this.strip(z) : null;
