@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { routeDirection } from "./route-direction";
+import { isBackToTabStart, routeDirection } from "./route-direction";
 
 const at = (pathname: string, state: unknown = null) => ({ pathname, state });
 const PUSH = { action: "PUSH", delta: 1 };
@@ -51,5 +51,25 @@ describe("US-QS-14 · the direction of a route change (SG-MOTION-09, HIG: a tab 
   it("US-QS-14 addresses that belong to no tab move like pages of one stack", () => {
     expect(routeDirection(at("/unlock/a"), at("/unlock/b"), PUSH)).toBe("push");
     expect(routeDirection(at("/unlock/b"), at("/unlock/a"), BACK)).toBe("pop");
+  });
+});
+
+describe("US-QS-14 · SG-NAV-03 · SG-MOTION-10 the tab switch that slides back (issue 3425)", () => {
+  it("US-QS-14 goes from a page below a tab to the start page of that tab, a role page and a pot label included", () => {
+    expect(isBackToTabStart(at("/collection/plant/p1"), at("/collection"))).toBe(true);
+    expect(isBackToTabStart(at("/operator"), at("/account"))).toBe(true);
+    expect(isBackToTabStart(at("/label/p1"), at("/collection"))).toBe(true);
+  });
+
+  it("US-QS-14 takes the tab of a lock view from the page it was opened from, as the bar does", () => {
+    const lock = at("/unlock/a", { lockOrigin: "/collection/plant/p1" });
+    expect(isBackToTabStart(lock, at("/collection"))).toBe(true);
+    expect(isBackToTabStart(lock, at("/account"))).toBe(false);
+  });
+
+  it("US-QS-14 is not a switch to another tab, from a start page or to a page", () => {
+    expect(isBackToTabStart(at("/collection/plant/p1"), at("/account"))).toBe(false);
+    expect(isBackToTabStart(at("/collection"), at("/collection"))).toBe(false);
+    expect(isBackToTabStart(at("/collection/plant/p1"), at("/collection/plant/p2"))).toBe(false);
   });
 });
