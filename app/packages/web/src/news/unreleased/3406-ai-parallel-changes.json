@@ -1,0 +1,6 @@
+{
+  "title": "Änderungen der KI gehen nicht verloren",
+  "line": "Ändert dein KI-Client einen Standort oder eine Lichtzone zweimal gleichzeitig, bleiben jetzt beide Änderungen erhalten.",
+  "area": "Konto",
+  "kind": "fix"
+}

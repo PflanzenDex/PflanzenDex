@@ -119,11 +119,14 @@ export class InMemoryDrafts implements DraftStore {
     d: Parameters<DraftStore["create"]>[1],
     now: Date,
   ): Promise<{ draft: AiDraft; created: boolean }> {
-    const same = this.rows.find(
+    const i = this.rows.findIndex(
       (r) =>
         r.userId === userId && r.type === d.type && r.key === d.contentKey && r.status === "open",
     );
-    if (same) return { draft: this.view(same, now), created: false };
+    const held = this.rows[i];
+    const same = held && this.view(held, now);
+    if (held && same?.status === "expired") this.rows[i] = { ...held, status: "expired" };
+    else if (same) return { draft: same, created: false };
     const row: StoredDraft = {
       id: `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`,
       userId,

@@ -16,7 +16,10 @@ export interface DraftRow {
 }
 
 const ISO = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
-/** An open draft older than 14 days counts as expired (DM-KI-03, assumption); nothing is deleted. */
+/**
+ * An open draft older than 14 days counts as expired (DM-KI-03, assumption); nothing is deleted. The status is stored only
+ * when the same content is drafted again (`create`).
+ */
 const COLUMNS = (
   now: string,
 ) => `d.id, d.connection_id as "connectionId", k.client_name as "clientName", d.type,
@@ -43,6 +46,13 @@ export class DraftsPostgres {
     now: Date,
   ): Promise<{ draft: DraftRow; created: boolean }> {
     return withAccount(this.pool, userId, async (c) => {
+      // An expired draft no longer blocks a new one (issue 3405): store the expiry first, then the unique index decides.
+      await c.query(
+        `update ai_draft set status = 'expired'
+          where type = $1 and md5(content_key) = md5($2) and status = 'open'
+            and created_at < $3::timestamptz - interval '14 days'`,
+        [d.type, d.contentKey, now],
+      );
       const ins = await c.query<{ id: string }>(
         `insert into ai_draft (account_id, connection_id, type, reference, content, content_key, source, created_at)
          values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)

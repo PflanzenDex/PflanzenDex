@@ -1,5 +1,6 @@
 // The lines under the title of a draft (US-KI-09, issue 3407): what the keeper adopts with it and what is too long for a
-// title, which both buttons repeat as their name: a note, every watered plant, further markers, the default entries.
+// title, which both buttons repeat as their name: a note, every watered plant, further markers, the default entries, the
+// fields of a wish and what only adopting adds (issue 3410).
 import {
   CREATE_WRITE,
   LOCATION_DEFAULT_WRITE,
@@ -7,6 +8,7 @@ import {
   MOVE_WRITE,
   PLAN_WRITE,
   readableText,
+  REPOT_WRITE,
   WATERING_WRITE,
   ZONE_DEFAULT,
   ZONE_DEFAULT_WRITE,
@@ -15,7 +17,9 @@ import {
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
+import { addedToDecision, addedToPlant, addedToRepot } from "./drafts-section.added";
 import { quoted, unquoted } from "./drafts-section.client-text";
+import { speciesLines, wishLines } from "./drafts-section.fields";
 import { lightText } from "./drafts-section.places";
 
 const ui = texts(table);
@@ -76,10 +80,17 @@ const LINES: Readonly<Record<string, (d: AiDraftRow) => readonly string[]>> = {
   [MEASUREMENT_WRITE]: measurement,
   // Without a note the measurement keeps the one it has (US-KI-04).
   photo_assessment: noted("drafts.detail.noteReplaces"),
-  [CREATE_WRITE]: markers,
+  [CREATE_WRITE]: (d) => [...addedToPlant(d), ...markers(d)],
+  [REPOT_WRITE]: addedToRepot,
+  discover_decision: addedToDecision,
+  wish: wishLines,
   [ZONE_DEFAULT_WRITE]: () => DEFAULT_ZONES,
   [LOCATION_DEFAULT_WRITE]: () => [ui("drafts.detail.defaultLocation")],
 };
+
+/** A species profile is too long for lines that both buttons read out: it opens under its own control (issue 3410). */
+export const profile = (d: AiDraftRow): readonly string[] =>
+  d.type === "species" ? speciesLines(d).map(readableText) : [];
 
 export const details = (d: AiDraftRow): readonly string[] =>
   (LINES[d.type]?.(d) ?? []).map(readableText);

@@ -43,14 +43,16 @@ export class ZonePostgres {
   async update(
     userId: string,
     id: string,
-    w: ZoneValues,
+    w: Partial<ZoneValues>,
   ): Promise<LightZone | "name_taken" | "not_found"> {
     try {
       const r = await withAccount(this.pool, userId, (c) =>
         c.query<LightZone>(
-          `update light_zone set name = $2, lux_ceiling = $3, ppfd = $4, sort_order = coalesce($5, sort_order), daylight = $6
+          `update light_zone set name = coalesce($2, name), lux_ceiling = coalesce($3, lux_ceiling),
+                  ppfd = case when $4 then $5 else ppfd end, sort_order = coalesce($6, sort_order),
+                  daylight = coalesce($7, daylight)
            where id = $1 returning ${COLUMNS}`,
-          [id, w.name, w.luxCeiling, w.ppfd, w.sortOrder, w.daylight],
+          [id, w.name, w.luxCeiling, w.ppfd !== undefined, w.ppfd, w.sortOrder, w.daylight],
         ),
       );
       return r.rows[0] ?? "not_found";

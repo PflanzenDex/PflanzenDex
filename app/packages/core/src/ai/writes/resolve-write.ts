@@ -3,7 +3,7 @@
 import { appError, failed, isId, ok, type Result } from "../../kernel";
 import { resolveSpecies, type ReadDependencies } from "../reads/collection/catalog-reads";
 import { resolveSpecimen } from "../reads/collection/collection-reads";
-import { named, referenceError, resolveName } from "../reads/naming";
+import { named, referenceError, resolveName, resolveZone } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import { isLightWrite } from "./specs/light-write-specs";
 import { treatmentRef, type TreatmentPort } from "./treatment-ref";
@@ -61,11 +61,13 @@ function placeRef(
   kind: "location" | "lightZone",
   value: string,
 ): Result<string> {
-  const zoneNumber = (id: string) => [String(view.zoneNumbers.get(id) ?? "")];
-  const items = kind === "location" ? named(view.locations) : named(view.zones, zoneNumber);
-  const r = resolveName(items, value);
+  const own = kind === "location" ? view.locations : view.zones;
+  const r =
+    kind === "location"
+      ? resolveName(named(own), value)
+      : resolveZone(view.zones, view.zoneNumbers, value);
   if (r.kind !== "found") return failed(referenceError(r, field, NOT_FOUND[kind]));
-  return items.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
+  return own.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
 }
 
 /** One reference argument: missing stays missing (`null` result), `null` clears, a text is resolved (FR-KI-15). */

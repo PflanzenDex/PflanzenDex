@@ -15,7 +15,7 @@ import type { AiDraftRow } from "../api/connections-api";
 import { careText } from "./drafts-section.care";
 import { quoted, unquoted } from "./drafts-section.client-text";
 import { KIND_TEXT, placeTitle } from "./drafts-section.places";
-import { qualityText, withPlantValues } from "./drafts-section.plants";
+import { withPlantValues } from "./drafts-section.plants";
 
 const ui = texts(table);
 const NEW_LOCATION = ui("drafts.type.createLocation");
@@ -109,7 +109,6 @@ export const titleSpecies = (d: AiDraftRow) =>
 interface ContentFields {
   readonly name?: unknown;
   readonly decision?: unknown;
-  readonly quality?: unknown;
 }
 
 /** A species of the content as a species is named: "German (scientific)" (SG-TYPE-08), as text of the client. */
@@ -125,11 +124,10 @@ const speciesText = (d: AiDraftRow) => {
 const CONTENT_TEXT: Readonly<Record<string, (c: ContentFields, d: AiDraftRow) => string>> = {
   wish: (c) => (textOf(c.name) ? quoted(textOf(c.name)) : ""),
   species: (_c, d) => speciesText(d),
-  photo_assessment: (c) => (c.quality ? qualityText(c.quality) : ""),
   discover_decision: (c, d) => `${speciesText(d)} (${DECISION_TEXT[String(c.decision)] ?? ""})`,
 };
 
-/** Any other draft names what its type writes: the wish, the species, the decision or the judged quality. */
+/** Any other draft names what its type writes: the wish, the species or the decision. */
 const contentTitle = (d: AiDraftRow) => {
   const name = CONTENT_TEXT[d.type]?.((d.content ?? {}) as ContentFields, d) ?? "";
   return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;

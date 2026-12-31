@@ -22,21 +22,27 @@ export function lightWriteSourceFor(pool: Pool): LightWriteSource {
   const locations = new LocationPostgres(pool);
   return {
     create_location: writeRunnerOf(locationSetUp(locations), pool),
-    update_location: changeRunner(writeRunnerOf(locationUpdate(locations), pool), {
-      current: async (userId, id) => {
-        const own = (await locations.list(userId)).find((l) => l.id === id);
-        return own ? { name: own.name, kind: own.kind, lightZoneId: own.lightZoneId } : null;
+    update_location: changeRunner(
+      (written) => writeRunnerOf(locationUpdate(locations, written), pool),
+      {
+        current: async (userId, id) => {
+          const own = (await locations.list(userId)).find((l) => l.id === id);
+          return own ? { name: own.name, kind: own.kind, lightZoneId: own.lightZoneId } : null;
+        },
+        sample: { name: "-", kind: "indoor" },
       },
-      sample: { name: "-", kind: "indoor" },
-    }),
+    ),
     create_light_zone: writeRunnerOf(lightZoneCreate(zones), pool),
-    update_light_zone: changeRunner(writeRunnerOf(lightZoneUpdate(zones), pool), {
-      current: async (userId, id) => {
-        const own = (await zones.list(userId)).find((z) => z.id === id);
-        return own ? { name: own.name, luxCeiling: own.luxCeiling, ppfd: own.ppfd } : null;
+    update_light_zone: changeRunner(
+      (written) => writeRunnerOf(lightZoneUpdate(zones, written), pool),
+      {
+        current: async (userId, id) => {
+          const own = (await zones.list(userId)).find((z) => z.id === id);
+          return own ? { name: own.name, luxCeiling: own.luxCeiling, ppfd: own.ppfd } : null;
+        },
+        sample: { name: "-", luxCeiling: 1 },
       },
-      sample: { name: "-", luxCeiling: 1 },
-    }),
+    ),
     apply_default_light_zones: writeRunnerOf(lightZoneDefault(zones), pool),
     apply_default_locations: writeRunnerOf(locationDefault(locations, zones), pool),
   };

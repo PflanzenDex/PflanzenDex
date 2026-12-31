@@ -56,12 +56,14 @@ export class InMemoryLight {
   private zoneUpdate(
     userId: string,
     id: string,
-    w: ZoneValues,
+    w: Partial<ZoneValues>,
   ): LightZone | "name_taken" | "not_found" {
     const i = this.zones.findIndex((z) => z.id === id && z.userId === userId);
     const alt = this.zones[i];
     if (!alt) return "not_found";
-    if (this.zones.some((z) => z.userId === userId && z.id !== id && same(z.name, w.name)))
+    if (
+      this.zones.some((z) => z.userId === userId && z.id !== id && same(z.name, w.name ?? alt.name))
+    )
       return "name_taken";
     const fresh = { ...alt, ...w, sortOrder: w.sortOrder ?? alt.sortOrder };
     this.zones[i] = fresh;
@@ -95,14 +97,18 @@ export class InMemoryLight {
   private locationUpdate(
     userId: string,
     id: string,
-    w: LocationValues,
+    w: Partial<LocationValues>,
   ): LightLocation | "name_taken" | "not_found" | "zone_unknown" {
     const i = this.locations.findIndex((s) => s.id === id && s.userId === userId);
     const alt = this.locations[i];
     if (!alt) return "not_found";
-    if (this.locations.some((s) => s.userId === userId && s.id !== id && same(s.name, w.name)))
+    if (
+      this.locations.some(
+        (s) => s.userId === userId && s.id !== id && same(s.name, w.name ?? alt.name),
+      )
+    )
       return "name_taken";
-    if (!this.zonePresent(userId, w.lightZoneId)) return "zone_unknown";
+    if (!this.zonePresent(userId, w.lightZoneId ?? null)) return "zone_unknown";
     const fresh = { ...alt, ...w };
     this.locations[i] = fresh;
     return fresh;

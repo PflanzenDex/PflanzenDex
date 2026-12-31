@@ -1,5 +1,11 @@
 import { defineOperation, appError, failed, ok, type Result } from "../kernel";
-import { locationUpdateSchema, locationSchema, locationIdSchema, noInputSchema } from "./fields";
+import {
+  locationUpdateSchema,
+  locationSchema,
+  locationIdSchema,
+  noInputSchema,
+  writtenValues,
+} from "./fields";
 import type {
   LightLocation,
   LightLocationStore,
@@ -28,13 +34,16 @@ export const locationSetUp = (locations: LightLocationStore) =>
     run: async (context, input) => result(await locations.create(context.userId, input)),
   });
 
-/** Rename, change zone or kind; the id stays, specimens refer to it (not to the name). */
-export const locationUpdate = (locations: LightLocationStore) =>
+/**
+ * Rename, change zone or kind; the id stays, specimens refer to it (not to the name). The form writes every value; a caller
+ * that changes some of them names those in `written`, so a parallel change of another one is kept (US-KI-15, P-10).
+ */
+export const locationUpdate = (locations: LightLocationStore, written?: ReadonlySet<string>) =>
   defineOperation({
     name: "location.update",
     schema: locationUpdateSchema,
     run: async (context, { id, ...values }) =>
-      result(await locations.update(context.userId, id, values)),
+      result(await locations.update(context.userId, id, writtenValues(values, written))),
   });
 
 /**

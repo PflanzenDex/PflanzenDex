@@ -5,7 +5,9 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 
 const ui = texts(table);
-const DOUBLE_QUOTES = /["„“”‟«»]/g;
+/** The double quotes and the marks that look like one: primes, wide and ornamental forms (issue 3410). */
+const DOUBLE_QUOTES =
+  /["„“”‟«»\u02BA\u02DD\u2033\u2034\u2036\u2037\u2057\u275D\u275E\u2760\u2E42\u301D-\u301F\uFF02]/g;
 
 /** For a table text that brings its own quotation marks. */
 export const unquoted = (text: string) => readableText(text).replace(DOUBLE_QUOTES, "'");

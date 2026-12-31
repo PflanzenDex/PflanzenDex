@@ -9,6 +9,7 @@ import {
   textField,
   timeZoneField,
 } from "../../kernel";
+import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import { InMemoryTreatmentPort } from "./test-helpers";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
@@ -94,6 +95,7 @@ function setup() {
     writes,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    idempotency: new InMemoryIdempotencyStore(),
     treatments: new InMemoryTreatmentPort(),
     watering,
   };

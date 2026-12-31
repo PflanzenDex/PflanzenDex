@@ -128,20 +128,26 @@ Acceptance criteria:
 
 - Inbox "Drafts" in the app (and in "Hints", P-10): per draft type, reference, source, connection, time and, where there is a previous value, the change compared to the current state.
 - Per draft: adopt or discard; there is no step to change a draft (owner decision 2026-11-10: after adopting, the keeper edits the result as usual). Adopting runs through the same validating operation as the form (date local, `Assessed_By: AI suggestion accepted`). Exception: a drafted new measurement stores this value only when the client declared the quality as judged by the AI (US-KI-14).
-- A draft is never adopted automatically. Unprocessed drafts expire and remain viewable as discarded.
+- A draft is never adopted automatically. Unprocessed drafts expire after 14 days (assumption) and remain viewable as expired.
+- Given an expired draft, when the client sends the same content again, then the server stores a new open draft and the expired one stays viewable (issue 3405). An open draft with the same content is returned instead of stored twice. Built.
 - Given a draft that sets or removes a marker, when I look at it, then its type reads "Kennzeichen" and its title names the plant and the new marker, or says that the marker is removed (issue 3208). Built. The titles of the other drafts that change a plant name the plant too (US-KI-14).
 - Given a draft of a write (US-KI-14, US-KI-15), when I look at it, then it shows every value it holds before I adopt it (KI-R3, issue 3407). Built.
   - The title names the entry and then each value: the location, the light zone or that the plant has no own one, the catch date, the day of a repot and its pot or that the plant sits in no recorded pot, the measured value, quality and day, and for a new plant the marker, "Steckling", the catch date, the location and the light zone.
   - Lines under the title show what is too long for it, and a screen reader reads them with "Übernehmen": the note, every plant of a watering of several, the markers that existing plants get with a new one, and what the default zones and the default location create.
   - A value the draft leaves out is not named. Two exceptions, because the operation sets them anyway: a measurement without a quality reads "gesund", and a repot without a pot says that the plant sits in no recorded pot.
   - A location, light zone, pot or plant that is not in the account reads as unknown (P-04).
-- Given a drafted photo assessment, when I look at it, then it shows the quality and the note, and says that this note replaces an existing one (issue 3407). Built. Not built yet: the plant and the measurement it belongs to.
+- Given a drafted photo assessment, when I look at it, then it shows the quality and the note, and says that this note replaces an existing one (issue 3407). Its title names the plant and the value and day of the measurement; a measurement that is not in the account reads as unknown (P-04, issue 3410). Built.
 - Given a drafted photo assessment without a note, when I adopt it, then the measurement keeps the note it has (P-10, issue 3407, assumption). Built.
 - Given a proposed draft with a field its type does not know, when it arrives, then the server stores only the known fields, and the inbox shows only fields that adopting writes (KI-R3, issue 3407). Built.
 - Given a draft whose text or source holds a control character or a character that turns the reading direction, when it arrives, then the server refuses it with `input.invalid` on the field and stores nothing (P-03, issue 3407). A line break and a tab stay allowed. Built.
 - Given text the client wrote, when the inbox shows it, then it stands in quotation marks it cannot end itself, so it cannot pass for a value of the app (KI-R3, issue 3407). Built.
-- Not built yet: values the operation adds only when I adopt the draft are not shown: the catch date and the location of a new plant and the day of a repot, when the client left them out.
-- Not built yet: the drafts of a species profile and of a wish show only the name, not their other values.
+- Given an open draft that leaves a value to the moment I adopt it, when I look at it, then a line announces that value (KI-R3, issue 3410). Built.
+  - A new plant without a catch date gets the day I adopt it. Without a location it gets the one of my care profile (US-BES-02), named as it is today, or the line says that the location is unknown (P-08).
+  - A repot without a day gets the day I adopt it, or the line says that the day is unknown, when the client gave no time zone (NFR-08).
+  - A "Yes" on a suggestion of Discover says that the species goes onto the wishlist with the values of Discover (US-ENT-08).
+- Not built yet: a "Yes" draft of Discover does not list the values that adopting writes, and right-to-left client text is not isolated (issue 3450).
+- Given the draft of a wish, when I look at it, then a line per value shows the German name, the target zone, the difficulty, the reasoning, the image address, its source and its license (issue 3410). Built.
+- Given the draft of a species profile, when I look at it, then its title names the species, and "Alle Angaben ansehen" opens every other value of the profile, one line each (issue 3410). A value the draft leaves out is not named. Built.
 
 ### US-KI-10 · Log of AI actions and undo · 🟨 new
 
@@ -249,7 +255,9 @@ Acceptance criteria:
 - These stay `draft` even with the right "write" (KI-R3): species proposals (US-KI-03), photo assessments (US-KI-04), proposed catalog corrections (US-BES-14) and research results (US-KI-05).
 - A wish created through the client without a target zone that can be resolved gets the candidates back (KI-R4); the client never has to know an internal id (FR-KI-15).
 - Every operation is the one the app uses (FR-KI-14), logged with "undo" where the domain allows it (US-KI-10).
-- Given a change of a location or a light zone that leaves out a field, when it runs or when the keeper adopts its draft, then the field keeps the value it has at that moment, so a rename never takes a light zone or a PPFD away; `null` clears a field that may be empty (P-10).
+- Given a change of a location or a light zone that leaves out a field, when it runs or when the keeper adopts its draft, then the field keeps the value it has at that moment, so a rename never takes a light zone or a PPFD away; `null` clears a field that may be empty (P-10). The change writes only the fields it names, so two changes of different fields at the same time both stay (issue 3406).
+- Given a write that ran, when the client repeats it with the same idempotency key, then it gets the first answer again, also when the location or light zone has a new name or other values since (US-QS-03, issue 3406).
+- Given a light zone named by a number that no zone has, when the client calls a tool, then the answer is `light_zone.not_found`; a number never matches a part of a name such as "LED 5000K" (FR-KI-15, issue 3406).
 - Given a new light zone or a changed lux ceiling that moves other zones to another number, when the server answers, then before and after name those zones too, because a client may refer to a zone by its number (FR-KI-15).
 - The tool descriptions say what a zone number means: zone 1 is the cutting light, and from zone 2 on a higher number means more light (the default zones of US-LIC-05).
 - Given a draft that creates or changes a location or a light zone, when the keeper looks at it, then its title names the entry (a changed one by its current name) and then every value the draft sets: the new name, indoor or outdoor, the light zone by name or that it has none, the lux ceiling, the PPFD or that it is unknown, and the daylight mark. A value the draft leaves out is not named. So no change is adopted unseen. A location or light zone that is not in the account reads as unknown (US-KI-09, KI-R3, P-04).

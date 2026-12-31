@@ -34,8 +34,10 @@ export class InMemoryTreatmentPort implements TreatmentPort {
   }
 }
 
-/** The care part of the names of the inbox for tests without a drafted care write. */
+/** The care part of the names of the inbox for tests without a draft that needs it. */
 export const NO_CARE_NAMES = {
   treatments: new InMemoryTreatmentPort(),
   moveTargets: async () => new Map<string, string | null>(),
+  measurementsById: async () => [],
+  newPlantLocation: async () => null,
 };
