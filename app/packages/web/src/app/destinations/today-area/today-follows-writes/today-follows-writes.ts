@@ -24,6 +24,7 @@ const SOURCES: Record<TodayKind, readonly QueryKey[]> = {
   specimen_incomplete: [COLLECTION, LIGHT],
   buffer_low: [WISHLIST, LIGHT],
   equipment_check_due: [EQUIPMENT],
+  variegation_warning: [CARE, COLLECTION], // events, and the plant itself (archived or not)
 };
 const WATCHED: readonly QueryKey[] = [...new Set(Object.values(SOURCES).flat())];
 

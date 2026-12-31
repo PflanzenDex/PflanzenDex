@@ -163,3 +163,21 @@ describe("US-VAR-07 variegation events in the database", () => {
     ).rejects.toThrow(/variegation_event_type_check/);
   });
 });
+
+describe("US-VAR-08 the events of all plants of an account", () => {
+  it("US-VAR-08 reads every plant in one step, newest first, and never another account's events (P-04)", async () => {
+    const other = await plant(anna, "Anna Zweite");
+    const older = await made({ date: "2027-01-02", type: "all_white_leaf" });
+    const newer = await made({ specimenId: other, date: "2027-01-03" });
+    const foreign = await events.create(ben, values({ specimenId: plantBen, date: "2027-01-04" }));
+    if (typeof foreign === "string") throw new Error(foreign);
+
+    const mine = await events.listAll(anna);
+    expect(mine.slice(0, 2).map((e) => [e.id, e.specimenId])).toEqual([
+      [newer.id, other],
+      [older.id, plantAnna],
+    ]);
+    expect(mine.map((e) => e.id)).not.toContain(foreign.id);
+    expect((await events.listAll(ben)).map((e) => e.id)).toEqual([foreign.id]);
+  });
+});

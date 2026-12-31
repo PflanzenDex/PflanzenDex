@@ -73,3 +73,61 @@ describe("US-VAR-07 the variegation history of a plant", () => {
     expect(find).not.toHaveBeenCalled();
   });
 });
+
+describe("US-VAR-08 the warning on the variegation read", () => {
+  const green = (date: string) =>
+    events.create("anna", { specimenId: E1, date, type: "reverted_green_leaf", note: null });
+  const threeGreen = async () => {
+    for (const day of ["01", "02", "03"]) await green(`2026-10-${day}`);
+  };
+  const kinds = async (variegated = true, off = false) =>
+    (await view("anna", E1, variegated, off))?.warning?.risks.map((r) => r.kind) ?? null;
+
+  it("US-VAR-08 carries the warning of the logged events", async () => {
+    await threeGreen();
+    expect(await kinds()).toEqual(["green_leaves"]);
+  });
+
+  it("US-VAR-08 a corrected or removed event changes the warning on the next read", async () => {
+    await threeGreen();
+    const id = events.rows[0]?.id ?? "";
+    await events.update("anna", E1, id, {
+      date: "2026-10-01",
+      type: "half_moon_leaf",
+      note: null,
+      removePhoto: false,
+    });
+    expect(await kinds()).toBeNull();
+    await events.update("anna", E1, id, {
+      date: "2026-10-01",
+      type: "reverted_green_leaf",
+      note: null,
+      removePhoto: false,
+    });
+    expect(await kinds()).toEqual(["green_leaves"]);
+    await events.remove("anna", E1, id);
+    expect(await kinds()).toBeNull();
+  });
+
+  it("US-VAR-08 none with the switch off or for a plant that is no cultivar any more", async () => {
+    await threeGreen();
+    expect(await kinds(true, true)).toBeNull();
+    expect(await kinds(false)).toBeNull();
+  });
+
+  it("US-VAR-08 none for an archived plant", async () => {
+    await threeGreen();
+    const r = await variegationView(
+      {
+        events,
+        specimens: new SpecimenStub(ownership, [E1]),
+        species: variegatedSpecies(true),
+        keeperOff: async () => false,
+      },
+      "anna",
+      E1,
+    );
+    expect(r?.events).toHaveLength(3);
+    expect(r?.warning).toBeNull();
+  });
+});

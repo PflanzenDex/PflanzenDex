@@ -6,11 +6,14 @@ import {
   PlantGrowth,
   PlantGrowthPage,
   PlantGrowthSkeleton,
+  VariegationWarningGate,
 } from "@/care";
 import { GrowthSince } from "@/achievements";
 import { WaterAction } from "@/monitoring";
+import { SourceLink } from "@/pokedex";
 import { ContextHint, prefetchHints } from "@/app/flows";
 import type { QueryClient } from "@/shared/data";
+import { SourceLinkContext } from "@/shared/patterns/elements/source-links/source-link-context";
 
 type Token = () => Promise<string | undefined>;
 
@@ -47,6 +50,14 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
         variegated={card.variegated === true}
         onMeasure={ctx.measure}
       />
+    ),
+    // The warnings of a variegated plant above "Überblick" and "Verlauf" (US-VAR-08); the tabs ask only for such a plant.
+    warning: (card, content) => (
+      <SourceLinkContext.Provider value={SourceLink}>
+        <VariegationWarningGate api={api} token={token} specimenId={card.id}>
+          {content}
+        </VariegationWarningGate>
+      </SourceLinkContext.Provider>
     ),
     // The page "Verlauf" (`?page=verlauf`): the growth line, the curve and the readings; "Messen" of its empty state is the page's (US-QS-32).
     course: (card, ctx) => (

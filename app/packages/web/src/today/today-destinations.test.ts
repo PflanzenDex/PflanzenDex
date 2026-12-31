@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { WISHLIST_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  PLANT_TAB_PARAM,
+  WISHLIST_MODE_ADDRESS,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { OPENS, opensOf } from "./today-destinations";
 
 describe("US-QS-32 · F-0021 a task leads to what its button names (SG-COPY-02, P-09)", () => {
@@ -35,6 +38,13 @@ describe("US-QS-32 · F-0021 a task leads to what its button names (SG-COPY-02, 
         specimenId: "e1",
       }),
     ).toEqual({ address: "/collection/plant/e1" });
+  });
+
+  it("US-VAR-08 a variegation warning opens the variegation history of its plant", () => {
+    const item = { id: "variegation:e1", kind: "variegation_warning", target: "variegation" };
+    expect(opensOf({ ...item, specimenId: "e1" } as never)).toEqual({
+      address: `/collection/plant/e1?${PLANT_TAB_PARAM}=verlauf&course=variegation`,
+    });
   });
 
   it("US-QS-32 · F-0021 the other tasks keep their place: pages of Heute, the phases, the Sammlung", () => {

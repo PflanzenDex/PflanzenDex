@@ -27,6 +27,12 @@ export const PlantGrowth = lazyPage(() =>
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),
 );
+/** The warnings of a variegated plant above a part of its page (US-VAR-08), read with its events. */
+export const VariegationWarningGate = lazyPage(() =>
+  import("./plant-variegation/variegation-warning/variegation-warning").then((m) => ({
+    default: m.VariegationWarningGate,
+  })),
+);
 /** The page "Verlauf" of a plant (`?page=verlauf`): the growth line, the curve and the readings (US-QS-32, F-0204). */
 export const PlantGrowthPage = lazyPage(() =>
   import("./plant-detail/plant-growth-page/plant-growth-page").then((m) => ({

@@ -1,9 +1,10 @@
-// The variegation history of one plant (US-VAR-07): read on every request, newest event first. US-VAR-08 will read the
-// same events; no warning and no judgement is computed here.
-import type { SpecimenStore, SpeciesSource } from "../../collection";
+// The variegation history of one plant (US-VAR-07): read on every request, newest event first. The warnings of US-VAR-08
+// are computed from the same events and travel with them.
+import { SPECIMEN_STATUS_ARCHIVED, type SpecimenStore, type SpeciesSource } from "../../collection";
 import { isId } from "../../kernel";
 import type { VariegationStore, VariegationView } from "./types";
 import { isVariegated } from "./variegated";
+import { variegationWarning, warningApplies } from "./warning";
 
 export interface VariegationViewDependencies {
   readonly events: Pick<VariegationStore, "list">;
@@ -16,7 +17,8 @@ export interface VariegationViewDependencies {
 /**
  * The events of one plant of the keeper (US-VAR-07). A foreign or unknown plant gives `null`, so the answer looks the
  * same for both (P-04). With the keeper switch off the view still holds the logged events, flagged `keeperOff`: they are
- * recorded facts and stay readable; only writes are refused (P-12, P-10).
+ * recorded facts and stay readable; only writes are refused (P-12, P-10). The warning is absent then, as it is for an
+ * archived plant and for one that is no cultivar (US-VAR-08).
  */
 export async function variegationView(
   deps: VariegationViewDependencies,
@@ -31,5 +33,9 @@ export async function variegationView(
     deps.keeperOff(userId),
     deps.events.list(userId, specimen.id),
   ]);
-  return { specimenId: specimen.id, variegated, keeperOff, events };
+  const archived = specimen.status === SPECIMEN_STATUS_ARCHIVED;
+  const warning = warningApplies({ keeperOff, variegated, archived })
+    ? variegationWarning(events)
+    : null;
+  return { specimenId: specimen.id, variegated, keeperOff, events, warning };
 }

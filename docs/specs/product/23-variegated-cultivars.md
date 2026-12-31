@@ -31,7 +31,7 @@ Delimitation from WAC: variegation events sit beside the growth course. They nev
 | Origin                 | `natural mutation`, `bred` or `tissue-culture line`.                                                                                                                                 |
 | Type and pattern       | Type is `chimera` or `genetic`. The pattern (for example sectoral, marginal, marbled) is a separate fact (US-VAR-04).                                                                |
 | Variegation event      | A logged change or leaf of a variegated specimen: reverted green leaf, all-white leaf, half-moon leaf, cut back to a node, variegated leaf (a normal, good leaf) (US-VAR-07).        |
-| Reversion              | Green leaves where the line should be variegated. The warning counts green leaves in a row; a logged variegated leaf breaks the row (US-VAR-08).                                     |
+| Reversion              | Green leaves where the line should be variegated. The warning counts uninterrupted green leaves; any other event restarts the count (US-VAR-08).                                     |
 | Size class             | Fixed class of a shop listing: `tissue culture` (jar or plug), `baby` (rooted cutting, 1 to 3 leaves), `juvenile`, `adult`. A listing without a class shows "unbekannt" (US-VAR-06). |
 | Shop price             | Price of one listing: shop, size class, price in EUR incl. VAT, retrieval date and link. A dated example, never "the price".                                                         |
 | Marketplace            | A private sellers' platform (eBay, Kleinanzeigen). Its prices are always labelled as marketplace offers.                                                                             |
@@ -154,21 +154,37 @@ State of implementation (issue 1347): a specimen is variegated when it refers to
 
 Assumption: the keeper switch hides only the writes of the keeper. What a friend sees follows the sharing setting.
 
-### US-VAR-08 · Warned early about reverting variegation · ⬜ new
+### US-VAR-08 · Warned early about reverting variegation · 🟨
 
 Issue #1349. As a **plant keeper** I want a warning when my variegated plant shows a reverting trend or an all-white leaf, with a concrete next step, so that I can act before the variegation is lost.
 
 Acceptance criteria:
 
-- Given N green leaves in a row in the event history (N = 3, starting value, assumption), when I open "Heute", then the warning shows with the next step from the sources (for example "cut back above the last variegated node") and a link to that source (P-09).
+- Given the newest events are N or more uninterrupted reverted green leaves (N = 3, starting value, assumption), when I open "Heute" or the page of the plant, then the warning names the finding, the risk and the next step, with a link to the source and its retrieval date (P-09). A half-moon or all-white leaf restarts the count, so only uninterrupted green leaves count (owner decision 2026-12-31).
+- Given an all-white leaf event, when I open "Heute" or the page of the plant, then the warning names the risk and the next step, each with its own source.
+- Given either warning, then it shows on "Heute" and on the page of the plant (owner decision in issue #1349). On the page it is visible when the plant is opened.
+- Given both risks apply to one plant, then "Heute" shows one item and the page one block, and nothing is said twice.
 - Given the next step has no source, then the warning names the risk and says that no sourced next step is known. It never invents one (P-08).
-- Given an all-white leaf event, when I open the plant, then the warning names the risk and the next step.
-- Given a logged variegated leaf (US-VAR-07), then it breaks the row of green leaves that the warning counts (owner decision 2026-12-31).
+- Given a later variegated leaf (US-VAR-07) or a later cut back to a node, then both warnings end (owner decision 2026-12-31). A later green or half-moon leaf does not end the all-white warning.
+- Given I correct or remove an event, then the warnings are computed again from the events that remain. No warning is stored.
 - Given the warning is computed, then the code decides it from the logged events; the AI never writes the warning text on its own (P-01).
 - Given an AI judgement of a new leaf photo (the share of the variegated area), then it is shown as "AI assessment" with the share and the date. No warning comes from the AI text alone (open question 4).
 - Given the AI judgement is unavailable (operator switch `ai` off, no own AI key), then the warnings still work from the logged events (P-10).
-- Given the keeper switch for variegation warnings is off, then no warning appears on "Heute" and no reminder is sent (US-ONB-09).
+- Given the keeper switch `variegation` is off, then no warning shows, and no reminder or push is sent for a warning (US-ONB-09).
+- Given the plant is archived or its entry is no longer a cultivar, then no warning shows.
 - Given calm mode is on (US-ACH-08), then the warning stays: it is information, not a celebration.
+
+Sources of the warning texts, all retrieved 2026-12-31:
+
+| Claim                                     | Source                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Green leaves: risk and next step          | Royal Horticultural Society, "Reversion in Plants", https://www.rhs.org.uk/problems/reversion                                                 |
+| All-white leaf: risk                      | University of Florida, UF/IFAS, "Variegation sensation", https://blogs.ifas.ufl.edu/charlotteco/2023/05/03/variegation-sensation-variegated-plants/ |
+| All-white leaf: next step (collector site) | variegated.co, "reversion", https://variegated.co/reversion/                                                                                  |
+
+The RHS page speaks mainly of trees and shrubs, so the warning says that its step is general advice on variegated shrubs and trees, not advice for the species. The step for an all-white leaf comes from a collector's directory. The owner allowed specialist growers and collector sites for this step (owner decision 2026-12-31), and the link text names the kind of source.
+
+State of implementation (issue 1349): one pure function in `core` (`variegationWarning`) computes both warnings from the events, ordered by date, then time of logging, then id. "Heute" (`today.get`) reads the events of the account in one query and shows one item per plant, which opens the variegation list of its "Verlauf". The page of the plant shows the warning above "Überblick" and "Verlauf" and reads it together with the events of the plant. Open: the two criteria about the AI judgement of a leaf photo, which wait for E-19. The status is 🟨.
 
 ## Data model
 
@@ -226,6 +242,7 @@ Release R2, as placed in `16-releases-and-decisions.md` on 2026-11-05. Priority 
 - **Starting values:** 3 green leaves in a row (US-VAR-08); a price research older than 30 days is repeated on request (US-VAR-06); the leaf note is 500 characters.
 - **Research facts** are stored at once, labelled "from research", and listed for the reviewer.
 - **Events** can be corrected or removed by the keeper, with confirmation.
+- **Warnings (US-VAR-08):** events of the same date count in the order they were logged. An archived plant and a plant that is no longer a cultivar get no warning. On "Heute" the warning stands after the measurement items and before the incomplete plants.
 - **Core or switchable (P-12):** the cultivar entry and its Pokédex card are core data. The facts, prices, events and warnings are switchable.
 
 ## Open questions

@@ -21,12 +21,14 @@ import {
   type DeviationDependencies,
 } from "./deviations";
 import { equipmentCheckItems, type EquipmentCheckDependencies } from "./equipment-checks";
+import { variegationItems, type VariegationWarningDependencies } from "./variegation-warnings";
 
 export type TodayDependencies = TreatmentListDependencies &
   PhasesDependencies &
   HintsDependencies &
   DeviationDependencies &
-  EquipmentCheckDependencies;
+  EquipmentCheckDependencies &
+  VariegationWarningDependencies;
 
 const PHASE_NAME = { growth: "Wachstumsphase", dormancy: "Ruhephase" } as const;
 
@@ -59,9 +61,10 @@ const treatmentOrder = (rows: readonly TreatmentListRow[]) =>
 
 /**
  * What needs action today (TE-07, US-QS-04): treatments overdue or due today, specimens away from the target location
- * of their phase (US-PHA-02), etiolated and (without an open treatment) conspicuous last measurements, incomplete specimens (US-BES-08) and zones below the buffer
- * of open candidates (US-WUN-02), in this order of urgency: what is bound to a date first, the account-wide last. A device whose check is due
- * (US-EQU-04) is bound to a date and follows the treatments.
+ * of their phase (US-PHA-02), etiolated and (without an open treatment) conspicuous last measurements, variegation warnings
+ * (US-VAR-08), incomplete specimens (US-BES-08) and zones below the buffer of open candidates (US-WUN-02), in this order of
+ * urgency: what is bound to a date first, the account-wide last. A device whose check is due (US-EQU-04) is bound to a date
+ * and follows the treatments.
  * A specimen without location is reported once, as incomplete data, not again as a phase deviation (P-10 without
  * duplicates). `today` is the date in `timeZone`, taken from one reading of the clock for all parts (NFR-08).
  */
@@ -76,13 +79,15 @@ export async function todayStatus(
     );
   const now = deps.clock();
   const same = { ...deps, clock: () => now };
-  const [treatments, phases, hints, measured, buffer, checks] = await Promise.all([
+  const rows = deps.specimens.list(userId);
+  const [treatments, phases, hints, measured, buffer, checks, variegation] = await Promise.all([
     treatmentOpenList(same, userId, timeZone),
     carePhasesList(same, userId, timeZone),
     specimenHints(same, userId),
-    deps.specimens.list(userId).then((rows) => lastMeasurements(deps, userId, rows)),
+    rows.then((all) => lastMeasurements(deps, userId, all)),
     bufferItems(deps, userId),
     equipmentCheckItems(deps, userId, localToday(now, timeZone)),
+    rows.then((all) => variegationItems(deps, userId, all)),
   ]);
   if (!treatments.ok) return treatments;
   if (!phases.ok) return phases;
@@ -105,6 +110,7 @@ export async function todayStatus(
       ...checks,
       ...deviations.sort(byName),
       ...measurementItems(measured, treated).sort(byName),
+      ...variegation.sort(byName),
       ...incomplete.sort(byName),
       ...buffer,
     ],

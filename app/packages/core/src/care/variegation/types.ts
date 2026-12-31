@@ -1,5 +1,6 @@
 // Variegation events of a plant (US-VAR-07, DM-VAR-04). Ports for persistence; the adapter lives in `db` (AB-1). The
-// history is read by US-VAR-08; no warning and no judgement is made here.
+// warnings computed from the history are in `warning/` (US-VAR-08).
+import type { VariegationWarning } from "./warning";
 
 /** The keeper switch of the variegation function (US-ONB-09, P-12): off means the events stay readable and nothing is written. */
 export const VARIEGATION_KEEPER_SWITCH = "variegation";
@@ -55,6 +56,8 @@ export interface VariegationView {
   /** True while the keeper switch is off: the events stay readable, every write is refused (P-12, US-ONB-09). */
   readonly keeperOff: boolean;
   readonly events: readonly VariegationEventRow[];
+  /** What the events warn about (US-VAR-08); `null` without a risk, with the switch off or for an archived plant. */
+  readonly warning: VariegationWarning | null;
 }
 
 /** One event of one plant. */
@@ -67,6 +70,8 @@ export interface VariegationTarget {
 export interface VariegationStore {
   /** All events of the specimen, newest first (date, with the same date the one created last). */
   list(userId: string, specimenId: string): Promise<readonly VariegationEventRow[]>;
+  /** The events of all plants of the account in one read, in the same order (US-VAR-08). */
+  listAll(userId: string): Promise<readonly VariegationEventRow[]>;
   /** The event, or `null` when it is not there, belongs to another account or to another specimen. */
   find(userId: string, specimenId: string, eventId: string): Promise<VariegationEventRow | null>;
   /** One insert; a specimen of another account counts as unknown and writes nothing. */
