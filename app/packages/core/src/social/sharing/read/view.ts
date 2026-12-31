@@ -4,6 +4,8 @@ import type {
   SharedFacts,
   SharedPhotos,
   SharedSpecimen,
+  SharedVariegation,
+  SharedVariegationEvent,
   SharingRow,
   SharingStore,
 } from "../types";
@@ -18,17 +20,29 @@ export interface FriendViewDependencies {
    * banner and the counts read `friendView` too and show no photo, so they do not pay for the extra read.
    */
   readonly photos?: SharedPhotos;
+  /**
+   * The variegation events of the shared specimens (US-VAR-07). Only the shared list and the preview read them; a view
+   * without this port carries none.
+   */
+  readonly variegation?: SharedVariegation;
+}
+
+/** Type and date of each event and nothing else, whatever the port answered (P-05); none = no key. */
+function eventsFact(events: readonly SharedVariegationEvent[] | undefined) {
+  return events?.length
+    ? { variegationEvents: events.map(({ type, date }) => ({ type, date })) }
+    : {};
 }
 
 /**
  * The one projection of shared rows to what a friend sees (US-SOZ-04, P-05): the whitelisted facts of each shared specimen,
- * the photo flag of its row and, only with `Share_Photos`, the version of its photo. The friend's view and the owner's
- * preview both map their rows here, so the preview can never show more than a friend gets. A specimen without facts
- * (archived, deleted) is left out. The photos are asked in one read for the specimens whose row shares them; a private
- * photo is never read.
+ * the photo flag of its row, only with `Share_Photos` the version of its photo, and the type and date of its variegation
+ * events (US-VAR-07). The friend's view and the owner's preview both map their rows here, so the preview can never show
+ * more than a friend gets. A specimen without facts (archived, deleted) is left out. The photos are asked in one read for
+ * the specimens whose row shares them; a private photo is never read.
  */
 async function sharedSpecimens(
-  deps: Pick<FriendViewDependencies, "facts" | "photos">,
+  deps: Pick<FriendViewDependencies, "facts" | "photos" | "variegation">,
   ownerId: string,
   rows: readonly SharingRow[],
 ): Promise<readonly SharedSpecimen[]> {
@@ -36,6 +50,13 @@ async function sharedSpecimens(
     ownerId,
     rows.map((r) => r.specimenId),
   );
+  const events =
+    deps.variegation && described.length > 0
+      ? await deps.variegation.of(
+          ownerId,
+          described.map((f) => f.id),
+        )
+      : undefined;
   const photos = new Map(rows.map((r) => [r.specimenId, r.photos]));
   const sharedPhotoIds = described.filter((f) => photos.get(f.id) === true).map((f) => f.id);
   const names =
@@ -56,6 +77,7 @@ async function sharedSpecimens(
       ...(f.speciesId === undefined ? {} : { speciesId: f.speciesId }),
       photoShared,
       photo: name === undefined ? null : photoVersion(name),
+      ...eventsFact(events?.get(f.id)),
     };
   });
 }

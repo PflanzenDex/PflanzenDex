@@ -80,6 +80,23 @@ describe("US-ACC-04 AccountDataSource: export of all own data", () => {
     expect(species).toEqual(expect.arrayContaining([shared, proposal]));
   });
 
+  it("US-VAR-07 the export carries the variegation events and their photo names, and none of another account", async () => {
+    await admin.query("update variegation_event set photo = $2 where account_id = $1", [
+      mine,
+      "v-photo.webp",
+    ]);
+    const snapshot = await new AccountDataPostgres(pool).read(mine);
+    const rows = snapshot?.tables["variegation_event"] ?? [];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(JSON.stringify(rows)).toContain("reverted_green_leaf");
+    expect(JSON.stringify(rows)).not.toContain(other);
+    expect(snapshot?.photos).toEqual(
+      expect.arrayContaining([
+        { table: "variegation_event", column: "photo", name: "v-photo.webp" },
+      ]),
+    );
+  });
+
   it("US-MON-09 the export carries the fertilizing entries of the keeper, and none of another account", async () => {
     const snapshot = await new AccountDataPostgres(pool).read(mine);
     const rows = snapshot?.tables["fertilizing_log"] ?? [];

@@ -23,7 +23,7 @@ import {
 } from "./pokedex";
 import { reminderChannelFromEnv, remindersRuntime } from "./monitoring";
 import { reminderOccasionsFor } from "./today";
-import { measurementPurgeHandlers, measurementSourceFor } from "./care";
+import { measurementPurgeHandlers, measurementSourceFor, variegationPurgeHandlers } from "./care";
 import { zoneStockFor } from "./zone-stock";
 import {
   REDEEM_LIMIT,
@@ -149,6 +149,7 @@ const worker = createJobWorker({
     ...reminders.handlers,
     ...deleteAccountHandlers(pool, media?.store ?? NO_STORE, identityRemovalFor(identityConfig)),
     ...measurementPurgeHandlers(pool, media?.store ?? NO_STORE),
+    ...variegationPurgeHandlers(media?.store ?? NO_STORE),
   },
 });
 worker.start();

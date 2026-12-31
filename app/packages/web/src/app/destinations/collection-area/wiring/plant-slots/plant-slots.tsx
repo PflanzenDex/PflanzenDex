@@ -41,7 +41,13 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
     growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (
-      <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
+      <PlantCourse
+        api={api}
+        token={token}
+        specimenId={card.id}
+        variegated={card.variegated === true}
+        onMeasure={ctx.measure}
+      />
     ),
     // The page "Verlauf" (`?page=verlauf`): the growth line, the curve and the readings; "Messen" of its empty state is the page's (US-QS-32).
     course: (card, ctx) => (

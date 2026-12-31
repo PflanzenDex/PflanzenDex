@@ -11,6 +11,7 @@ import {
   type SharedFacts,
   type SharedPhotos,
   type SharedSpeciesPictures,
+  type SharedVariegation,
   type SpecimenLookup,
 } from "@pflanzendex/core";
 import {
@@ -19,6 +20,7 @@ import {
   SpeciesPostgres,
   SpecimenPostgres,
   TaxonomyPostgres,
+  VariegationPostgres,
   type FriendsPostgres,
   type SpecimenRow,
 } from "@pflanzendex/db";
@@ -41,6 +43,12 @@ function catalogPictures(pool: Pool): SharedSpeciesPictures {
   };
 }
 
+/** The type and date of the variegation events of shared specimens, never the note or the photo (US-VAR-07). */
+function variegationEvents(pool: Pool): SharedVariegation {
+  const events = new VariegationPostgres(pool);
+  return { of: (ownerId, ids) => events.sharedOf(ownerId, ids) };
+}
+
 /**
  * Wiring in the app root (ADR 0003): `social` defines the ports, `collection`, `catalog` and `account` answer them; the
  * modules do not know each other, only the app root does. The facts of a friend's specimen are read as the owner, but
@@ -56,6 +64,9 @@ function catalogPictures(pool: Pool): SharedSpeciesPictures {
  *
  * The catalog picture of a species (US-SOZ-07, SG-PHOTO-03) is public data of the shared taxonomy, no user data: one read by
  * Latin name for all species of the collection; a name without a picture is missing from the answer.
+ *
+ * The variegation events of a shared specimen (US-VAR-07, US-SOZ-04, owner decision 2026-12-31) are read the same way, as the
+ * owner and only for the specimens core asks for: the type and the date alone, never the leaf note or the event photo.
  */
 export function sharingPorts(pool: Pool) {
   const specimens = new SpecimenPostgres(pool);
@@ -122,7 +133,8 @@ export function sharingPorts(pool: Pool) {
       return species.latinNamesOf(userId, [...new Set(active.map((s) => s.speciesId))]);
     },
   };
-  return { lookup, privacy, facts, photos, pictures: catalogPictures(pool), mine };
+  const variegation = variegationEvents(pool);
+  return { lookup, privacy, facts, photos, pictures: catalogPictures(pool), mine, variegation };
 }
 
 /**

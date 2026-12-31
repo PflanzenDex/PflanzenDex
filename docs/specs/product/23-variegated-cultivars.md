@@ -30,8 +30,8 @@ Delimitation from WAC: variegation events sit beside the growth course. They nev
 | Stability              | The risks named in the sources: `stable`, `reverts to green`, `goes all white`. A line can carry both risks; a fact then lists both.                                                 |
 | Origin                 | `natural mutation`, `bred` or `tissue-culture line`.                                                                                                                                 |
 | Type and pattern       | Type is `chimera` or `genetic`. The pattern (for example sectoral, marginal, marbled) is a separate fact (US-VAR-04).                                                                |
-| Variegation event      | A logged change of a variegated specimen: reverted green leaf, all-white leaf, half-moon leaf, cut back to a node (US-VAR-07).                                                       |
-| Reversion              | Green leaves where the line should be variegated. The warning counts green leaves in a row in the event history (US-VAR-08).                                                         |
+| Variegation event      | A logged change or leaf of a variegated specimen: reverted green leaf, all-white leaf, half-moon leaf, cut back to a node, variegated leaf (a normal, good leaf) (US-VAR-07).        |
+| Reversion              | Green leaves where the line should be variegated. The warning counts green leaves in a row; a logged variegated leaf breaks the row (US-VAR-08).                                     |
 | Size class             | Fixed class of a shop listing: `tissue culture` (jar or plug), `baby` (rooted cutting, 1 to 3 leaves), `juvenile`, `adult`. A listing without a class shows "unbekannt" (US-VAR-06). |
 | Shop price             | Price of one listing: shop, size class, price in EUR incl. VAT, retrieval date and link. A dated example, never "the price".                                                         |
 | Marketplace            | A private sellers' platform (eBay, Kleinanzeigen). Its prices are always labelled as marketplace offers.                                                                             |
@@ -132,18 +132,26 @@ Acceptance criteria:
 - Given prices of several shops, then they are never averaged and never shown as "the price" (FR-VAR-03).
 - Given a shop link, then it carries no affiliate parameter (FR-VAR-07).
 
-### US-VAR-07 · Log a variegation event on my plant · ⬜ new
+### US-VAR-07 · Log a variegation event on my plant · ✅ new
 
 Issue #1347. As a **plant keeper** I want to log variegation events with a photo, so that I see how the variegation of my plant develops.
 
 Acceptance criteria:
 
-- Given a specimen of a variegated cultivar, when I log an event of type reverted green leaf, all-white leaf, half-moon leaf or cut back to a node, with a date and an optional leaf note and photo, then it appears in its variegation history with date and type, next to the growth course (US-WAC-05).
+- Given a specimen of a variegated cultivar, when I log an event of type reverted green leaf, all-white leaf, half-moon leaf, cut back to a node or variegated leaf, with a date and an optional leaf note and photo, then it appears in its variegation history with date and type, next to the growth course (US-WAC-05). A variegated leaf is a normal, good leaf (owner decision 2026-12-31).
 - Given the event date, then it is a local date and not in the future (NFR-08).
 - Given a photo, then the photo rules of WAC apply: location data is removed on the server (R-05).
-- Given a specimen that is not a variegated cultivar, when I open it, then no variegation logging is offered.
+- Given a specimen that is not a variegated cultivar, when I open it, then no variegation logging is offered, and the server refuses it (`variegation.not_variegated`).
 - Given I logged an event by mistake, then I can correct or remove it myself with an explicit confirmation.
-- Given a friend views my specimen, then the events are visible only where the sharing setting of the specimen allows it (US-SOZ-04). They follow the account export (US-ACC-04).
+- Given a friend views a specimen that I share (US-SOZ-04), then they see the type and the date of each event, and nothing else of it: never the leaf note, never the event photo (owner decision 2026-12-31). A private specimen, "Everything private" and a person who is not a friend show nothing.
+- Given I export or erase my account (US-ACC-04), then the events and their photos follow.
+- Given the keeper switch for variegation is off, then no event can be logged, corrected or removed. The logged events stay visible read only in "Verlauf" (P-12, US-ONB-09).
+
+State of implementation (issue 1347): a specimen is variegated when it refers to a catalog entry of kind `cultivar`. The operations `variegation.record`, `variegation.correct`, `variegation.remove` and `variegation.photo` write the events (P-03). Correct and remove need `confirmed: true`. The database stores the types as `reverted_green_leaf`, `all_white_leaf`, `half_moon_leaf`, `cut_back_node` and `variegated_leaf` (table `variegation_event`, migration `0045`, tenant row rule). The note holds 500 characters at most. A photo goes through the photo pipeline of WAC, and removing an event removes its photo. The web shows "Panaschierung" as a third list of "Verlauf", next to "Messungen" and "Blätter". The friend view and the preview "So sehen Freunde dich" show a group per plant with the type and date of each event. The status is ✅.
+
+Assumption: the keeper switch hides only the writes of the keeper. What a friend sees follows the sharing setting.
+
+Limitation: the events of a plant whose entry is no longer a cultivar (a catalog merge can do that) stay stored but the web does not show them while the switch is on. The page of an archived plant shows no events.
 
 ### US-VAR-08 · Warned early about reverting variegation · ⬜ new
 
@@ -154,6 +162,7 @@ Acceptance criteria:
 - Given N green leaves in a row in the event history (N = 3, starting value, assumption), when I open "Heute", then the warning shows with the next step from the sources (for example "cut back above the last variegated node") and a link to that source (P-09).
 - Given the next step has no source, then the warning names the risk and says that no sourced next step is known. It never invents one (P-08).
 - Given an all-white leaf event, when I open the plant, then the warning names the risk and the next step.
+- Given a logged variegated leaf (US-VAR-07), then it breaks the row of green leaves that the warning counts (owner decision 2026-12-31).
 - Given the warning is computed, then the code decides it from the logged events; the AI never writes the warning text on its own (P-01).
 - Given an AI judgement of a new leaf photo (the share of the variegated area), then it is shown as "AI assessment" with the share and the date. No warning comes from the AI text alone (open question 4).
 - Given the AI judgement is unavailable (operator switch `ai` off, no own AI key), then the warnings still work from the logged events (P-10).
@@ -176,7 +185,7 @@ Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference
 
 ### DM-VAR-04 Variegation event (per specimen, private)
 
-`Specimen`, `Type` (`reverted green leaf | all-white leaf | half-moon leaf | cut back to a node`), `Date` (local date), `Leaf_Note?` (free text, 500 characters, starting value), `Photo?` (WAC photo rules), `AI_Share?` (percent of the variegated area, labelled as AI assessment, with its date). Tenant table of the account (P-04, P-05).
+`Specimen`, `Type` (`reverted green leaf | all-white leaf | half-moon leaf | cut back to a node | variegated leaf`, the last by owner decision 2026-12-31), `Date` (local date), `Leaf_Note?` (free text, 500 characters, starting value), `Photo?` (WAC photo rules), `AI_Share?` (percent of the variegated area, labelled as AI assessment, with its date; not stored yet). Tenant table of the account (P-04, P-05).
 
 ## Requirements
 
@@ -187,10 +196,10 @@ Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference
 | FR-VAR-03 | No averages, no ranking and no "the price" across shops, keepers or cultivars. A price is a dated example (FR-BES-17, P-08).                                                                                                                        | ⬜              |
 | FR-VAR-04 | AI output is stored only with a source (facts, prices) or labelled "AI assessment" (photo share). No AI connection approves a fact, a merge or a correction (FR-BES-06, FR-BES-19, FR-KI-09).                                                       | ⬜              |
 | FR-VAR-05 | Research runs only on a keeper's request, only for keepers with their own AI key, and never on a schedule. The mechanism is decided with E-19 (open).                                                                                               | ⬜              |
-| FR-VAR-06 | Events, photos and notes are the account's data (P-04, P-05). Friends see them only through the sharing setting (US-SOZ-04). Catalog facts and prices carry no keeper's name (FR-BES-21).                                                           | ⬜              |
+| FR-VAR-06 | Events, photos and notes are the account's data (P-04, P-05). Friends see them only through the sharing setting (US-SOZ-04). Catalog facts and prices carry no keeper's name (FR-BES-21).                                                           | 🟨              |
 | FR-VAR-07 | Out of scope: community purchase averages, rating or ranking of cultivars or shops, selling, affiliate parameters in shop links (E-07, FR-EQU-03 to FR-EQU-05), a genus or family fallback for facts (P-08), a forecast of the variegation by code. | ⬜ (deliberate) |
-| FR-VAR-08 | Accessibility (NFR-13, US-QS-14): event logging with buttons and photo, warnings as text, 360 px width, operation with one hand (P-11).                                                                                                             | ⬜              |
-| FR-VAR-09 | Switches: the operator switch `ai` (US-DEV-06) and the keeper switch (US-ONB-09, P-12) hide research, photo judgement, warnings and logging. They never hide the cultivar entry or its Pokédex card, which are core data.                           | ⬜              |
+| FR-VAR-08 | Accessibility (NFR-13, US-QS-14): event logging with buttons and photo, warnings as text, 360 px width, operation with one hand (P-11).                                                                                                             | 🟨              |
+| FR-VAR-09 | Switches: the operator switch `ai` (US-DEV-06) and the keeper switch (US-ONB-09, P-12) hide research, photo judgement, warnings and logging. They never hide the cultivar entry or its Pokédex card, which are core data.                           | 🟨              |
 
 ## Dependencies and build order
 

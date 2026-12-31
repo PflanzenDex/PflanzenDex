@@ -151,3 +151,71 @@ describe("US-WAC-07 the course of a plant: the switch Messungen | Blätter", () 
     expect(screen.queryByRole("group", { name: GROUP })).toBeNull();
   });
 });
+
+const variegationEvent = {
+  id: "00000000-0000-4000-8000-000000000005",
+  specimenId: "e1",
+  date: "2026-10-04",
+  type: "half_moon_leaf",
+  note: null,
+  photo: null,
+  createdAt: "2026-10-04T08:00:00.000000Z",
+};
+
+/** The three lists of a plant of a cultivar; `events` is what the variegation history holds. */
+function stubVariegated(events: unknown[]): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url) => {
+      const path = new URL(String(url)).pathname;
+      if (path === "/specimens/e1/measurements")
+        return json({ specimenId: "e1", measurements: [measurement] });
+      if (path === "/specimens/e1/leaves") return json(leafView);
+      return json({ specimenId: "e1", variegated: true, keeperOff: false, events });
+    }),
+  );
+}
+
+const showVariegated = (path: string, on: boolean, variegated: boolean) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <FeaturesProvider features={{ leaf_log: true, variegation: on }}>
+        <PlantCourse api={API} token={TOKEN} specimenId="e1" variegated={variegated} />
+      </FeaturesProvider>
+    </MemoryRouter>,
+  );
+
+describe("US-VAR-07 the course of a variegated plant: Messungen | Blätter | Panaschierung", () => {
+  it("US-VAR-07 a plant of a cultivar has the choice Panaschierung, which shows its events", async () => {
+    stubVariegated([variegationEvent]);
+    const user = userEvent.setup();
+    showVariegated("/collection", true, true);
+    await screen.findByText("Neuer Trieb");
+    await user.click(screen.getByRole("button", { name: "Panaschierung" }));
+    expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ereignis eintragen" })).toBeTruthy();
+    expect(screen.queryByText("Neuer Trieb")).toBeNull();
+  });
+
+  it("US-VAR-07 a plant that is not of a cultivar has no choice Panaschierung", async () => {
+    stubVariegated([]);
+    showVariegated("/collection?course=variegation", true, false);
+    expect(await screen.findByText("Neuer Trieb")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Panaschierung" })).toBeNull();
+  });
+
+  it("US-ONB-09 · US-VAR-07 with the keeper switch off logged events stay in the course, read only", async () => {
+    stubVariegated([variegationEvent]);
+    showVariegated("/collection?course=variegation", false, true);
+    expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ereignis eintragen" })).toBeNull();
+  });
+
+  it("US-ONB-09 · US-VAR-07 with the keeper switch off and no event logged there is no choice Panaschierung", async () => {
+    stubVariegated([]);
+    showVariegated("/collection", false, true);
+    expect(await screen.findByText("Neuer Trieb")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("button", { name: "Panaschierung" })).toBeNull();
+  });
+});

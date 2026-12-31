@@ -1,3 +1,5 @@
+import type { VariegationEventType } from "../../care";
+
 /** What a keeper can decide per specimen (US-SOZ-04): `private` (the default) or `friends`. */
 export const SHARE = ["private", "friends"] as const;
 export const SHARE_PRIVATE = "private";
@@ -67,9 +69,21 @@ export interface PrivacySwitch {
 }
 
 /**
+ * One variegation event as a friend sees it (US-VAR-07, owner decision 2026-12-31): the type and the date, and nothing
+ * else. The leaf note and the photo of an event are never shared.
+ */
+export interface SharedVariegationEvent {
+  readonly type: VariegationEventType;
+  /** Local calendar date `YYYY-MM-DD` of the keeper (NFR-08). */
+  readonly date: string;
+}
+
+/**
  * What a friend may see of a shared specimen, and nothing else (US-SOZ-04): species (Latin and German), specimen name,
- * caught date, whether it is a cutting, and the photo only with `Share_Photos` (US-WAC-05).
- * Never shared: location, measurement notes, treatments, markers, prices, wishlist, financial data.
+ * caught date, whether it is a cutting, the photo only with `Share_Photos` (US-WAC-05), and the type and date of its
+ * variegation events (US-VAR-07).
+ * Never shared: location, measurement notes, treatments, markers, prices, wishlist, financial data, and the note and photo
+ * of a variegation event.
  */
 export interface SharedSpecimen {
   readonly id: string;
@@ -94,10 +108,23 @@ export interface SharedSpecimen {
    * photo is read through its own route, which derives the object on the server (P-05).
    */
   readonly photo: string | null;
+  /** The events of the plant, newest first; absent while there is none. */
+  readonly variegationEvents?: readonly SharedVariegationEvent[];
 }
 
 /** The part of a specimen's facts that is not a decision of the sharing row: its flag and photo come from the row (`sharedSpecimens`). */
-export type SharedFact = Omit<SharedSpecimen, "photoShared" | "photo">;
+export type SharedFact = Omit<SharedSpecimen, "photoShared" | "photo" | "variegationEvents">;
+
+/**
+ * Port: the variegation events of the owner's specimens as friends may see them (US-VAR-07); the app root answers it from
+ * `care` (ADR 0003). A specimen without events is missing from the answer.
+ */
+export interface SharedVariegation {
+  of(
+    ownerId: string,
+    specimenIds: readonly string[],
+  ): Promise<ReadonlyMap<string, readonly SharedVariegationEvent[]>>;
+}
 
 /**
  * Port: the catalog picture of species by Latin name (US-SOZ-07, US-QS-32): public catalog data shared by all accounts, never a

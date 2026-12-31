@@ -23,6 +23,8 @@ export type {
   SharedPhotos,
   SharedSpeciesPictures,
   SharedSpecimen,
+  SharedVariegation,
+  SharedVariegationEvent,
   SharingRow,
   SharingRowSince,
   SharingStore,

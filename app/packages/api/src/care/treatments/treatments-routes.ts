@@ -8,7 +8,7 @@ import { IdempotencyPostgres, SpecimenPostgres, TreatmentsPostgres } from "@pfla
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { treatmentOperations } from "./treatment-operations";
-import { body, errorBody, statusFor, write, type AuthEnv } from "../kernel";
+import { body, errorBody, statusFor, write, type AuthEnv } from "../../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const TREATMENT_PATHS = ["/treatments"] as const;

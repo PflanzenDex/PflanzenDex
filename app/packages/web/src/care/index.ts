@@ -49,3 +49,5 @@ export { useOpenCount } from "./shared/api/open-count/open-count";
 export { loadMeasurementView } from "./shared/api/measurements-api";
 // The query key of the open treatments and the treatments of the account: a write of them changes "Heute" (SG-FEED-01).
 export { TREATMENTS } from "./shared/api/query-keys";
+// The German names of the variegation events, for the history a friend sees of a shared plant (US-VAR-07, US-SOZ-04).
+export { VARIEGATION_TYPE_NAME } from "./shared/text";

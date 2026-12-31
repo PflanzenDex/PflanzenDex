@@ -14,7 +14,7 @@ import {
   IdempotencyPostgres,
   MeasurementsPostgres,
 } from "@pflanzendex/db";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
 import { errorBody, statusFor, body, write, imageBody, type AuthEnv } from "../kernel";
@@ -41,6 +41,25 @@ export type CareOptions = {
 };
 
 /**
+ * The photo's own limit (NFR-12, issue 3423): refused before the body is read, with or without a Content-Length. The
+ * pipeline checks the real size again.
+ */
+export const photoBodyLimit = bodyLimit({
+  maxSize: MEDIA_LIMITS.uploadMaxBytes,
+  onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
+});
+
+/** The answer of a photo route while the media storage is not configured (TE-05). */
+export const storageUnavailable = (c: Context<AuthEnv>) =>
+  c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
+
+/** The uploaded file of a photo route: the raw body and its content type without parameters. */
+export const uploadOf = async (c: Context<AuthEnv>) => ({
+  bytes: new Uint8Array(await c.req.arrayBuffer()),
+  contentType: (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "",
+});
+
+/**
  * Reads the cleaned photo of a measurement back, for the owner only (US-WAC-05, P-05). `?size=thumb` answers the 256 px
  * thumbnail for tiles and cards (NFR-12); without it the stored copy.
  */
@@ -50,8 +69,7 @@ function addPhotoRead(
   images: ImageReader | undefined,
 ): void {
   routes.get("/specimens/:id/measurements/:measurementId/photo", async (c) => {
-    if (!images)
-      return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
+    if (!images) return storageUnavailable(c);
     const r = await measurementPhotoFile({ ...deps, images }, c.get("account").id, {
       specimenId: c.req.param("id"),
       measurementId: c.req.param("measurementId"),
@@ -122,21 +140,13 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
     }),
   );
   measurementEditRoutes(routes, deps, edit);
-  // The photo's own limit (NFR-12, issue 3423): refused before the body is read, with or without a Content-Length. The
-  // pipeline checks the real size again.
-  const photoLimit = bodyLimit({
-    maxSize: MEDIA_LIMITS.uploadMaxBytes,
-    onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
-  });
-  routes.post("/specimens/:id/measurements/photo", photoLimit, async (c) => {
-    if (!opt.media)
-      return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-    const bytes = new Uint8Array(await c.req.arrayBuffer());
-    const contentType = (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "";
+  routes.post("/specimens/:id/measurements/photo", photoBodyLimit, async (c) => {
+    if (!opt.media) return storageUnavailable(c);
+    const upload = await uploadOf(c);
     const photo = measurementPhotoFor(
       pool,
       { storage: photoStorage(opt.media), clock: opt.clock ?? (() => new Date()) },
-      { bytes, contentType },
+      upload,
     );
     return write(c, deps, photo, {
       input: photoInput(
@@ -146,7 +156,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
           date: c.req.query("date"),
           replace: c.req.query("replace") === "true" ? true : undefined,
         },
-        bytes,
+        upload.bytes,
       ),
       success: 201,
     });

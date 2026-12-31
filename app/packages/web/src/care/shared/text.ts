@@ -6,6 +6,7 @@ import type {
   NextPhaseChange,
   Quality,
   GrowthMeasure,
+  VariegationEventType,
 } from "@pflanzendex/core";
 
 import { UNKNOWN, dateText, valueText } from "@/shared/lib/format";
@@ -29,6 +30,15 @@ export const QUALITY_NAME: Record<Quality, string> = {
   healthy: ui("quality.healthy"),
   etiolated: ui("quality.etiolated"),
   conspicuous: ui("quality.conspicuous"),
+};
+
+/** The German name of a variegation event (US-VAR-07); the stored codes never change (DM-VAR-04). */
+export const VARIEGATION_TYPE_NAME: Record<VariegationEventType, string> = {
+  reverted_green_leaf: ui("variegation.revertedGreenLeaf"),
+  all_white_leaf: ui("variegation.allWhiteLeaf"),
+  half_moon_leaf: ui("variegation.halfMoonLeaf"),
+  cut_back_node: ui("variegation.cutBackNode"),
+  variegated_leaf: ui("variegation.variegatedLeaf"),
 };
 
 export const measurementText = (m: Pick<MeasurementRow, "value" | "date">): string =>

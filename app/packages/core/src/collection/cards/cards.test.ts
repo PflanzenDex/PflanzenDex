@@ -156,6 +156,25 @@ describe("US-BES-06 Karte: Name, Art, Lichtzone, Status, Standort", () => {
     expect((await specimenCards(deps, "anna", TODAY))[0]?.speciesName).toBe("Aloe vera");
   });
 
+  it("US-VAR-07 marks only the card of a variegated cultivar, so only that plant offers event logging", async () => {
+    const lat = "22222222-2222-4222-8222-222222222222";
+    await create("anna", "Albo", { speciesId: lat });
+    await create("anna", "Grün");
+    await create("anna", "Geist", { speciesId: INVISIBLE });
+    const deps = dependencies({
+      species: new SpeciesStub([
+        { species: testSpecies(SPECIES) },
+        { species: testSpecies(lat, { cultivar: "Albo" }) },
+      ]),
+    });
+    const cards = await specimenCards(deps, "anna", TODAY);
+    expect(cards.map((c) => [c.name, c.variegated])).toEqual([
+      ["Albo", true],
+      ["Grün", undefined],
+      ["Geist", undefined],
+    ]);
+  });
+
   it("US-BES-06 · SG-TYPE-08 carries the scientific and the German name of the species apart, so the view can set each (issue 2175)", async () => {
     const lat = "22222222-2222-4222-8222-222222222222";
     await create("anna", "Aloe", { speciesId: lat });

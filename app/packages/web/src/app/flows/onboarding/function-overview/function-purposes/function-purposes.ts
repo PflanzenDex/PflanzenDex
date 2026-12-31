@@ -15,6 +15,7 @@ export const FUNCTION_PURPOSES: Record<UnlockFunctionId, string> = {
   photos: ui("purpose.photos"),
   growth: ui("purpose.growth"),
   leaf_log: ui("purpose.leafLog"),
+  variegation: ui("purpose.variegation"),
   pot_labels: ui("purpose.potLabels"),
   csv_import: ui("purpose.csvImport"),
   repot_planner: ui("purpose.repotPlanner"),

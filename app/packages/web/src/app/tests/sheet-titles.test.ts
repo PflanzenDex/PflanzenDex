@@ -39,6 +39,9 @@ const BARS: Record<string, readonly (readonly [table: string, ...keys: string[]]
   "care/plant-detail/plant-growth-page/reading-edit/reading-form/reading-form.tsx": [
     ["care/plant-detail/plant-growth-page/reading-edit/reading-edit", "sheet.title"],
   ],
+  "care/plant-variegation/event-form/event-form.tsx": [
+    ["care/plant-variegation/plant-variegation", "form.newTitle", "form.editTitle"],
+  ],
   "care/treatments/planning/plan-layer/plan-form/plan-form.tsx": [
     ["care/treatments/planning/plan-layer/plan-layer", "layerTitle"],
   ],
