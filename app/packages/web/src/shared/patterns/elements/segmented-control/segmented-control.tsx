@@ -41,8 +41,8 @@ const ROW_LAYOUT = "grid-flow-col auto-cols-fr rounded-full";
 // segments stack in one column at the full width, and the track takes the 22 px card radius (SG-SHAPE-02).
 const STACK_LAYOUT = "grid-cols-1 rounded-2xl";
 // Four choices (the Sammlung switch, issue 1858): two columns, and one row of four from a container width given in rem.
-// Measured in a browser at 100 % text: the widest label in its selected (semibold) state, "Wünsche", needs 73.3 px with
-// its padding and border, so one row of four needs 313 px (19.6 rem) with the gaps and the track. The phone container
+// Measured in a browser at 100 % text: the widest label in its selected (semibold) state, "Wünsche", needs 69.3 px with
+// its padding and border, so one row of four needs 297 px (18.6 rem) with the gaps and the track. The phone container
 // is 328 px at 360 px wide (the page gutter is 16 px each side), so 20 rem keeps one row at normal text. At 200 % text
 // the rem threshold doubles to 640 px and the container is 296 px, so the four become a 2 x 2 grid. On two rows the track
 // is a 22 px card radius, not a lozenge (SG-SHAPE-02); the segments themselves stay pills.
@@ -105,8 +105,10 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             className={cn(
               BUSY_LOOK,
               // The segment is 44 px high at least (the button's minimum); its vertical padding is 4 px, not the button's 8 px,
-              // so that two rows of four at 200 % text fit on a 360 x 640 window (issue 1858, round 3).
-              "min-w-[44px] gap-1 rounded-full border px-1 py-1",
+              // so that two rows of four at 200 % text fit on a 360 x 640 window (issue 1858, round 3). The side padding is
+              // 2 px: the label is centred, so it only says how close a label may come before the row stacks, and three
+              // columns of a 360 px phone hold "Panaschierung" (98 px in a 104 px column, SG-CTRL-01).
+              "min-w-[44px] gap-1 rounded-full border px-0.5 py-1",
               // In a row a label stays on one line (the row stacks before it would clip); stacked, a label longer than
               // the whole width wraps between words instead of running past its segment.
               !four && !stacked ? "whitespace-nowrap" : "break-words",

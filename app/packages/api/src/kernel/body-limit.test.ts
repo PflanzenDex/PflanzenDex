@@ -260,5 +260,6 @@ const OWN_LIMIT = new Set([
   "POST /specimens/import/preview",
   "POST /specimens/import",
   "POST /specimens/:id/measurements/photo",
+  "POST /specimens/:id/variegation-events/:eventId/photo",
   "POST /pokedex/seen",
 ]);

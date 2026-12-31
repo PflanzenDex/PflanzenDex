@@ -9,7 +9,14 @@ const tx = texts(table);
  * `SHARED_FIELDS` is the whitelist of core (`SharedSpecimen`) in words, and a contract test compares both (QG-D2), so the text
  * never promises more or less than the account lets leave.
  */
-export const SHARED_FIELDS = ["species", "name", "caughtAt", "cutting", "repotted"] as const;
+export const SHARED_FIELDS = [
+  "species",
+  "name",
+  "caughtAt",
+  "cutting",
+  "repotted",
+  "variegation",
+] as const;
 export type SharedField = (typeof SHARED_FIELDS)[number];
 
 /**

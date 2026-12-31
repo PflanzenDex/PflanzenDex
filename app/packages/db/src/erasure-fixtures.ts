@@ -120,3 +120,11 @@ export async function attachPhotos(admin: Pool, account: string, names: [string,
   await admin.query("update measurement set photo = $2 where account_id = $1", [account, names[0]]);
   await admin.query("update wish set image_object = $2 where account_id = $1", [account, names[1]]);
 }
+
+/** Gives the variegation events of the account a stored photo (US-VAR-07). */
+export async function attachEventPhoto(admin: Pool, account: string, name: string) {
+  await admin.query("update variegation_event set photo = $2 where account_id = $1", [
+    account,
+    name,
+  ]);
+}

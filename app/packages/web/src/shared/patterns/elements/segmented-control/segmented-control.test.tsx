@@ -225,6 +225,22 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
   });
 });
 
+describe("US-VAR-07 three history segments at 360 px (SG-CTRL-01)", () => {
+  // Measured in a browser at 360 px and 100 % text: "Panaschierung" is 98 px wide in the selected weight. The track has
+  // 320 px inside its padding and two 4 px gaps, so each of three columns is 104 px. The segments must not stack there.
+  const PHONE = { inner: 320, gap: 4, widest: 98, count: 3 };
+
+  it("US-VAR-07 a segment keeps 2 px of side padding and a 1 px border, so a 98 px label fits its column", () => {
+    render(<Host />);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.className.split(" ")).toContain("px-0.5");
+      expect(choice.className.split(" ")).toContain("border");
+    }
+    expect(rowFits({ ...PHONE, chrome: 2 * 2 + 2 * 1 })).toBe(true);
+    expect(rowFits({ ...PHONE, chrome: 2 * 4 + 2 * 1 })).toBe(false);
+  });
+});
+
 describe("US-QS-15 the switch at a larger text size (issue 1019, issue 2232)", () => {
   it("US-QS-15 rowFits: a row fits while the widest label with its padding fits its equal column", () => {
     // 360 px phone, 16 px gutters, 4 px track padding: 320 px inside, two columns of 158 px with the 4 px gap.

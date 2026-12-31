@@ -156,6 +156,29 @@ describe("US-SOZ-04 PV-7 US-WAC-05 the preview shows the photo a friend would ge
   });
 });
 
+describe("US-VAR-07 · US-SOZ-04 the preview shows the variegation events a friend would see (owner decision 2026-12-31)", () => {
+  it("US-VAR-07 under the plants, one group named after each plant with events: type and date, newest first", async () => {
+    const variegationEvents = [
+      { type: "reverted_green_leaf", date: "2026-12-20" },
+      { type: "variegated_leaf", date: "2026-11-02" },
+    ] as const;
+    server({ everythingPrivate: false, specimens: [{ ...zebra, variegationEvents }, cutting] });
+    show();
+    const card = await screen.findByRole("region", { name: "So sehen Freunde dich" });
+    const group = await within(card).findByRole("region", { name: "Zebra – M1" });
+    expect(within(group).getByRole("heading", { level: 4 }).textContent).toBe("Zebra – M1");
+    expect(within(group).getByText("Panaschierung")).toBeTruthy();
+    expect(within(group).getAllByRole("listitem").map(read)).toEqual([
+      "Ganz grünes Blatt 20.12.2026",
+      "Panaschiertes Blatt 02.11.2026",
+    ]);
+    // A plant without events gets no group, and nothing in the group can be pressed.
+    expect(within(card).queryByRole("region", { name: "Zebra – M2" })).toBeNull();
+    expect(within(group).queryAllByRole("button")).toEqual([]);
+    expect(within(group).queryAllByRole("link")).toEqual([]);
+  });
+});
+
 describe("US-SOZ-04 PV-7 the preview 'So sehen Freunde dich'", () => {
   it("US-SOZ-04 PV-7 one labelled section, one row per shared specimen grouped by species, read-only", async () => {
     const fetchFn = server({ everythingPrivate: false, specimens: [zebra, cutting, proposal] });

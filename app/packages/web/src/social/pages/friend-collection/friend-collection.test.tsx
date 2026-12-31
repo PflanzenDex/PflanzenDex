@@ -37,6 +37,7 @@ const COLLECTION_WORDS: Record<
   name: "Name",
   caughtAt: "Fangdatum",
   isCutting: "Steckling",
+  variegationEvents: "Panaschierungs-Ereignisse",
 };
 
 const response = (status: number, body: unknown) =>
@@ -893,5 +894,65 @@ describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted 
     expect(verb.className.split(/\s+/)).not.toContain("bg-destructive");
     expect(screen.getByRole("button", { name: "Abbrechen" }).className).toContain("bg-primary");
     expect(screen.queryByRole("button", { name: /^Ja/ })).toBeNull();
+  });
+});
+
+describe("US-VAR-07 · US-SOZ-04 a friend's collection shows the variegation events of shared plants (owner decision 2026-12-31)", () => {
+  const SHARED = {
+    specimens: [
+      {
+        id: "s1",
+        name: "Monstera",
+        variegationEvents: [{ type: "half_moon_leaf", date: "2026-12-20" }],
+      },
+      { id: "s2", name: "Aloe" },
+    ],
+  };
+  const stub = (shared: () => Promise<Response>) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) =>
+        String(url).endsWith("/friends/f1/shared")
+          ? shared()
+          : response(200, { friend: { name: "Anna" }, cards: CARDS }),
+      ),
+    );
+  const open = () =>
+    render(
+      <MemoryRouter>
+        <FriendCollectionPage api="http://api" token={token} friendId="f1" />
+      </MemoryRouter>,
+    );
+
+  it("US-VAR-07 below the species, one group per plant with events: its name, the type and the date, and nothing to press", async () => {
+    stub(() => response(200, SHARED));
+    open();
+    const group = await screen.findByRole("region", { name: "Monstera" });
+    expect(within(group).getByRole("heading", { level: 2 }).textContent).toBe("Monstera");
+    expect(within(group).getByText("Panaschierung")).toBeTruthy();
+    expect(
+      within(group)
+        .getAllByRole("listitem")
+        .map((r) => r.textContent),
+    ).toEqual(["Halbmondblatt 20.12.2026"]);
+    expect(screen.queryByRole("region", { name: "Aloe" })).toBeNull();
+    expect(within(group).queryAllByRole("button")).toEqual([]);
+    expect(within(group).queryAllByRole("link")).toEqual([]);
+  });
+
+  it("US-VAR-07 a failed read of the events says so with a retry, and the species stay (P-10)", async () => {
+    let fail = true;
+    stub(() =>
+      fail ? response(500, { error: { code: "internal", text: "raw" } }) : response(200, SHARED),
+    );
+    open();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Die Panaschierungs-Ereignisse konnten nicht geladen werden.",
+    );
+    expect(screen.getByRole("grid", { name: "Sammlung von Anna" })).toBeTruthy();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen: Panaschierung" }));
+    expect(await screen.findByRole("region", { name: "Monstera" })).toBeTruthy();
   });
 });

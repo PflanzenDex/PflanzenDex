@@ -9,6 +9,8 @@ import { MIGRATION_REASON } from "./rules.mjs";
 import { ParseError, tokenize } from "./shell-words.mjs";
 import { heavyRuns, makeCommand, runBudget, spendRun, TOO_MANY_RUNS } from "./make-heavy.mjs";
 import { unwrapWords } from "./wrappers.mjs";
+// Round 7 (issue 3429, review 3, minor 6): the judgement checks the budget of the hook call (hook-budget.mjs) while it runs.
+import { BudgetSpent, budgetOver } from "./hook-budget.mjs";
 
 const MAX_DEPTH = 8;
 const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
@@ -671,6 +673,8 @@ function outsideCheckouts(abs, roots) {
 }
 
 function judgeOne(word, ctx, containsGates) {
+  // Round 8 (issue 3429, review 4, minor D): checked per word too, because one command can name thousands of files.
+  if (budgetOver()) throw new BudgetSpent();
   const value = word.value;
   if (RECORD_TARGET.test(value.replace(/["'\\]/g, ""))) {
     ctx.found.push(denyRecord(value));
@@ -1030,10 +1034,11 @@ function mergesOriginDev(args, ctx) {
 // (`git update-ref`, a fetch with a refspec) cannot bring in another commit. The full name of the branch is needed: for the short
 // name `dev`, git takes a remote tag `dev` before the branch.
 const FAST_FORWARD =
-  /^(?:cd (\S+) && )?git fetch (?:-q )?origin refs\/heads\/dev && git merge --ff-only FETCH_HEAD$/;
+  // Round 4, finding 4 (issue 3429): the folder is a plain path (`[\w./-]+`), so no substitution or space can name another folder.
+  /^(?:cd ([\w./-]+) && )?git fetch (?:-q )?origin refs\/heads\/dev && git merge --ff-only FETCH_HEAD$/;
 // Item c of issue 3151: the same command with `git -C <main>` in place of `cd <main> &&`; both git calls name the same folder.
 const FAST_FORWARD_C =
-  /^git -C (\S+) fetch (?:-q )?origin refs\/heads\/dev && git -C \1 merge --ff-only FETCH_HEAD$/;
+  /^git -C ([\w./-]+) fetch (?:-q )?origin refs\/heads\/dev && git -C \1 merge --ff-only FETCH_HEAD$/;
 function fastForwardsMain(raw, cwd, mainOnDev) {
   const text = raw.trim();
   const plain = FAST_FORWARD.exec(text);
@@ -1044,11 +1049,32 @@ function fastForwardsMain(raw, cwd, mainOnDev) {
 // Issue 3150: the shell of a subagent starts each call in the main checkout, so `cd <worktree> && git merge ...` was judged for both
 // folders and refused. Only this whole command passes: `&&` runs the merge only after the `cd` worked, and the path must be the top
 // folder of a linked worktree, letter by letter (a variable, a glob or a relative path never is).
-const MERGE_IN_WORKTREE = /^cd (\S+) && git merge --no-edit origin\/dev$/;
+// Issue 3430: the same merge and the same dev pull, written as the ticket lead writes them: `git merge` with plain options, after an
+// optional fetch of origin (`origin` or `origin refs/heads/dev`), or `git pull --ff-only` of dev. The folder is named by `cd <folder> &&`
+// or by `git -C <folder>` (both git calls of one command name the same folder) and must be a linked worktree. The whole command must
+// match: a chained, another ref, a strategy or a rebase option keeps asking. The after-bash layer still compares every gate file with
+// origin/dev afterwards.
+const MERGE_PLAIN_OPTIONS = String.raw`(?:(?:--ff-only|--ff|--no-ff|--no-edit|-q|--quiet) )*`;
+const FETCH_ORIGIN = String.raw`(?:-q )?origin(?: refs\/heads\/dev)?`;
+const MERGE_IN_WORKTREE = [
+  String.raw`^cd ([\w./-]+) && git merge ${MERGE_PLAIN_OPTIONS}origin\/dev$`,
+  String.raw`^cd ([\w./-]+) && git fetch ${FETCH_ORIGIN} && git merge ${MERGE_PLAIN_OPTIONS}origin\/dev$`,
+  String.raw`^cd ([\w./-]+) && git pull --ff-only (?:-q )?origin refs\/heads\/dev$`,
+  String.raw`^git -C ([\w./-]+) merge ${MERGE_PLAIN_OPTIONS}origin\/dev$`,
+  String.raw`^git -C ([\w./-]+) fetch ${FETCH_ORIGIN} && git -C \1 merge ${MERGE_PLAIN_OPTIONS}origin\/dev$`,
+  String.raw`^git -C ([\w./-]+) pull --ff-only (?:-q )?origin refs\/heads\/dev$`,
+].map((form) => new RegExp(form));
 function mergesDevInWorktree(raw, linkedWorktrees) {
-  const match = MERGE_IN_WORKTREE.exec(raw.trim());
-  return match !== null && linkedWorktrees.includes(match[1]);
+  const text = raw.trim();
+  return MERGE_IN_WORKTREE.some((form) => {
+    const match = form.exec(text);
+    return match !== null && linkedWorktrees.includes(match[1]);
+  });
 }
+
+// Round 6 (issue 3429, finding M3): no rule here reads the refs or the remote settings of git. The origin/dev record of the hook
+// (gate-origin.mjs) decides which gate files may come from origin/dev, whatever a command wrote, so the ref and remote commands get
+// the answer of the live guard again (m2).
 
 // git: the subcommands that rewrite the tree are judged as a whole; the ones that write the paths they name judge those paths.
 function judgeGit(args, ctx) {
@@ -1087,6 +1113,9 @@ function restoresCommitted(sub, args) {
 
 // One simple command: its substitutions and redirections are judged, then the command by its name.
 function judgeSimple(command, ctx, depth) {
+  // Round 7 (issue 3429, review 3, minor 6): the judgement of many commands can outrun the hook's time (33 s for 20000 `cp`). The
+  // budget is checked per command, so a spent budget ends the judgement (run.mjs turns BudgetSpent into a deny or a block).
+  if (budgetOver()) throw new BudgetSpent();
   const words = [...command.words, ...command.redirs.map((r) => r.target)];
   for (const word of words) for (const inner of word.subst) judgeScript(inner, ctx, depth + 1);
   for (const { dir, target } of command.redirs) {
@@ -1196,8 +1225,13 @@ function judgeScriptFile(name, args, ctx, depth) {
 const LITERAL_PATH = /^\/[\w./-]+$/;
 const LITERAL_WORD = /^[\w./-]+$/;
 const NOT_STRAIGHT = /[&|({`]|\b(?:if|then|else|elif|while|until|for|case|do|function)\b/;
+// Round 6 (issue 3429, finding M4): the list and the body start and end with a character that is not a blank, so a run of blanks has
+// one way to match (the lazy form took 41 s for 4000 blanks), and each class is bounded at 1024 characters, so a text of 64 KB
+// (the longest command that run.mjs checks) takes about 1 s at worst. The bound changes nothing for a loop that the rest of the
+// judge reads: a longer list or body is not expanded, and its name stays dynamic (asked). A body of blanks only (`do ; done`, a
+// bash syntax error) is no longer matched; the text then stays as written.
 const LOOP =
-  /(?<![\w$])for\s+([A-Za-z_]\w*)\s+in\s+([^;&|()`{}\n]+?)\s*;\s*do\s+([^;&|()`{}\n]+?)\s*;\s*done(?!\w)/g;
+  /(?<![\w$])for\s+([A-Za-z_]\w*)\s+in\s+([^\s;&|()`{}](?:[^;&|()`{}\n]{0,1024}[^;&|()`{}\n\s])?)\s*;\s*do\s+([^\s;&|()`{}](?:[^;&|()`{}\n]{0,1024}[^;&|()`{}\n\s])?)\s*;\s*done(?!\w)/g;
 // Names the shell sets itself (bash(1)); any name that starts with BASH or COMP is set by the shell too.
 const SHELL_SET = new Set([
   "PWD",
@@ -1244,13 +1278,22 @@ const OUT_OF_SIGHT = new RegExp(
     String.raw`\(\(`,
     String.raw`\$\{\w+:?=`,
     String.raw`\(\s*\)\s*\{`,
+    // Round 4, finding 2 (issue 3429): `{NAME}>` sets NAME to a descriptor number, and `[[ … -eq … ]]` evaluates its operands as
+    // arithmetic (an operand `S=5` assigns S). An array subscript with `$` is arithmetic too (`${a[$k]}`).
+    String.raw`\{[A-Za-z_]\w*\}(?=\s*[<>])`,
+    String.raw`\[\[[^\n]*\s-(?:eq|ne|lt|le|gt|ge)(?![\w-])`,
+    String.raw`\w\[[^\]\n]*\$`,
   ].join("|"),
 );
+// Round 4, finding 3 (issue 3429): a command that can move or copy a link from a checkout to a path outside it (`mv`, `ln`, an archive
+// or a recursive or link copy). A name is not resolved across such a command, as the path it names may be a link into a checkout.
+const LINK_MAKERS =
+  /(?<![\w.-])(?:ln|mv|rsync|tar|bsdtar|cpio|unzip|7z|unrar)(?![\w.-])|(?<![\w.-])cp\b[^\n;&|]*\s-[a-zA-Z]*[adlPRrs]|--archive|--recursive|--link|--symbolic-link|--no-dereference/;
 // A pipe, a list (&& ||) or a background job (a lone &, not 2>&1 or &>) in the text: the name's order is not straight.
 const LIST_OR_BACKGROUND = /&&|\||(?<![>&])&(?![>&])/;
 
-// Builtins that can set a name the text does not spell (`read "$n"`, `export "$(cat f)"`), that run a text as shell code, or that
-// run such a builtin (`builtin read "$n"`). Judged on the words without their quotes, so `e\val` and `'ev'al` count too.
+// Builtins that can set a name the text does not spell (`read "$n"`, `export "$(cat f)"`, `wait -p $'\x53'`), that run a text as shell
+// code, or that run such a builtin (`builtin read "$n"`). Judged on the words without their quotes, so `e\val` and `'ev'al` count too.
 const HIDDEN_SETTERS = new Set([
   ".",
   "source",
@@ -1278,6 +1321,7 @@ const HIDDEN_SETTERS = new Set([
   "compgen",
   "fc",
   "bind",
+  "wait",
 ]);
 const BEFORE_COMMAND = new Set([
   "if",
@@ -1377,14 +1421,21 @@ const MAX_LITERAL_NAMES = 32;
 
 // The text with its literal loops expanded and its literal names replaced. A text that a construct of OUT_OF_SIGHT or a list makes
 // unstraight is returned without any replacement (issue 3151, round 3).
-function resolveLiterals(text, raw) {
+function resolveLiterals(text, raw, ctx) {
   // `${!n:=x}` sets the name that n holds, also inside a heredoc body. A quote in a comment turns the quote count of
   // substituteName around.
-  if (OUT_OF_SIGHT.test(text) || /\$\{!/.test(raw) || /(?:^|[\s;])#[^\n]*['"]/.test(text))
+  // Round 4 (issue 3429): `$((` and `$[` in the raw text also cover the heredoc bodies, which OUT_OF_SIGHT does not read; LINK_MAKERS
+  // (finding 3) keeps a link out of the names.
+  if (
+    OUT_OF_SIGHT.test(text) ||
+    /\$\{!|\$\[|\$\(\(/.test(raw) ||
+    LINK_MAKERS.test(text) ||
+    /(?:^|[\s;])#[^\n]*['"]/.test(text)
+  )
     return text;
   if (simpleCommands(tokenize(text)).some(maySetHiddenName)) return text;
   let out = expandLoops(text);
-  if (LIST_OR_BACKGROUND.test(out)) return out;
+  if (LIST_OR_BACKGROUND.test(out)) return resolveLeading(out, text, ctx);
   // Only a name that is set and used can be replaced. Each one reads the whole text again, so a text with too many of them stays as
   // it is, and its targets ask (review 1: 400 names took longer than the hook may run).
   const used = new Set([...out.matchAll(/\$\{?([A-Za-z_]\w*)/g)].map((m) => m[1]));
@@ -1402,6 +1453,96 @@ function resolveLiterals(text, raw) {
   }
   return out;
 }
+
+// Issue 3429: a name that a plain assignment sets in the leading statements of a command with `&&`, `;` or lines is replaced too
+// (`d=/x && mkdir -p "$d" && cat > "$d/f"`). The leading statements are literal assignments, each joined to the one before by `;`,
+// `&&` or a line (the first one starts the text), so the shell sets the name before any other command runs. Its value is a literal
+// absolute path outside every checkout, with the links of its existing part followed (ctx.realPath), and every other word of the
+// text that names the value is a literal path of that kind too. A background job, `ln`, IFS, a second mention of the name or a hidden
+// setter keeps the names as they are: their targets ask, as before.
+const LEADING_JOINS = new Set([";", "&&", "\n"]);
+const BACKGROUND = /(?<![>&])&(?![>&])/;
+function leadingAssignments(commands) {
+  const run = [];
+  for (const [k, command] of commands.entries()) {
+    if (k === 0 ? command.joinedBy != null : !LEADING_JOINS.has(command.joinedBy)) break;
+    if (command.words.length !== 1 || command.redirs.length > 0) break;
+    const [word] = command.words;
+    const plain =
+      !command.pipedFrom &&
+      !command.pipesOut &&
+      !word.dynamic &&
+      word.subst.length === 0 &&
+      !word.quotedName &&
+      ASSIGNMENT.test(word.value) &&
+      !/[$`]/.test(word.value);
+    if (!plain) break;
+    run.push(command);
+  }
+  return run;
+}
+
+// True when a path is absolute and outside every checkout, with its links followed; unknown checkouts answer no.
+function outsideChecked(abs, ctx) {
+  if (typeof ctx.realPath !== "function" || !path.isAbsolute(abs)) return false;
+  return outsideCheckouts(ctx.realPath(abs), ctx.checkouts);
+}
+
+const hasDotDot = (value) => /(^|\/)\.\.(\/|$)/.test(value);
+
+// The value that a leading assignment gives the name, when it is provably that value (null otherwise).
+function leadingValue(name, text, commands, ctx) {
+  const set = leadingAssignments(commands).find((c) => c.words[0].value.startsWith(`${name}=`));
+  if (set === undefined || countOf(text, `(?<![\\w$\\{])${name}(?!\\w)`) !== 1) return null;
+  const value = set.words[0].value.slice(name.length + 1);
+  if (!LITERAL_PATH.test(value) || hasDotDot(value) || !outsideChecked(value, ctx)) return null;
+  return value;
+}
+
+// Every word of the replaced text that names the value is a literal path outside the checkouts (`cd "$S"`, `bash "$S/x.sh"`).
+function namesStayOutside(text, name, value, ctx) {
+  const words = simpleCommands(tokenize(text)).flatMap((c) => [
+    ...c.words,
+    ...c.redirs.map((r) => r.target),
+  ]);
+  return words.every(
+    (word) =>
+      !word.value.includes(value) ||
+      word.value.startsWith(`${name}=`) ||
+      (!word.dynamic &&
+        word.subst.length === 0 &&
+        !hasDotDot(word.value) &&
+        outsideChecked(word.value, ctx)),
+  );
+}
+
+// The text of a list with the names that its leading assignments set replaced (issue 3429). Without that proof the text stays as
+// resolveLiterals left it.
+function resolveLeading(out, text, ctx) {
+  if (!Array.isArray(ctx?.checkouts) || typeof ctx.realPath !== "function") return out;
+  if (BACKGROUND.test(text) || /\bIFS\b/.test(text) || /(?<![\w.-])ln(?![\w.-])/.test(text))
+    return out;
+  const used = new Set([...out.matchAll(/\$\{?([A-Za-z_]\w*)/g)].map((m) => m[1]));
+  const names = [...new Set(out.match(/(?<![\w$])[A-Za-z_]\w*(?==)/g) ?? [])].filter(
+    (name) => used.has(name) && !SHELL_SET.has(name) && !SHELL_SET_PREFIX.test(name),
+  );
+  if (names.length > MAX_LITERAL_NAMES) return out;
+  const commands = simpleCommands(tokenize(text));
+  let resolved = out;
+  for (const name of names) {
+    // The same quote rule as resolveLiterals: a quote inside `"$(…)"` starts anew, which substituteName does not follow.
+    if (
+      /\$\(|`/.test(resolved) &&
+      new RegExp(`'[^'\\n]*\\$\\{?${name}(?!\\w)[^'\\n]*'`).test(resolved)
+    )
+      continue;
+    const value = leadingValue(name, text, commands, ctx);
+    if (value === null) continue;
+    const replaced = substituteName(resolved, name, value);
+    if (namesStayOutside(replaced, name, value, ctx)) resolved = replaced;
+  }
+  return resolved;
+}
 // ---- end of the item a block ----
 
 // The text of a command line: every simple command in order, then the heredoc bodies that a shell or a script runs. A body is
@@ -1410,7 +1551,7 @@ function judgeScript(raw, ctx, depth) {
   if (depth > MAX_DEPTH) throw new ParseError("nested too deep");
   const split = splitHeredocs(raw);
   const bodies = split.bodies;
-  const text = resolveLiterals(split.text, raw);
+  const text = resolveLiterals(split.text, raw, ctx);
   for (const body of bodies) recordHeredoc(body, ctx);
   const commands = simpleCommands(tokenize(text));
   commands.forEach((command, k) => {
@@ -1475,6 +1616,8 @@ export function bashGateWrite(raw, cwd, isGate, opts = {}) {
     raw,
     // The main checkout and the linked worktrees as absolute paths; null when unknown, and then nothing counts as outside.
     checkouts: opts.checkouts ?? null,
+    // The path with the links of its existing part followed (issue 3429); without it no name resolves through a list.
+    realPath: opts.realPath ?? null,
     // The main checkout as an absolute path (issue 3151, owner decision 2026-12-25): `make ds-snapshots` asks there only.
     mainCheckout: opts.mainCheckout ?? null,
     // The rules of judgeCommand for a text a shell runs (a callback from run.mjs; a missing one makes such a script ask).

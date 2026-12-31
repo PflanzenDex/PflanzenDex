@@ -48,6 +48,7 @@ export const SECRET_COLUMNS: Record<string, readonly string[]> = {
 export const PHOTO_COLUMNS: readonly { table: string; column: string }[] = [
   { table: "measurement", column: "photo" },
   { table: "measurement_deleted", column: "photo" },
+  { table: "variegation_event", column: "photo" },
   { table: "wish", column: "image_object" },
 ];
 
