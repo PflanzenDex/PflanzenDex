@@ -34,8 +34,9 @@ function tapNeighbour(control: Element, step: SwipeStep): void {
  * page gets it, never a filter, a grouping, an order or a form value. It adds no box. The swipe counts on the whole page
  * below the switch, the free space under short or empty content included: on the pane of a pushed page beside a list, else
  * on the whole of `main`. What counts as a swipe is `createSideSwipe`, with its elements that keep the sideways swipe.
+ * With `off` there is no swipe: for a width from which the page hides its switch and shows the sections side by side.
  */
-export function SectionSwipe({ children }: { children: ReactNode }) {
+export function SectionSwipe({ children, off = false }: { children: ReactNode; off?: boolean }) {
   const content = useRef<HTMLDivElement>(null);
   const [swipe] = useState(createSideSwipe);
   const zoomed = useZoomed();
@@ -44,7 +45,7 @@ export function SectionSwipe({ children }: { children: ReactNode }) {
   useEffect(() => {
     const own = content.current;
     const area = own?.closest<HTMLElement>(`${PANE}, main`) ?? own?.parentElement;
-    if (!own || !area || !switchBefore(own)) return;
+    if (off || !own || !area || !switchBefore(own)) return;
     const down = (event: PointerEvent) => {
       swipe.cancel();
       const control = switchBefore(own);
