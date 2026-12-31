@@ -49,10 +49,11 @@ export interface LocationValues {
 export interface ZoneStore {
   list(userId: string): Promise<readonly LightZone[]>;
   create(userId: string, values: ZoneValues): Promise<LightZone | "name_taken">;
+  /** Writes only the given values, so a value left out keeps what is stored, also what a parallel call just wrote (P-10). */
   update(
     userId: string,
     id: string,
-    values: ZoneValues,
+    values: Partial<ZoneValues>,
   ): Promise<LightZone | "name_taken" | "not_found">;
   /** The adapter also reports `in_use` as a fallback (foreign key) in case a usage newly arose. */
   remove(userId: string, id: string): Promise<"deleted" | "not_found" | "in_use">;
@@ -64,10 +65,11 @@ export interface LightLocationStore {
     userId: string,
     values: LocationValues,
   ): Promise<LightLocation | "name_taken" | "zone_unknown">;
+  /** Writes only the given values, so a value left out keeps what is stored, also what a parallel call just wrote (P-10). */
   update(
     userId: string,
     id: string,
-    values: LocationValues,
+    values: Partial<LocationValues>,
   ): Promise<LightLocation | "name_taken" | "not_found" | "zone_unknown">;
   /**
    * Deletes the location. The adapter reports `in_use` when an active plant, a care profile or a sensor still points to

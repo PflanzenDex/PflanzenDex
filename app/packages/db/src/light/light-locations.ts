@@ -57,13 +57,15 @@ export class LocationPostgres {
   async update(
     userId: string,
     id: string,
-    w: LocationValues,
+    w: Partial<LocationValues>,
   ): Promise<LightLocation | "name_taken" | "not_found" | "zone_unknown"> {
     try {
       const r = await withAccount(this.pool, userId, (c) =>
         c.query<LightLocation>(
-          `update location set name = $2, light_zone_id = $3, kind = $4 where id = $1 returning ${COLUMNS}`,
-          [id, w.name, w.lightZoneId, w.kind],
+          `update location set name = coalesce($2, name), kind = coalesce($3, kind),
+                  light_zone_id = case when $4 then $5::uuid else light_zone_id end
+           where id = $1 returning ${COLUMNS}`,
+          [id, w.name, w.kind, w.lightZoneId !== undefined, w.lightZoneId],
         ),
       );
       return r.rows[0] ?? "not_found";

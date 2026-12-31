@@ -69,6 +69,28 @@ describe("US-KI-09 drafts in the database", () => {
     expect((await store.find(id, d.id, now))?.status).toBe("discarded");
   });
 
+  it("US-KI-09 P-10 issue 3405 the same content after the expiry is a new open draft; the expired one stays viewable", async () => {
+    const { id, c } = await setup();
+    const store = new DraftsPostgres(pool);
+    // A tool without arguments always drafts the same content.
+    const same = { ...draft(c), type: "apply_default_light_zones", content: {}, contentKey: "[]" };
+    const first = await store.create(id, same, now);
+    const later = new Date(now.getTime() + 15 * 86400000);
+    const [again, twin] = await Promise.all([
+      store.create(id, same, later),
+      store.create(id, same, later),
+    ]);
+    expect([again.created, twin.created].sort()).toEqual([false, true]);
+    expect(again.draft).toMatchObject({ id: twin.draft.id, status: "open" });
+    expect(again.draft.id).not.toBe(first.draft.id);
+    expect((await store.list(id, later)).map((d) => [d.id, d.status])).toEqual([
+      [again.draft.id, "open"],
+      [first.draft.id, "expired"],
+    ]);
+    expect(await store.decide(id, first.draft.id, "adopted", later)).toBe(false);
+    expect(await store.decide(id, again.draft.id, "adopted", later)).toBe(true);
+  });
+
   it("US-KI-09 KI-R6 a draft never leaves its account and cannot point at a foreign connection", async () => {
     const [a, b] = [await setup(), await setup()];
     const store = new DraftsPostgres(pool);

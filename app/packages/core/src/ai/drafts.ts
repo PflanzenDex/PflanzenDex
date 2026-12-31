@@ -58,6 +58,13 @@ export interface AiDraft {
   } | null;
   /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];
+  /** Only in the inbox, only for a photo assessment: the measurement it judges; `null` = unknown (P-08). */
+  readonly measurement?: { readonly date: string; readonly value: number } | null;
+  /**
+   * Only in the inbox, only for an open new plant without a location: the name of the one adopting gives it today; `null` =
+   * it stays unknown (US-BES-02, P-08).
+   */
+  readonly addedLocationName?: string | null;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -77,7 +84,7 @@ export type DraftTypes = Readonly<Record<string, DraftType>>;
 
 /** Port: drafts of the own account only (P-04). */
 export interface DraftStore {
-  /** `created: false` returns the already open draft with the same content. */
+  /** `created: false` returns the already open draft with the same content; an expired one never blocks a new one. */
   create(
     userId: string,
     draft: {

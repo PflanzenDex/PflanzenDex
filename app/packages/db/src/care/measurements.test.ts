@@ -149,6 +149,13 @@ describe("US-WAC-01 measurements in the database", () => {
     expect((await measurements.get(anna, z.id))?.photo).toBe("c.webp");
   });
 
+  it("US-KI-09 issue 3410 getMany reads the own measurements by id; a foreign one is missing (P-04)", async () => {
+    const z = await measurements.create(anna, values({ date: "2026-10-09" }));
+    if (typeof z === "string") throw new Error(z);
+    expect(await measurements.getMany(anna, [z.id, randomUUID()])).toEqual([z]);
+    expect(await measurements.getMany(ben, [z.id])).toEqual([]);
+  });
+
   it("US-WAC-06 a foreign account neither finds nor changes a measurement's photo (P-04)", async () => {
     const z = await measurements.create(anna, values({ date: "2026-10-07" }));
     if (typeof z === "string") throw new Error(z);

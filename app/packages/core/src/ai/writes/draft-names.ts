@@ -2,6 +2,7 @@
 import { idField, isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
+import { withAddedLocation, withAssessed, type AddedNameSource } from "./added-draft-names";
 import { draftedTreatments, withMoveTargets, type CareNameSource } from "./care-draft-names";
 import { COMPLETE_WRITE, MOVE_WRITE, PHOTO_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
@@ -16,7 +17,8 @@ import {
 export interface DraftNameSource
   extends
     Pick<CollectionReadSource, "specimens" | "speciesNames" | "locations" | "zones">,
-    CareNameSource {
+    CareNameSource,
+    AddedNameSource {
   /** The account's pots; the app wires them, because the module `ai` does not import the equipment (AB-7). */
   pots(userId: string): Promise<readonly { readonly id: string; readonly name: string }[]>;
 }
@@ -123,7 +125,7 @@ const PLACE_CHANGES: Readonly<Record<string, PlaceList>> = {
   update_light_zone: "zones",
 };
 
-type SetId = "locationId" | "lightZoneId" | "potId";
+type SetId = "locationId" | "lightZoneId" | "targetZoneId" | "potId";
 const contentOf = (draft: AiDraft) =>
   (draft.content ?? {}) as Readonly<Partial<Record<SetId | "id", unknown>>>;
 
@@ -141,6 +143,8 @@ const SET_NAMES: readonly {
     list: "zones",
     writes: new Set([...LIGHT_WRITES, ...SPECIMEN_WRITES]),
   },
+  // The zone a wish is meant for (US-WUN-04).
+  { name: "lightZoneName", id: "targetZoneId", list: "zones", writes: new Set(["wish"]) },
   { name: "potName", id: "potId", list: "pots", writes: new Set([REPOT_WRITE]) },
 ];
 /** The names to read for a draft: without an id, or with `null` for "none", there is none. */
@@ -167,12 +171,15 @@ async function withPlaceNames(source: DraftNameSource, userId: string, drafts: D
 }
 
 /**
- * The drafts with the names of what they change and set: plants, the species of a new plant, locations, light zones and
- * pots. Only what the account may see is read, so a foreign one stays unnamed (P-04), and only if such a draft is in the
+ * The drafts with the names of what they change, set and add: plants, the species of a new plant, locations, light zones,
+ * pots and the measurement of a photo assessment. Only what the account may see is read, so a foreign one stays unnamed (P-04), and only if such a draft is in the
  * list.
  */
 export async function withDraftNames(source: DraftNameSource, userId: string, drafts: Drafts) {
   const plants = await withPlantNames(source, userId, drafts);
   const species = await withSpeciesNames(source, userId, plants);
-  return withMoveTargets(source, userId, await withPlaceNames(source, userId, species), storedId);
+  const placed = await withPlaceNames(source, userId, species);
+  const moved = await withMoveTargets(source, userId, placed, storedId);
+  const assessed = await withAssessed(source, userId, moved, storedId);
+  return withAddedLocation(source, userId, assessed);
 }

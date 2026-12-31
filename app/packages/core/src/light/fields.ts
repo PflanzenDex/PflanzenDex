@@ -30,3 +30,12 @@ export const locationSchema = shape(locationFields);
 export const locationUpdateSchema = shape({ id: idField("id"), ...locationFields });
 export const locationIdSchema = shape({ id: idField("id") });
 export const noInputSchema = shape({});
+
+/** The values an update writes: all of them, or only the ones named in `written` (issue 3406). */
+export const writtenValues = <T extends object>(
+  values: T,
+  written: ReadonlySet<string> | undefined,
+): Partial<T> =>
+  written
+    ? (Object.fromEntries(Object.entries(values).filter(([k]) => written.has(k))) as Partial<T>)
+    : values;

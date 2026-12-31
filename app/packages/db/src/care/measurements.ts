@@ -28,13 +28,7 @@ export class MeasurementsPostgres {
 
   /** Newest first: by date, with the same date the one recorded last. */
   async list(userId: string, specimenId: string): Promise<readonly MeasurementRow[]> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<MeasurementRow>(
-        `select ${COLUMNS} from measurement where specimen_id = $1 order by date desc, created_at desc, id`,
-        [specimenId],
-      ),
-    );
-    return r.rows;
+    return (await this.listMany(userId, [specimenId])).get(specimenId) ?? [];
   }
 
   /**
@@ -117,10 +111,15 @@ export class MeasurementsPostgres {
   }
 
   async get(userId: string, measurementId: string): Promise<MeasurementRow | null> {
+    return (await this.getMany(userId, [measurementId]))[0] ?? null;
+  }
+
+  /** The measurements with these ids in one statement (NFR-12); a foreign or unknown id is missing (P-04). */
+  async getMany(userId: string, ids: readonly string[]): Promise<readonly MeasurementRow[]> {
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query<MeasurementRow>(`select ${COLUMNS} from measurement where id = $1`, [measurementId]),
+      c.query<MeasurementRow>(`select ${COLUMNS} from measurement where id = any($1)`, [ids]),
     );
-    return r.rows[0] ?? null;
+    return r.rows;
   }
 
   /** The row rules hide a foreign measurement: then nothing is updated and the answer is `false` (P-04). */

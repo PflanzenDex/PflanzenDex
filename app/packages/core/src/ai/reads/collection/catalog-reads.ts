@@ -91,7 +91,7 @@ export async function resolveSpecies(
 ): Promise<Result<string>> {
   if (isId(ref)) return ok(ref.toLowerCase());
   const pool = await speciesPool(deps, userId, ref);
-  const r = resolveName(pool.hits.map(named), ref, pool.more);
+  const r = resolveName(pool.hits.map(named), ref, { cut: pool.more });
   return r.kind === "found" ? ok(r.id) : failed(referenceError(r, field, "species.not_found"));
 }
 

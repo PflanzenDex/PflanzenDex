@@ -5,13 +5,14 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
+import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { nameInText } from "@/shared/species-name/species-name";
 import { entityKey, type useWriteAction } from "../../shared/data";
 import table from "../ai.de.json";
 import { adoptDraft, discardDraft, type AiDraftRow } from "../api/connections-api";
-import { details } from "./drafts-section.details";
+import { details, profile } from "./drafts-section.details";
 import { DraftPhoto } from "./drafts-section.photo";
 import { title, titleSpecies } from "./drafts-section.titles";
 
@@ -70,10 +71,18 @@ function Decisions({ api, row, busy, run, described }: EntryProps & { described?
   );
 }
 
+const Lines = ({ lines }: { readonly lines: readonly string[] }) =>
+  lines.map((line) => (
+    <p key={line} className="m-0 text-sm wrap-anywhere">
+      {line}
+    </p>
+  ));
+
 export function DraftEntry(props: EntryProps) {
   const { row } = props;
   const id = useId();
   const lines = details(row);
+  const fields = profile(row);
   return (
     <div className="rounded-lg border border-border p-3">
       <Stack dense>
@@ -83,12 +92,14 @@ export function DraftEntry(props: EntryProps) {
         </MetaLine>
         {lines.length > 0 && (
           <div id={id}>
-            {lines.map((line) => (
-              <p key={line} className="m-0 text-sm break-words">
-                {line}
-              </p>
-            ))}
+            <Lines lines={lines} />
           </div>
+        )}
+        {fields.length > 0 && (
+          <details>
+            <DisclosureSummary>{ui("drafts.profile.view")}</DisclosureSummary>
+            <Lines lines={fields} />
+          </details>
         )}
         <DraftPhoto api={props.api} token={props.token} row={row} />
         <p className="m-0 text-sm text-muted-foreground">

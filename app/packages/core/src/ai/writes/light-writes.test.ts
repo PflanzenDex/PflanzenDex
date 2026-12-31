@@ -3,6 +3,7 @@ import { choiceField, idField, ok, orNull, shape, textField } from "../../kernel
 import { aiDrafts } from "../drafts";
 import type { CollectionReadSource, LocationRow, ZoneRow } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
+import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import { InMemoryTreatmentPort, NO_CARE_NAMES } from "./test-helpers";
 import { changeRunner } from "./change-runner";
@@ -65,6 +66,7 @@ function setup() {
     ) as unknown as ClientWriteSource,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    idempotency: new InMemoryIdempotencyStore(),
     treatments: new InMemoryTreatmentPort(),
     watering: { lastWatered: async () => new Map<string, string>() },
   };
@@ -200,6 +202,32 @@ describe("US-KI-15 light writes in core", () => {
   });
 });
 
+describe("US-QS-03 issue 3406 a retry with the same key", () => {
+  it("US-QS-03 gets the first answer although its arguments no longer resolve; nothing runs twice, the retry is logged", async () => {
+    const { deps, calls } = setup();
+    const input = { location: "Regal", name: "Bad" };
+    const first = await aiClientWrite(deps, "update_location", call(input));
+    const gone = { ...deps, source: { ...deps.source, locations: async () => [] } };
+    expect(await aiClientWrite(gone, "update_location", call(input))).toEqual(first);
+    expect(calls).toHaveLength(1);
+    expect(deps.log.rows.map((r) => r.effect)).toEqual([
+      `written: test.update_location ${uuid(10)}`,
+      "repeated: test.update_location",
+    ]);
+  });
+
+  it("US-QS-03 with other arguments is a key conflict and logged; after a refusal the key is free", async () => {
+    const { deps, calls } = setup();
+    const unknown = await aiClientWrite(deps, "update_location", call({ location: "Keller" }));
+    expect(!unknown.ok && unknown.error.code).toBe("location.not_found");
+    await aiClientWrite(deps, "update_location", call({ location: "Regal", name: "Bad" }));
+    const other = await aiClientWrite(deps, "update_location", call({ location: "Regal" }));
+    expect(!other.ok && other.error.code).toBe("idempotency.key_conflict");
+    expect(calls).toHaveLength(1);
+    expect(deps.log.rows.at(-1)?.effect).toBe("refused: idempotency.key_conflict");
+  });
+});
+
 describe("US-KI-15 KI-R3 the inbox names the light zone a drafted location gets", () => {
   it("US-KI-15 on a create and on a change; none for 'no zone', unknown for a zone that is not the account's (P-04)", async () => {
     const { deps } = setup();
@@ -242,18 +270,20 @@ describe("US-KI-15 P-10 a change keeps what the client did not name", () => {
   const stored = { name: "Regal", kind: "indoor", lightZoneId: uuid(2) };
   function change(current: Readonly<Record<string, unknown>> | null) {
     const ran: unknown[] = [];
+    const written: unknown[] = [];
     const runner = changeRunner(
-      {
+      (fields) => ({
         name: "location.update",
         schema: changeCheck,
         run: async (_u, input) => {
           ran.push(input);
+          written.push([...(fields ?? [])]);
           return ok(input);
         },
-      },
+      }),
       { current: async () => current, sample: { name: "-", kind: "indoor" } },
     );
-    return { runner, ran };
+    return { runner, ran, written };
   }
 
   it("US-KI-15 fills in the current values; an explicit null clears", async () => {
@@ -263,6 +293,16 @@ describe("US-KI-15 P-10 a change keeps what the client did not name", () => {
     expect(ran).toEqual([
       { ...stored, id: uuid(10), name: "Bad" },
       { ...stored, id: uuid(10), lightZoneId: null },
+    ]);
+  });
+
+  it("US-KI-15 issue 3406 the operation writes the named fields only, so a parallel change of another one stays", async () => {
+    const { runner, written } = change(stored);
+    await runner.run("anna", { id: uuid(10), name: "Bad", kind: undefined }, "k1");
+    await runner.run("anna", { id: uuid(10), lightZoneId: null }, "k2");
+    expect(written).toEqual([
+      ["id", "name"],
+      ["id", "lightZoneId"],
     ]);
   });
 

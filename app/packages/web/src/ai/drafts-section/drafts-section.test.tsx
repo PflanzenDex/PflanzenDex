@@ -253,7 +253,12 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ],
     [
       "a note of a photo assessment",
-      { type: "photo_assessment", content: { quality: "healthy", note: "Neues Blatt." } },
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "healthy", note: "Neues Blatt." },
+      },
       ["Notiz (ersetzt eine vorhandene): „Neues Blatt.“"],
     ],
     [
@@ -280,7 +285,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
           ],
         },
       },
-      ["Neue Kennzeichen: „blau“ für Bogenhanf, „gelb“ für unbekannte Pflanze"],
+      [
+        "Fangdatum: der Tag, an dem du übernimmst",
+        "Neue Kennzeichen: „blau“ für Bogenhanf, „gelb“ für unbekannte Pflanze",
+      ],
     ],
     [
       "the default light zones",
@@ -310,12 +318,22 @@ describe("US-KI-09 inbox of AI drafts", () => {
 
   it.each([
     [
-      { type: "photo_assessment", content: { quality: "etiolated", name: "gesund" } },
-      "Fotobeurteilung: vergeilt",
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "etiolated", name: "gesund" },
+      },
+      "Fotobeurteilung: Aloe – rot, Messung 12 cm vom 01.10.2026, vergeilt",
     ],
     [
-      { type: "photo_assessment", content: { quality: "conspicuous" } },
-      "Fotobeurteilung: auffällig",
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "conspicuous" },
+      },
+      "Fotobeurteilung: Aloe – rot, Messung 12 cm vom 01.10.2026, auffällig",
     ],
     [
       {

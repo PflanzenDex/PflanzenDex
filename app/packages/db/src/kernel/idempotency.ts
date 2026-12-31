@@ -12,16 +12,22 @@ const KEY_DAYS = 90;
 
 /**
  * Repeat guard in PostgreSQL. `begin` is atomic: the primary key (account, operation, key) lets exactly one of
- * concurrent calls through as `new`. Entries older than `KEY_DAYS` count as free.
+ * concurrent calls through as `new`. Entries older than `KEY_DAYS` count as free. With `runningSeconds` a key that is
+ * still running after that time counts as free too: its process died before it could release it. Only a caller whose
+ * write is guarded by a second key may set it, because the first write may have happened (issue 3406).
  */
 export class IdempotencyPostgres {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly opt: { readonly runningSeconds?: number } = {},
+  ) {}
 
   async begin(s: IdempotencyKey, fingerprint: string): Promise<Begin> {
     return withAccount(this.pool, s.userId, async (c) => {
       await c.query(
-        `delete from idempotency where operation = $1 and key = $2 and created_at < now() - make_interval(days => $3)`,
-        [s.operation, s.key, KEY_DAYS],
+        `delete from idempotency where operation = $1 and key = $2 and (created_at < now() - make_interval(days => $3)
+           or (not done and created_at < now() - make_interval(secs => $4::double precision)))`,
+        [s.operation, s.key, KEY_DAYS, this.opt.runningSeconds ?? null],
       );
       const fresh = await c.query(
         `insert into idempotency (account_id, operation, key, fingerprint) values ($1, $2, $3, $4)

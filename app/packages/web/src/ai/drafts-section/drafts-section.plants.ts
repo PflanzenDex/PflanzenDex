@@ -25,7 +25,15 @@ const QUALITY_TEXT: Record<string, string> = {
   conspicuous: ui("drafts.quality.conspicuous"),
 };
 /** A judged quality; one without a text here shows as it is, so no value is hidden. */
-export const qualityText = (quality: unknown) => QUALITY_TEXT[String(quality)] ?? String(quality);
+const qualityText = (quality: unknown) => QUALITY_TEXT[String(quality)] ?? String(quality);
+
+/** The photo assessment names the measurement it judges, `null` = not in the account (P-04, issue 3410). */
+const assessed = (c: PlantContent, { measurement: m }: AiDraftRow): Values => [
+  m
+    ? ui("drafts.assessed.measurement", { value: valueText(m.value), date: dateText(m.date) })
+    : ui("drafts.assessed.unknown"),
+  Boolean(c.quality) && qualityText(c.quality),
+];
 
 interface PlantContent {
   readonly marker?: unknown;
@@ -84,6 +92,7 @@ const VALUES: Readonly<Record<string, (c: PlantContent, d: AiDraftRow) => Values
   [SPECIMEN_ZONE_WRITE]: (c, d) => [ownZone(c, d)],
   [REPOT_WRITE]: (c, d) => [day(c.date), potText(c, d)],
   [MEASUREMENT_WRITE]: measurement,
+  photo_assessment: assessed,
 };
 
 /** The name of the plant or species a draft is about, followed by every value the draft sets. */
