@@ -26,6 +26,7 @@ const git = (root, args, stdio = "ignore") =>
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), "gate-origin-dev-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => rmSync(`${root}-origin.git`, { recursive: true, force: true }));
   git(root, ["init", "-q", "-b", "main"]);
   writeFileSync(join(root, "Makefile"), "all:\n");
   writeFileSync(join(root, ".gitignore"), ".worktrees/\n");
@@ -33,7 +34,17 @@ function repo(t) {
   writeFileSync(join(root, ".claude/hooks/rules.test.mjs"), "// test\n");
   git(root, ["add", "-A"]);
   git(root, ["commit", "-q", "-m", "init"]);
+  // Round 6 (fixture): a real origin beside the checkout; origin/dev is fetched from it and the hook seals it on its first call.
+  git(root, ["init", "-q", "--bare", `${root}-origin.git`]);
+  git(root, ["remote", "add", "origin", `${root}-origin.git`]);
+  publishDev(root, "HEAD");
   return root;
+}
+
+/** Round 6 (fixture): origin/dev becomes `ref`, as after a merge into dev: push it and fetch it back. */
+function publishDev(root, ref) {
+  git(root, ["push", "-q", "origin", `${ref}:refs/heads/dev`]);
+  git(root, ["fetch", "-q", "origin"]);
 }
 
 // A new commit on a side branch that changes the Makefile; origin/dev points to it, the checked-out branch stays behind.
@@ -41,7 +52,7 @@ function devAhead(root, content = "all:\nnew:\n") {
   git(root, ["checkout", "-q", "-b", "side"]);
   writeFileSync(join(root, "Makefile"), content);
   git(root, ["commit", "-q", "-am", "dev change"]);
-  git(root, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  publishDev(root, "HEAD");
   git(root, ["checkout", "-q", "main"]);
 }
 
@@ -127,7 +138,7 @@ test("US-QG-07, issue 2557: without origin/dev a change still blocks (fail close
 test("US-QG-07, issue 2557: a fresh worktree equal to origin/dev passes on its first Bash call; a differing or missing gate file blocks", (t) => {
   const root = repo(t);
   baseline(root);
-  git(root, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  publishDev(root, "HEAD");
   git(root, ["worktree", "add", "-q", "-b", "fix/a", join(root, ".worktrees/a"), "origin/dev"]);
   assert.equal(call("guard-bash", root), null, "a fresh worktree from origin/dev is verified");
   assert.ok(logOf(root).some((l) => l.decision === "applied (origin/dev)"));
