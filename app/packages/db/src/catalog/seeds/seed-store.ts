@@ -45,7 +45,7 @@ export async function findGenusEntry(client: PoolClient, norm: string): Promise<
   const r = await client.query<{ id: string }>(
     `select n.species_id as id from species_name n
        join species s on s.id = n.species_id
-      where n.field in ('latin', 'synonym') and n.norm = $1 and species_status(s.id) is not null
+      where n.field in ('latin', 'synonym') and n.norm = $1 and species_status(s.id) in ('curated', 'reviewed')
         and s.cultivar is null and s.epithet is null
       order by (n.field = 'latin') desc, n.species_id limit 1`,
     [norm],

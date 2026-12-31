@@ -478,6 +478,48 @@ describe("US-BES-12 the seed runner", () => {
     }
   }, 120_000);
 
+  it("US-VAR-01 a cultivar without species does not link to an unapproved genus proposal of the operator (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      // The operator's own genus proposal, not approved yet: a review case in status proposal.
+      const genusId = randomUUID();
+      await withAccount(db.owner, db.operator, async (c) => {
+        await c.query(
+          "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'proposal')",
+          [db.operator, genusId],
+        );
+        await c.query(
+          `insert into species (id, created_by, latin_name, genus, difficulty, standard_level, light_demand_lux,
+             growth_measure, etiolation_signs, success_criteria)
+           values ($1, 'operator', 'Philodendron', 'Philodendron', 1, 2, 15000,
+             'height', 'Triebe werden lang.', 'Kompakter Wuchs.')`,
+          [genusId],
+        );
+        await c.query(
+          "insert into species_name (species_id, field, display, norm) values ($1, 'latin', 'Philodendron', 'philodendron')",
+          [genusId],
+        );
+      });
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ parent_name: string | null }>(
+        `select p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([{ parent_name: null }]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
   it("FR-BES-29 a species whose GBIF key an entry holds is folded into it as a synonym", async () => {
     const db = await freshDb();
     try {
