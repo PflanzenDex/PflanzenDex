@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Pool } from "pg";
 import { describe, expect, it } from "vitest";
-import { createFileDatabase, migrate, openPool } from "../../kernel/index.ts";
+import { createFileDatabase, migrate, openPool, withAccount } from "../../kernel/index.ts";
 import { ensureOperatorAccount, startSeeds } from "../../start-seeds.ts";
 import { SpeciesPostgres } from "../index.ts";
 import { nameKey } from "./name-key.ts";
@@ -145,6 +146,92 @@ describe("US-VAR-02 a cultivar by its trade names", () => {
       await db.drop();
     }
   }, 120_000);
+});
+
+const UNI_LINK = "https://plants.ces.ncsu.edu/plants/stromanthe-thalia/";
+const WIKI_LINK = "https://en.wikipedia.org/wiki/Stromanthe_thalia";
+const SEED_FOLDER = new URL("../../../seeds/catalog", import.meta.url).pathname;
+
+describe("FR-BES-29 US-VAR-01 the sources of the trade names of a cultivar", () => {
+  it("FR-BES-29 each trade name keeps the source, link and day of the source that states it; a split list cites none", async () => {
+    const db = await freshDb();
+    try {
+      const cultivarRow = {
+        ...cultivar("Stromanthe thalia", "Triostar"),
+        tradeNames: ["Tristar", "Happy Leaf"],
+        sources: {
+          latin: src("wikipedia", WIKI_LINK),
+          tradeNames: [
+            {
+              source: "university",
+              url: UNI_LINK,
+              license: "facts-only",
+              retrievedOn: "2026-12-02",
+              items: ["Tristar"],
+            },
+            {
+              source: "wikipedia",
+              url: WIKI_LINK,
+              license: "CC-BY-SA-4.0",
+              retrievedOn: "2026-12-03",
+              items: ["Happy Leaf"],
+            },
+          ],
+        },
+      };
+      await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [species("Stromanthe thalia", 2_000_001), cultivarRow])],
+        db.operator,
+        TODAY,
+      );
+      const names = await db.admin.query(
+        `select display, source, link, license, retrieved_on::text as day
+           from species_name where field = 'trade' order by display`,
+      );
+      expect(names.rows).toEqual([
+        {
+          display: "Happy Leaf",
+          source: "wikipedia",
+          link: WIKI_LINK,
+          license: "CC-BY-SA-4.0",
+          day: "2026-12-03",
+        },
+        {
+          display: "Tristar",
+          source: "university",
+          link: UNI_LINK,
+          license: "facts-only",
+          day: "2026-12-02",
+        },
+      ]);
+      const trade = await db.admin.query(
+        "select origin, source, value from catalog_field_provenance where field = 'trade_names'",
+      );
+      expect(trade.rows).toEqual([
+        { origin: "operator", source: null, value: "Tristar; Happy Leaf" },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("FR-BES-29 the seed folder of the repository applies on a fresh database with no skip and no held trade name", async () => {
+    const db = await freshDb();
+    try {
+      const reports = await startSeeds(
+        db.owner,
+        SEED_FOLDER,
+        { CATALOG_SEED: "on" },
+        new Date(2026, 11, 31, 12),
+      );
+      expect(reports?.map((r) => r.state)).toEqual(reports?.map(() => "applied"));
+      expect(reports?.flatMap((r) => r.skipped)).toEqual([]);
+      expect(reports?.flatMap((r) => r.heldTradeNames)).toEqual([]);
+    } finally {
+      await db.drop();
+    }
+  }, 300_000);
 });
 
 describe("US-BES-12 the start of the seeds after the schema", () => {
@@ -317,6 +404,117 @@ describe("US-BES-12 the seed runner", () => {
         },
         { entry_kind: "species", latin_name: "Monstera deliciosa", parent_name: null },
       ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-VAR-01 a cultivar without species has no parent while its genus is no approved entry (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ latin_name: string; parent_name: string | null }>(
+        `select c.latin_name, p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([
+        { latin_name: "Philodendron 'Pink Princess'", parent_name: null },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-VAR-01 a cultivar without species links to the approved entry of its genus alone (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      // An approved genus entry, as the approval of a keeper's proposal writes it: a curated review case, the Latin name, no epithet.
+      const genusId = randomUUID();
+      await withAccount(db.owner, db.operator, async (c) => {
+        await c.query(
+          "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'curated')",
+          [db.operator, genusId],
+        );
+        await c.query(
+          `insert into species (id, created_by, latin_name, genus, difficulty, standard_level, light_demand_lux,
+             growth_measure, etiolation_signs, success_criteria)
+           values ($1, 'operator', 'Philodendron', 'Philodendron', 1, 2, 15000,
+             'height', 'Triebe werden lang.', 'Kompakter Wuchs.')`,
+          [genusId],
+        );
+        await c.query(
+          "insert into species_name (species_id, field, display, norm) values ($1, 'latin', 'Philodendron', 'philodendron')",
+          [genusId],
+        );
+      });
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ latin_name: string; parent_name: string | null }>(
+        `select c.latin_name, p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([
+        { latin_name: "Philodendron 'Pink Princess'", parent_name: "Philodendron" },
+      ]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-VAR-01 a cultivar without species does not link to an unapproved genus proposal of the operator (owner decision 2026-12-31)", async () => {
+    const db = await freshDb();
+    try {
+      // The operator's own genus proposal, not approved yet: a review case in status proposal.
+      const genusId = randomUUID();
+      await withAccount(db.owner, db.operator, async (c) => {
+        await c.query(
+          "insert into review_case (account_id, object_kind, object_id, status) values ($1, 'species', $2, 'proposal')",
+          [db.operator, genusId],
+        );
+        await c.query(
+          `insert into species (id, created_by, latin_name, genus, difficulty, standard_level, light_demand_lux,
+             growth_measure, etiolation_signs, success_criteria)
+           values ($1, 'operator', 'Philodendron', 'Philodendron', 1, 2, 15000,
+             'height', 'Triebe werden lang.', 'Kompakter Wuchs.')`,
+          [genusId],
+        );
+        await c.query(
+          "insert into species_name (species_id, field, display, norm) values ($1, 'latin', 'Philodendron', 'philodendron')",
+          [genusId],
+        );
+      });
+      const hybrid = { ...cultivar("Philodendron", "Pink Princess"), species: null };
+      const [report] = await applySeeds(
+        db.owner,
+        [file("V001__start-list.json", [hybrid])],
+        db.operator,
+        TODAY,
+      );
+      expect(report?.created).toBe(1);
+      const rows = await db.admin.query<{ parent_name: string | null }>(
+        `select p.latin_name as parent_name
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.cultivar is not null`,
+      );
+      expect(rows.rows).toEqual([{ parent_name: null }]);
     } finally {
       await db.drop();
     }

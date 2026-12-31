@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { START_LIST_SOURCE } from "@pflanzendex/core";
+import { START_LIST_SOURCE, type FieldSource } from "@pflanzendex/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SpeciesView } from "../species-api";
 import { SpeciesProfile } from "./profile-view";
@@ -78,6 +78,30 @@ describe("US-QS-32 unknown facts of a species are rows, without a fold line (own
     const panel = screen.getByRole("tabpanel");
     expect(panel.hasAttribute("data-scroll-region")).toBe(false);
     expect(panel.className).not.toMatch(/overflow-/);
+  });
+});
+
+describe("US-VAR-01 a source kind this page has no name for is shown by its link (ADR 0026 item 7)", () => {
+  // A kind that a newer app version sends and this bundle does not name yet.
+  const unknownKind = "garden-club" as unknown as FieldSource["source"];
+
+  it("US-VAR-01 names such a source by the host of its link and links it", async () => {
+    const link = "https://plants.example.org/sorte/1";
+    const fieldSources = [{ field: "family_latin", source: unknownKind, link }];
+    render(<SpeciesProfile species={{ ...species, fieldSources }} parts={{ sourceLink }} />);
+    const panel = await open("Herkunft");
+    expect(
+      within(panel).getByRole("link", { name: "plants.example.org" }).getAttribute("href"),
+    ).toBe(link);
+    expect(panel.textContent).not.toContain("garden-club");
+  });
+
+  it("US-VAR-01 names a source without a usable link Andere Quelle, never by its raw kind", async () => {
+    const fieldSources = [{ field: "family_latin", source: unknownKind, link: "kein Link" }];
+    render(<SpeciesProfile species={{ ...species, fieldSources }} parts={{ sourceLink }} />);
+    const panel = await open("Herkunft");
+    expect(panel.textContent).toContain("Quelle: Andere Quelle");
+    expect(panel.textContent).not.toContain("garden-club");
   });
 });
 

@@ -4,6 +4,7 @@ import {
   DECISION_STATUS_REVIEWED,
   PROPOSAL_STATUS_AI_UNREVIEWED,
   PROPOSAL_STATUS_PROPOSAL,
+  isApprovedSpecies,
 } from "../../types";
 
 export interface SpeciesHint {
@@ -17,6 +18,23 @@ function withoutTrailingPunctuation(text: string): string {
   let end = text.length;
   while (end > 0 && ".!? \t\n\r".includes(text.charAt(end - 1))) end -= 1;
   return text.slice(0, end);
+}
+
+/**
+ * The hint of an entry without epithet: an approved cultivar without a species says so and can still be kept as a plant
+ * (US-VAR-01, owner decision 2026-12-31); a genus alone and every unapproved entry keep the genus text.
+ */
+function withoutEpithetHint(species: Species): SpeciesHint {
+  if (species.cultivar !== null && isApprovedSpecies(species)) {
+    return {
+      text: "Diese Sorte ist keiner Art zugeordnet. Sie zählt nicht als Pokédex-Fang.",
+      nextAction: "Du kannst sie trotzdem als Pflanze anlegen.",
+    };
+  }
+  return {
+    text: "Nur die Gattung ist angegeben. Ein solcher Eintrag zählt nicht als Pokédex-Fang.",
+    nextAction: "Kennst du die genaue Art, schlage sie mit Epitheton vor.",
+  };
 }
 
 /** Hints on the status and Pokédex effect of a species (FR-BES-11, US-POK-06). Empty if there is nothing to say. */
@@ -45,11 +63,6 @@ export function speciesHints(species: Species): readonly SpeciesHint[] {
       nextAction: "Schau im Pokédex nach, was sich für dich geändert hat.",
     });
   }
-  if (species.epithet === null) {
-    hints.push({
-      text: "Nur die Gattung ist angegeben. Ein solcher Eintrag zählt nicht als Pokédex-Fang.",
-      nextAction: "Kennst du die genaue Art, schlage sie mit Epitheton vor.",
-    });
-  }
+  if (species.epithet === null) hints.push(withoutEpithetHint(species));
   return hints;
 }

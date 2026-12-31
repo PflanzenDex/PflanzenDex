@@ -1,5 +1,5 @@
 // Species catalog (US-BES-01, DM-BES-01). Ports for persistence; adapters live in `db` (AB-1).
-import type { FillSource } from "../sources/types";
+import type { ProvenanceSource } from "../sources/types";
 import type { ReviewStatus } from "../types";
 import type { CultivarFacts } from "./link-types";
 
@@ -130,10 +130,10 @@ export interface SpeciesSearchOptions {
   readonly after?: SpeciesPosition | undefined;
 }
 
-/** The open source of one catalog field and its page (FR-BES-25): the source line and the credit of the story. */
+/** The source of one catalog field and its page (FR-BES-25, FR-BES-29): the source line and the credit of the story. */
 export type FieldSource = {
   readonly field: string;
-  readonly source: FillSource;
+  readonly source: ProvenanceSource;
   readonly link: string;
 };
 
