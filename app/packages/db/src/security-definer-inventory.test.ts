@@ -39,11 +39,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   ],
   collection_merge_entry: [
     "gated",
-    "reviewer; the owner-only policies entry_merge open the plants and care profiles of the two entries of one merge, scoped by the transaction settings app.merge_from and app.merge_into; returns counts only (migration 0049)",
+    "reviewer; the owner-only policies entry_merge open the plants and care profiles of the two entries of one merge, scoped by the transaction settings app.merge_from and app.merge_into; returns nothing (policies of migration 0049, function of 0052)",
   ],
   wishlist_merge_entry: [
     "gated",
-    "reviewer; the owner-only policies entry_merge open only the wishes and postponements that name one of the two entries, scoped by app.merge_wish_keys; returns a count only (migration 0050)",
+    "reviewer; the owner-only policies entry_merge open only the wishes and postponements that name one of the two entries, scoped by app.merge_wish_keys; returns nothing (policies of migration 0050, function of 0053)",
   ],
   ai_merge_entry: [
     "gated",

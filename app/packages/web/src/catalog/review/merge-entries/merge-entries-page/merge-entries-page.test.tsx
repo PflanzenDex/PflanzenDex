@@ -20,10 +20,9 @@ const HITS = [
   entryHit("p4", "Monstera deliciosa 'Vorschlag'", { reviewStatus: "proposal" }),
 ];
 
-const preview = (counts: Record<string, number>) => ({
+const preview = () => ({
   from: { id: "e1", latinName: FROM, germanName: null, tradeNames: [], speciesName: null },
   into: { id: "e2", latinName: INTO, germanName: null, tradeNames: [], speciesName: null },
-  counts: { specimens: 0, careProfiles: 0, wishes: 0, ...counts },
 });
 
 interface Sent {
@@ -93,13 +92,12 @@ afterEach(() => {
 
 describe("US-VAR-03 the reviewer merges two entries of one line", () => {
   it("US-VAR-03 sees what moves, is warned that it is final, confirms and lands on the list with the result", async () => {
-    const { sent } = serve(() => response(200, preview({ specimens: 2, wishes: 1 })));
+    const { sent } = serve(() => response(200, preview()));
     const user = userEvent.setup();
     show();
     await pick(user, FROM_SEARCH, FROM);
     await pick(user, INTO_SEARCH, INTO);
-    expect(await screen.findByText(/umzieht: 2 Pflanzen und 1 Wunsch\./)).toBeTruthy();
-    expect(screen.getByText(/schon einen Wunsch mit dem Namen von/)).toBeTruthy();
+    expect(await screen.findByText(/ziehen zu/)).toBeTruthy();
     expect(screen.getByText("Das lässt sich nicht rückgängig machen.")).toBeTruthy();
     expect(sent).toEqual([]);
 
@@ -118,7 +116,7 @@ describe("US-VAR-03 the reviewer merges two entries of one line", () => {
   });
 
   it("US-VAR-03 offers only approved cultivar entries, and never the other side's pick twice", async () => {
-    serve(() => response(200, preview({})));
+    serve(() => response(200, preview()));
     const user = userEvent.setup();
     show();
     await user.type(screen.getByRole("searchbox", { name: FROM_SEARCH }), "Monstera");
@@ -131,7 +129,7 @@ describe("US-VAR-03 the reviewer merges two entries of one line", () => {
   });
 
   it("US-VAR-03 the focus stays at the side that changed, after a pick and on the way back (2.4.3)", async () => {
-    serve(() => response(200, preview({})));
+    serve(() => response(200, preview()));
     const user = userEvent.setup();
     show();
     await pick(user, FROM_SEARCH, FROM);
@@ -142,7 +140,7 @@ describe("US-VAR-03 the reviewer merges two entries of one line", () => {
   });
 
   it("US-VAR-03 says so when nothing approved is found (P-09)", async () => {
-    serve(() => response(200, preview({})), []);
+    serve(() => response(200, preview()), []);
     const user = userEvent.setup();
     show();
     await user.type(screen.getByRole("searchbox", { name: FROM_SEARCH }), "Zzz");
@@ -163,22 +161,18 @@ describe("US-VAR-03 the reviewer merges two entries of one line", () => {
     expect(screen.queryByRole("button", { name: "Sorten zusammenführen" })).toBeNull();
   });
 
-  it("US-VAR-03 one thing that moves reads right in German, without a wish no word about wishes", async () => {
-    serve(() => response(200, preview({ specimens: 1 })));
+  it("US-VAR-03 P-05 names what moves by its kinds, with both keeper cases and without any number", async () => {
+    serve(() => response(200, preview()));
     const user = userEvent.setup();
     show();
     await pick(user, FROM_SEARCH, FROM);
     await pick(user, INTO_SEARCH, INTO);
-    expect(await screen.findByText(/umzieht: 1 Pflanze\./)).toBeTruthy();
-    expect(screen.queryByText(/einen Wunsch/)).toBeNull();
-  });
-
-  it("US-VAR-03 nothing to move is said in words", async () => {
-    serve(() => response(200, preview({})));
-    const user = userEvent.setup();
-    show();
-    await pick(user, FROM_SEARCH, FROM);
-    await pick(user, INTO_SEARCH, INTO);
-    expect(await screen.findByText(/hängt noch nichts/)).toBeTruthy();
+    const moves = await screen.findByText(/ziehen zu/);
+    expect(moves.textContent).toBe(
+      `Alle Pflanzen, Pflegeprofile und Wünsche von ${FROM} ziehen zu ${INTO} um.`,
+    );
+    expect(screen.getByText(/für beide Einträge ein Pflegeprofil hat/)).toBeTruthy();
+    expect(screen.getByText(/schon einen Wunsch mit dem Namen von/)).toBeTruthy();
+    expect(moves.parentElement?.textContent).not.toMatch(/\d/);
   });
 });

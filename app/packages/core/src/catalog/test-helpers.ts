@@ -111,8 +111,8 @@ export class InMemoryReview implements ReviewStore {
   /** Re-pointing results the merge reports; tests set it to simulate the other modules' ports. */
   moved: MergeMoved[] = [{ kind: "specimen", moved: 1, kept: 0 }];
   conflict = false;
-  /** Simulates a species row that cannot be locked. */
-  lockFails = false;
+  /** Simulates a species row that cannot be locked (`"target"`: the target was merged away). */
+  lockFails: boolean | "target" = false;
 
   /** References of other keepers per species (the object id); the adapter counts them across all accounts. */
   readonly usage: Record<string, ApprovalUse> = {};
@@ -135,11 +135,11 @@ export class InMemoryReview implements ReviewStore {
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null> {
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null> {
     const i = this.rows.findIndex((z) => z.id === proposalId);
     const existing = this.rows[i];
     if (!existing || !OPEN.includes(existing.status)) return null;
-    if (this.lockFails) return "lock_failed";
+    if (this.lockFails) return this.lockFails === "target" ? "target_invalid" : "lock_failed";
     if (this.conflict) return "conflict";
     const merged: ReviewCase = {
       ...existing,

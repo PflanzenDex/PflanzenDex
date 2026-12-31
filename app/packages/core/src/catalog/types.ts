@@ -172,13 +172,14 @@ export interface ReviewStore {
    * Folds an open proposal into an existing approved species: re-points the creator's references to the target
    * and marks the case `merged`, all in one transaction (all or nothing, FR-BES-11, P-10). `null`: the case is
    * not open (decided in the meantime). `conflict`: a reference cannot be re-pointed (e.g. same marker on the
-   * target). `lock_failed`: the species row of the proposal could not be locked; nothing was changed in either case.
+   * target). `lock_failed`: the species row of the proposal could not be locked. `target_invalid`: a merge of two
+   * entries closed the target in the meantime (US-VAR-03). Nothing is changed in any of these cases.
    */
   merge(
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null>;
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null>;
   /**
    * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
    * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing

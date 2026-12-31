@@ -394,7 +394,7 @@ describe("US-VAR-03 merge of two approved cultivar entries over HTTP (FR-VAR-04)
     expect((await merge(null, { fromId: id, intoId: id, confirm: true })).status).toBe(401);
   });
 
-  it("US-VAR-03 a keeper neither previews nor merges; the reviewer sees counts only, confirms, and both addresses lead to the remaining entry", async () => {
+  it("US-VAR-03 P-05 a keeper neither previews nor merges; the reviewer sees the two entries and nothing about keepers, confirms, and both addresses lead to the remaining entry", async () => {
     const { from, into } = await cultivarPair();
     // A keeper of its own: the merge tests of US-BES-10 below count the plants of the shared keeper.
     const keeper = `merge-${randomUUID()}`;
@@ -409,12 +409,8 @@ describe("US-VAR-03 merge of two approved cultivar entries over HTTP (FR-VAR-04)
 
     const seen = await preview(subOperator, from.id, into.id);
     expect(seen.status).toBe(200);
-    expectExactKeys(seen.body, {
-      from: ENTRY,
-      into: ENTRY,
-      counts: { specimens: true, careProfiles: true, wishes: true },
-    });
-    expect(seen.body["counts"]).toEqual({ specimens: 1, careProfiles: 0, wishes: 0 });
+    // Exactly the two entries: no number, although a keeper owns a plant of the merged one.
+    expectExactKeys(seen.body, { from: ENTRY, into: ENTRY });
 
     expect((await merge(subOperator, pair)).status).toBe(400);
     const done = await merge(subOperator, { ...pair, confirm: true });

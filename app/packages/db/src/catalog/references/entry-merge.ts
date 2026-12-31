@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
-import type { EntryCounts, EntryPair, EntryRepointer, EntryWording } from "./entry-repointer.ts";
+import type { EntryPair, EntryRepointer, EntryWording } from "./entry-repointer.ts";
 
 /** Postgres codes of a clash with a write that ran at the same time: unique violation and deadlock. */
 const CLASHES = ["23505", "40P01"];
@@ -16,16 +16,6 @@ export class EntryMergePostgres {
     private readonly pool: Pool,
     private readonly repointers: readonly EntryRepointer[] = [],
   ) {}
-
-  /** What the merge would move, as numbers. Only a reviewer gets an answer; the database refuses everyone else. */
-  async counts(userId: string, fromId: string, intoId: string): Promise<EntryCounts> {
-    const pair: EntryPair = { fromSpeciesId: fromId, intoSpeciesId: intoId };
-    return withAccount(this.pool, userId, async (c) => {
-      const counts: EntryCounts = { specimens: 0, careProfiles: 0, wishes: 0 };
-      for (const module of this.repointers) Object.assign(counts, await module.count(c, pair));
-      return counts;
-    });
-  }
 
   async merge(
     userId: string,

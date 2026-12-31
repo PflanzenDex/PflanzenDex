@@ -1,10 +1,10 @@
-// What the reviewer sees before the merge (US-VAR-03): both entries and how much moves. A read, so a plain function.
+// What the reviewer sees before the merge (US-VAR-03): the two entries. A read, so a plain function. It says nothing
+// about keepers, not even a number: a count of plants or wishes of one entry can point at one keeper (P-05).
 import { appError, failed, ok, shape, type Result } from "../../../kernel";
 import type { Species, SpeciesStore } from "../../species";
 import type { ReviewStore } from "../../types";
 import { pairFields } from "./merge-entries";
 import { mergeRefusal } from "./rules";
-import type { EntryMergeStore, MergeCounts } from "./types";
 
 /** One of the two entries, as the catalog shows it to everybody. */
 export interface MergeEntry {
@@ -19,14 +19,11 @@ export interface MergeEntry {
 export interface MergePreview {
   readonly from: MergeEntry;
   readonly into: MergeEntry;
-  /** Numbers across all accounts, never whose rows they are (P-05). */
-  readonly counts: MergeCounts;
 }
 
 export interface MergeStores {
   readonly reviews: ReviewStore;
   readonly species: SpeciesStore;
-  readonly entries: EntryMergeStore;
 }
 
 const pairSchema = shape(pairFields);
@@ -40,7 +37,7 @@ const toEntry = (s: Species): MergeEntry => ({
 });
 
 export async function catalogMergePreview(
-  { reviews, species, entries }: MergeStores,
+  { reviews, species }: MergeStores,
   userId: string | null,
   input: unknown,
 ): Promise<Result<MergePreview>> {
@@ -53,6 +50,5 @@ export async function catalogMergePreview(
   const into = await species.find(userId, intoId);
   const refusal = mergeRefusal(from, into);
   if (refusal || !from || !into) return failed(appError(refusal ?? "review.entry_not_mergeable"));
-  const counts = await entries.counts(userId, fromId, intoId);
-  return ok({ from: toEntry(from), into: toEntry(into), counts });
+  return ok({ from: toEntry(from), into: toEntry(into) });
 }

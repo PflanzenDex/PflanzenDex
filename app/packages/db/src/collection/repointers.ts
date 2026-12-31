@@ -42,20 +42,12 @@ export const COLLECTION_REPOINTERS: readonly SpeciesRepointer[] = [SPECIMENS, CA
 
 /**
  * Plants and care profiles of every keeper follow a merged cultivar entry (US-VAR-03). `collection_merge_entry` of the
- * migration 0049 does the move with the names of the naming rule; it returns numbers only.
+ * migration 0052 does the move with the names of the naming rule; it answers nothing (P-05).
  */
 export const COLLECTION_ENTRY_REPOINTER: EntryRepointer = {
   kind: "specimen",
-  count: async (client, p) => {
-    const r = await client.query<{ specimens: number; careProfiles: number }>(
-      `select specimens::int as specimens, care_profiles::int as "careProfiles"
-         from collection_merge_entry($1, $2, '', false)`,
-      [p.fromSpeciesId, p.intoSpeciesId],
-    );
-    return r.rows[0] ?? {};
-  },
   repoint: async (client, p, wording) => {
-    await client.query("select * from collection_merge_entry($1, $2, $3, true)", [
+    await client.query("select collection_merge_entry($1, $2, $3)", [
       p.fromSpeciesId,
       p.intoSpeciesId,
       wording.marker,

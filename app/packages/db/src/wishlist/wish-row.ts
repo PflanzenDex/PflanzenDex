@@ -71,22 +71,12 @@ export async function insertWish(c: PoolClient, userId: string, v: WishValues) {
 
 /**
  * A wish named after a merged cultivar entry takes the name of the remaining one, for every keeper (US-VAR-03). The move
- * is `wishlist_merge_entry` of the migration 0050; it returns the number of wishes only (P-05).
+ * is `wishlist_merge_entry` of the migration 0053; it answers nothing (P-05).
  */
 export const WISHLIST_ENTRY_REPOINTER: EntryRepointer = {
   kind: "wish",
-  count: async (client, p) => {
-    const r = await client.query<{ wishes: number }>(
-      "select wishlist_merge_entry($1, $2, false)::int as wishes",
-      [p.fromSpeciesId, p.intoSpeciesId],
-    );
-    return { wishes: r.rows[0]?.wishes ?? 0 };
-  },
   repoint: async (client, p) => {
-    await client.query("select wishlist_merge_entry($1, $2, true)", [
-      p.fromSpeciesId,
-      p.intoSpeciesId,
-    ]);
+    await client.query("select wishlist_merge_entry($1, $2)", [p.fromSpeciesId, p.intoSpeciesId]);
   },
 };
 

@@ -6,13 +6,19 @@ import type { EntryRepointer } from "./catalog/index.ts";
 import { applyRows } from "./catalog/seeds/seed-apply.ts";
 import { COLLECTION_ENTRY_REPOINTER } from "./collection/index.ts";
 import { createEntryWorld, type Entry, type EntryWorld } from "./entry-merge-setup.ts";
-import { cultivarSeedRow } from "./erasure-merge-target-setup.ts";
+import {
+  accountCount,
+  caseStatus,
+  dropCareProfile,
+  speciesCount,
+} from "./erasure-merge-target-fixtures.ts";
+import { cultivarSeedRow, eraseDueAccount, proposeSpecies } from "./erasure-merge-target-setup.ts";
 import { withAccount } from "./kernel/index.ts";
 import { WISHLIST_ENTRY_REPOINTER } from "./wishlist/index.ts";
 
 // US-VAR-03 (issue 1344, owner decisions 2026-12-31): a reviewer merges two approved cultivar entries of one line. Real
 // PostgreSQL, a database of its own owned by the test owner role (neither superuser nor BYPASSRLS, as in production), so
-// the owner policies of the migrations 0048 to 0051 are what lets the move see other keepers' rows.
+// the owner policies of the migrations are what lets the move see other keepers' rows.
 const REPOINTERS: readonly EntryRepointer[] = [
   COLLECTION_ENTRY_REPOINTER,
   WISHLIST_ENTRY_REPOINTER,
@@ -55,7 +61,7 @@ const speciesOfProfiles = async (user: string) =>
   (await w.ports.profiles.list(user)).map((p) => [p.speciesId, p.ownHints]);
 
 describe("US-VAR-03 the merge moves every keeper's rows, and only those of the pair", () => {
-  it("US-VAR-03 plants and care profiles of two keepers follow; the counts are numbers only; other rows stay", async () => {
+  it("US-VAR-03 plants and care profiles of two keepers follow; other rows stay", async () => {
     const { from, into } = await w.pair();
     const elsewhere = await w.pair();
     const a = await w.plant(w.keeperA, from.id, null);
@@ -63,11 +69,6 @@ describe("US-VAR-03 the merge moves every keeper's rows, and only those of the p
     const unrelated = await w.plant(w.keeperB, elsewhere.from.id, null);
     await w.ports.profiles.update(w.keeperB, from.id, { ownHints: "B bei alt" });
 
-    expect(await merges.counts(w.reviewer, from.id, into.id)).toEqual({
-      specimens: 2,
-      careProfiles: 1,
-      wishes: 0,
-    });
     expect(await merge(from, into)).toBe("merged");
 
     expect((await specimenRows([a, b, unrelated])).map((x) => x?.species)).toEqual([
@@ -124,7 +125,6 @@ describe("US-VAR-03 the merge moves every keeper's rows, and only those of the p
     const oldOne = await w.wish(w.keeperB, from.latin);
     const newOne = await w.wish(w.keeperB, into.latin);
     const other = await w.wish(w.keeperB, `Etwas anderes ${w.run}`);
-    expect((await merges.counts(w.reviewer, from.id, into.id)).wishes).toBe(2);
     expect(await merge(from, into)).toBe("merged");
     expect(await wishNames([renamed, oldOne, newOne, other])).toEqual([
       into.latin,
@@ -136,6 +136,29 @@ describe("US-VAR-03 the merge moves every keeper's rows, and only those of the p
       renamed,
     ]);
     expect(key.rows[0]?.k).toBe(wishNameKey(into.latin));
+  });
+
+  it("US-VAR-03 a name too long for a wish leaves that wish as it was, and the merge still happens", async () => {
+    const { from, into } = await w.pair();
+    const mine = await w.wish(w.keeperA, from.latin);
+    await w.admin.query(
+      "insert into discover_postponement (account_id, name, name_key) values ($1, $2, $3)",
+      [w.keeperB, from.latin, wishNameKey(from.latin)],
+    );
+    // 140 characters: an entry may carry 160, a wish 120, a postponed name of Discover 200. Renaming an entry drops its
+    // species link, so the merged one gives up its own too (the merge of two entries without a species is allowed).
+    const long = `${into.latin} ${"x".repeat(139 - into.latin.length)}`;
+    await w.admin.query("update species set latin_name = $2 where id = $1", [into.id, long]);
+    await w.admin.query("update species set parent_species_id = null where id = $1", [from.id]);
+
+    expect(await merge(from, into)).toBe("merged");
+
+    expect(await wishNames([mine])).toEqual([from.latin]);
+    const later = await w.admin.query<{ name: string }>(
+      "select name from discover_postponement where account_id = $1 and name_key = $2",
+      [w.keeperB, wishNameKey(long)],
+    );
+    expect(later.rows).toEqual([{ name: long }]);
   });
 
   it("US-VAR-03 the database writes the same normal form of a wish name as core", async () => {
@@ -278,16 +301,13 @@ describe("US-VAR-03 refusals: the rules of the pair, the role and all or nothing
     expect(await merge(from, into)).toBe("merged");
   });
 
-  it("US-VAR-03 a keeper who is no reviewer neither counts nor merges; the database refuses", async () => {
+  it("US-VAR-03 a keeper who is no reviewer does not merge; the database refuses", async () => {
     const { from, into } = await w.pair();
     const mine = await w.plant(w.keeperA, from.id, null);
-    await expect(merges.counts(w.keeperA, from.id, into.id)).rejects.toMatchObject({
-      code: "42501",
-    });
     await expect(merge(from, into, w.keeperA)).rejects.toMatchObject({ code: "42501" });
     for (const sql of [
-      "select * from collection_merge_entry($1, $2, '', true)",
-      "select wishlist_merge_entry($1, $2, true)",
+      "select collection_merge_entry($1, $2, '')",
+      "select wishlist_merge_entry($1, $2)",
       "select ai_merge_entry($1, $2)",
     ])
       await expect(
@@ -301,7 +321,6 @@ describe("US-VAR-03 refusals: the rules of the pair, the role and all or nothing
     const mine = await w.plant(w.keeperA, from.id, null);
     const boom: EntryRepointer = {
       kind: "boom",
-      count: async () => ({}),
       repoint: async () => {
         throw new Error("boom");
       },
@@ -324,5 +343,67 @@ describe("US-VAR-03 refusals: the rules of the pair, the role and all or nothing
     expect(await w.ports.reviews.takeBack(w.operator, parent.caseId, "Quelle fehlt")).toEqual({
       linkedCultivars: 2,
     });
+  });
+});
+
+/** Waits until a session of this database waits for a lock: the second merge has run into the first one. */
+async function someoneWaits(): Promise<void> {
+  for (let i = 0; i < 250; i++) {
+    const r = await w.admin.query<{ n: number }>(
+      `select count(*)::int as n from pg_stat_activity
+        where datname = current_database() and wait_event_type = 'Lock'`,
+    );
+    if ((r.rows[0]?.n ?? 0) > 0) return;
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  throw new Error("no session waits for a lock");
+}
+
+describe("US-VAR-03 merges of the same moment and what a merge leaves behind", () => {
+  it("US-VAR-03 a proposal merged into the entry that an entry merge is closing is refused and keeps its plants", async () => {
+    const { from, into } = await w.pair();
+    const proposal = await proposeSpecies(
+      w.ports,
+      w.admin,
+      w.keeperB,
+      `Varrace ${w.run}${w.next()}`,
+    );
+    const mine = await w.plant(w.keeperB, proposal.speciesId, null);
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    let started = () => {};
+    const locked = new Promise<void>((done) => (started = done));
+    const entryMerge = withAccount(w.owner, w.reviewer, async (c) => {
+      await c.query("select catalog_merge_entries($1, $2, 'x')", [from.id, into.id]);
+      started();
+      await held;
+    });
+    await locked;
+    const proposalMerge = w.ports.reviews.merge(w.reviewer, proposal.caseId, from.id);
+    await someoneWaits().finally(release);
+    await entryMerge;
+
+    expect(await proposalMerge).toBe("target_invalid");
+    expect((await specimenRows([mine]))[0]?.species).toBe(proposal.speciesId);
+  });
+
+  it("US-VAR-03 both proposers can be erased after the remaining entry was taken back; a third keeper keeps theirs", async () => {
+    const [first, second, third] = [await w.newKeeper(), await w.newKeeper(), await w.newKeeper()];
+    const from = await w.keeperEntry(first);
+    const into = await w.keeperEntry(second);
+    await w.ports.profiles.update(third, into.id, { ownHints: "gilt" });
+    await w.ports.profiles.update(third, from.id, { ownHints: "bleibt gespeichert" });
+    expect(await merge(from, into)).toBe("merged");
+    await dropCareProfile(w.admin, third, into.id);
+    await w.ports.reviews.takeBack(w.operator, into.caseId, "Quelle fehlt");
+    expect(await caseStatus(w.admin, into.caseId)).toBe("proposal");
+
+    await eraseDueAccount(w.ports, w.admin, second, new Date());
+    expect(await speciesCount(w.admin, into.id)).toBe(0);
+    await eraseDueAccount(w.ports, w.admin, first, new Date());
+
+    expect(await accountCount(w.admin, first)).toBe(0);
+    expect(await speciesOfProfiles(third)).toEqual([[from.id, "bleibt gespeichert"]]);
+    expect(await w.ports.species.mergedEntry(w.stranger, from.id)).toBeNull();
   });
 });

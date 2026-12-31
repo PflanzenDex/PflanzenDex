@@ -34,7 +34,7 @@ function bindEntryMerge(
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   routes.get("/review/merge-preview", async (c) => {
     const input = { fromId: c.req.query("fromId"), intoId: c.req.query("intoId") };
-    const r = await catalogMergePreview({ reviews, species, entries }, c.get("account").id, input);
+    const r = await catalogMergePreview({ reviews, species }, c.get("account").id, input);
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/review/merge-entries", async (c) =>

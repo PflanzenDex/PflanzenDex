@@ -67,7 +67,6 @@
     "POST /locations/defaults",
     "POST /reminders/subscriptions",
     "POST /review/:id/decide",
-    "POST /review/:id/merge",
     "POST /specimens/:id/light-zone",
     "POST /specimens/:id/location",
     "POST /treatments",

@@ -81,6 +81,22 @@ export async function approvedSpecies(
   return p;
 }
 
+/** A cultivar entry without a species, proposed by `user` and approved: the entry a keeper's own proposal becomes. */
+export async function approvedCultivar(
+  setup: MergeTargetSetup,
+  user: string,
+  speciesName: string,
+  cultivar: string,
+): Promise<Proposal> {
+  const latinName = `${speciesName} '${cultivar}'`;
+  const w = { ...speciesValues(latinName), epithet: null, cultivar };
+  const r = await setup.ports.species.create(user, w, speciesNames(w));
+  if (r.kind !== "fresh") throw new Error("duplicate");
+  const caseId = await caseIdOf(setup.admin, r.value.id);
+  await setup.ports.reviews.decide(setup.operator, caseId, "reviewed", null);
+  return { speciesId: r.value.id, caseId, latinName };
+}
+
 /** A cultivar row as the seed folder writes it (`seed-runner.test.ts`). */
 export function cultivarSeedRow(speciesName: string, name: string): SeedRow {
   return {

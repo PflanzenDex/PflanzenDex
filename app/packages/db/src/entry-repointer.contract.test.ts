@@ -7,8 +7,8 @@ import { withAccount } from "./kernel/index.ts";
 import { WISHLIST_ENTRY_REPOINTER } from "./wishlist/index.ts";
 
 // Contract of the port `EntryRepointer` (ADR 0003, US-VAR-03): every implementation, run in the transaction of the merge
-// after the catalog merged the pair, counts what would move without moving it, moves every keeper's references, leaves
-// everything as it was when the transaction rolls back, and refuses everyone but a reviewer. Real PostgreSQL.
+// after the catalog merged the pair, moves every keeper's references, leaves everything as it was when the transaction
+// rolls back, and refuses everyone but a reviewer. Real PostgreSQL.
 let w: EntryWorld;
 
 beforeAll(async () => {
@@ -22,8 +22,6 @@ interface Kind {
   readonly create: (pair: EntryPairFixture) => Promise<void>;
   /** The references that still name the entry that goes, over every keeper. */
   readonly left: (pair: EntryPairFixture) => Promise<number>;
-  /** What `count` answers for those references before the merge. */
-  readonly counted: object;
 }
 
 async function scalar(sql: string, values: readonly unknown[]): Promise<number> {
@@ -40,7 +38,6 @@ const kinds: readonly Kind[] = [
     },
     left: ({ from }) =>
       scalar("select count(*)::int as n from specimen where species_id = $1", [from.id]),
-    counted: { specimens: 2, careProfiles: 0 },
   },
   {
     repointer: WISHLIST_ENTRY_REPOINTER,
@@ -49,7 +46,6 @@ const kinds: readonly Kind[] = [
       await w.wish(w.keeperB, from.latin);
     },
     left: ({ from }) => scalar("select count(*)::int as n from wish where name = $1", [from.latin]),
-    counted: { wishes: 2 },
   },
   {
     repointer: AI_ENTRY_REPOINTER,
@@ -61,7 +57,6 @@ const kinds: readonly Kind[] = [
       scalar("select count(*)::int as n from ai_draft where strpos(content::text, $1) > 0", [
         from.id,
       ]),
-    counted: {},
   },
 ];
 
@@ -85,16 +80,6 @@ function mergeThen(pair: EntryPairFixture, repointer: EntryRepointer, after: () 
 }
 
 describe.each(kinds)("US-VAR-03 EntryRepointer $repointer.kind", (kind) => {
-  it("US-VAR-03 counts what would move and moves nothing", async () => {
-    const pair = await w.pair();
-    await kind.create(pair);
-    const counted = await withAccount(w.owner, w.reviewer, (c) =>
-      kind.repointer.count(c, ids(pair)),
-    );
-    expect(counted).toEqual(kind.counted);
-    expect(await kind.left(pair)).toBe(2);
-  });
-
   it("US-VAR-03 a rollback of the merge leaves every reference as it was", async () => {
     const pair = await w.pair();
     await kind.create(pair);

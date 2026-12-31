@@ -31,10 +31,7 @@ async function setup() {
   const merge = (user: string | null, fromId: string, intoId: string, confirm: unknown = true) =>
     w.call(catalogMergeEntries(w.reviews, w.species, entries), user, { fromId, intoId, confirm });
   const preview = (user: string | null, fromId: string, intoId: string) =>
-    catalogMergePreview({ reviews: w.reviews, species: w.species, entries }, user, {
-      fromId,
-      intoId,
-    });
+    catalogMergePreview({ reviews: w.reviews, species: w.species }, user, { fromId, intoId });
   return { w, ids, entries, merge, preview };
 }
 
@@ -118,7 +115,7 @@ describe("US-VAR-03 which entries can be merged (FR-VAR-01)", () => {
 });
 
 describe("US-VAR-03 the preview before the merge", () => {
-  it("US-VAR-03 shows both entries and the counts, and no account", async () => {
+  it("US-VAR-03 P-05 shows both entries and nothing about keepers, not even a number", async () => {
     const { ids, preview } = await setup();
     const r = await preview("reviewer", ids.from, ids.into);
     if (!r.ok) throw new Error(r.error.code);
@@ -129,8 +126,8 @@ describe("US-VAR-03 the preview before the merge", () => {
         speciesName: "Monstera deliciosa",
       },
       into: { id: ids.into, speciesName: "Monstera deliciosa" },
-      counts: { specimens: 3, careProfiles: 1, wishes: 2 },
     });
+    expect(Object.keys(r.value)).toEqual(["from", "into"]);
     expect(JSON.stringify(r.value)).not.toContain("keeper");
   });
 

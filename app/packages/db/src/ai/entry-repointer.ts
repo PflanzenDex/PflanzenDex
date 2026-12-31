@@ -6,8 +6,6 @@ import type { PoolClient } from "pg";
  */
 export const AI_ENTRY_REPOINTER = {
   kind: "ai_draft",
-  /** Drafts are not counted: the preview names what a keeper owns or wishes for. */
-  count: async () => ({}),
   repoint: async (
     client: PoolClient,
     pair: { readonly fromSpeciesId: string; readonly intoSpeciesId: string },

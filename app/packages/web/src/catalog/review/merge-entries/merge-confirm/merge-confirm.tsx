@@ -1,9 +1,9 @@
-import type { MergeCounts, MergePreview } from "@pflanzendex/core";
+import type { MergePreview } from "@pflanzendex/core";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { refusalText } from "@/shared/lib/error-text";
-import { plurals, texts } from "@/shared/lib/text-rules/texts";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { ConfirmAlert } from "@/shared/patterns/responsive/confirm-alert/confirm-alert";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -17,22 +17,11 @@ import { REVIEW_KEY, type ReviewNotice } from "../../review-case/use-case-action
 import table from "./merge-confirm.de.json";
 
 const t = texts(table);
-const plural = plurals(table);
 
 const PREVIEW_KEY = ["catalog", "merge-preview"] as const;
 /** Every cached read of an entry: the profile of the merged one now leads to the remaining one. */
 const SPECIES_KEY = ["catalog", "species"] as const;
 const SEARCH_KEY = ["catalog", "search"] as const;
-
-/** What hangs on the entry that goes, in words; counts only, never whose rows they are (US-VAR-03, P-05). */
-export function hangingText(counts: MergeCounts): string | null {
-  const parts = (["specimens", "careProfiles", "wishes"] as const)
-    .filter((key) => counts[key] > 0)
-    .map((key) => plural.counted(key, counts[key]));
-  if (parts.length === 0) return null;
-  const last = parts.pop() ?? "";
-  return parts.length === 0 ? last : t("and", { first: parts.join(", "), last });
-}
 
 const names = (preview: MergePreview) => ({
   from: preview.from.latinName,
@@ -48,23 +37,18 @@ const sentence = (text: string, preview: MergePreview) =>
     ),
   );
 
-/** Both entries and what moves, in sentences; the last one says that there is no way back. */
+/**
+ * What moves, in sentences that name the kinds; the last one says that there is no way back. No number about keepers:
+ * a count of the plants or wishes of one entry can point at one keeper (US-VAR-03, P-05).
+ */
 function Consequences({ preview }: { preview: MergePreview }) {
-  const hanging = hangingText(preview.counts);
-  const moves =
-    hanging === null
-      ? t("moves.none", { from: preview.from.latinName })
-      : t("moves", { ...names(preview), parts: hanging });
   return (
     <Stack dense>
-      <p className="m-0">{sentence(moves, preview)}</p>
-      {preview.counts.careProfiles > 0 && (
-        <p className="m-0">{sentence(t("profiles", names(preview)), preview)}</p>
-      )}
-      {preview.counts.wishes > 0 && (
-        <p className="m-0">{sentence(t("wishesKept", names(preview)), preview)}</p>
-      )}
-      <p className="m-0">{sentence(t("keeps", names(preview)), preview)}</p>
+      {(["moves", "profiles", "wishesKept", "keeps"] as const).map((key) => (
+        <p key={key} className="m-0">
+          {sentence(t(key, names(preview)), preview)}
+        </p>
+      ))}
       <p className="m-0 font-semibold">{t("final")}</p>
     </Stack>
   );

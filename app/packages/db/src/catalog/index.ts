@@ -6,12 +6,7 @@ export { ReviewPostgres } from "./review.ts";
 export { FIXTURES_CATALOG } from "./fixtures.ts";
 export type { SpeciesRepointer, RepointRequest } from "./references/repointer.ts";
 export { EntryMergePostgres } from "./references/entry-merge.ts";
-export type {
-  EntryRepointer,
-  EntryPair,
-  EntryCounts,
-  EntryWording,
-} from "./references/entry-repointer.ts";
+export type { EntryRepointer, EntryPair, EntryWording } from "./references/entry-repointer.ts";
 export type { CaughtSpecies } from "./species/caught-species.ts";
 export { CATALOG_TENANT_EXCEPTIONS } from "./tenant-exceptions.ts";
 export { CONTRIBUTED_TABLES, contributedRows } from "./references/contribution.ts";

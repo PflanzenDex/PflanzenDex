@@ -4,6 +4,7 @@ import type { SpeciesRepointer } from "./references/repointer.ts";
 import { approveCase, setStatus } from "./review-approve.ts";
 import { COLUMNS } from "./review-columns.ts";
 import { listDecidedCases } from "./review-decided.ts";
+import { lockMergePair } from "./review-lock.ts";
 import { reproposalsOf } from "./review-repropose.ts";
 import { takeBackApproval } from "./review-take-back.ts";
 
@@ -112,7 +113,7 @@ export class ReviewPostgres {
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null> {
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null> {
     try {
       return await withAccount(this.pool, userId, async (c) => {
         const proposal = await c.query<{ objectId: string; status: string }>(
@@ -125,11 +126,8 @@ export class ReviewPostgres {
         // A decided case is final: under row security its species is hidden, so locking it would fail for the wrong reason.
         if (!proposal.rows[0] || !["proposal", "ai_unreviewed"].includes(proposal.rows[0].status))
           return null;
-        const lock = await c.query<{ locked: boolean }>(
-          "select lock_species_for_merge($1) as locked",
-          [proposal.rows[0].objectId],
-        );
-        if (lock.rows[0]?.locked !== true) return "lock_failed";
+        const lock = await lockMergePair(c, proposal.rows[0].objectId, targetSpeciesId);
+        if (lock !== "locked") return lock;
         const closed = await c.query<ReviewCase>(
           `update review_case set status = 'merged', merged_into = $2
             where id = $1 and object_kind = 'species' and status in ('proposal', 'ai_unreviewed')

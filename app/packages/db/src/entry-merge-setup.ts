@@ -3,7 +3,12 @@ import { wishNameKey } from "@pflanzendex/core";
 import type { Pool } from "pg";
 import { applyRows } from "./catalog/index.ts";
 import { mergeTargetPorts, type MergeTargetPorts } from "./erasure-merge-target-fixtures.ts";
-import { approvedSpecies, cultivarSeedRow, type Proposal } from "./erasure-merge-target-setup.ts";
+import {
+  approvedCultivar,
+  approvedSpecies,
+  cultivarSeedRow,
+  type Proposal,
+} from "./erasure-merge-target-setup.ts";
 import { assignRole, createAccountWithName } from "./fixtures.ts";
 import { createFileDatabase, migrate, openPool, withAccount } from "./kernel/index.ts";
 
@@ -87,7 +92,20 @@ function catalogRows({ owner, admin, ports, run, next, who }: Setup) {
     const into = await seedCultivar(parent, `Neu ${next()}${run}`);
     return { parent, from, into };
   }
-  return { parentSpecies, seedCultivar, pair };
+
+  /** A new keeper (for a test that erases the account). */
+  async function newKeeper(): Promise<string> {
+    const id = randomUUID();
+    await createAccountWithName(owner, id, `Account ${run} ${id.slice(0, 4)}`);
+    return id;
+  }
+
+  /** A cultivar entry that `user` proposed and the operator approved; it names no species. */
+  async function keeperEntry(user: string): Promise<Entry & { readonly caseId: string }> {
+    const p = await approvedCultivar(setup, user, `Varmerge ${run}${next()}`, `Eigen ${next()}`);
+    return { id: p.speciesId, latin: p.latinName, caseId: p.caseId };
+  }
+  return { parentSpecies, seedCultivar, pair, newKeeper, keeperEntry };
 }
 
 /** The rows of keepers that point at an entry. */
