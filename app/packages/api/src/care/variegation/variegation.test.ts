@@ -315,6 +315,17 @@ describe("US-VAR-07 the variegation events through the API", () => {
     expect((await history(subA, plant)).events[0]?.photo).toBe(second.body["photo"]);
   });
 
+  it("US-VAR-07 NFR-12 a photo above the upload limit is refused and the event stays without one", async () => {
+    const plant = await newPlant(subA);
+    const id = await logged(subA, plant);
+    const tooLarge = new Uint8Array(MEDIA_LIMITS.uploadMaxBytes + 1);
+    expect(await upload(subA, plant, id, tooLarge)).toMatchObject({
+      status: 413,
+      body: { error: { code: "media.too_large" } },
+    });
+    expect((await history(subA, plant)).events[0]?.photo).toBeNull();
+  });
+
   it("US-VAR-07 removing an event removes its photo objects too", async () => {
     const plant = await newPlant(subB);
     const id = await logged(subB, plant);
