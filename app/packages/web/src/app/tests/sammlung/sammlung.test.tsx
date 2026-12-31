@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
+import { FeaturesProvider } from "@/shared/data";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CollectionArea } from "../../destinations/collection-area/collection-area";
 import { EMPTY_DISTRIBUTION } from "../../../collection/insights/distribution-test-helpers";
@@ -72,12 +74,21 @@ function stubServer() {
 
 function Probe() {
   const l = useLocation();
-  return <p data-testid="address">{l.pathname + l.search}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="address">{l.pathname + l.search}</p>
+      <p data-testid="state">{JSON.stringify(l.state)}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        system back
+      </button>
+    </>
+  );
 }
 
-const renderAt = (path: string) =>
+const renderAt = (path: InitialEntry, ...before: InitialEntry[]) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={[...before, path]} initialIndex={before.length}>
       <AnnouncerProvider>
         <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
         <Probe />
@@ -186,14 +197,49 @@ describe("US-QS-14 the destination Sammlung with its switch", () => {
     expect(document.activeElement).toBe(radio("Pflanzen"));
   });
 
-  it("US-QS-14 history: back returns to the other mode", async () => {
-    renderAt("/collection");
+  it("US-QS-34 · US-QS-14 · SG-NAV-05 a change of mode replaces the history entry, so one Back leaves the Sammlung", async () => {
+    renderAt({ pathname: "/collection", state: { aboveHome: true, resultSaid: true } }, "/today");
     await screen.findByText("Noch keine Pflanze", { exact: false });
     await userEvent.click(screen.getByText("Arten"));
     await speciesHeading();
-    await act(async () => window.history.back());
-    // A memory router has no browser history: the address entry is what counts, so check the chosen mode is address driven.
-    expect(screen.getByTestId("address").textContent).toContain("view=species");
+    // The entry stays the tab's own entry above "Heute"; the flags of the step that showed it do not stay.
+    expect(JSON.parse(screen.getByTestId("state").textContent ?? "")).toEqual({
+      aboveHome: true,
+      keepFocus: true,
+    });
+    await userEvent.click(radio("system back"));
+    expect(screen.getByTestId("address").textContent).toBe("/today");
+  });
+
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the switch goes to the next mode as a tap does, also on an empty list", async () => {
+    renderAt("/collection", "/today");
+    const empty = await screen.findByText("Noch keine Pflanze", { exact: false });
+    swipeSideways(empty);
+    expect(screen.getByTestId("address").textContent).toBe("/collection?view=species");
+    expect(window.localStorage.getItem(VIEW_KEY)).toBe("species");
+    expect(document.activeElement).toBe(radio("Arten"));
+    expect(document.querySelector("[aria-live=polite]")?.textContent).toContain("Arten");
+    swipeSideways(await speciesHeading(), "right");
+    expect(screen.getByTestId("address").textContent).toBe("/collection?view=plants");
+    expect(checked("Pflanzen")).toBe(true);
+    await userEvent.click(radio("system back"));
+    expect(screen.getByTestId("address").textContent).toBe("/today");
+  });
+
+  it("US-QS-34 · US-ONB-09 a swipe skips a switched-off mode: from the species it goes on to the devices", async () => {
+    render(
+      <MemoryRouter initialEntries={["/collection?view=species"]}>
+        <FeaturesProvider features={{ wishlist: false, equipment: true }}>
+          <CollectionArea api="http://api" token={async () => "tok"} onSpeciesChoose={() => {}} />
+        </FeaturesProvider>
+        <Probe />
+      </MemoryRouter>,
+    );
+    swipeSideways(await speciesHeading());
+    // The address follows once the lazy chunk of the next mode has loaded, the same as after a tap.
+    await waitFor(() =>
+      expect(screen.getByTestId("address").textContent).toBe("/collection?view=equipment"),
+    );
   });
 
   it("US-QS-14 a failing storage neither breaks the switch nor the page", async () => {

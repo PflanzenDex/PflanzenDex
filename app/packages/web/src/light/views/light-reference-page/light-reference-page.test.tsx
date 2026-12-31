@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { installResizeObserver } from "@/shared/testing/resize-observer-mock";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LightReferencePage } from "./light-reference-page";
@@ -81,6 +82,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 beforeEach(() => setViewportWidth(360));
+
+describe("US-QS-34 the page Lichtbedarf und Einstufung", () => {
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the switch of the parts opens the next part", async () => {
+    fakeServer();
+    render();
+    const parts = await screen.findByRole("group", { name: "Teil der Lichtangaben" });
+    const chosen = () => within(parts).getByRole("button", { pressed: true }).textContent;
+    const first = chosen();
+    swipeSideways(parts.parentElement as HTMLElement);
+    expect(chosen()).not.toBe(first);
+    swipeSideways(parts.parentElement as HTMLElement, "right");
+    expect(chosen()).toBe(first);
+  });
+});
 
 describe("US-QS-32 · US-LIC-06 the page Lichtbedarf und Einstufung", () => {
   it("US-QS-32 has its one h1 and the back chevron while it loads", async () => {

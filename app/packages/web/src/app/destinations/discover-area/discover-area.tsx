@@ -7,6 +7,7 @@ import type { DeckNoteHost as NoteHost } from "@/shared/patterns/elements/swipe-
 import { SpeciesPage } from "@/catalog";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { SammlungHeader } from "@/app/destinations/collection-area/sammlung-header/sammlung-header";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { DISCOVER_VIEWS, useDiscoverView, useSuggestionsOn } from "./discover-view";
 import { DiscoverModeSkeleton } from "./discover-body/discover-body";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -106,30 +107,32 @@ export function DiscoverArea(props: {
         options={options}
         onChoose={choose}
         body={
-          <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
-            {view === "catalog" ? (
-              <CatalogMode
-                api={props.api}
-                token={props.token}
-                onChoose={props.onChoose}
-                profileSection={props.profileSection}
-                profilePicture={props.profilePicture}
-                searchStart={props.searchStart}
-                proposalZone={zone}
-              />
-            ) : (
-              <DiscoverPage
-                // Each zone filter has a stack of its own (US-ENT-07): "Alle Vorschläge zeigen" opens the unfiltered one.
-                key={zone ?? "all"}
-                api={props.api}
-                token={props.token}
-                embedded
-                noteHost={deckNoteHost(props.api, props.token)}
-                {...(props.account === undefined ? {} : { account: props.account })}
-                {...(zone === undefined ? {} : { zone })}
-              />
-            )}
-          </Suspense>
+          <SectionSwipe>
+            <Suspense fallback={<DiscoverModeSkeleton view={view} />}>
+              {view === "catalog" ? (
+                <CatalogMode
+                  api={props.api}
+                  token={props.token}
+                  onChoose={props.onChoose}
+                  profileSection={props.profileSection}
+                  profilePicture={props.profilePicture}
+                  searchStart={props.searchStart}
+                  proposalZone={zone}
+                />
+              ) : (
+                <DiscoverPage
+                  // Each zone filter has a stack of its own (US-ENT-07): "Alle Vorschläge zeigen" opens the unfiltered one.
+                  key={zone ?? "all"}
+                  api={props.api}
+                  token={props.token}
+                  embedded
+                  noteHost={deckNoteHost(props.api, props.token)}
+                  {...(props.account === undefined ? {} : { account: props.account })}
+                  {...(zone === undefined ? {} : { zone })}
+                />
+              )}
+            </Suspense>
+          </SectionSwipe>
         }
       />
     </LayerHost>

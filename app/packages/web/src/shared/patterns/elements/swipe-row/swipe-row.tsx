@@ -36,6 +36,8 @@ export function SwipeRow(props: SwipeRowProps) {
       )}
       <div
         data-swipe-row=""
+        // The row has a swipe of its own: no page or section swipe starts on it (SG-TOUCH-08, US-QS-34).
+        data-keeps-swipe=""
         className={cn(
           "relative touch-pan-y translate-x-(--row-x)",
           drag === null ? MOTION : "transition-none",

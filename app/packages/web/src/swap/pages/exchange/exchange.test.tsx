@@ -9,6 +9,7 @@ import { hasOwnBorder, isFilled, isTinted } from "@/shared/ui/button.roles";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ExchangePage } from "./exchange";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -141,6 +142,17 @@ describe("US-SOZ-08 US-QS-20 exchange page: my offers and the dialog", () => {
     await userEvent.click(screen.getByRole("button", { name: "Verlauf" }));
     expect(await screen.findByRole("heading", { name: "Tauschverlauf" })).toBeTruthy();
     expect(screen.queryByRole("grid", { name: "Meine Angebote" })).toBeNull();
+  });
+
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the switch of the exchange opens the next part, as a tap does", async () => {
+    server({ offers: [offer()] });
+    view();
+    swipeSideways(await screen.findByRole("grid", { name: "Meine Angebote" }));
+    expect(screen.queryByRole("grid", { name: "Meine Angebote" })).toBeNull();
+    const parts = within(screen.getByRole("group", { name: "Bereich" }));
+    const second = parts.getAllByRole("button")[1];
+    expect(second?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement).toBe(second);
   });
 
   it("US-QS-20 · US-QS-15 · issue 1157 the exchange fills one screen and its lists page by the free height", async () => {
