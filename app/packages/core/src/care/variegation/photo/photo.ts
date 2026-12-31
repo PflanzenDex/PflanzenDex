@@ -72,7 +72,8 @@ export const variegationPhoto = (deps: VariegationPhotoDependencies) =>
         const now = await editableEvent(deps, userId, input);
         return now.ok ? failed(appError("variegation.photo_exists")) : now;
       }
-      if (set.previous) await orderVariegationPhotoPurge(deps, userId, set.previous);
+      const ordered = await orderVariegationPhotoPurge(deps, userId, set.previous);
+      if (!ordered.ok) return ordered;
       return ok<VariegationPhotoResult>({
         eventId: input.eventId,
         photo: name,

@@ -24,7 +24,13 @@ import table from "./plant-variegation.de.json";
 
 const t = texts(table);
 type Token = () => Promise<string | undefined>;
-type Props = { api: string; token: Token; specimenId: string };
+type Props = {
+  api: string;
+  token: Token;
+  specimenId: string;
+  /** The page of an archived plant: the events without any write (US-QS-32). */
+  readOnly?: boolean | undefined;
+};
 type Sheet = { open: boolean; row: VariegationEventRow | null };
 
 /** The writes of one plant's history: the sheet of an event, the photo that follows it and the removal behind its question. */
@@ -33,11 +39,13 @@ function useEventActions({ api, token, specimenId }: Props, invalidate: () => vo
   const upload = useEventUpload(api, token, specimenId, invalidate);
   const [sheet, setSheet] = useState<Sheet>({ open: false, row: null });
   const addButton = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
   const announce = useAnnounce()?.announce;
   const removal = useEventRemoval(writes, () => {
     announce?.(t("removed"));
-    // The row of the control that asked is gone: the focus goes to the next step, after the question has closed (US-QS-08).
-    window.setTimeout(() => addButton.current?.focus(), 0);
+    // The row of the control that asked is gone: after the question has closed, the focus goes to the next step, or to
+    // the history where no event can be logged (US-QS-08).
+    window.setTimeout(() => (addButton.current ?? section.current)?.focus(), 0);
   });
   const open = (row: VariegationEventRow | null) => {
     upload.reset();
@@ -55,7 +63,7 @@ function useEventActions({ api, token, specimenId }: Props, invalidate: () => vo
     if (photo) void upload.send(r.value.id, photo, Boolean(row?.photo) && !removePhoto);
     return null;
   };
-  return { writes, upload, sheet, addButton, removal, open, close, send };
+  return { writes, upload, sheet, addButton, section, removal, open, close, send };
 }
 
 function Removal({
@@ -91,18 +99,18 @@ function History({
   token,
   specimenId,
   view,
-  on,
+  writable,
   actions,
 }: Props & {
   view: VariegationView;
-  on: boolean;
+  /** The logged events can be corrected and removed. */
+  writable: boolean;
   actions: ReturnType<typeof useEventActions>;
 }) {
   const { writes, upload, removal } = actions;
-  const readOnly = !on || !view.variegated;
   return (
     <Stack>
-      {readOnly ? null : (
+      {writable && view.variegated ? (
         <Button
           ref={actions.addButton}
           type="button"
@@ -112,7 +120,7 @@ function History({
         >
           {t("add")}
         </Button>
-      )}
+      ) : null}
       {upload.status ? <StatusNote>{upload.status}</StatusNote> : null}
       {upload.failure ? <Banner variant="error">{upload.failure}</Banner> : null}
       <EventList
@@ -120,7 +128,7 @@ function History({
         access={{ api, token }}
         specimenId={specimenId}
         actions={
-          readOnly ? undefined : { busy: writes.busy, onEdit: actions.open, onRemove: removal.ask }
+          writable ? { busy: writes.busy, onEdit: actions.open, onRemove: removal.ask } : undefined
         }
       />
     </Stack>
@@ -129,11 +137,12 @@ function History({
 
 /**
  * "Panaschierung" in the tab "Verlauf" of a plant (US-VAR-07): the events newest first, "Ereignis eintragen", and for each
- * event "Bearbeiten" and "Entfernen". Only a plant of a cultivar takes events; with the keeper switch off the logged ones
- * stay readable without the writes (P-12, US-ONB-09).
+ * event "Bearbeiten" and "Entfernen". Only a plant of a cultivar takes new events; those logged on any other plant can
+ * still be corrected and removed (P-10). With the keeper switch off or on an archived plant they are read only (P-12,
+ * US-ONB-09, US-QS-32).
  */
 export function PlantVariegation(props: Props) {
-  const on = useFeature("variegation");
+  const writable = useFeature("variegation") && !props.readOnly;
   const { api, token, specimenId } = props;
   const key = useMemo(() => ["care", "variegation", specimenId], [specimenId]);
   const invalidate = useInvalidate(key);
@@ -144,7 +153,12 @@ export function PlantVariegation(props: Props) {
   const actions = useEventActions(props, invalidate);
   const { writes, removal } = actions;
   return (
-    <section aria-labelledby="variegation-heading">
+    <section
+      ref={actions.section}
+      tabIndex={-1}
+      aria-labelledby="variegation-heading"
+      className="rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
       <h3 id="variegation-heading" className="sr-only">
         {t("heading")}
       </h3>
@@ -155,7 +169,7 @@ export function PlantVariegation(props: Props) {
         loadingText={t("loading")}
         loadingFallback={<VariegationSkeleton label={t("loading")} />}
       >
-        {(view) => <History {...props} view={view} on={on} actions={actions} />}
+        {(view) => <History {...props} view={view} writable={writable} actions={actions} />}
       </LoadFrame>
       <EventSheet
         open={actions.sheet.open}

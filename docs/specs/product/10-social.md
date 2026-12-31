@@ -133,7 +133,7 @@ Acceptance criteria:
 - Per specimen: `Share = private | friends` (default private) and `Share_Photos = on | off`.
 - Private means: not in the collection, not in the feed, not in friends' counts.
 - At most the following are shared: species (Latin + German), specimen name, caught date, status (cutting yes/no), the latest photo (only with `Share_Photos`). **Never** shared: location, measurement notes, treatments, markers, prices, wishlist, financial data.
-- Of a shared specimen of a variegated cultivar, friends also see its variegation events (US-VAR-07), each with its type and date only. The leaf note and the event photo are **never** shared (owner decision 2026-12-31).
+- Of a shared specimen of a variegated cultivar, friends also see its variegation events (US-VAR-07), each with its type and date only. The leaf note and the event photo are **never** shared (owner decision 2026-12-31). When the entry of the plant is no longer a cultivar, its events are no longer shared.
 - A global switch "Everything private" suspends all sharing settings without deleting them.
 - Withdrawing takes effect immediately for future retrievals. What has already been delivered cannot be retrieved (note in the dialog).
 - Bulk action: "Share all specimens of this species".

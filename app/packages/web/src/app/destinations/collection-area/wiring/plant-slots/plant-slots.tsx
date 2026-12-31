@@ -6,7 +6,6 @@ import {
   PlantGrowth,
   PlantGrowthPage,
   PlantGrowthSkeleton,
-  PlantHistory,
 } from "@/care";
 import { GrowthSince } from "@/achievements";
 import { WaterAction } from "@/monitoring";
@@ -53,8 +52,10 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     course: (card, ctx) => (
       <PlantGrowthPage api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
-    // The page of an archived plant shows the same measurements and photos, read-only: no "Messen", no entry of its own (US-QS-32, issue 1912).
-    archivedHistory: (entry) => <PlantHistory api={api} token={token} specimenId={entry.id} />,
+    // The page of an archived plant shows the same measurements, photos and variegation events, read-only: no "Messen", no entry of its own (US-QS-32, US-VAR-07, issue 1912).
+    archivedHistory: (entry) => (
+      <PlantCourse api={api} token={token} specimenId={entry.id} archived />
+    ),
     // A cutting has no care phase (FR-PHA-04): its tab leaves the section out instead of offering a step that cannot give one.
     care: (card) => (
       <PlantCare

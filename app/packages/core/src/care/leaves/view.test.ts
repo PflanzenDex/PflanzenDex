@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { leafLogView } from "./view";
 import { SpecimenStub } from "../shared/test-helpers";
 import { InMemoryLeaves } from "../shared/leaf-test-helpers";
@@ -51,6 +51,17 @@ describe("US-WAC-07 the leaves of a plant", () => {
     await row({ date: "2026-10-01", lengthMm: 20, widthMm: null, note: null });
     expect(await view("ben", E1)).toBeNull();
     expect(await view(anna, "00000000-0000-4000-8000-0000000000ff")).toBeNull();
+  });
+
+  it("US-VAR-07 US-WAC-07 a malformed plant id answers like a missing one and reaches no store (P-04)", async () => {
+    const find = vi.fn(async () => Promise.reject(new Error("invalid input syntax for type uuid")));
+    const r = await leafLogView(
+      { leaves, specimens: { find }, keeperOff: async () => false },
+      anna,
+      "abc",
+    );
+    expect(r).toBeNull();
+    expect(find).not.toHaveBeenCalled();
   });
 
   it("US-ONB-09 US-WAC-07 with the keeper switch off the logged leaves stay in the view, flagged as off (P-12, P-10)", async () => {

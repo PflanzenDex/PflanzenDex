@@ -45,7 +45,8 @@ export const variegationRemove = (deps: VariegationRemoveDependencies) =>
       if (!event.ok) return event;
       const removed = await deps.events.remove(userId, specimenId, eventId);
       if (!removed) return failed(appError("variegation.not_found"));
-      if (removed.photo) await orderVariegationPhotoPurge(deps, userId, removed.photo);
+      const ordered = await orderVariegationPhotoPurge(deps, userId, removed.photo);
+      if (!ordered.ok) return ordered;
       return ok({ id: eventId });
     },
   });

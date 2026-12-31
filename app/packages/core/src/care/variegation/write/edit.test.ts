@@ -192,6 +192,16 @@ describe("US-VAR-07 remove a variegation event", () => {
     expect(events.rows).toHaveLength(1);
   });
 
+  it.each([
+    ["remove", () => remove(removal())],
+    ["correct", () => correct(change({ removePhoto: true }))],
+  ])("US-VAR-07 %s reports a refused purge order, never drops it (P-10)", async (_, run) => {
+    // A name longer than a job key can hold: the queue refuses the order.
+    const long = `${"a".repeat(200)}.webp`;
+    await events.setPhoto("anna", { specimenId: E1, eventId: EVENT }, long, { replace: true });
+    expect(await run()).toMatchObject({ ok: false, error: { code: "system.unexpected" } });
+  });
+
   it("US-VAR-07 the same removal sent again answers the same (US-QS-03)", async () => {
     const first = await remove(removal(), anna, "same");
     const second = await remove(removal(), anna, "same");

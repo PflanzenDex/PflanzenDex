@@ -142,6 +142,8 @@ describe("US-WAC-07 the course of a plant: the switch Messungen | Blätter", () 
         const path = new URL(String(url)).pathname;
         if (path === "/specimens/e1/measurements")
           return json({ specimenId: "e1", measurements: [measurement] });
+        if (path === "/specimens/e1/variegation-events")
+          return json({ specimenId: "e1", variegated: false, keeperOff: false, events: [] });
         return json({ ...leafView, keeperOff: true, count: 0, leaves: [] });
       }),
     );
@@ -162,25 +164,34 @@ const variegationEvent = {
   createdAt: "2026-10-04T08:00:00.000000Z",
 };
 
-/** The three lists of a plant of a cultivar; `events` is what the variegation history holds. */
-function stubVariegated(events: unknown[]): void {
+/** The three lists of a plant; `events` is what the variegation history holds. Gives the asked addresses. */
+function stubVariegated(events: unknown[], variegated = true): string[] {
+  const asked: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
       const path = new URL(String(url)).pathname;
+      asked.push(path);
       if (path === "/specimens/e1/measurements")
         return json({ specimenId: "e1", measurements: [measurement] });
       if (path === "/specimens/e1/leaves") return json(leafView);
-      return json({ specimenId: "e1", variegated: true, keeperOff: false, events });
+      return json({ specimenId: "e1", variegated, keeperOff: false, events });
     }),
   );
+  return asked;
 }
 
-const showVariegated = (path: string, on: boolean, variegated: boolean) =>
+const showVariegated = (path: string, on: boolean, variegated: boolean, archived = false) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <FeaturesProvider features={{ leaf_log: true, variegation: on }}>
-        <PlantCourse api={API} token={TOKEN} specimenId="e1" variegated={variegated} />
+        <PlantCourse
+          api={API}
+          token={TOKEN}
+          specimenId="e1"
+          variegated={variegated}
+          archived={archived}
+        />
       </FeaturesProvider>
     </MemoryRouter>,
   );
@@ -217,5 +228,30 @@ describe("US-VAR-07 the course of a variegated plant: Messungen | Blätter | Pan
     expect(await screen.findByText("Neuer Trieb")).toBeTruthy();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole("button", { name: "Panaschierung" })).toBeNull();
+  });
+
+  it("US-VAR-07 a plant whose entry is no cultivar any more keeps the choice while events are logged (P-10)", async () => {
+    stubVariegated([variegationEvent], false);
+    showVariegated("/collection?course=variegation", true, false);
+    expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Ereignis bearbeiten/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ereignis eintragen" })).toBeNull();
+  });
+
+  it("US-VAR-07 · US-QS-32 the archived plant shows its events read only, and no leaf log", async () => {
+    const asked = stubVariegated([variegationEvent]);
+    showVariegated("/collection?course=variegation", true, false, true);
+    expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Blätter" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Ereignis/ })).toBeNull();
+    expect(asked).not.toContain("/specimens/e1/leaves");
+  });
+
+  it("US-VAR-07 · US-QS-32 the archived plant without an event shows its measurements alone", async () => {
+    stubVariegated([]);
+    showVariegated("/collection?course=variegation", true, false, true);
+    expect(await screen.findByText("Neuer Trieb")).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole("group", { name: GROUP })).toBeNull();
   });
 });

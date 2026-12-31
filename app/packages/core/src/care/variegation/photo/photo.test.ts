@@ -100,6 +100,14 @@ describe("US-VAR-07 the photo of a variegation event", () => {
     expect(purged()).toMatchObject([{ payload: { accountId: "anna", photo: "name-1.webp" } }]);
   });
 
+  it("US-VAR-07 a refused purge order of the old object is reported, never dropped (P-10)", async () => {
+    // A name longer than a job key can hold: the queue refuses the order.
+    const long = `${"a".repeat(200)}.webp`;
+    await events.setPhoto("anna", { specimenId: E1, eventId: EVENT }, long, { replace: false });
+    const r = await photo({ replace: true });
+    expect(r).toMatchObject({ ok: false, error: { code: "system.unexpected" } });
+  });
+
   it("US-VAR-07 a refused upload changes nothing (media rules of US-WAC-06)", async () => {
     storage.refusal = "media.not_an_image";
     const r = await photo();

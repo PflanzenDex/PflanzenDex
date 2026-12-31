@@ -75,9 +75,8 @@ const letters = () =>
     .replace(/\d/g, (d) => "ghijklmnop".charAt(Number(d)))
     .slice(0, 12);
 
-/** A plant of a new cultivar entry of Anna (US-VAR-01): a quoted part of the Latin name makes it one. */
-const newPlant = async (name: string): Promise<string> => {
-  const latinName = `V${letters()} variabilis 'Albo'`;
+/** A new catalog entry of Anna; a quoted part of the Latin name makes it a cultivar (US-VAR-01). */
+const newEntry = async (latinName: string): Promise<string> => {
   const species = await call(subA, "POST", "/species", {
     latinName,
     germanName: latinName,
@@ -89,8 +88,12 @@ const newPlant = async (name: string): Promise<string> => {
     successCriteria: "Dichte, flache Rosette.",
   });
   expect(species).toMatchObject({ status: 201 });
+  return species.body.id as string;
+};
+/** A plant of a new cultivar entry of Anna. */
+const newPlant = async (name: string): Promise<string> => {
   const specimen = await call(subA, "POST", "/specimens", {
-    speciesId: species.body.id,
+    speciesId: await newEntry(`V${letters()} variabilis 'Albo'`),
     timeZone: "Europe/Berlin",
     name,
   });
@@ -223,6 +226,20 @@ describe("US-VAR-07 US-SOZ-04 US-QG-05 QG-D2 friends get the type and date of ea
     expect((await set(false)).status).toBe(200);
     expect((await friendView()).body).toEqual(before);
     expect((await set(true)).status).toBe(200);
+  });
+
+  it("US-VAR-07 a plant whose entry is no cultivar any more shares no event (a catalog merge does that)", async () => {
+    const plain = await newEntry(`V${letters()} simplex`);
+    const moved = "update specimen set species_id = $2 where id = $1";
+    const read = "select species_id as id from specimen where id = $1";
+    const before = (await admin.query<{ id: string }>(read, [shared])).rows[0]?.id;
+    await admin.query(moved, [shared, plain]);
+    for (const r of [await friendView(), await preview()]) {
+      expect(r.body.specimens).toHaveLength(1);
+      expect(r.body.specimens[0]).not.toHaveProperty("variegationEvents");
+    }
+    await admin.query(moved, [shared, before]);
+    expect((await friendView()).body.specimens[0].variegationEvents).toEqual(EVENTS);
   });
 
   it("US-VAR-07 'Everything private' and a private plant show no event at all", async () => {

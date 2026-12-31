@@ -15,7 +15,8 @@ const PAGE_SIZE = 2;
 
 /**
  * The events of a plant, newest first (the server sorts), as one group of rows (US-VAR-07). `actions` is left out where the
- * history is read only. One line stands where nothing is logged; the button above it is the next step (P-09).
+ * history is read only. One line stands where nothing is logged; where the plant takes events, the button above it is the
+ * next step (P-09).
  */
 export function EventList(props: {
   events: readonly VariegationEventRow[];
@@ -25,7 +26,8 @@ export function EventList(props: {
 }) {
   if (props.events.length === 0) return <EmptySection text={t("empty")} />;
   return (
-    // "Entfernen" writes at once after its question (US-QS-30); its reason stands once, under the button above the list.
+    // "Entfernen" writes at once after its question (US-QS-30): offline the frame's note is the visible reason, the one
+    // line here is for assistive technology.
     <NetworkSlot visible={false} reason={props.actions ? undefined : null}>
       <ScrollEntries
         items={props.events}

@@ -63,8 +63,8 @@ export const variegationCorrect = (deps: VariegationCorrectDependencies) =>
         removePhoto: input.removePhoto ?? false,
       });
       if (!changed) return failed(appError("variegation.not_found"));
-      if (changed.removedPhoto)
-        await orderVariegationPhotoPurge(deps, userId, changed.removedPhoto);
+      const ordered = await orderVariegationPhotoPurge(deps, userId, changed.removedPhoto);
+      if (!ordered.ok) return ordered;
       return ok(changed.row);
     },
   });

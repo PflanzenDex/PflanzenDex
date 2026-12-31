@@ -13,6 +13,7 @@ const fact = (id: string, name: string) => ({
   name,
   caughtAt: null,
   isCutting: false,
+  variegated: true as const,
 });
 const facts = { [S1]: fact(S1, "Am Fenster"), [S2]: fact(S2, "Im Regal") };
 // The port answers more than the type allows on purpose: the projection has to drop it (P-05).
@@ -71,6 +72,25 @@ describe("US-VAR-07 what a friend sees of the variegation events (US-SOZ-04)", (
     await sharing.setMany("anna", [S1, S2], false, false);
     expect(await friendView(deps(), "ben", "anna")).toEqual({ specimens: [] });
     expect(of).not.toHaveBeenCalled();
+  });
+
+  it("US-VAR-07 a plant whose entry is no cultivar shares no event (a catalog merge can do that)", async () => {
+    const { variegated, ...merged } = fact(S1, "Am Fenster");
+    expect(variegated).toBe(true);
+    const changed = { ...facts, [S1]: merged };
+    for (const r of [
+      await friendView({ ...deps(), facts: new InMemoryFacts(changed) }, "ben", "anna"),
+      await sharingPreview({ ...deps(), facts: new InMemoryFacts(changed) }, "anna"),
+    ]) {
+      expect(r.specimens[0]).not.toHaveProperty("variegationEvents");
+      expect(r.specimens[0]).not.toHaveProperty("variegated");
+    }
+    expect(of).toHaveBeenCalledWith("anna", [S2]);
+  });
+
+  it("US-VAR-07 the mark that the entry is a cultivar never leaves the projection (P-05)", async () => {
+    const { specimens } = await friendView(deps(), "ben", "anna");
+    for (const s of specimens) expect(s).not.toHaveProperty("variegated");
   });
 
   it("US-VAR-07 the cards of the collection carry no events", async () => {

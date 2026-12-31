@@ -143,16 +143,16 @@ Acceptance criteria:
 - Given the event date, then it is a local date and not in the future (NFR-08).
 - Given a photo, then the photo rules of WAC apply: location data is removed on the server (R-05).
 - Given a specimen that is not a variegated cultivar, when I open it, then no variegation logging is offered, and the server refuses it (`variegation.not_variegated`).
+- Given I logged events and the entry of the plant is no longer a cultivar (a catalog merge can do that), then the events stay visible in "Verlauf" and I can still correct or remove them. I cannot log a new one, and friends see none of them (P-10, US-SOZ-04).
 - Given I logged an event by mistake, then I can correct or remove it myself with an explicit confirmation.
-- Given a friend views a specimen that I share (US-SOZ-04), then they see the type and the date of each event, and nothing else of it: never the leaf note, never the event photo (owner decision 2026-12-31). A private specimen, "Everything private" and a person who is not a friend show nothing.
+- Given a friend views a specimen that I share (US-SOZ-04) and its entry is a cultivar, then they see the type and the date of each event, and nothing else of it: never the leaf note, never the event photo (owner decision 2026-12-31). A private specimen, "Everything private" and a person who is not a friend show nothing.
+- Given an archived plant with logged events, when I open its page, then I see them read only next to its measurements (US-QS-32).
 - Given I export or erase my account (US-ACC-04), then the events and their photos follow.
 - Given the keeper switch for variegation is off, then no event can be logged, corrected or removed. The logged events stay visible read only in "Verlauf" (P-12, US-ONB-09).
 
 State of implementation (issue 1347): a specimen is variegated when it refers to a catalog entry of kind `cultivar`. The operations `variegation.record`, `variegation.correct`, `variegation.remove` and `variegation.photo` write the events (P-03). Correct and remove need `confirmed: true`. The database stores the types as `reverted_green_leaf`, `all_white_leaf`, `half_moon_leaf`, `cut_back_node` and `variegated_leaf` (table `variegation_event`, migration `0046`, tenant row rule). The note holds 500 characters at most. A photo goes through the photo pipeline of WAC, and removing an event removes its photo. The web shows "Panaschierung" as a third list of "Verlauf", next to "Messungen" and "Blätter". The friend view and the preview "So sehen Freunde dich" show a group per plant with the type and date of each event. The status is ✅.
 
 Assumption: the keeper switch hides only the writes of the keeper. What a friend sees follows the sharing setting.
-
-Limitation: the events of a plant whose entry is no longer a cultivar (a catalog merge can do that) stay stored but the web does not show them while the switch is on. The page of an archived plant shows no events.
 
 ### US-VAR-08 · Warned early about reverting variegation · ⬜ new
 

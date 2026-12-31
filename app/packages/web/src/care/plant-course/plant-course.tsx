@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { useFeature } from "@/shared/data";
 import { useRequest } from "@/shared/request/use-request";
@@ -22,6 +22,8 @@ type Props = {
   onMeasure?: () => void;
   /** The plant is of a cultivar (US-VAR-07): only such a plant takes variegation events. */
   variegated?: boolean | undefined;
+  /** The page of an archived plant (US-QS-32): its measurements and, where some were logged, its events, all read only. */
+  archived?: boolean | undefined;
 };
 
 /**
@@ -58,34 +60,45 @@ function useCourse(shown: readonly Option[]): [Course, (value: Course) => void] 
   return [course, choose];
 }
 
-/** With the keeper switch `leaf_log` off the leaves show as long as some were logged: recorded facts stay readable. */
-function useLeavesShown({ api, token, specimenId }: Props): boolean {
+/**
+ * With the keeper switch `leaf_log` off the leaves show as long as some were logged: recorded facts stay readable. The
+ * page of an archived plant has no leaf log.
+ */
+function useLeavesShown({ api, token, specimenId, archived }: Props): boolean {
   const on = useFeature("leaf_log");
   const logged = useRequest({
     queryKey: ["care", "leaves", specimenId],
     token,
     load: (current) => loadLeafLog(api, current, specimenId),
-    enabled: !on,
+    enabled: !on && !archived,
   });
-  return on || (logged.value?.count ?? 0) > 0;
+  return !archived && (on || (logged.value?.count ?? 0) > 0);
 }
 
-/** As the leaves, for the variegation events; with the switch on only a plant of a cultivar has them (US-VAR-07). */
-function useVariegationShown({ api, token, specimenId, variegated }: Props): boolean {
-  const on = useFeature("variegation");
+/**
+ * A plant that takes events (of a cultivar, switch on, not archived) has the list from the start; any other one as long
+ * as events are stored, so none disappears from "Verlauf" (P-10, US-VAR-07). A list that was shown stays until the layer
+ * closes: removing the last event moves nothing under the keeper.
+ */
+function useVariegationShown({ api, token, specimenId, variegated, archived }: Props): boolean {
+  const takes = useFeature("variegation") && variegated === true && !archived;
   const logged = useRequest({
     queryKey: ["care", "variegation", specimenId],
     token,
     load: (current) => loadVariegation(api, current, specimenId),
-    enabled: !on,
+    enabled: !takes,
   });
-  return on ? variegated === true : (logged.value?.events.length ?? 0) > 0;
+  const has = (logged.value?.events.length ?? 0) > 0;
+  const [hadFor, setHadFor] = useState<string | null>(null);
+  if (has && hadFor !== specimenId) setHadFor(specimenId);
+  return takes || has || hadFor === specimenId;
 }
 
 /**
  * "Verlauf" of a plant (US-QS-23, US-WAC-07, US-VAR-07): the measurements, and a switch in front of one list at a time once
  * the plant has a second one. The switch keeps its focus when the list changes, because the list is no new view
  * (route-focus). A keeper switch that is off leaves a list only while something was logged, read only (P-12, US-ONB-09).
+ * The page of an archived plant shows the measurements and the logged variegation events (US-QS-32).
  */
 export function PlantCourse(props: Props) {
   const leaves = useLeavesShown(props);
@@ -98,7 +111,7 @@ export function PlantCourse(props: Props) {
   const lists: Record<Course, ReactNode> = {
     measurements: <PlantHistory {...props} pageSize={PAGE_SIZE} />,
     leaves: <PlantLeaves {...list} />,
-    variegation: <PlantVariegation {...list} />,
+    variegation: <PlantVariegation {...list} readOnly={props.archived} />,
   };
   return (
     <Stack>

@@ -49,6 +49,12 @@ function variegationEvents(pool: Pool): SharedVariegation {
   return { of: (ownerId, ids) => events.sharedOf(ownerId, ids) };
 }
 
+/** The catalog entries of the owner's specimens by id, read in ONE statement (NFR-12, #1238). */
+async function entriesById(species: SpeciesPostgres, ownerId: string, ids: readonly string[]) {
+  const found = await species.findMany(ownerId, ids);
+  return new Map(found.flatMap((s) => (s ? [[s.id, s] as const] : [])));
+}
+
 /**
  * Wiring in the app root (ADR 0003): `social` defines the ports, `collection`, `catalog` and `account` answer them; the
  * modules do not know each other, only the app root does. The facts of a friend's specimen are read as the owner, but
@@ -80,14 +86,6 @@ export function sharingPorts(pool: Pool) {
   const privacy: PrivacySwitch = {
     everythingPrivate: async (userId) => (await profiles.find(userId))?.everythingPrivate ?? false,
   };
-  /**
-   * The approved species of the owner by id, read in ONE statement (NFR-12, #1238). Only approved names are shared: a
-   * private proposal of the owner stays unknown to friends (P-05).
-   */
-  const approvedById = async (ownerId: string, ids: readonly string[]) => {
-    const found = await species.findMany(ownerId, ids);
-    return new Map(found.flatMap((s) => (isApprovedSpecies(s) ? [[s.id, s] as const] : [])));
-  };
   const facts: SharedFacts = {
     async describe(ownerId, ids) {
       // Two statements for any number of shared specimens (NFR-12, #1238): the rows, then their species.
@@ -95,13 +93,16 @@ export function sharingPorts(pool: Pool) {
       const live = rows.filter(
         (row): row is SpecimenRow => row !== null && row.status !== SPECIMEN_STATUS_ARCHIVED,
       );
-      const approved = await approvedById(
+      const entries = await entriesById(
+        species,
         ownerId,
         live.map((row) => row.speciesId),
       );
       const out = [];
       for (const row of live) {
-        const s = approved.get(row.speciesId) ?? null;
+        // Only approved names are shared: a private proposal of the owner stays unknown to friends (P-05).
+        const entry = entries.get(row.speciesId);
+        const s = entry && isApprovedSpecies(entry) ? entry : null;
         out.push({
           id: row.id,
           // The id of an approved species only: the row of the friend's collection links to the keeper's own page of it.
@@ -112,6 +113,8 @@ export function sharingPorts(pool: Pool) {
           caughtAt: row.caughtAt,
           isCutting: row.status === SPECIMEN_STATUS_CUTTING,
           repottedAt: row.repottedAt ?? null,
+          // A cultivar proposal of the keeper counts too: its events share no name (US-VAR-07).
+          ...(entry?.cultivar ? { variegated: true as const } : {}),
         });
       }
       return out;

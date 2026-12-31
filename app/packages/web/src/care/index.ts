@@ -20,13 +20,12 @@ export const PlanLayer = lazyPage(() =>
 export const PlantGrowth = lazyPage(() =>
   import("./plant-detail/plant-growth/plant-growth").then((m) => ({ default: m.PlantGrowth })),
 );
-/** The tab "Verlauf" of a plant: the measurements, and the leaf log behind the switch "Messungen | Blätter" (US-WAC-07). */
+/**
+ * The tab "Verlauf" of a plant: the measurements, and behind a switch the leaf log (US-WAC-07) and the variegation events
+ * (US-VAR-07). With `archived` it is the read-only history on the page of an archived plant (US-QS-32, issue 1912).
+ */
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),
-);
-/** The measurements and photos of a plant as a read-only list, newest first, with no action: the history on the page of an archived plant (US-QS-32, issue 1912). */
-export const PlantHistory = lazyPage(() =>
-  import("./plant-detail/plant-history/plant-history").then((m) => ({ default: m.PlantHistory })),
 );
 /** The page "Verlauf" of a plant (`?page=verlauf`): the growth line, the curve and the readings (US-QS-32, F-0204). */
 export const PlantGrowthPage = lazyPage(() =>

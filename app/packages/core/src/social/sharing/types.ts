@@ -113,7 +113,10 @@ export interface SharedSpecimen {
 }
 
 /** The part of a specimen's facts that is not a decision of the sharing row: its flag and photo come from the row (`sharedSpecimens`). */
-export type SharedFact = Omit<SharedSpecimen, "photoShared" | "photo" | "variegationEvents">;
+export type SharedFact = Omit<SharedSpecimen, "photoShared" | "photo" | "variegationEvents"> & {
+  /** The plant's entry is a cultivar (US-VAR-01): only then are its events shared. It never reaches a friend. */
+  readonly variegated?: true;
+};
 
 /**
  * Port: the variegation events of the owner's specimens as friends may see them (US-VAR-07); the app root answers it from

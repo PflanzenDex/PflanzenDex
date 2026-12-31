@@ -67,11 +67,11 @@ function server(routes: Record<string, () => Response>): Sent[] {
 const holding = (events: VariegationEventRow[], extra: Partial<VariegationView> = {}) =>
   server({ [`GET ${EVENTS}`]: () => json(200, view(events, extra)) });
 
-const show = (on = true) =>
+const show = (on = true, readOnly = false) =>
   render(
     <MemoryRouter>
       <FeaturesProvider features={{ variegation: on }}>
-        <PlantVariegation api={API} token={TOKEN} specimenId="e1" />
+        <PlantVariegation api={API} token={TOKEN} specimenId="e1" readOnly={readOnly} />
       </FeaturesProvider>
     </MemoryRouter>,
   );
@@ -307,22 +307,52 @@ describe("US-VAR-07 correcting and removing an event needs the keeper's confirma
 });
 
 describe("US-VAR-07 where no event can be logged", () => {
-  const expectReadOnly = async () => {
+  const expectNoLogging = async () => {
     expect(await screen.findByText("Halbmondblatt")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ereignis eintragen" })).toBeNull();
+  };
+  const expectReadOnly = async () => {
+    await expectNoLogging();
     expect(screen.queryByRole("button", { name: EDIT })).toBeNull();
     expect(screen.queryByRole("button", { name: REMOVE })).toBeNull();
   };
 
-  it("US-VAR-07 a plant that is not of a cultivar offers no logging", async () => {
+  it("US-VAR-07 a plant whose entry is no cultivar offers no logging, but its events can be corrected and removed (P-10)", async () => {
     holding([event(3)], { variegated: false });
     show();
-    await expectReadOnly();
+    await expectNoLogging();
+    expect(screen.getByRole("button", { name: EDIT })).toBeTruthy();
+    expect(screen.getByRole("button", { name: REMOVE })).toBeTruthy();
+  });
+
+  it("US-VAR-07 after a removal where nothing is logged any more the focus stays on the history (US-QS-08)", async () => {
+    let events = [event(3)];
+    server({
+      [`GET ${EVENTS}`]: () => json(200, view(events, { variegated: false })),
+      [`DELETE ${EVENTS}/${event(3).id}`]: () => {
+        events = [];
+        return json(200, { id: event(3).id });
+      },
+    });
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole("button", { name: REMOVE }));
+    const ask = await screen.findByRole("dialog", { name: "Ereignis entfernen?" });
+    await user.click(within(ask).getByRole("button", { name: "Ereignis entfernen" }));
+    expect(await screen.findByText("Noch kein Ereignis eingetragen.")).toBeTruthy();
+    const history = screen.getByRole("region", { name: "Panaschierung" });
+    await waitFor(() => expect(document.activeElement).toBe(history));
   });
 
   it("US-ONB-09 · US-VAR-07 with the keeper switch off the logged events stay readable without the writes", async () => {
     holding([event(3)], { keeperOff: true });
     show(false);
+    await expectReadOnly();
+  });
+
+  it("US-VAR-07 · US-QS-32 the events of an archived plant are read only", async () => {
+    holding([event(3)]);
+    show(true, true);
     await expectReadOnly();
   });
 });

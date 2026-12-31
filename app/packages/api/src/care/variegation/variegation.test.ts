@@ -275,6 +275,45 @@ describe("US-VAR-07 the variegation events through the API", () => {
     expect((await history(subA, plant)).events).toEqual([]);
   });
 
+  it("US-VAR-07 a malformed plant id is not found, never a server error (P-04)", async () => {
+    for (const path of [events("abc"), "/specimens/abc/leaves"])
+      expect((await call(subA, "GET", path)).status, path).toBe(404);
+  });
+
+  it("US-VAR-07 where the entry is no cultivar any more the events stay, to be corrected and removed, not logged (P-10)", async () => {
+    const [plant, plain] = [await newPlant(subA), await newPlant(subA, false)];
+    const id = await logged(subA, plant);
+    // What a catalog merge into a species that is no cultivar does to the plant.
+    await admin.query(
+      "update specimen set species_id = (select species_id from specimen where id = $2) where id = $1",
+      [plant, plain],
+    );
+    expect(await history(subA, plant)).toMatchObject({ variegated: false, events: [{ id }] });
+    expect(await log(subA, plant)).toMatchObject({
+      body: { error: { code: "variegation.not_variegated" } },
+    });
+    expect((await correct(subA, plant, id)).status).toBe(200);
+    expect((await remove(subA, plant, id)).status).toBe(200);
+  });
+
+  it("US-VAR-07 · US-QS-32 an archived plant keeps its events and their photos readable, and takes no write", async () => {
+    const plant = await newPlant(subA);
+    const id = await logged(subA, plant);
+    expect((await upload(subA, plant, id, await jpeg(30))).status).toBe(201);
+    const archived = await call(subA, "POST", `/specimens/${plant}/archive`, {
+      body: { timeZone: "Europe/Berlin", reason: "abgegeben" },
+    });
+    expect(archived.status).toBe(200);
+    expect((await history(subA, plant)).events).toMatchObject([{ id }]);
+    const photo = await app.request(`${events(plant)}/${id}/photo?size=thumb`, {
+      headers: { authorization: `Bearer valid:${subA}` },
+    });
+    expect(photo.status).toBe(200);
+    expect(await remove(subA, plant, id)).toMatchObject({
+      body: { error: { code: "specimen.archived" } },
+    });
+  });
+
   it("US-VAR-07 another account gets not found on every route and the event stays (P-04)", async () => {
     const plant = await newPlant(subA);
     const id = await logged(subA, plant, { note: "Nur meine" });

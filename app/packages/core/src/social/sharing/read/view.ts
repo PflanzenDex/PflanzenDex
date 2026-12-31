@@ -37,9 +37,9 @@ function eventsFact(events: readonly SharedVariegationEvent[] | undefined) {
 /**
  * The one projection of shared rows to what a friend sees (US-SOZ-04, P-05): the whitelisted facts of each shared specimen,
  * the photo flag of its row, only with `Share_Photos` the version of its photo, and the type and date of its variegation
- * events (US-VAR-07). The friend's view and the owner's preview both map their rows here, so the preview can never show
- * more than a friend gets. A specimen without facts (archived, deleted) is left out. The photos are asked in one read for
- * the specimens whose row shares them; a private photo is never read.
+ * events (US-VAR-07), these only while its entry is a cultivar. The friend's view and the owner's preview both map their
+ * rows here, so the preview can never show more than a friend gets. A specimen without facts (archived, deleted) is left
+ * out. The photos are asked in one read for the specimens whose row shares them; a private photo is never read.
  */
 async function sharedSpecimens(
   deps: Pick<FriendViewDependencies, "facts" | "photos" | "variegation">,
@@ -50,12 +50,10 @@ async function sharedSpecimens(
     ownerId,
     rows.map((r) => r.specimenId),
   );
+  const cultivars = described.filter((f) => f.variegated).map((f) => f.id);
   const events =
-    deps.variegation && described.length > 0
-      ? await deps.variegation.of(
-          ownerId,
-          described.map((f) => f.id),
-        )
+    deps.variegation && cultivars.length > 0
+      ? await deps.variegation.of(ownerId, cultivars)
       : undefined;
   const photos = new Map(rows.map((r) => [r.specimenId, r.photos]));
   const sharedPhotoIds = described.filter((f) => photos.get(f.id) === true).map((f) => f.id);
@@ -77,7 +75,7 @@ async function sharedSpecimens(
       ...(f.speciesId === undefined ? {} : { speciesId: f.speciesId }),
       photoShared,
       photo: name === undefined ? null : photoVersion(name),
-      ...eventsFact(events?.get(f.id)),
+      ...eventsFact(f.variegated ? events?.get(f.id) : undefined),
     };
   });
 }

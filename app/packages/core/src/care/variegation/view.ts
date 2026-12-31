@@ -1,6 +1,7 @@
 // The variegation history of one plant (US-VAR-07): read on every request, newest event first. US-VAR-08 will read the
 // same events; no warning and no judgement is computed here.
 import type { SpecimenStore, SpeciesSource } from "../../collection";
+import { isId } from "../../kernel";
 import type { VariegationStore, VariegationView } from "./types";
 import { isVariegated } from "./variegated";
 
@@ -22,7 +23,8 @@ export async function variegationView(
   userId: string,
   specimenId: string,
 ): Promise<VariegationView | null> {
-  const specimen = await deps.specimens.find(userId, specimenId);
+  if (!isId(specimenId)) return null;
+  const specimen = await deps.specimens.find(userId, specimenId.toLowerCase());
   if (!specimen) return null;
   const [variegated, keeperOff, events] = await Promise.all([
     isVariegated(deps.species, userId, specimen.speciesId),

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { variegationView } from "../index";
 import { SpecimenStub } from "../shared/test-helpers";
 import { InMemoryVariegation, variegatedSpecies } from "../shared/variegation-test-helpers";
@@ -55,5 +55,21 @@ describe("US-VAR-07 the variegation history of a plant", () => {
     await add("2026-10-01", "half_moon_leaf");
     expect(await view("ben", E1)).toBeNull();
     expect(await view("anna", "00000000-0000-4000-8000-000000000099")).toBeNull();
+  });
+
+  it("US-VAR-07 a malformed plant id answers like a missing one and reaches no store (P-04)", async () => {
+    const find = vi.fn(async () => Promise.reject(new Error("invalid input syntax for type uuid")));
+    const r = await variegationView(
+      {
+        events,
+        specimens: { find },
+        species: variegatedSpecies(true),
+        keeperOff: async () => false,
+      },
+      "anna",
+      "abc",
+    );
+    expect(r).toBeNull();
+    expect(find).not.toHaveBeenCalled();
   });
 });
