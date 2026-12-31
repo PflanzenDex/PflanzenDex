@@ -54,16 +54,34 @@ function git(cwd, args) {
 function makeRepo(t, name) {
   const dir = mkdtempSync(join(tmpdir(), `${name}-`));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  // Round 6: the bare origin of setOrigin lives beside the checkout; it is removed with it.
+  t.after(() => rmSync(`${dir}-origin.git`, { recursive: true, force: true }));
   git(dir, ["init", "-q", "-b", "main"]);
   git(dir, ["commit", "-q", "--allow-empty", "-m", "init"]);
   return dir;
 }
 
+/** Round 6 (fixture): a real origin, a bare repository beside the checkout, as in a clone. The checkout pushes its HEAD as
+ * dev and fetches it; the hook seals that commit by itself on its first call (git ls-remote), so no test writes a record. */
+function setOrigin(dir) {
+  git(dir, ["init", "-q", "--bare", `${dir}-origin.git`]);
+  git(dir, ["remote", "add", "origin", `${dir}-origin.git`]);
+  publishDev(dir);
+}
+
+/** Round 6 (fixture): origin/dev becomes the HEAD of `dir`, as after a merge into dev: push it and fetch it back. */
+function publishDev(dir) {
+  git(dir, ["push", "-q", "origin", "HEAD:refs/heads/dev"]);
+  git(dir, ["fetch", "-q", "origin"]);
+}
+
 /** The main checkout and one worktree under .worktrees/x, as agents work (AGENTS.md, rule 5). origin/dev is the base of the
- * branch, so a gate file that differs from it is a change of the branch (issue 2554). */
-function checkout(t) {
+ * branch, so a gate file that differs from it is a change of the branch (issue 2554). `origin: false` keeps a checkout
+ * without any origin remote, the case that the fail-closed tests name. */
+function checkout(t, { origin = true } = {}) {
   const main = makeRepo(t, "hook-main");
-  git(main, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  if (origin) setOrigin(main);
+  else git(main, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
   const wt = join(main, ".worktrees", "x");
   git(main, ["worktree", "add", "-q", "-b", "fix/x", wt]);
   // The stored state of the gate files starts here (round 3): the first Bash call refuses once, and the next one is judged.
@@ -131,15 +149,16 @@ test("US-QG-07, FR-QG-17: a session in the main checkout asks before an edit of 
 const MIGRATIONS = "app/packages/db/migrations";
 
 /** A worktree with 0001_dev.sql on origin/dev, 0002_branch.sql committed on the branch only, and 0003_new.sql in no commit. */
-function migrationStates(t) {
-  const { main, wt } = checkout(t);
+function migrationStates(t, { origin = true } = {}) {
+  const { main, wt } = checkout(t, { origin });
   const commit = (name) => {
     writeMigration(wt, name);
     git(wt, ["add", "--", `${MIGRATIONS}/${name}`]);
     git(wt, ["commit", "-q", "-m", name]);
   };
   commit("0001_dev.sql");
-  git(wt, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  if (origin) publishDev(wt);
+  else git(wt, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
   commit("0002_branch.sql");
   writeMigration(wt, "0003_new.sql");
   return { main, wt, at: (name) => join(wt, MIGRATIONS, name) };
@@ -161,7 +180,8 @@ test("US-QG-07, US-DEV-07: an edit of a migration that is only on the branch ask
 });
 
 test("US-QG-07, US-DEV-07: without origin/dev a committed migration counts as applied (fail closed)", (t) => {
-  const { wt, at } = migrationStates(t);
+  // No origin remote at all: nothing can seal origin/dev, so the branch's migration counts as applied (round 6).
+  const { wt, at } = migrationStates(t, { origin: false });
   git(wt, ["update-ref", "-d", "refs/remotes/origin/dev"]);
   assertDenies(guard(wt, { file_path: at("0002_branch.sql") }));
 });
@@ -266,7 +286,7 @@ test("US-QG-07, US-DEV-07: a committed migration in the main checkout is denied"
   const file_path = writeMigration(main, "0001_fixture.sql");
   git(main, ["add", "--", "app/packages/db/migrations/0001_fixture.sql"]);
   git(main, ["commit", "-q", "-m", "fixture"]);
-  git(main, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  publishDev(main);
   assertDenies(guard(main, { file_path }));
 });
 
@@ -481,7 +501,7 @@ function gateFiles(wt) {
   for (const file of Object.values(files)) writeFileSync(file, "x\n");
   git(wt, ["add", "--", "Makefile", ".githooks", ".github"]);
   git(wt, ["commit", "-q", "-m", "gate files"]);
-  git(wt, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  publishDev(wt);
   // The files are committed after the stored state: store their state again (round 3).
   runHook("guard-bash", wt, { command: "true" });
   runHook("guard-bash", wt, { command: "true" });

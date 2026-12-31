@@ -28,6 +28,7 @@ const git = (root, args) =>
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), "gate-merge-base-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => rmSync(`${root}-origin.git`, { recursive: true, force: true }));
   git(root, ["init", "-q", "-b", "main"]);
   writeFileSync(join(root, "Makefile"), "all:\n");
   writeFileSync(join(root, ".gitignore"), ".worktrees/\n");
@@ -35,8 +36,17 @@ function repo(t) {
   writeFileSync(join(root, ".claude/hooks/rules.test.mjs"), "// test\n");
   git(root, ["add", "-A"]);
   git(root, ["commit", "-q", "-m", "init"]);
-  git(root, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  // Round 6 (fixture): a real origin beside the checkout; origin/dev is fetched from it and the hook seals it on its first call.
+  git(root, ["init", "-q", "--bare", `${root}-origin.git`]);
+  git(root, ["remote", "add", "origin", `${root}-origin.git`]);
+  publishDev(root, "HEAD");
   return root;
+}
+
+/** Round 6 (fixture): origin/dev becomes `ref` (a commit of the checkout), as after a merge into dev: push it and fetch it. */
+function publishDev(root, ref) {
+  git(root, ["push", "-q", "origin", `${ref}:refs/heads/dev`]);
+  git(root, ["fetch", "-q", "origin"]);
 }
 
 function call(root, command = "pnpm test", who = {}) {
@@ -72,7 +82,7 @@ function claimedThenDevMoves(root, name) {
   git(root, ["worktree", "add", "-q", "-b", `side-${name}`, side, "origin/dev"]);
   writeFileSync(join(side, "Makefile"), `all:\n${name}:\n`);
   git(side, ["commit", "-q", "-am", "dev change"]);
-  git(root, ["update-ref", "refs/remotes/origin/dev", `side-${name}`]);
+  publishDev(root, `side-${name}`);
   git(root, ["worktree", "remove", "--force", side]);
   return folder;
 }

@@ -379,14 +379,28 @@ const git = (cwd, ...args) =>
     cwd,
     stdio: "ignore",
   });
+// Round 6 (test fixture): every folder of this file, the work folder and its bare origin, is removed when the file's run ends.
+const made = [];
+process.on("exit", () => {
+  for (const folder of made) fs.rmSync(folder, { recursive: true, force: true });
+});
 function fixtureRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hook-holes-3151-"));
+  made.push(dir);
   git(dir, "init", "-q");
   fs.mkdirSync(path.join(dir, "app"));
   fs.writeFileSync(path.join(dir, "app/README.md"), "# app\n");
   git(dir, "add", "-A");
   git(dir, "commit", "-qm", "dev");
-  git(dir, "update-ref", "refs/remotes/origin/dev", "HEAD");
+  // A real origin, as in a clone. origin/dev is fetched from it. The hook refuses the first command once with the address of origin and
+  // records it by itself (issue 3429, review 5); no record is written by the test.
+  const origin = `${dir}-origin.git`;
+  made.push(origin);
+  git(dir, "init", "-q", "--bare", origin);
+  git(dir, "remote", "add", "origin", origin);
+  git(dir, "push", "-q", "origin", "HEAD:refs/heads/dev");
+  git(dir, "fetch", "-q", "origin");
+  assert.equal(guardBash(dir, "echo one"), "deny", "the first check shows the address of origin");
   return dir;
 }
 // The permission decision that run.mjs guard-bash gives to one Bash command, or "none" when it asks nothing.
