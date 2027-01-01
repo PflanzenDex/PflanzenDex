@@ -15,7 +15,7 @@ type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-ex
 const ISSUER = "https://login.example/realms/pflanzendex";
 const RESOURCE = "https://pflanzendex.example/api/mcp";
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
-const UNNAMED = "Unbenannter KI-Client"; // the name of a client whose token declares none (US-KI-07, issue 3397)
+const STATED = "e2e"; // the name the client states in its clientInfo at initialize (US-KI-07, issue 3397)
 const sub = `e2e-mcp-${randomUUID()}`;
 let pool: Pool;
 let server: ServerType;
@@ -149,7 +149,7 @@ describe("FR-KI-06 US-KI-07 an MCP client connects end to end", () => {
     expect(call.body).toMatchObject({
       jsonrpc: "2.0",
       id: 3,
-      result: { isError: false, structuredContent: { client: UNNAMED, rights: "drafts" } },
+      result: { isError: false, structuredContent: { client: STATED, rights: "drafts" } },
     });
     const status = await send(
       token,

@@ -14,7 +14,7 @@ import { errorBody, statusFor } from "./error-http";
 import { READ_RETRY_AFTER_SECONDS } from "./upload-limits";
 
 /**
- * The version of the running API: `APP_VERSION`, the tag the deploy builds from (`deploy.sh`), the same variable the
+ * The version of the running API: `APP_VERSION`, the version name the Deploy workflow sets, the same variable the
  * health endpoint reports. `unknown` when none is set (P-08). Error logs name it, so an error report says which build
  * failed (US-DEV-06).
  */

@@ -396,10 +396,10 @@ describe("US-QS-34 a write on the plant page keeps the order of the list", () =>
     await userEvent.click(screen.getByRole("button", { name: "Blatt öffnen" }));
     expect(address()).toContain("sheet=gibt-es-nicht");
     await close();
-    // The close drops the parts a layer owns, the plant's tab among them (`LAYER_PARTS`).
-    expect(address()).toBe(plant("e1"));
+    // The close keeps the chosen tab of the plant (issue 3467), and the next plant opens on it.
+    expect(address()).toBe(plant("e1", "?tab=verlauf"));
     await userEvent.click(next());
-    expect(address()).toBe(plant("e2"));
+    expect(address()).toBe(plant("e2", "?tab=verlauf"));
   }, 15_000);
 
   it("US-QS-34 also when the entry itself names that sheet", async () => {

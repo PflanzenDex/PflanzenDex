@@ -1,12 +1,10 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "react-router";
 import { PARAM as SHEET_PARAM } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
-import type { UnsavedGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
-import { preloadUnsavedQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/unsaved-question";
-import { useQuestion } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-question/use-question";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { focusOnBack } from "@/shared/platform/routing/route-focus/view-start";
+import { useWalkGuard } from "./use-walk-guard";
 import { walkOrderOf, walkRowId } from "./walk-order";
 import type { WalkWay } from "./walk-step/walk-step";
 
@@ -24,6 +22,8 @@ export type WalkOptions = {
   held?: boolean;
   /** The query parameters a neighbour keeps, such as the chosen tab; every other part of the address is dropped. */
   keep?: readonly string[];
+  /** The address of the list under the page, for a direct link with typed input (SG-NAV-05). */
+  below: string;
 };
 
 /**
@@ -77,26 +77,6 @@ function useStepWish() {
   return [wish, setWish] as const;
 }
 
-/** The unsaved input of the page (SG-FORM-06): its inline forms report it, and a step asks before it discards it. */
-function useStepGuard() {
-  const dirty = React.useRef(false);
-  const question = useQuestion(dirty);
-  const guard = React.useMemo<UnsavedGuard>(
-    () => ({
-      setDirty: (value) => {
-        dirty.current = value;
-        if (value) preloadUnsavedQuestion();
-      },
-      // A cancel of a form of the page runs at once, as on every page without a layer.
-      leave: (action) => action(),
-      setStepBack: () => undefined,
-    }),
-    [],
-  );
-  const beforeLeaving = (step: () => void) => (dirty.current ? question.ask(step) : step());
-  return { guard, beforeLeaving, ...question };
-}
-
 /** Says what shows once the neighbour a step went to knows its name. */
 function useSayArrival(id: string) {
   const say = useSay();
@@ -118,7 +98,8 @@ function useSayArrival(id: string) {
  * returns to the list, which then gives the row of the last shown page the focus (`walkRowId`). Without an order there are
  * no neighbours. Use it with `WalkArea` (swipe and question) and `WalkStep` (the controls of the bar).
  */
-export function useWalk({ id, address, off = false, held = false, keep = [] }: WalkOptions) {
+export function useWalk(options: WalkOptions) {
+  const { id, address, off = false, held = false, keep = [] } = options;
   const location = useLocation();
   const navigate = useNavigate();
   const order = useWalkOrder();
@@ -127,7 +108,8 @@ export function useWalk({ id, address, off = false, held = false, keep = [] }: W
   const next = at >= 0 ? order[at + 1] : undefined;
   const box = React.useRef<HTMLDivElement>(null);
   const [wish, setWish] = useStepWish();
-  const { guard, beforeLeaving, asking, keep: stay, discard } = useStepGuard();
+  const guarded = useWalkGuard(options.below);
+  const { beforeLeaving } = guarded;
   const { awaited, shown } = useSayArrival(id);
   const opened = !off && walkOrderOf(location.state).length > 0;
   React.useEffect(() => {
@@ -159,10 +141,15 @@ export function useWalk({ id, address, off = false, held = false, keep = [] }: W
     wish,
     shown,
     box,
-    guard,
-    asking,
-    stay,
-    discard,
+    guard: guarded.guard,
+    beforeLeaving,
+    keepGuarding: guarded.keepGuarding,
+    typed: guarded.typed,
+    dirty: guarded.dirty,
+    ask: guarded.ask,
+    asking: guarded.asking,
+    stay: guarded.keep,
+    discard: guarded.discard,
   };
 }
 

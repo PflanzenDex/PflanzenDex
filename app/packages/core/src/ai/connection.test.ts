@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execute, type Operation } from "../kernel";
 import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAllowAgain, aiConnections, aiRevoke, aiSetRights, authorizeClient } from "./connection";
+import { UNNAMED_AI_CLIENT } from "./connection.client-name";
 import { InMemoryConnections } from "./test-helpers";
 
 const now = new Date("2026-10-10T08:00:00Z");
@@ -27,7 +28,6 @@ const client = (
 ) => ({
   userId,
   clientId: "https://claude.ai/oauth/client",
-  clientName: "Claude",
   scope,
   needs,
   now: at,
@@ -41,7 +41,7 @@ describe("US-KI-07 connect the AI client", () => {
     const list = await aiConnections({ connections }, "anna");
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({
-      clientName: "Claude",
+      clientName: UNNAMED_AI_CLIENT,
       rights: "drafts",
       requestedRights: "write",
     });
@@ -113,7 +113,7 @@ describe("US-KI-07 connect the AI client", () => {
     await authorizeClient({ connections }, client("anna", "pflanzen:draft", "read", later));
     const row = await only(connections, "anna");
     expect(row).toMatchObject({
-      clientName: "Claude",
+      clientName: UNNAMED_AI_CLIENT,
       rights: "drafts",
       createdAt: now.toISOString(),
       lastUse: later.toISOString(),

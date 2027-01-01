@@ -10,11 +10,11 @@
 # Env:   SMOKE_RETRIES (default 15), SMOKE_DELAY seconds between tries (default 2),
 #        SMOKE_CURL_OPTS extra curl options for the app (e.g. -k for the local Caddy CA),
 #        SMOKE_DETAILS_CMD command that prints the /health/details JSON; the proxy does not serve it on the public
-#        name (#759), so deploy.sh reads it inside the api container. Default: curl <base-url>/health/details.
-#        SMOKE_USER, SMOKE_PASSWORD the tester account (app/config/deploy/.env on the host, created by
+#        name (#759), so remote-deploy.sh reads it inside the api container. Default: curl <base-url>/health/details.
+#        SMOKE_USER, SMOKE_PASSWORD the tester account (from the GitHub environment of the run; created by
 #        keycloak/smoke-user.sh),
 #        SMOKE_AUTH_URL the sign-in service as this host reaches it (default AUTH_URL), SMOKE_AUTH_CURL_OPTS its curl
-#        options (deploy.sh sets the Host header behind the proxy), SMOKE_APP_URL the app address that the sign-in service
+#        options (remote-deploy.sh sets the Host header behind the proxy), SMOKE_APP_URL the app address that the sign-in service
 #        has as redirect (default APP_URL).
 set -uo pipefail
 
