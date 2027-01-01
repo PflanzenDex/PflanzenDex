@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createFixtureSpeciesAt } from "../fixtures.ts";
+import { createFixtureReviewedSpeciesAt } from "../fixtures.ts";
 import { SpecimenPostgres } from "../collection/index.ts";
 import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { ActiveSpeciesPostgres } from "./index.ts";
@@ -27,7 +27,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   specimens = new SpecimenPostgres(pool);
   active = new ActiveSpeciesPostgres(pool);
   for (const id of [anna, ben, solo])

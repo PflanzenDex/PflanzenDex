@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
-import { createFixtureSpeciesAt } from "../fixtures.ts";
+import { createFixtureReviewedSpeciesAt } from "../fixtures.ts";
 import { SpecimenPostgres, type SpecimenRow } from "./specimens.ts";
 
 // US-BES-03: markers per species and renaming (real PostgreSQL, `make db-up`).
@@ -33,7 +33,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   specimens = new SpecimenPostgres(pool);
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));

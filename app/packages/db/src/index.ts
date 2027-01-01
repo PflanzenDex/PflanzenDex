@@ -17,3 +17,8 @@ export * from "./achievements/index.ts";
 export * from "./privacy/index.ts";
 export * from "./pokedex/index.ts";
 export { findSchemaViolations } from "./schema-check.ts";
+// The approved example species of the fixtures (the db and api suites; a keeper writes only on a species it sees).
+export {
+  FIXTURE_REVIEWED_SPECIES_ID,
+  createFixtureReviewedSpeciesAt,
+} from "./fixtures-reviewed-species.ts";
