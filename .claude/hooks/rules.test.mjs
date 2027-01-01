@@ -82,6 +82,23 @@ test("US-QG-07: gate configs need a human confirmation, ordinary code does not",
   }
 });
 
+test("US-QG-07 (issue 2148): every shell script in tools/lint/ is a gate file that asks a human; its test is a gate file that asks nothing", () => {
+  for (const f of [
+    "tools/lint/heavy-lock.sh",
+    "tools/lint/heavy-lock.run.sh",
+    "tools/lint/image-scan.sh",
+    "tools/lint/any-new-check.sh",
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+    assert.equal(asksBeforeEdit(f), true, f);
+  }
+  assert.equal(isGateFile("tools/lint/heavy-lock.test.mjs"), true);
+  assert.equal(asksBeforeEdit("tools/lint/heavy-lock.test.mjs"), false);
+  for (const f of ["tools/repo/worktree-new.sh", "docs/tools/lint/heavy-lock.sh"]) {
+    assert.equal(isGateFile(f), false, f);
+  }
+});
+
 test("US-QG-07 (issue 2381): the root AGENTS.md is a gate file that asks a human; a nested AGENTS.md and a backup are not", () => {
   assert.equal(isGateFile("AGENTS.md"), true);
   assert.equal(asksBeforeEdit("AGENTS.md"), true);
