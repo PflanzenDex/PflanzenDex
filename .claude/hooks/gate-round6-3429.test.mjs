@@ -341,14 +341,14 @@ function otherRemotes(base, origin, R) {
 }
 
 // The git calls of one hook run that ask the real remote for dev (`ls-remote --get-url` asks no remote). Round 7 (review 3, finding 2c):
-// the call names the program at the other end, so that remote.origin.uploadpack cannot replace it.
-const DEV_QUESTION = "ls-remote --upload-pack=git-upload-pack origin refs/heads/dev";
+// the call names the program at the other end, so that remote.origin.uploadpack cannot replace it. Issue 3446: it names the URL of origin.
+const DEV_QUESTION = /^ls-remote --upload-pack=git-upload-pack -- \S+ refs\/heads\/dev$/;
 function remoteQuestions(log) {
   if (!fs.existsSync(log)) return 0;
   return fs
     .readFileSync(log, "utf8")
     .split("\n")
-    .filter((line) => line === DEV_QUESTION).length;
+    .filter((line) => DEV_QUESTION.test(line)).length;
 }
 
 test("3429 M3: one hook run asks the real remote once for all worktrees of one origin URL", () => {
