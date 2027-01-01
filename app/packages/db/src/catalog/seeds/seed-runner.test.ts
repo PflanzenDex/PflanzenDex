@@ -228,6 +228,35 @@ describe("FR-BES-29 US-VAR-01 the sources of the trade names of a cultivar", () 
       expect(reports?.map((r) => r.state)).toEqual(reports?.map(() => "applied"));
       expect(reports?.flatMap((r) => r.skipped)).toEqual([]);
       expect(reports?.flatMap((r) => r.heldTradeNames)).toEqual([]);
+
+      // US-BES-12: the species and its cultivar are two entries; the cultivar takes its family from the linked species.
+      const monstera = await db.admin.query<{
+        entry_kind: string;
+        latin_name: string;
+        parent_name: string | null;
+        family: string | null;
+      }>(
+        `select c.entry_kind, c.latin_name, p.latin_name as parent_name,
+                coalesce(p.family_latin, c.family_latin) as family
+           from species c
+           left join species p on p.id = c.parent_species_id
+          where c.latin_name in ('Monstera deliciosa', 'Monstera deliciosa ''Albo Variegata''')
+          order by c.entry_kind`,
+      );
+      expect(monstera.rows).toEqual([
+        {
+          entry_kind: "cultivar",
+          latin_name: "Monstera deliciosa 'Albo Variegata'",
+          parent_name: "Monstera deliciosa",
+          family: "Araceae",
+        },
+        {
+          entry_kind: "species",
+          latin_name: "Monstera deliciosa",
+          parent_name: null,
+          family: "Araceae",
+        },
+      ]);
     } finally {
       await db.drop();
     }
@@ -365,6 +394,49 @@ describe("US-BES-12 the seed runner", () => {
       expect(rules).toContain("duplicate");
       expect(await count(db, "species")).toBe(0);
       expect(await count(db, "catalog_seed_history")).toBe(0);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-BES-12 a row that the database refuses rolls back its whole version and keeps the versions before it", async () => {
+    const db = await freshDb();
+    try {
+      await db.owner.query(
+        "alter table species add constraint seed_test_refuses check (genus <> 'Monstera')",
+      );
+      const run = applySeeds(
+        db.owner,
+        [
+          file("V001__first.json", [species("Ficus elastica", 41)]),
+          file("V002__second.json", [species("Aloe vera", 42), species("Monstera deliciosa", 43)]),
+        ],
+        db.operator,
+        TODAY,
+      );
+      await expect(run).rejects.toThrow("seed_test_refuses");
+      const names = await db.admin.query<{ latin_name: string }>("select latin_name from species");
+      expect(names.rows).toEqual([{ latin_name: "Ficus elastica" }]);
+      const history = await db.admin.query<{ name: string }>(
+        "select name from catalog_seed_history",
+      );
+      expect(history.rows).toEqual([{ name: "V001__first.json" }]);
+    } finally {
+      await db.drop();
+    }
+  }, 120_000);
+
+  it("US-BES-12 two processes that start at the same time apply a seed once; the other finds it applied", async () => {
+    const db = await freshDb();
+    try {
+      const files = [file("V001__start-list.json", [species("Aloe vera", 42)])];
+      const runs = await Promise.all([
+        applySeeds(db.owner, files, db.operator, TODAY),
+        applySeeds(db.owner, files, db.operator, TODAY),
+      ]);
+      expect(runs.map(([r]) => r?.state).sort()).toEqual(["applied", "unchanged"]);
+      expect(await count(db, "species")).toBe(1);
+      expect(await count(db, "catalog_seed_history")).toBe(1);
     } finally {
       await db.drop();
     }
