@@ -76,6 +76,21 @@ function photoPathOf(card: Card, friendId: string): string | undefined {
 }
 
 /**
+ * The walk of the species page over the shown rows (US-QS-34): each species with a page once, in their order. Several cards
+ * can name one species: the first shown one alone carries the id of its row, so no id is twice on the page.
+ */
+export function speciesWalk(shown: readonly Card[]) {
+  const first = new Map<string, Card>();
+  for (const card of shown)
+    if (typeof card.speciesId === "string" && !first.has(card.speciesId))
+      first.set(card.speciesId, card);
+  return {
+    order: [...first.keys()],
+    rowIds: new Map([...first].map(([id, card]) => [card, walkRowId(id)])),
+  };
+}
+
+/**
  * One species of a friend's collection as a flat object row (US-SOZ-07, US-QS-32, SG-LIST-03). The thumbnail is the photo the
  * friend shares, else the catalog picture, else the drawn placeholder (SG-PHOTO-03). The whole row opens the species page of
  * the Sammlung (SG-TOUCH-02); a species the friends do not know has no page, so its row is no link (P-08). The one trailing
@@ -90,6 +105,8 @@ export function FriendSpeciesRow(props: {
   onWish: (card: Card) => void;
   /** The species ids of the shown rows that have a page: its neighbours on the species page (US-QS-34). */
   order: readonly string[];
+  /** The id by which a Back from that walk finds the row; see `speciesWalk`. */
+  rowId: string | undefined;
 }) {
   const { card } = props;
   const path = photoPathOf(card, props.friendId);
@@ -102,7 +119,7 @@ export function FriendSpeciesRow(props: {
   return (
     <ObjectRow
       rootRef={ref}
-      id={typeof card.speciesId === "string" ? walkRowId(card.speciesId) : undefined}
+      id={props.rowId}
       src={photo ?? card.imageUrl ?? undefined}
       to={page?.to}
       linkState={page && walkState(props.order, page.state)}

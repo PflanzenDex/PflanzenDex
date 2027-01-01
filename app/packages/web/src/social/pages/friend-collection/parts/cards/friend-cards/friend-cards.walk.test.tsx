@@ -38,7 +38,7 @@ const CARDS = [
   card("sp-efeu", "Efeutute", false),
 ];
 
-const open = () =>
+const open = (cards: readonly FriendCard[] = CARDS) =>
   render(
     <QueryClientProvider client={createQueryClient()}>
       <AnnouncerProvider>
@@ -47,7 +47,7 @@ const open = () =>
           <FriendCards
             name="Anna"
             friendId="f1"
-            cards={CARDS}
+            cards={cards}
             api="http://api"
             token={async () => "tok"}
           />
@@ -77,5 +77,18 @@ describe("US-QS-34 the species rows of a friend's collection pass their order to
     await choose(/Efeutute/);
 
     expect(passed()).toEqual(["sp-aloe", "sp-efeu"]);
+  });
+
+  it("US-QS-34 a species on several rows has its row id once, on the first shown one", async () => {
+    const rowsOfAloe = () => document.querySelectorAll(`[id="${walkRowId("sp-aloe")}"]`);
+    open([...CARDS, card("sp-aloe", "Zwergaloe", true)]);
+
+    expect(rowsOfAloe()).toHaveLength(1);
+    expect(rowsOfAloe()[0]?.textContent).toContain("Latin Aloe");
+
+    await userEvent.click(screen.getByRole("button", { name: "Hast du auch" }));
+
+    expect(rowsOfAloe()).toHaveLength(1);
+    expect(rowsOfAloe()[0]?.textContent).toContain("Latin Zwergaloe");
   });
 });

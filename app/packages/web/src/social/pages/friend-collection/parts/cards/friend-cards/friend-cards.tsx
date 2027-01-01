@@ -13,7 +13,7 @@ import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/spe
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
-import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
+import { FriendSpeciesRow, speciesWalk } from "../friend-species-row/friend-species-row";
 import { sharedFieldsText } from "../../../../../parts/shared-fields/shared-fields";
 import table from "../../../../../social.de.json";
 
@@ -53,9 +53,7 @@ function cardKeys(cards: readonly Card[]): Map<Card, string> {
 function useShownCards(cards: readonly Card[], filter: Filter) {
   const keys = useMemo(() => cardKeys(cards), [cards]);
   const shown = visible(cards, filter);
-  // The walk of the species page (US-QS-34): each species with a page once, in the shown order.
-  const order = [...new Set(shown.flatMap((c) => (c.speciesId === null ? [] : [c.speciesId])))];
-  return { shown, order, cardKey: (card: Card) => keys.get(card) ?? baseKey(card) };
+  return { shown, ...speciesWalk(shown), cardKey: (card: Card) => keys.get(card) ?? baseKey(card) };
 }
 
 /**
@@ -138,7 +136,7 @@ export function FriendCards(props: {
 }) {
   const wish = useWriteAction(props.token, () => undefined);
   const [filter, setFilter] = useState<Filter>("all");
-  const { shown, order, cardKey } = useShownCards(props.cards, filter);
+  const { shown, order, rowIds, cardKey } = useShownCards(props.cards, filter);
   const size = useRowPageSize();
   const access = { api: props.api, token: props.token };
   return (
@@ -164,6 +162,7 @@ export function FriendCards(props: {
             <FriendSpeciesRow
               card={c}
               order={order}
+              rowId={rowIds.get(c)}
               friendId={props.friendId}
               access={access}
               busy={wish.running}
