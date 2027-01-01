@@ -4,6 +4,7 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
 import { pushedPageLink } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Badge } from "@/shared/ui/badge";
@@ -87,6 +88,8 @@ export function FriendSpeciesRow(props: {
   access: PhotoAccess;
   busy: boolean;
   onWish: (card: Card) => void;
+  /** The species ids of the shown rows that have a page: its neighbours on the species page (US-QS-34). */
+  order: readonly string[];
 }) {
   const { card } = props;
   const path = photoPathOf(card, props.friendId);
@@ -99,9 +102,10 @@ export function FriendSpeciesRow(props: {
   return (
     <ObjectRow
       rootRef={ref}
+      id={typeof card.speciesId === "string" ? walkRowId(card.speciesId) : undefined}
       src={photo ?? card.imageUrl ?? undefined}
       to={page?.to}
-      linkState={page?.state}
+      linkState={page && walkState(props.order, page.state)}
       title={title}
       meta={meta}
       trailing={

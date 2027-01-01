@@ -48,6 +48,9 @@ export function returnFocusOnClose(opener: { readonly current: HTMLElement | nul
 const wished = new Map<string, string>();
 export const focusOnBack = (left: string, id: string): void => void wished.set(left, id);
 export const wishedFocus = (left: string): string | undefined => wished.get(left);
+/** Whether a Back from the entry `left` returns to the view before it: from a form, or from a page that wished a row of it. */
+export const returnsTo = (form: boolean, left: string | null): boolean =>
+  form || wished.has(left ?? "");
 
 // The title a route claims for the page it shows itself (US-QS-09): the not-found view claims its title here, because the address
 // alone does not say that no page exists. RouteFocus reads the claim before it sets the title of an address; the view releases it

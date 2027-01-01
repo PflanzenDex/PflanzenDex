@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import type { ArchivedEntry } from "@pflanzendex/core";
-import type { Walk } from "@/shared/patterns/navigation/walk/use-walk";
+import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ArchivedPlantPage } from "../../../archived/archived-plant/archived-plant";
 import { titleOf } from "../../../archived/archived-name";
-import { barActions, useShownInWalk } from "../plant-page.walk";
+import { barActions } from "../plant-page.walk";
 import type { LayerProps } from "../../plant-layers/layer-ids";
 import plantLayers from "../../plant-layers/plant-layers.de.json";
 import { PlantSlotSkeleton } from "../../plant-layers/plant-layer/plant-layer.skeleton";

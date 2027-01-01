@@ -59,22 +59,29 @@ function ActionsAndFactsSkeleton() {
  * the profile arrives. A line of the page (`notice`, a saved proposal) stands first in the region, as on the loaded page, so
  * it is there while the profile loads (issue 2962). It shows after the delay of DS-57 (issue 1726): a profile that arrives
  * sooner shows no skeleton and no status. The route's fallback of the profile (`ProfileRouteSkeleton`) is in the app's route
- * fallbacks (issue 2243).
+ * fallbacks (issue 2243). `headless`: the page shows its real header above the skeleton, which then draws none (US-QS-34).
  */
-export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode; picture?: boolean }) {
+export function ProfileSkeleton(props: {
+  pane?: boolean;
+  notice?: ReactNode;
+  picture?: boolean;
+  headless?: boolean;
+}) {
   const identity = <IdentitySkeleton picture={props.picture === true} />;
   if (props.pane) {
     return (
       <DelayedSkeleton>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div data-pane-bar className={PANE_BAR}>
-            <div className="flex min-h-[44px] w-full min-w-0 flex-col justify-center">
-              <ControlRow nowrap>
-                <span aria-hidden="true" className="block size-11 shrink-0" />
-                <Skeleton className="h-6 max-w-full grow" />
-              </ControlRow>
+          {!props.headless && (
+            <div data-pane-bar className={PANE_BAR}>
+              <div className="flex min-h-[44px] w-full min-w-0 flex-col justify-center">
+                <ControlRow nowrap>
+                  <span aria-hidden="true" className="block size-11 shrink-0" />
+                  <Skeleton className="h-6 max-w-full grow" />
+                </ControlRow>
+              </div>
             </div>
-          </div>
+          )}
           <div data-pane-body className={cn(PANE_BODY, "overflow-hidden")}>
             <Stack>
               {props.notice}
@@ -95,10 +102,12 @@ export function ProfileSkeleton(props: { pane?: boolean; notice?: ReactNode; pic
       <SkeletonGroup label={t("loading")} className="min-w-0">
         <Stack>
           <Stack dense>
-            <ControlRow>
-              <span aria-hidden="true" className="block size-11 shrink-0" />
-              <Skeleton className="h-8 max-w-full grow basis-[230px]" />
-            </ControlRow>
+            {!props.headless && (
+              <ControlRow>
+                <span aria-hidden="true" className="block size-11 shrink-0" />
+                <Skeleton className="h-8 max-w-full grow basis-[230px]" />
+              </ControlRow>
+            )}
             {identity}
           </Stack>
           <ActionsAndFactsSkeleton />

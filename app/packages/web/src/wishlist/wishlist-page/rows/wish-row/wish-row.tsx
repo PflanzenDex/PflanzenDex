@@ -6,6 +6,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { wishAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { storedPicturePath } from "../../../schemas";
 import table from "../../../wishlist.de.json";
@@ -38,6 +39,8 @@ export function WishRow(props: {
   access: PhotoAccess;
   /** Another open wish has this name once folded (FR-WUN-06): the meta line says it. */
   duplicate?: boolean;
+  /** The wishes as the list shows them, which the page steps through (US-QS-34). */
+  order?: readonly string[] | undefined;
 }) {
   const { c, access } = props;
   const [ref, src] = useObjectPhoto(access, storedPicturePath(c.id, c.image));
@@ -52,12 +55,13 @@ export function WishRow(props: {
   return (
     <div data-priority={c.priority.kind} className="min-w-0">
       <ObjectRow
+        id={walkRowId(c.id)}
         rootRef={ref}
         src={src}
         title={title}
         meta={meta}
         to={wishAddress(c.id)}
-        linkState={pushedState()}
+        linkState={walkState(props.order ?? [], pushedState())}
       />
     </div>
   );

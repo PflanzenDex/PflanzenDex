@@ -5,7 +5,7 @@ import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { labelsAddress } from "@/shared/patterns/navigation/navigation/navigation";
-import type { Walk } from "@/shared/patterns/navigation/walk/use-walk";
+import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
 import { useFeature } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -20,7 +20,7 @@ import table from "./plant-page.de.json";
 import { usePlantTab } from "./use-plant-tab";
 import { useArchiveAction } from "./use-archive-action";
 import { MarkUndoRefusal, plantActions } from "./plant-page.mark-undo";
-import { barActions, markerLine, useShownInWalk } from "./plant-page.walk";
+import { barActions, markerLine } from "./plant-page.walk";
 
 const t = texts(table);
 const layers = texts(plantLayers);

@@ -52,10 +52,22 @@ function cardKeys(cards: readonly Card[]): Map<Card, string> {
  */
 function useShownCards(cards: readonly Card[], filter: Filter) {
   const keys = useMemo(() => cardKeys(cards), [cards]);
-  return {
-    shown: visible(cards, filter),
-    cardKey: (card: Card) => keys.get(card) ?? baseKey(card),
-  };
+  const shown = visible(cards, filter);
+  // The walk of the species page (US-QS-34): each species with a page once, in the shown order.
+  const order = [...new Set(shown.flatMap((c) => (c.speciesId === null ? [] : [c.speciesId])))];
+  return { shown, order, cardKey: (card: Card) => keys.get(card) ?? baseKey(card) };
+}
+
+/**
+ * One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None while
+ * nothing is shared.
+ */
+function SharedLine(props: { name: string; total: number }) {
+  return props.total > 0 ? (
+    <p className="text-sm text-muted-foreground">
+      {tx("friendCollection.sharedLine", { name: props.name, fields: sharedFieldsText() })}
+    </p>
+  ) : null;
 }
 
 /** What to do next in every state (P-09). */
@@ -126,21 +138,12 @@ export function FriendCards(props: {
 }) {
   const wish = useWriteAction(props.token, () => undefined);
   const [filter, setFilter] = useState<Filter>("all");
-  const { shown, cardKey } = useShownCards(props.cards, filter);
+  const { shown, order, cardKey } = useShownCards(props.cards, filter);
   const size = useRowPageSize();
   const access = { api: props.api, token: props.token };
   return (
     <Stack>
-      {/* One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None
-          while nothing is shared. */}
-      {props.cards.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tx("friendCollection.sharedLine", {
-            name: props.name,
-            fields: sharedFieldsText(),
-          })}
-        </p>
-      ) : null}
+      <SharedLine name={props.name} total={props.cards.length} />
       <SegmentedControl
         label={tx("friendCollection.filterLabel")}
         options={FILTERS}
@@ -160,6 +163,7 @@ export function FriendCards(props: {
           renderItem={(c) => (
             <FriendSpeciesRow
               card={c}
+              order={order}
               friendId={props.friendId}
               access={access}
               busy={wish.running}

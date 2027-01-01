@@ -48,6 +48,8 @@ type Rows = {
   busy: boolean;
   access: PhotoAccess;
   duplicates: ReadonlySet<string>;
+  /** The open wishes in the order the list shows them: the page of one steps through it (US-QS-34). */
+  order: readonly string[];
 };
 
 function Rows(props: Rows & { items: readonly Candidate[]; label: string; end: number | false }) {
@@ -71,7 +73,12 @@ function Rows(props: Rows & { items: readonly Candidate[]; label: string; end: n
             busy={props.busy}
           />
         ) : (
-          <WishRow c={c} access={props.access} duplicate={props.duplicates.has(c.id)} />
+          <WishRow
+            c={c}
+            access={props.access}
+            duplicate={props.duplicates.has(c.id)}
+            order={props.order}
+          />
         );
       }}
     />
@@ -142,6 +149,10 @@ export function Candidates(props: {
     busy: props.busy,
     access: props.access,
     duplicates: new Set(list.duplicates.map((d) => d.id)),
+    // Ranked first, then those without a zone, as below. A discarded wish in its undo row is not in the server's list.
+    order: [...ranked, ...unknown]
+      .filter((c) => !held.some((h) => h.key === c.id))
+      .map((c) => c.id),
   };
   return (
     <>

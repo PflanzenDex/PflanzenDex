@@ -6,6 +6,9 @@
   "care.back": "Zurück zu {name}",
   "care.backUnknown": "Zurück zur Art",
   "propose.layer": "Art vorschlagen",
+  "walk.previous": "Vorherige Art",
+  "walk.next": "Nächste Art",
+  "walk.title": "Art",
   "search.failed": "Die Suche hat nicht geklappt",
   "search.retry": "Erneut versuchen"
 }
