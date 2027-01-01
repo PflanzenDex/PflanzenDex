@@ -1,8 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import type { TreatmentListRow, TreatmentRow } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
-import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import {
@@ -21,9 +19,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { NO_OPEN_TREATMENT } from "@/shared/lib/format";
 import { LineSkeleton } from "./line-skeleton/line-skeleton";
 import { OpenRow } from "./open-row/open-row";
-import { usePlanning } from "../../treatments/planning/planning";
+import { PlanTreatment } from "./plan-treatment/plan-treatment";
 import { PhaseOfPlant } from "../plant-phase/plant-phase";
-import { TreatmentForm } from "../../treatments/treatment-form/treatment-form";
 import table from "./plant-care.de.json";
 
 const ui = texts(table);
@@ -119,48 +116,6 @@ function DoneTreatments(props: { api: string; token: Token; specimenId: string }
         )
       }
     </LoadFrame>
-  );
-}
-
-/** "Behandlung planen" for this plant, ticked at the start (US-BEH-01); the form closes after a save. */
-function PlanTreatment({
-  api,
-  token,
-  specimen,
-}: {
-  api: string;
-  token: Token;
-  specimen: Specimen;
-}) {
-  const [open, setOpen] = useState(false);
-  const planning = usePlanning(api, token, useInvalidate(TREATMENTS));
-  const send: typeof planning.send = async (input) => {
-    const ok = await planning.send(input);
-    if (ok) setOpen(false);
-    return ok;
-  };
-  return (
-    <Stack dense>
-      {planning.message ? <StatusNote>{planning.message}</StatusNote> : null}
-      {planning.error ? <RefusalAlert error={planning.error} /> : null}
-      {open ? (
-        <TreatmentForm
-          specimens={[specimen]}
-          chosen={[specimen.id]}
-          running={planning.running}
-          onSend={send}
-        />
-      ) : null}
-      <Button
-        type="button"
-        variant={open ? "plain" : "tinted"}
-        aria-expanded={open}
-        onMouseDown={keepFieldWhilePressed}
-        onClick={() => setOpen(!open)}
-      >
-        {open ? ui("planCancel") : ui("plan")}
-      </Button>
-    </Stack>
   );
 }
 
