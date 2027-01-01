@@ -6,7 +6,7 @@ import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta"
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { appendKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { appendKey, useInvalidate, useWriteAction, type SaveTap } from "../../../shared/data";
 import {
   friendOffersKey,
   loadFriendOffers,
@@ -55,7 +55,7 @@ function RequestArea(props: {
   busy: boolean;
   opener: Ref<HTMLButtonElement>;
   onOpen: () => void;
-  onSend: (input: RequestInput) => void;
+  onSend: (input: RequestInput, tap: SaveTap) => void;
   onCancel: () => void;
 }) {
   const { offer: o } = props;
@@ -105,12 +105,13 @@ function FriendOfferBody(props: {
   const { opener, badge, onSend, onCancel } = useRequestFocus(
     {
       open,
-      onSend: (input: RequestInput) =>
+      onSend: (input: RequestInput, tap: SaveTap) =>
         void write.run(
           (tk, opts) => requestOffer({ api, token: tk }, o.offerId, input, opts),
           t("friends.sent", { title: offerTitle(o) }),
           // A create (a request is added to the offer): the operation only, the counter-offer is the body (US-QS-03).
           appendKey("offer", o.offerId, "request"),
+          tap.onBuffered,
         ),
       onCancel: () => setOpen(false),
     },

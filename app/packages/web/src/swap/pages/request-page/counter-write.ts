@@ -1,5 +1,5 @@
 import type { SwapSide } from "@pflanzendex/core";
-import { entityKey, type useWriteAction } from "../../../shared/data";
+import { entityKey, type OnBuffered, type useWriteAction } from "../../../shared/data";
 import type { RequestInput } from "../../api/exchange-api";
 import { changeCounter } from "../../api/swaps-api";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -18,8 +18,8 @@ export function counterWrite(
   api: string,
   s: SwapSide,
   tell: (text: string) => void,
-): (input: RequestInput) => Promise<boolean> {
-  return async (input) => {
+): (input: RequestInput, onBuffered: OnBuffered) => Promise<boolean> {
+  return async (input, onBuffered) => {
     let written = false;
     await write.run(
       async (tk, opts) => {
@@ -33,6 +33,7 @@ export function counterWrite(
       t("swap.done.counter"),
       // Set-state of one swap: the operation only; the whole counter-offer is the body (US-QS-03).
       entityKey("swap", s.swapId, "counter"),
+      onBuffered,
     );
     return written;
   };
