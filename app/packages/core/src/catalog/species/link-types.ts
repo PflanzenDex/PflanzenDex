@@ -11,4 +11,6 @@ export interface CultivarFacts {
   readonly parentSpecies?: ParentSpecies | null;
   /** The names a cultivar entry is also sold under: trade names and the synonyms of a keeper's proposal. */
   readonly tradeNames?: readonly string[];
+  /** The names of the entries that were merged into this one, the earliest merge first (US-VAR-03). */
+  readonly formerNames?: readonly string[];
 }

@@ -164,6 +164,7 @@ export interface SpeciesStore {
   find(userId: string, id: string): Promise<Species | null>;
   /** `find` for many IDs in one step (NFR-12): one result per ID in the same order, `null` where `find` gives `null`. */
   findMany(userId: string, ids: readonly string[]): Promise<readonly (Species | null)[]>;
+  mergedEntry?(userId: string, id: string): Promise<string | null>; // US-VAR-03: merged into, else null
   /** Like `find`, but a reviewer also gets foreign open proposals to judge them (US-BES-10). Others: as `find`. */
   findForReview(userId: string, id: string): Promise<Species | null>;
   /**

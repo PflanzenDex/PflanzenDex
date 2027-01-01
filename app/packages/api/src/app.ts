@@ -1,7 +1,13 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { Pool } from "pg";
-import { CAUGHT_SPECIES, COLLECTION_REPOINTERS } from "@pflanzendex/db";
+import {
+  AI_ENTRY_REPOINTER,
+  CAUGHT_SPECIES,
+  COLLECTION_ENTRY_REPOINTER,
+  COLLECTION_REPOINTERS,
+  WISHLIST_ENTRY_REPOINTER,
+} from "@pflanzendex/db";
 import { ALL_FEATURES, imageReader } from "@pflanzendex/core";
 import {
   OPERATOR_PATHS,
@@ -130,7 +136,8 @@ function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool
   for (const path of SPECIES_PATHS) app.use(`${path}/*`, auth);
   app.route("/", speciesRoutes(pool, CAUGHT_SPECIES));
   for (const path of REVIEW_PATHS) app.use(`${path}/*`, auth);
-  app.route("/", reviewRoutes(pool, COLLECTION_REPOINTERS));
+  const entries = [COLLECTION_ENTRY_REPOINTER, WISHLIST_ENTRY_REPOINTER, AI_ENTRY_REPOINTER];
+  app.route("/", reviewRoutes(pool, COLLECTION_REPOINTERS, entries));
   for (const path of GAP_PATHS) app.use(path, auth);
   app.route("/", gapRoutes(pool));
   for (const path of CORRECTION_PATHS) app.use(`${path}/*`, auth);

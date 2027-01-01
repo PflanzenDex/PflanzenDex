@@ -11,7 +11,7 @@ export { SpecimenNotesPostgres, type SpecimenNotes } from "./specimen/specimen-n
 export { ArchiveReasonPostgres } from "./specimen/specimen-archive-reason.ts";
 export { CareProfilePostgres } from "./care-profiles.ts";
 export { FIXTURES_COLLECTION, FIXTURE_SPECIES_ID, createFixtureSpecimenAt } from "./fixtures.ts";
-export { COLLECTION_REPOINTERS } from "./repointers.ts";
+export { COLLECTION_REPOINTERS, COLLECTION_ENTRY_REPOINTER } from "./repointers.ts";
 export { CAUGHT_SPECIES } from "./caught-species.ts";
 export {
   specimenAnyActive,

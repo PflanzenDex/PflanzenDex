@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { withAccount } from "../kernel/index.ts";
+import type { EntryRepointer } from "../catalog/index.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type { WishChange, WishPurchase, WishRow, WishValues } from "@pflanzendex/core";
@@ -67,6 +68,17 @@ export async function insertWish(c: PoolClient, userId: string, v: WishValues) {
     ],
   );
 }
+
+/**
+ * A wish named after a merged cultivar entry takes the name of the remaining one, for every keeper (US-VAR-03). The move
+ * is `wishlist_merge_entry` of the migration 0053; it answers nothing (P-05).
+ */
+export const WISHLIST_ENTRY_REPOINTER: EntryRepointer = {
+  kind: "wish",
+  repoint: async (client, p) => {
+    await client.query("select wishlist_merge_entry($1, $2)", [p.fromSpeciesId, p.intoSpeciesId]);
+  },
+};
 
 /**
  * Whether the account holds an open or bought plant wish: the rows of `open` and `bought` together, answered by one

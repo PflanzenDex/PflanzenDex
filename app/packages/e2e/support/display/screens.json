@@ -2189,12 +2189,28 @@
     "parent": "/review",
     "steps": [
       {
-        "css": "main a[href^=\"/review/\"]",
+        "css": "main a[href^=\"/review/\"]:not([href$=merge-entries])",
         "nth": 0
       }
     ],
     "route": "/review/:id",
     "title": "Prüffall"
+  },
+  {
+    "id": "review-merge-entries",
+    "account": "test3",
+    "path": "/review",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/review",
+    "steps": [
+      {
+        "css": "main a[href$=\"/review/merge-entries\"]"
+      }
+    ],
+    "route": "/review/merge-entries",
+    "title": "Sorten zusammenführen"
   },
   {
     "id": "friend-devices",

@@ -64,3 +64,21 @@ describe("US-POK-09 a species is read with the sources of its fields", () => {
     expect(fieldSources).not.toHaveBeenCalled();
   });
 });
+
+describe("US-VAR-03 the address of a merged cultivar entry leads to the remaining one (P-10)", () => {
+  const GONE = "99999999-9999-4999-8999-999999999999";
+
+  it("US-VAR-03 answers with the remaining entry and names the asked id", async () => {
+    store.mergedEntry = async (_userId, asked) => (asked === GONE ? id : null);
+    const found = await speciesLoadWithSources(store, { fieldSources }, "anna", GONE.toUpperCase());
+    expect(found).toMatchObject({ id, mergedFrom: GONE, fieldSources: [STORY] });
+  });
+
+  it("US-VAR-03 an entry that was not merged carries no mergedFrom; an unknown id stays unknown", async () => {
+    store.mergedEntry = async () => null;
+    expect(await speciesLoadWithSources(store, { fieldSources }, "anna", id)).not.toHaveProperty(
+      "mergedFrom",
+    );
+    expect(await speciesLoadWithSources(store, { fieldSources }, "anna", GONE)).toBeNull();
+  });
+});
