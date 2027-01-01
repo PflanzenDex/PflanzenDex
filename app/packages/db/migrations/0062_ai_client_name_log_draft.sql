@@ -17,10 +17,12 @@ ALTER TABLE public.ai_draft ADD COLUMN client_name text;
 -- only; it runs in this transaction under the lock the ADD already holds, as in 0047, and the scan is short.
 ALTER TABLE public.ai_log ADD CONSTRAINT ai_log_client_name_check
     CHECK (client_name IS NULL OR (char_length(client_name) >= 1 AND char_length(client_name) <= 100)) NOT VALID;
+-- Validated in the same transaction: the new column is null in every row, and the statement timeout caps the scan at 1 min.
 -- squawk-ignore constraint-missing-not-valid
 ALTER TABLE public.ai_log VALIDATE CONSTRAINT ai_log_client_name_check;
 
 ALTER TABLE public.ai_draft ADD CONSTRAINT ai_draft_client_name_check
     CHECK (client_name IS NULL OR (char_length(client_name) >= 1 AND char_length(client_name) <= 100)) NOT VALID;
+-- Validated in the same transaction: the new column is null in every row, and the statement timeout caps the scan at 1 min.
 -- squawk-ignore constraint-missing-not-valid
 ALTER TABLE public.ai_draft VALIDATE CONSTRAINT ai_draft_client_name_check;
