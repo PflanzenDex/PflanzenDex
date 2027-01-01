@@ -21,6 +21,7 @@ export { accountEtag } from "./account-etag";
 export { requestBodyLimit, type OwnBodyLimit } from "./body-limit";
 export {
   INTERNAL_CALL_ENV,
+  UPLOAD_GATE,
   bodyWeight,
   holdsUpload,
   jsonBodyGate,
