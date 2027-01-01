@@ -3,6 +3,7 @@ import { useWatch, type Control } from "react-hook-form";
 import { localToday, TREATMENT_LIMITS } from "@pflanzendex/core";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Button } from "@/shared/ui/button";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Form, FormField, FormItem, FormRoot, useFieldForm } from "@/shared/ui/form";
@@ -130,6 +131,8 @@ export function TreatmentForm(props: {
     defaultValues: { ...treatmentDefaults(today), specimenIds: [...(props.chosen ?? [])] },
   });
   const isCourse = useWatch({ control: form.control, name: "isCourse" });
+  // Typed input asks before the page steps to a neighbour (SG-FORM-06, US-QS-34).
+  useUnsavedInput(form.formState.isDirty);
   const submit = form.handleSubmit(async (values) => {
     if (await props.onSend(toTreatmentInput(values)))
       form.reset({ ...values, specimenIds: [...(props.chosen ?? [])], reason: "", agent: "" });

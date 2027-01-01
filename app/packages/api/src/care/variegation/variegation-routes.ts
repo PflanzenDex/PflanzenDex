@@ -3,7 +3,7 @@ import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { body, write, type AuthEnv } from "../../kernel";
-import { photoBodyLimit, uploadOf, type CareOptions } from "../care-routes";
+import { photoBodyLimit, photoGate, uploadOf, type CareOptions } from "../care-routes";
 import { photoStorage } from "../photo-operation";
 import { plantLogRoutes, plantPhotoRoute, storageUnavailable } from "../plant-log-routes";
 import { variegationOperations, variegationPhotoInput } from "./variegation-operations";
@@ -18,19 +18,24 @@ function addPhotoRoutes(
   deps: Deps,
   media: CareOptions["media"],
 ): void {
-  routes.post("/specimens/:id/variegation-events/:eventId/photo", photoBodyLimit, async (c) => {
-    if (!media) return storageUnavailable(c);
-    const upload = await uploadOf(c);
-    const input = variegationPhotoInput(
-      {
-        specimenId: c.req.param("id"),
-        eventId: c.req.param("eventId"),
-        replace: c.req.query("replace") === "true" ? true : undefined,
-      },
-      upload.bytes,
-    );
-    return write(c, deps, ops.photo(photoStorage(media), upload), { input, success: 201 });
-  });
+  routes.post(
+    "/specimens/:id/variegation-events/:eventId/photo",
+    photoGate,
+    photoBodyLimit,
+    async (c) => {
+      if (!media) return storageUnavailable(c);
+      const upload = await uploadOf(c);
+      const input = variegationPhotoInput(
+        {
+          specimenId: c.req.param("id"),
+          eventId: c.req.param("eventId"),
+          replace: c.req.query("replace") === "true" ? true : undefined,
+        },
+        upload.bytes,
+      );
+      return write(c, deps, ops.photo(photoStorage(media), upload), { input, success: 201 });
+    },
+  );
   plantPhotoRoute(routes, {
     path: "/specimens/:id/variegation-events/:eventId/photo",
     entry: "eventId",

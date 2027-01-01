@@ -8,7 +8,7 @@ import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { CollectorCard } from "../collector-card/collector-card";
 import { CollectorDetails } from "../collector-card/collector-details/collector-details";
 import { COLLECTOR_CARDS_KEY, loadCards } from "../collector-cards/collector-cards-api";
-import { CardStep } from "./card-step/card-step";
+import { WalkStep } from "@/shared/patterns/navigation/walk/walk-step/walk-step";
 import { useCardWalk } from "./card-walk";
 import { useSideSwipe, useZoomed } from "@/shared/patterns/elements/side-swipe/side-swipe";
 import { cn } from "@/shared/lib/utils";
@@ -37,8 +37,8 @@ export function CollectorCardPage({ api, token, embedded }: Props) {
   const zoomed = useZoomed();
   const steps = card && {
     actions: [
-      <CardStep key="previous" way="previous" to={previous} onStep={step} />,
-      <CardStep key="next" way="next" to={next} onStep={step} />,
+      <WalkStep key="previous" way="previous" label={t("previous")} to={previous} onStep={step} />,
+      <WalkStep key="next" way="next" label={t("next")} to={next} onStep={step} />,
     ] as const,
   };
   return (

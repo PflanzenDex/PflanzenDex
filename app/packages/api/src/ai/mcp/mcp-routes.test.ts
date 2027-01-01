@@ -18,6 +18,7 @@ const subU = `mcp-unknown-${randomUUID()}`;
 const RESOURCE = "https://pflanzendex.example/api/mcp";
 const METADATA = "https://pflanzendex.example/api/.well-known/oauth-protected-resource";
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+const UNNAMED = "Unbenannter KI-Client"; // the name of a client whose token declares none (US-KI-07, issue 3397)
 const OTHER = "https://chatgpt.com/connector";
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
@@ -332,8 +333,8 @@ describe("US-KI-07 FR-KI-06 the protocol", () => {
 describe("US-KI-02 US-KI-07 tools over the routes, with their rights", () => {
   it("US-KI-07 get_session returns client and effective right as text and structured content", async () => {
     const r = await tool(ai(subA, "pflanzen:draft"), "get_session");
-    expect(r.result["structuredContent"]).toEqual({ client: CLIENT, rights: "drafts" });
-    expect(JSON.parse(r.result["content"][0].text)).toEqual({ client: CLIENT, rights: "drafts" });
+    expect(r.result["structuredContent"]).toEqual({ client: UNNAMED, rights: "drafts" });
+    expect(JSON.parse(r.result["content"][0].text)).toEqual({ client: UNNAMED, rights: "drafts" });
   });
 
   it("US-KI-02 get_status answers the same as the route of the interface", async () => {

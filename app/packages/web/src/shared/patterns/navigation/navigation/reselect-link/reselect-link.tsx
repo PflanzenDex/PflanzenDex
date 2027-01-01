@@ -26,7 +26,7 @@ import {
 } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { barAddress } from "../../lock-origin";
 import { DISCOVER_VIEW_KEY, type NavItem } from "../../nav-item";
-import { pushedFrom } from "../../pushed-page/pushed-page.state";
+import { BESIDE_LIST, pushedFrom } from "../../pushed-page/pushed-page.state";
 import { SAMMLUNG_VIEW_KEY } from "../sammlung-address";
 
 /**
@@ -74,9 +74,12 @@ export const isCurrent = (pathname: string, item: NavItem): boolean =>
   isActivePath(pathname, item.href) ||
   (item.alsoOn ?? []).some((address) => isActivePath(pathname, address));
 
-/** The history state of the page a tab brings back: what it had, without the flags of the step that showed it, on top of `start`. */
+/**
+ * The history state of the page a tab brings back: what it had, without the flags of the step that showed it and without the
+ * mark of a page beside its list (the brought-back page is a push of its own), on top of `start`.
+ */
 function broughtBack(state: unknown, start: string): Record<string, unknown> {
-  const stepFlags = ["keepFocus", ABOVE_HOME, ...Object.keys(RESULT_SAID)];
+  const stepFlags = ["keepFocus", BESIDE_LIST, ABOVE_HOME, ...Object.keys(RESULT_SAID)];
   const kept = Object.entries((state ?? {}) as Record<string, unknown>).filter(
     ([key]) => !stepFlags.includes(key),
   );

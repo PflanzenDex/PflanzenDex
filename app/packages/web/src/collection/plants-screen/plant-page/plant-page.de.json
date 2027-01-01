@@ -7,5 +7,7 @@
   "markUndoFailed": "Das Rückgängigmachen hat nicht geklappt.",
   "back.plant": "Zurück zu {name}",
   "notes.title": "Notizen",
-  "signs.title": "Beobachtungen"
+  "signs.title": "Beobachtungen",
+  "walk.previous": "Vorherige Pflanze",
+  "walk.next": "Nächste Pflanze"
 }

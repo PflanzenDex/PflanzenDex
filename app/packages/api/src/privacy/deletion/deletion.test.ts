@@ -11,6 +11,11 @@ type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
 // US-ACC-04: deleting the own account through the API and the background job (real PostgreSQL, in-memory object store).
 let pool: Pool;
 let admin: Pool;
+let foreignJobId = "";
+let accountIds: string[] = [];
+// A job type of this run only: the queue is shared with other test files (issue 3421). The check constraint
+// `job_type_check` allows one dot and [a-z0-9_] in the name, so no hyphens of the UUID.
+const ownType = `test.delete_account_${randomUUID().replaceAll("-", "")}`;
 const subA = `acc4d-${randomUUID()}`;
 const subB = `acc4d-${randomUUID()}`;
 const reviewer: TokenVerifier = async (token) => {
@@ -42,13 +47,30 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
+  // A queued job of another file, due in a day: earlier than this file's own job (7 days), so a shared claim would take it.
+  foreignJobId = (
+    await new JobsPostgres(pool).enqueue({
+      type: DELETE_ACCOUNT_JOB,
+      dedupeKey: null,
+      payload: { accountId: randomUUID() },
+      runAt: new Date(Date.now() + 86_400_000),
+      expiresAt: null,
+      maxAttempts: 5,
+    })
+  ).job.id;
   app = createApp({ reviewer, pool, media: { store, processor: {} as never } });
   await call(subA, "GET", "/account");
   await call(subB, "GET", "/account");
+  accountIds = [(await idOf(subA)) as string, (await idOf(subB)) as string];
 });
 afterAll(async () => {
+  // Only this file's rows: the accounts (subA is removed by the third test, its id was taken above), the foreign job
+  // and every job of the two accounts. Jobs of other test files stay.
   await admin.query("delete from account where subject = any($1)", [[subA, subB]]);
-  await admin.query("delete from job where type = 'privacy.delete_account'");
+  await admin.query(
+    "delete from job where type = $1 or id::text = $2 or payload->>'accountId' = any($3)",
+    [ownType, foreignJobId, accountIds],
+  );
   await admin.end();
   await pool.end();
 });
@@ -76,15 +98,26 @@ describe("US-ACC-04 deleting the account through the API", () => {
     const id = (await idOf(subA)) as string;
     await store.put(id, "photo-1.webp", new Uint8Array([1]), "image/webp");
     await store.put(randomUUID(), "foreign.webp", new Uint8Array([2]), "image/webp");
-    await call(subA, "POST", "/account/deletion", { confirm: true });
-    const run = (now: Date) =>
-      runNext({
-        // Only this file's job type: other test files share the database and its queue (issue 1259).
-        queue: new JobsPostgres(pool, { onlyTypes: [DELETE_ACCOUNT_JOB] }),
-        handlers: deleteAccountHandlers(pool, store),
+    const asked = await call(subA, "POST", "/account/deletion", { confirm: true });
+    // The request queued DELETE_ACCOUNT_JOB; move the jobs of subA (the withdrawn one of the second test too) to this run's type.
+    const moved = await admin.query<{ run_at: Date }>(
+      "update job set type = $1 where type = $2 and payload->>'accountId' = $3 returning run_at",
+      [ownType, DELETE_ACCOUNT_JOB, id],
+    );
+    expect(moved.rows.some((row) => row.run_at.getTime() === Date.parse(asked.body["dueAt"]))).toBe(
+      true,
+    );
+    const run = (now: Date) => {
+      const deletion = deleteAccountHandlers(pool, store)[DELETE_ACCOUNT_JOB];
+      if (deletion === undefined) throw new Error("no handler for the account deletion job");
+      return runNext({
+        // Only this run's job type: other test files share the database and its queue (issue 1259, issue 3421).
+        queue: new JobsPostgres(pool, { onlyTypes: [ownType] }),
+        handlers: { [ownType]: deletion },
         now: () => now,
         workerId: "test",
       });
+    };
     // Before the deadline the job is not even handed out.
     expect((await run(new Date())).kind).toBe("idle");
     await admin.query(
@@ -101,5 +134,10 @@ describe("US-ACC-04 deleting the account through the API", () => {
     expect(await idOf(subB)).toBeDefined();
     const log = await admin.query("select subject from deletion_log where subject = $1", [subA]);
     expect(log.rowCount).toBe(1); // the identity is removed at the sign-in service by the operator
+    // Regression guard (issue 3421): the foreign job of another file was never handed to this file's worker.
+    const foreign = await admin.query("select status, attempts from job where id::text = $1", [
+      foreignJobId,
+    ]);
+    expect(foreign.rows).toEqual([{ status: "queued", attempts: 0 }]);
   });
 });

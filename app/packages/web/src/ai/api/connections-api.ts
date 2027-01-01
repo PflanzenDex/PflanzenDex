@@ -1,4 +1,4 @@
-import type { AiConnection, AiRights } from "@pflanzendex/core";
+import type { AiConnection, AiDraft, AiRights } from "@pflanzendex/core";
 import {
   call,
   createWrite,
@@ -39,45 +39,30 @@ export const revokeConnection = (api: string, token: string, id: string, options
 export const allowAgain = (api: string, token: string, id: string, options: WriteOptions) =>
   createWrite(api, token, options)("POST", `/ai/connections/${id}/allow-again`);
 
-export interface AiDraftRow {
-  readonly id: string;
-  readonly clientName: string;
-  readonly type: string;
-  readonly content: unknown;
-  readonly source: string;
-  readonly status: "open" | "adopted" | "discarded" | "expired";
-  readonly createdAt: string;
-  /** Of a drafted new plant: the name of its species; `null` = unknown (P-08). */
-  readonly speciesName?: string | null;
-  /** With `speciesName`: the scientific name, set in italics where the name is it (SG-TYPE-06). */
-  readonly speciesLatinName?: string | null;
-  /** Of a draft that changes a plant: its current name (a watering: the first one's); `null` = unknown (P-08). */
-  readonly plantName?: string | null;
-  /** Of a draft that changes a location or light zone: its current name; `null` = unknown (P-08). */
-  readonly placeName?: string | null;
-  /** Of a draft that gives a light zone: the name of that zone; `null` = unknown (P-08). */
-  readonly lightZoneName?: string | null;
-  /** Of a draft that gives a plant a location: its name; `null` = unknown (P-08). */
-  readonly locationName?: string | null;
-  /** Of a repot that names a pot: the pot's name; `null` = unknown (P-08). */
-  readonly potName?: string | null;
-  /** Of a drafted tick-off: the treatment as it stands in the account; `null` = unknown (P-08). */
-  readonly treatment?: {
-    readonly reason: string;
-    readonly agent: string | null;
-    readonly dueAt: string;
-    /** Set when the treatment is ticked off already: adopting keeps this day. */
-    readonly doneAt: string | null;
-  } | null;
-  /** Of an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
-  readonly targetNames?: readonly (string | null)[];
-  /** Of a photo assessment: the measurement it judges; `null` = unknown (P-08). */
-  readonly measurement?: { readonly date: string; readonly value: number } | null;
-  /** Of an open new plant without a location: the name of the one adopting gives it; `null` = it stays unknown (P-08). */
-  readonly addedLocationName?: string | null;
-  /** Every watered, treated or moved plant once, or the existing plants a new one gives a marker, in the order of the content. */
-  readonly plantNames?: readonly (string | null)[];
-}
+/** A draft as the inbox reads it: the fields of the core draft that the web shows. `AiDraft` says what each one means. */
+export type AiDraftRow = Pick<
+  AiDraft,
+  | "id"
+  | "clientName"
+  | "type"
+  | "content"
+  | "source"
+  | "status"
+  | "createdAt"
+  | "speciesName"
+  | "speciesLatinName"
+  | "plantName"
+  | "placeName"
+  | "lightZoneName"
+  | "locationName"
+  | "potName"
+  | "treatment"
+  | "targetNames"
+  | "measurement"
+  | "addedLocationName"
+  | "decisionPreview"
+  | "plantNames"
+>;
 
 /** The drafts of the own account, newest first, also adopted, discarded and expired ones (US-KI-09). */
 export async function loadDrafts(

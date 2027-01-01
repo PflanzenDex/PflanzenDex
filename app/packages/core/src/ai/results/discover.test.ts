@@ -22,6 +22,7 @@ const discover: DiscoverSource = {
     written.push(input);
     return ok({ saved: true });
   },
+  previewDecisions: async () => [],
 };
 const setup = () => ({ discover, drafts: new InMemoryDrafts(), log: new InMemoryAiLog() });
 const call = (rights: "read" | "drafts" | "write", input: unknown) => ({

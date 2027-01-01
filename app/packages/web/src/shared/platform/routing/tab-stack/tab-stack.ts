@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
+import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 
 /**
@@ -46,7 +47,7 @@ export function planTabSwitch(here: Here, to: string): TabStep {
  * switch, and the tab keeps its own entry above "Heute". The flags of the step that showed the entry do not stay.
  */
 export const modeChangeState = (state: unknown) => ({
-  keepFocus: true,
+  ...keptFocus(state),
   ...(isAboveHome(state) ? { [ABOVE_HOME]: true } : {}),
 });
 

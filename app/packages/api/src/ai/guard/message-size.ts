@@ -8,9 +8,11 @@ import { errorBody } from "../../kernel";
 import { IMAGE_TEXT_MAX } from "../drafts/photo-input";
 
 /** 1 MiB per message (assumption: a draft is far smaller). */
-const MESSAGE_MAX = 1024 * 1024;
+export const MESSAGE_MAX = 1024 * 1024;
 /** A message with a photo: the largest image and the space of any other message around it. */
-const PHOTO_MESSAGE_MAX = IMAGE_TEXT_MAX + MESSAGE_MAX;
+export const PHOTO_MESSAGE_MAX = IMAGE_TEXT_MAX + MESSAGE_MAX;
+/** The upload gate weight of an AI message: 8 times its declared length (NFR-12, issue 3437, design factor). */
+export const AI_MESSAGE_WEIGHT_FACTOR = 8;
 
 /** The largest message a connection with these rights may send: without the right to draft it can attach no photo. */
 export const messageMax = (rights: AiRights) =>

@@ -38,7 +38,9 @@ const tag = randomUUID()
 const subA = `ki14c-${randomUUID()}`;
 const subB = `ki14c-${randomUUID()}`;
 const subD = `ki14c-${randomUUID()}`;
-const SUBS = [subA, subB, subD];
+/** Sends the one large photo of the file: one large request per account is held or cooling down (NFR-12). */
+const subL = `ki14c-${randomUUID()}`;
+const SUBS = [subA, subB, subD, subL];
 const TZ = "Europe/Berlin";
 const TODAY = "2026-11-02";
 const call: ClientApp["call"] = (...args) => app.call(...args);
@@ -411,6 +413,7 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
         authorization: `Bearer ${web(subA)}`,
         "content-type": "image/jpeg",
         "idempotency-key": key,
+        "content-length": String(bytes.length),
       },
       body: new Uint8Array(bytes),
     });
@@ -470,8 +473,9 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
   });
 
   it("US-KI-14 an image over the upload limit is media.too_large on the route", async () => {
+    const big = await collection(subL, "gross");
     const data = "A".repeat(Math.ceil(MEDIA_LIMITS.uploadMaxBytes / 3) * 4 + 4);
-    const r = await call(ai(subA), "POST", `/mcp/specimens/${A.blue.id}/measurements/photo`, {
+    const r = await call(ai(subL), "POST", `/mcp/specimens/${big.blue.id}/measurements/photo`, {
       timeZone: TZ,
       mimeType: "image/jpeg",
       data,
@@ -489,6 +493,7 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
           authorization: `Bearer ${ai(subD, DRAFT)}`,
           "content-type": "application/json",
           "idempotency-key": randomUUID(),
+          "content-length": String(Buffer.byteLength(body)),
         },
         body,
       });
@@ -516,14 +521,16 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
     const plant = await measured(subA, A, "ohne");
     const { ai: client, reviewer, clock } = app.options;
     const without = { pool, ai: client, reviewer, clock } as typeof app.options;
+    const text = JSON.stringify({ timeZone: TZ, ...image(await gpsPhoto()) });
     const res = await createApp(without).request(`/mcp/specimens/${plant.id}/measurements/photo`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${ai(subA)}`,
         "content-type": "application/json",
         "idempotency-key": randomUUID(),
+        "content-length": String(Buffer.byteLength(text)),
       },
-      body: JSON.stringify({ timeZone: TZ, ...image(await gpsPhoto()) }),
+      body: text,
     });
     expect(((await res.json()) as Json)["error"]["code"]).toBe("media.storage_unavailable");
   });
@@ -651,6 +658,7 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
           authorization: `Bearer ${ai(subA, scope)}`,
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          "content-length": String(Buffer.byteLength(body)),
         },
         body,
       });
@@ -674,21 +682,24 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
   });
 
   it("US-KI-14 any other tool keeps the limit of 1 MiB: 413", async () => {
-    const post = (token: string, name: string) =>
-      createApp(app.options).request("/mcp", {
+    const post = (token: string, name: string) => {
+      const text = JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: { reason: "x".repeat(1024 * 1024) } },
+      });
+      return createApp(app.options).request("/mcp", {
         method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          "content-length": String(Buffer.byteLength(text)),
         },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name, arguments: { reason: "x".repeat(1024 * 1024) } },
-        }),
+        body: text,
       });
+    };
     expect((await post(ai(subA), "plan_treatment")).status).toBe(413);
     // Without a valid token nothing of the message is read.
     expect((await post("nobody", "attach_measurement_photo")).status).toBe(401);

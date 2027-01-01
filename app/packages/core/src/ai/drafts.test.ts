@@ -563,11 +563,24 @@ describe("US-KI-09 KI-R3 issue 3410 · a draft carries what the keeper adopts be
       const row = { id: MEASUREMENT, specimenId: PLANT, date: "2026-10-01", value: 12.5 };
       return own(userId, [row]).filter((m) => ids.includes(m.id));
     },
-    newPlantLocation: async (userId: string, plant: { readonly status: string }) => {
-      asked.push(`location ${plant.status}`);
-      return userId === "anna" && plant.status === "cutting" ? SHELF : null;
+    newPlantLocations: async (userId: string, list: readonly { readonly status: string }[]) => {
+      asked.push(`locations ${list.map((plant) => plant.status).join(",")}`);
+      return list.map((p) => (userId === "anna" && p.status === "cutting" ? SHELF : null));
     },
   };
+  /** The port with every call noted, to compare the reads of one draft with those of many. */
+  const noted = (calls: string[]) =>
+    Object.fromEntries(
+      Object.entries(plants).map(([name, value]) => [
+        name,
+        typeof value !== "function"
+          ? value
+          : (...args: never[]) => {
+              calls.push(name);
+              return (value as (...a: never[]) => unknown)(...args);
+            },
+      ]),
+    ) as typeof plants;
   const inbox = async (type: string, content: unknown, userId = "anna", at = now) => {
     const s = setup();
     const draft = { connectionId: "c1", type, reference: null, content, source: "x" };
@@ -606,7 +619,28 @@ describe("US-KI-09 KI-R3 issue 3410 · a draft carries what the keeper adopts be
     const cutting = await inbox("create_specimen", { ...plant, status: "cutting" });
     expect(cutting?.addedLocationName).toBe("Regal 2");
     expect((await inbox("create_specimen", plant))?.addedLocationName).toBeNull();
-    expect(asked).toEqual(["location plant"]);
+    expect(asked).toEqual(["locations plant"]);
+  });
+
+  it("US-KI-09 NFR-12 the inbox reads with the same port calls for one new plant and for many", async () => {
+    const read = async (count: number) => {
+      const s = setup();
+      for (let i = 0; i < count; i += 1) {
+        const status = i % 2 === 0 ? "cutting" : "plant";
+        const content = { speciesId: SPECIES, timeZone: "Europe/Berlin", status };
+        const draft = { connectionId: "c1", type: "create_specimen", reference: null, content };
+        await s.drafts.create("anna", { ...draft, source: "x", contentKey: `k${i}` }, now);
+      }
+      const calls: string[] = [];
+      const rows = await aiDrafts({ drafts: s.drafts, plants: noted(calls) }, "anna", now);
+      return { calls: calls.sort(), places: rows.map((r) => r.addedLocationName) };
+    };
+    const one = await read(1);
+    const many = await read(6);
+    expect(many.calls).toEqual(one.calls);
+    expect(many.calls.filter((name) => name === "newPlantLocations")).toHaveLength(1);
+    expect(many.places.filter((place) => place === "Regal 2")).toHaveLength(3);
+    expect(many.places.filter((place) => place === null)).toHaveLength(3);
   });
 
   it("US-BES-02 a new plant with a location, a decided one and other drafts carry none and ask for none", async () => {

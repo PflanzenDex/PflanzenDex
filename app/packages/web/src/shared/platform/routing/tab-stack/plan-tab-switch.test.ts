@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { ABOVE_HOME, planTabSwitch } from "./tab-stack";
+import { BESIDE_LIST } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { ABOVE_HOME, modeChangeState, planTabSwitch } from "./tab-stack";
 
 const marked = { [ABOVE_HOME]: true };
+
+describe("US-QS-14 · SG-NAV-05 a change of mode keeps the place of the page", () => {
+  it("US-QS-14 a change of mode on a page beside its list keeps the mark with the focus", () => {
+    expect(modeChangeState({ [BESIDE_LIST]: true, keepFocus: true })).toEqual({
+      keepFocus: true,
+      [BESIDE_LIST]: true,
+    });
+  });
+
+  it("US-QS-14 a change of mode on a page with the focus alone keeps the focus and no mark", () => {
+    expect(modeChangeState({ keepFocus: true })).toEqual({ keepFocus: true });
+  });
+});
 
 describe("US-QS-32 · SG-NAV-05 how a switch of the tab changes the history", () => {
   it("US-QS-32 without a browser history (a test router) a switch is the plain link", () => {

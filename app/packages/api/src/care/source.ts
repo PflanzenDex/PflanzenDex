@@ -20,6 +20,7 @@ import {
   TreatmentsPostgres,
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
+import { sharedReads } from "../kernel";
 
 /** The port "Measurements per specimen" of the specimen cards (US-BES-06), fed by the measurements (US-WAC-01). */
 export function measurementSourceFor(pool: Pool): MeasurementSource {
@@ -37,9 +38,14 @@ export function treatmentSourceFor(pool: Pool): TreatmentSource {
   return treatmentSource({ treatments: new TreatmentsPostgres(pool) });
 }
 
-/** The port "target location" of new specimens (US-BES-02, FR-PHA-05), fed by the keeper's own care profile (US-BES-09). */
+/**
+ * The port "target location" of new specimens (US-BES-02, FR-PHA-05), fed by the keeper's own care profile (US-BES-09).
+ * In a GET the profiles are read once, however many plants ask (NFR-12, issue 3450).
+ */
 export function targetLocationFor(pool: Pool): TargetLocationSource {
-  return careProfileTargetLocation(new CareProfilePostgres(pool));
+  return careProfileTargetLocation(
+    sharedReads(new CareProfilePostgres(pool), "care-profile", ["list"]),
+  );
 }
 
 /** The port "photo of a measurement" of the AI interface (US-KI-04), the same reading as the photo route of the owner. */

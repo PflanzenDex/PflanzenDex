@@ -14,12 +14,39 @@ function describe(el: Element | null): Opener | null {
   return { id: el.id, tag: el.tagName, href: el.getAttribute("href"), text: label(el) };
 }
 
+/**
+ * Which way the last `POP` went: the router says it for a Back and for a Forward, so the entries are kept in the order of
+ * the history. An entry not seen yet, such as one from before a reload, counts as a Back.
+ */
+function createTrail() {
+  const keys: string[] = [];
+  let at = 0;
+  let back = true;
+  return {
+    /** Every change of entry, in order; a run for the entry that is already here changes nothing. */
+    see(key: string, type: string) {
+      if (keys.length === 0) keys.push(key);
+      if (keys[at] === key) return;
+      if (type === "REPLACE") keys[at] = key;
+      else if (type === "PUSH") keys.splice(++at, keys.length, key);
+      else {
+        const seen = keys.indexOf(key);
+        back = seen < at;
+        if (seen < 0) keys.unshift(key);
+        at = Math.max(seen, 0);
+      }
+    },
+    wentBack: () => back,
+  };
+}
+
 /** Remembers the control that had the focus, so going back can find it again; `dispose` stops it. */
 export function createFocusMover() {
   let last: Opener | null = null;
   // The last control outside a dialog: a layer takes the focus when it opens, so this is what opened it.
   let outside: Opener | null = null;
   const openers = new Map<string, Opener>();
+  const trail = createTrail();
   const remember = (e: FocusEvent) => {
     const el = e.target as Element;
     last = describe(el) ?? last;
@@ -28,19 +55,20 @@ export function createFocusMover() {
   document.addEventListener("focusin", remember);
   return {
     dispose: () => document.removeEventListener("focusin", remember),
+    see: trail.see,
     /** Remembers the control a sheet over the view `left` was opened from (a layer, a form's sheet), without moving the focus. */
     remember(left: string) {
       const opener = outside ?? last;
       if (opener) openers.set(left, opener);
     },
     /**
-     * Moves the focus once the view `key` has loaded: back (`POP`) to the control that opened it, or the one the page
-     * left wished for (`focusOnBack`), otherwise to its main heading, and falls back to the main region. `done` runs
-     * after. The result stops the wait.
+     * Moves the focus once the view `key` has loaded: back (`POP`) to the control that opened it, or, only on a Back,
+     * the one the page left wished for (`focusOnBack`), otherwise to its main heading, and falls back to the main
+     * region. `done` runs after. The result stops the wait.
      */
     move(left: string, key: string, type: string, done: () => void) {
       if (type !== "POP" && last) openers.set(left, last);
-      const wish = type === "POP" ? wishedFocus(left) : undefined;
+      const wish = type === "POP" && trail.wentBack() ? wishedFocus(left) : undefined;
       const opener = type === "POP" ? openers.get(key) : undefined;
       const find = () => {
         if (wish) return document.getElementById(wish);

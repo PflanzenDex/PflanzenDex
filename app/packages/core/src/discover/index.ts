@@ -27,12 +27,15 @@ export {
   discoverDecide,
   discoverDecideSchema,
   discoverDecisionDraftSchema,
+  discoverPreview,
   discoverUndo,
   discoverUndoSchema,
 } from "./decide";
 export type {
   DecideDependencies,
   DecideResult,
+  DiscoverPreview,
+  DiscoverPreviewValues,
   UndoDecisionDependencies,
   UndoDecisionResult,
 } from "./decide";

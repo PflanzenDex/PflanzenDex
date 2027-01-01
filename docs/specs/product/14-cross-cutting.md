@@ -876,7 +876,7 @@ A **neighbour** is the item before or after the shown one in the list that the k
 
 Pages with neighbours: the plant page, the archived plant page, the species page, the wish page and the collector card page (built). Devices, friends and review cases are not neighbours: their pages have none (owner decision 2026-12-31).
 
-Pages with a section switch and no neighbours: the Sammlung (four modes), "Entdecken" (two modes), "Standorte und Lichtzonen verwalten" (zones and locations, below 768 px only), "Lichtbedarf und Einstufung", the treatments, the exchange and the review list.
+Pages with a section switch and no neighbours: the Sammlung (four modes), "Entdecken" (two modes), "Standorte und Lichtzonen verwalten" (zones and locations, below 768 px only), "Lichtbedarf und Einstufung", the treatments, the exchange, the review list and the wishes of the equipment (open, bought, discarded).
 
 The plant page and the species page have neighbours and also tabs. There a sideways swipe always opens the neighbour, and the tabs are tap only. The same holds for the switch inside "Verlauf" (owner decision 2026-12-31).
 
@@ -917,7 +917,7 @@ Acceptance criteria, sections:
 - Given a change of the section, by tap or by swipe, then it adds no history entry: one Back leaves the page (SG-NAV-05).
 - Given the tab bar, then a swipe never changes the destination (SG-NAV-03, issue 2763).
 
-State of implementation (🟨): built are the shared gesture with the limits of SG-TOUCH-08 (`shared/patterns/elements/side-swipe/`), the neighbours of the collector card page and the section swipe on the seven pages with a section switch and no neighbours (`SectionSwipe`). A change of mode in the Sammlung and in "Entdecken", and of the list in "Standorte und Lichtzonen verwalten", replaces its history entry. Not built: the neighbours of the plant page, the archived plant page, the species page and the wish page.
+State of implementation (🟨): built are the shared gesture with the limits of SG-TOUCH-08 (`shared/patterns/elements/side-swipe/`), the neighbours of the collector card page, of the plant page and of the archived plant page (`shared/patterns/navigation/walk/`) and the section swipe on the eight pages with a section switch and no neighbours (`SectionSwipe`). A change of mode in the Sammlung and in "Entdecken", and of the list in "Standorte und Lichtzonen verwalten", replaces its history entry; the switch of the equipment wishes holds no address and adds none. The plant lists "Alle" and by location load their rows in parts of 100: the order holds the rows that are loaded when the page opens. By location the order also ends at a location that does not have all its rows, so a step never jumps over a plant; the following locations form a walk of their own. A write on the page that replaces its history entry keeps the order. While "Rückgängig" stands in the bar of the plant page, the page shows no steps and takes no swipe (SG-TOUCH-03). The name of a plant with a marker also stands as the first line of the page, where the bar may cut it (SG-TYPE-05). Not built: the neighbours of the species page and the wish page.
 
 ## Non-functional requirements
 

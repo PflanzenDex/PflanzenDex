@@ -32,8 +32,14 @@ export interface AddedNameSource {
       readonly value: number;
     }[]
   >;
-  /** The id of the location `specimen.create` gives the plant today; `null` = unknown (US-BES-02, P-08). */
-  newPlantLocation(userId: string, plant: NewPlant): Promise<string | null>;
+  /**
+   * The id of the location `specimen.create` gives each plant today, in the order of `plants`; `null` = unknown
+   * (US-BES-02, P-08). One call for the whole inbox, so its reads do not grow with the drafts (NFR-12).
+   */
+  newPlantLocations(
+    userId: string,
+    plants: readonly NewPlant[],
+  ): Promise<readonly (string | null)[]>;
 }
 
 const contentOf = (draft: AiDraft) => (draft.content ?? {}) as Readonly<Record<string, unknown>>;
@@ -79,15 +85,18 @@ export async function withAddedLocation(
   userId: string,
   drafts: Drafts,
 ): Promise<Drafts> {
-  const ids = await Promise.all(
-    drafts.map(async (d) => {
-      const plant = newPlantOf(d);
-      return plant && source.newPlantLocation(userId, plant);
-    }),
-  );
+  const asked = drafts.flatMap((draft) => {
+    const plant = newPlantOf(draft);
+    return plant ? [{ draft, plant }] : [];
+  });
+  if (asked.length === 0) return drafts;
+  const plants = asked.map((a) => a.plant);
+  const ids = await source.newPlantLocations(userId, plants);
   const places = ids.some((id) => typeof id === "string") ? await source.locations(userId) : [];
   const names = new Map(places.map((l) => [l.id, l.name] as const));
-  return drafts.map((d, i) =>
-    ids[i] === undefined ? d : { ...d, addedLocationName: names.get(ids[i] ?? "") ?? null },
-  );
+  const added = new Map(asked.map((a, i) => [a.draft, names.get(ids[i] ?? "") ?? null] as const));
+  return drafts.map((d) => {
+    const addedLocationName = added.get(d);
+    return addedLocationName === undefined ? d : { ...d, addedLocationName };
+  });
 }

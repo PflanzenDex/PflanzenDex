@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { InMemoryObjectStore, SPECIMEN_WRITES } from "@pflanzendex/core";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { migrate, openFixturePool, openOwnerPool, withAccount } from "@pflanzendex/db";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp, type AppOptions } from "../../app";
@@ -13,9 +13,11 @@ let admin: Pool;
 const subA = `ki-${randomUUID()}`;
 const subB = `ki-${randomUUID()}`;
 const subC = `ki-${randomUUID()}`; // never connects a client (US-KI-08)
+const subD = `ki-${randomUUID()}`; // connects with declared client names (US-KI-07, issue 3397)
 const RESOURCE = "https://pflanzendex.example/mcp";
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
-// Web tokens: `valid:<sub>`. AI tokens: `ai:<sub>:<client>:<scope with + for space>`.
+const UNNAMED = "Unbenannter KI-Client"; // US-KI-07 (issue 3397): the name of a client that declares none
+// Web tokens: `valid:<sub>`. AI tokens: `ai|<sub>|<client>|<scope with + for space>|<client_name with + for space, optional>`.
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
   return kind === "valid"
@@ -23,7 +25,7 @@ const reviewer: TokenVerifier = async (token) => {
     : null;
 };
 const aiVerifier: TokenVerifier = async (token) => {
-  const [kind, sub, client, scope] = token.split("|");
+  const [kind, sub, client, scope, declared] = token.split("|");
   return kind === "ai"
     ? {
         sub,
@@ -32,6 +34,8 @@ const aiVerifier: TokenVerifier = async (token) => {
         email_verified: true,
         azp: client,
         scope: scope?.replace(/\+/g, " "),
+        // The optional fifth segment is the `client_name` claim; without it the token has no such claim (US-KI-07).
+        client_name: declared?.replace(/\+/g, " "),
       }
     : null;
 };
@@ -62,7 +66,8 @@ async function call(
   };
 }
 const web = (sub: string) => `valid:${sub}`;
-const ai = (sub: string, scope: string, client = CLIENT) => `ai|${sub}|${client}|${scope}`;
+const ai = (sub: string, scope: string, client = CLIENT, declared?: string) =>
+  `ai|${sub}|${client}|${scope}${declared === undefined ? "" : `|${declared.replace(/ /g, "+")}`}`;
 const list = async (sub: string) =>
   (await call(web(sub), "GET", "/ai/connections")).body["connections"];
 
@@ -76,19 +81,19 @@ beforeAll(async () => {
     media: { store: photos, processor: {} as never /* the photo is only read in these tests */ },
     ai: { verifier: aiVerifier, resource: RESOURCE, issuer: "https://login.example/realms/p" },
   });
-  for (const sub of [subA, subB, subC]) await call(web(sub), "GET", "/account");
+  for (const sub of [subA, subB, subC, subD]) await call(web(sub), "GET", "/account");
 });
 afterAll(async () => {
   await admin.query(
     "delete from specimen where account_id in (select id from account where subject = any($1))",
-    [[subA, subB, subC]],
+    [[subA, subB, subC, subD]],
   );
   await admin.query(
     `delete from species where id in (select object_id from review_case
        where account_id in (select id from account where subject = any($1)))`,
-    [[subA, subB, subC]],
+    [[subA, subB, subC, subD]],
   );
-  await admin.query("delete from account where subject = any($1)", [[subA, subB, subC]]);
+  await admin.query("delete from account where subject = any($1)", [[subA, subB, subC, subD]]);
   await pool.end();
   await admin.end();
 });
@@ -130,7 +135,7 @@ describe("US-KI-07 connect and manage", () => {
     const [row] = await list(subA);
     expect(row).toMatchObject({
       clientId: CLIENT,
-      clientName: CLIENT,
+      clientName: UNNAMED,
       rights: "drafts",
       requestedRights: "write",
       revokedAt: null,
@@ -187,6 +192,60 @@ describe("US-KI-07 connect and manage", () => {
   });
 });
 
+describe("US-KI-07 the declared client name (issue 3397)", () => {
+  const session = (name?: string, scope = "pflanzen:read") =>
+    call(ai(subD, scope, CLIENT, name), "GET", "/mcp/session");
+  const shownName = async () => (await list(subD))[0].clientName;
+  // Writes the row as a connection made before issue 3397 holds it: the client id as its name. The owner role is
+  // under the tenant rule, so the write runs in the account's context.
+  const legacyName = async (sub: string, name: string) => {
+    const id = (await admin.query("select id from account where subject = $1", [sub])).rows[0][
+      "id"
+    ];
+    await withAccount(admin, id, (client) =>
+      client.query("update ai_connection set client_name = $2 where account_id = $1", [id, name]),
+    );
+  };
+
+  it("US-KI-07 a client that declares a name is listed and greeted by that name", async () => {
+    const r = await session("Claude Code");
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ client: "Claude Code", rights: "read" });
+    expect((await list(subD))[0]).toMatchObject({ clientId: CLIENT, clientName: "Claude Code" });
+  });
+
+  it("US-KI-07 a later call with another declared name renames the connection and keeps its rights", async () => {
+    const r = await session("Claude Desktop");
+    expect(r.body).toMatchObject({ client: "Claude Desktop", rights: "read" });
+    expect(await list(subD)).toHaveLength(1);
+    expect(await shownName()).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a later call that declares no name keeps the name it has", async () => {
+    expect((await session()).body).toMatchObject({ client: "Claude Desktop" });
+    expect(await shownName()).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a UUID offered as the name never replaces a real name", async () => {
+    const r = await session("6f1c2b8e-7d4a-4b3e-9c1f-0a2b3c4d5e6f");
+    expect(r.body).toMatchObject({ client: "Claude Desktop" });
+    expect(await shownName()).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a connection that still holds the client id shows the unnamed text, and the next declared name renames it", async () => {
+    await legacyName(subD, CLIENT);
+    expect((await session()).body).toMatchObject({ client: UNNAMED });
+    expect(await shownName()).toBe(UNNAMED);
+    expect((await session("Claude Code")).body).toMatchObject({ client: "Claude Code" });
+    expect(await shownName()).toBe("Claude Code");
+  });
+
+  it("US-KI-07 a declared name is cut to 100 characters", async () => {
+    const r = await session("ä".repeat(120));
+    expect(Array.from(r.body["client"] as string)).toHaveLength(100);
+  });
+});
+
 describe("US-KI-02 daily status through the AI interface", () => {
   const status = (sub: string, scope = "pflanzen:read", zone = "Europe/Berlin") =>
     call(ai(sub, scope), "GET", `/mcp/status?timeZone=${zone}`);
@@ -215,7 +274,7 @@ describe("US-KI-02 daily status through the AI interface", () => {
     await status(subB);
     const mine = (await call(web(subB), "GET", "/ai/log")).body["log"];
     expect(mine).toHaveLength(before + 1);
-    expect(mine[0]).toMatchObject({ operation: "status", clientName: CLIENT });
+    expect(mine[0]).toMatchObject({ operation: "status", clientName: UNNAMED });
     const logA = (await call(web(subA), "GET", "/ai/log")).body["log"];
     expect(logA.every((e: { id: string }) => e.id !== mine[0].id)).toBe(true);
     expect((await call(ai(subB, "pflanzen:read"), "GET", "/ai/log")).status).toBe(401);

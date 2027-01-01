@@ -9,6 +9,7 @@ import type { ApiError } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { Quiet } from "../../../specimens/cards/parts/parts";
 import table from "./locate-control.de.json";
 import { useClipped } from "./use-clipped";
@@ -124,6 +125,7 @@ export function LocateControl(props: {
   const [refusal, setRefusal] = useState<ApiError | null>(null);
   const id = useId();
   const reasonId = `${id}-reason`;
+  useUnsavedInput(state.changed);
   if (locations.length === 0) return <NoLocation onCreate={props.onCreateLocation} />;
   const reason = state.reasonKey === null ? null : t(state.reasonKey);
   const label = t("labelFor", { name });

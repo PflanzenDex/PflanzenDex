@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { BESIDE_LIST } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { walkOverGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "./route-focus";
+import { focusOnBack } from "./view-start";
 
 afterEach(() => {
   cleanup();
@@ -88,10 +90,11 @@ function App() {
 }
 
 // The plant's page as it is opened: a step of its own (below 1024 px), or beside its list, where the row keeps the focus
-// and the entry carries `keepFocus` for good (US-QS-32, SG-NAV-05).
+// and the entry carries `keepFocus` and the mark `besideList` for good (US-QS-32, US-QS-14, SG-NAV-05). The focus walk reads
+// `keepFocus` alone; the mark is for the route transition.
 const PAGES = [
   ["a page of its own", undefined],
-  ["a page beside its list", { keepFocus: true }],
+  ["a page beside its list", { keepFocus: true, [BESIDE_LIST]: true }],
 ] as const;
 
 async function openForm(state: object | undefined) {
@@ -160,4 +163,84 @@ describe("US-QS-32 the close of a form", () => {
       await backOnTheOpener();
     },
   );
+});
+
+/** A list, a page that wishes the focus of a Back for a row of that list, and a page after it. */
+function ListAndPages() {
+  const navigate = useNavigate();
+  const { pathname, key } = useLocation();
+  useEffect(() => {
+    if (pathname === "/page") focusOnBack(key, "row-x");
+  }, [pathname, key]);
+  const open = (to: string) => () => void navigate(to);
+  if (pathname === "/next") return <h1>Weiter</h1>;
+  if (pathname === "/page") {
+    return (
+      <>
+        <h1>Seite</h1>
+        <button type="button" onClick={open("/next")}>
+          Weiter gehen
+        </button>
+      </>
+    );
+  }
+  return (
+    <>
+      <h1>Liste</h1>
+      <button type="button" onClick={open("/page")}>
+        Öffnen
+      </button>
+      <button type="button" id="row-x">
+        Zeile
+      </button>
+    </>
+  );
+}
+
+const TITLES: Record<string, string> = { "/": "Liste", "/page": "Seite", "/next": "Weiter" };
+
+describe("US-QS-34 the focus a page wished for its way back", () => {
+  it("US-QS-34 a Forward out of that page moves to the heading and says the title at once; only a Back gets the wished row", async () => {
+    let navigator: NavigateFunction | null = null;
+    function Navigator() {
+      const navigate = useNavigate();
+      useEffect(() => void (navigator = navigate), [navigate]);
+      return null;
+    }
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter>
+          <Navigator />
+          <main id="inhalt" tabIndex={-1}>
+            <RouteFocus titleOf={(pathname) => `${TITLES[pathname]} – PflanzenDéx`} />
+            <ListAndPages />
+          </main>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    const live = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
+    // Shorter than the 2.5 s the mover waits for a wished element: a view that is no way back does not wait for one.
+    const onHeading = async (name: string) => {
+      await waitFor(() => expect(live()).toContain(name), { timeout: 1_500 });
+      await waitFor(
+        () => expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1, name })),
+        { timeout: 1_500 },
+      );
+    };
+    const go = (step: number) => act(() => navigator?.(step));
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    await onHeading("Seite");
+    await userEvent.click(screen.getByRole("button", { name: "Weiter gehen" }));
+    await onHeading("Weiter");
+    await go(-1);
+    await waitFor(() => expect(live()).toContain("Seite"));
+    await go(1);
+    await onHeading("Weiter");
+    await go(-1);
+    await waitFor(() => expect(live()).toContain("Seite"));
+    await go(-1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Zeile" })),
+    );
+  });
 });
