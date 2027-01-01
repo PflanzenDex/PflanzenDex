@@ -106,13 +106,13 @@ describe("US-QS-32 · SG-HEAD-05 the menu Ansicht of the plants", () => {
     expect(seen.search).toBe("?view=plants&group=location&manage=locations");
   });
 
-  it("US-PHA-03 from a page beside the list the management opens at the Sammlung (issue 3477)", async () => {
-    const { open } = setup("/collection/species/a1", "plants");
+  it("US-PHA-03 beside a species page the management opens on that address (issue 3477)", async () => {
+    const { open } = setup("/collection/species/a1?view=plants", "plants");
     const { user, menu } = await open();
     await user.click(
       within(menu).getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
-    expect(seen.pathname).toBe("/collection");
+    expect(seen.pathname).toBe("/collection/species/a1");
     expect(seen.search).toBe("?view=plants&manage=locations");
   });
 

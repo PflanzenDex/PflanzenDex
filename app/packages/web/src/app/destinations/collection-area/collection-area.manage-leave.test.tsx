@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// US-PHA-03, SG-FORM-06, issue 3477: opening the management of locations from a page other than the Sammlung leaves that
-// page, so with unsaved input there it asks "Eingabe verwerfen?" first, and "Weiter bearbeiten" takes no step. Both
-// openers of the management go this way: the button "Standorte verwalten" and the item of the menu "Ansicht".
+// US-PHA-03, SG-FORM-06, issue 3477: opening the management of locations from the page of a plant leaves that page, so
+// with unsaved input there it asks "Eingabe verwerfen?" first, and "Weiter bearbeiten" takes no step. Both openers of the
+// management go this way: the button "Standorte verwalten" and the item of the menu "Ansicht".
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -17,7 +17,7 @@ import {
 import { useManage } from "../../sammlung-view";
 import { ViewMenu } from "./view-menu/view-menu";
 
-const PAGE = "/collection/species/a1";
+const PAGE = "/collection/plant/a1";
 let seen = "";
 
 function Probe() {

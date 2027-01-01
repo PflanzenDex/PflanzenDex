@@ -8,7 +8,7 @@ import {
   GROUP_PARAM,
   MANAGE_ADDRESS,
   MANAGE_PARAM,
-  PATHS,
+  plantIdOfPath,
 } from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
@@ -167,9 +167,9 @@ export function usePlantGroup(): { group: PlantGroup; choose: (g: PlantGroup) =>
 /**
  * The management of the locations and light zones (US-LIC, US-QS-14): an in-page view of the plants, open while the
  * address carries `manage=locations`. Opening and closing are navigations without `keepFocus`, so the focus moves to
- * the heading of the view that appears; the grouping stays in the address, so closing returns to where the user was. A
- * page of its own, such as the page of a plant, never shows the view: from there it opens at the Sammlung as a step of its
- * own that names the page below, so Back returns to that page (US-PHA-03, SG-NAV-05, issue 3477).
+ * the heading of the view that appears; the grouping stays in the address, so closing returns to where the user was. The
+ * page of a plant never shows the view: from there it opens at the Sammlung as a step of its own that names the plant
+ * below, so Back returns to it (US-PHA-03, SG-NAV-05, issue 3477). Beside a species page it opens on that address.
  */
 export function useManage(): { open: boolean; setOpen: (open: boolean) => void } {
   const [params, setParams] = useSearchParams();
@@ -177,7 +177,7 @@ export function useManage(): { open: boolean; setOpen: (open: boolean) => void }
   const navigate = useNavigate();
   const open = params.get(MANAGE_PARAM) === "locations";
   const setOpen = (next: boolean) => {
-    if (next && pathname !== PATHS.collection) {
+    if (next && plantIdOfPath(pathname) !== null) {
       void navigate(MANAGE_ADDRESS, { state: pushedFrom(pathname) });
       return;
     }
