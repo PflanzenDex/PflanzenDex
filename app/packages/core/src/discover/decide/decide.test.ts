@@ -74,11 +74,24 @@ let wishes: InMemoryWishes;
 let postponements: InMemoryPostponements;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
-/** The catalog facts and the keeper's zones of a test; without them the card has no light zone (P-08). */
+/** The catalog facts, the catalog cards and the keeper's zones of a test; without them the card has no light zone (P-08). */
 type World = {
   facts?: readonly SpeciesFacts[];
+  cards?: readonly TaxonCardRow[];
   stock?: readonly ZoneStock[];
 };
+/** A picture credit of the catalog (US-POK-03): the Commons file page, a free license and the author. */
+const CREDIT = {
+  fileUrl: "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+  license: "CC-BY-SA-4.0",
+  author: "Anna Beispiel",
+} as const;
+/** The Aloe vera card with a picture credit; `change` sets the fields one test needs otherwise. */
+const aloe = (change: Partial<TaxonCardRow> = {}): TaxonCardRow => ({
+  ...row("Aloe vera", "Asphodelaceae"),
+  imageCredit: CREDIT,
+  ...change,
+});
 const decide = (
   input: Record<string, unknown>,
   userId: string | null = "anna",
@@ -91,7 +104,7 @@ const decide = (
         species: { find: async () => null, findMany: async () => [] },
       },
       tree: {
-        tree: async () => [row("Aloe vera", "Asphodelaceae"), row("Ficus lyrata")],
+        tree: async () => world.cards ?? [row("Aloe vera", "Asphodelaceae"), row("Ficus lyrata")],
         facts: async () => world.facts ?? [],
         appRarity: async () => ({ participants: 0, owners: new Map() }),
       },
@@ -145,6 +158,39 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
     });
     expect(wishes.rows[0]?.reasoning).toContain("Neue Familie: Asphodelaceae");
   });
+
+  it.each(["yes", "no"] as const)(
+    "US-ENT-04 a %s writes the license of the card's picture, next to the picture and its source",
+    async (decision) => {
+      await decide({ decision }, "anna", { cards: [aloe()] });
+      expect(wishes.rows[0]).toMatchObject({
+        imageUrl: "https://upload.example/x.jpg",
+        imageSource: "https://de.wikipedia.org/wiki/X",
+        license: "CC-BY-SA-4.0",
+      });
+    },
+  );
+
+  it("US-ENT-04 a card without a picture credit writes no license and keeps the picture (P-08)", async () => {
+    await decide({}, "anna", { cards: [aloe({ imageCredit: null })] });
+    expect(wishes.rows[0]).toMatchObject({
+      imageUrl: "https://upload.example/x.jpg",
+      imageSource: "https://de.wikipedia.org/wiki/X",
+      license: null,
+    });
+  });
+
+  it.each([
+    ["has no picture address", { imageUrl: null }],
+    ["has a picture address that is not https", { imageUrl: "http://upload.example/x.jpg" }],
+    ["has no source link", { pageUrl: null }],
+  ])(
+    "US-ENT-04 a card with a credit that %s takes no picture over and writes no license (P-08)",
+    async (_case, change) => {
+      await decide({}, "anna", { cards: [aloe(change)] });
+      expect(wishes.rows[0]).toMatchObject({ imageUrl: null, imageSource: null, license: null });
+    },
+  );
 
   it("US-ENT-04 No creates the same wish as discarded", async () => {
     await decide({ decision: "no" });
