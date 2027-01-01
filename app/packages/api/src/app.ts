@@ -102,7 +102,7 @@ function bindAccount(
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
   app.route("/account", accountRoutes(pool, opt.access));
-  app.route("/account", exportRoutes(pool, opt.media?.store));
+  app.route("/account", exportRoutes(pool, opt.media?.store, opt.accountExport));
   app.route("/account", deletionRoutes(pool, opt.clock));
   app.route("/account", signOutRoutes(pool, opt.identitySessions));
   for (const path of OPERATOR_PATHS) app.use(`${path}/*`, auth);
