@@ -45,7 +45,8 @@ export type RepeatEntity =
   | "task"
   | "treatment"
   | "friend"
-  | "case";
+  | "case"
+  | "correction";
 
 /** The entities a create adds a row of: each gets its own target `new:<entity>` (US-QS-03). */
 export type CreateEntity =

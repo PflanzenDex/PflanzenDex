@@ -4,20 +4,23 @@ import { COLUMN, FIELD, ISO } from "./fields.ts";
 import {
   acceptCorrection,
   castVote,
+  historyOf,
   openCorrectionsOfSpecies,
   rejectCorrection,
   revertField,
   voteCounts,
   withdrawCorrection,
 } from "./statements.ts";
+import { tradeNameHolders, tradeNameTargetOf } from "./trade-name-statements.ts";
 // Shapes of `core` (type-only import through its public entry, AB-2).
 import type {
   Correction,
   CorrectionEntry,
   CorrectionField,
   CorrectionStore,
-  FieldVersion,
   OpenCorrection,
+  ProposalField,
+  TradeNameTarget,
   Vote,
   VoteOutcome,
 } from "@pflanzendex/core";
@@ -41,7 +44,7 @@ interface Row {
 const COLUMNS = `k.id, k.species_id as "speciesId", s.latin_name as "latinName", k.field,
   k.old_value as "oldValue", k.proposed_value as "proposedValue", k.reason, k.source, k.status,
   ${ISO("k.created_at")} as "createdAt", ${ISO("k.decided_at")} as "decidedAt", k.decision_reason as "decisionReason"`;
-const toCorrection = (r: Row): Correction => ({ ...r, field: FIELD[r.field] as CorrectionField });
+const toCorrection = (r: Row): Correction => ({ ...r, field: FIELD[r.field] as ProposalField });
 
 /**
  * Database side of the corrections (US-BES-16). Proposals are plain inserts under the row rule of the creator; accept,
@@ -63,13 +66,30 @@ export class CorrectionPostgres implements CorrectionStore {
     return { latinName: row.latin_name, value: row.value };
   }
 
+  /** The target of a trade-name proposal: an approved entry visible to the caller, and whether it holds `norm` already. */
+  tradeNameTarget(
+    userId: string,
+    speciesId: string,
+    norm: string,
+  ): Promise<TradeNameTarget | null> {
+    return tradeNameTargetOf(this.pool, userId, speciesId, norm);
+  }
+
   async create(userId: string, v: Parameters<CorrectionStore["create"]>[1]) {
     try {
       const r = await withAccount(this.pool, userId, async (c) => {
         const ins = await c.query<{ id: string }>(
-          `insert into catalog_correction (account_id, species_id, field, proposed_value, reason, source)
-           values ($1, $2, $3, $4, $5, $6) returning id`,
-          [userId, v.speciesId, COLUMN[v.field], v.proposedValue, v.reason, v.source],
+          `insert into catalog_correction (account_id, species_id, field, proposed_value, reason, source, norm)
+           values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+          [
+            userId,
+            v.speciesId,
+            COLUMN[v.field],
+            v.proposedValue,
+            v.reason,
+            v.source,
+            v.norm ?? null,
+          ],
         );
         const rows = await c.query<Row>(
           `select ${COLUMNS} from catalog_correction k join species s on s.id = k.species_id where k.id = $1`,
@@ -81,12 +101,18 @@ export class CorrectionPostgres implements CorrectionStore {
     } catch (e) {
       if ((e as { code?: string }).code !== UNIQUE_VIOLATION) throw e;
       // The open correction of somebody else is not readable under the row rule; the id is the proof it exists.
+      // A trade name is the same proposal for the same folded name, whatever its spelling (US-VAR-01).
       const dup = await withAccount(this.pool, userId, (c) =>
-        c.query<{ id: string }>("select open_correction_id($1, $2, $3) as id", [
-          v.speciesId,
-          COLUMN[v.field],
-          v.proposedValue,
-        ]),
+        v.field === "tradeName"
+          ? c.query<{ id: string }>("select open_trade_correction_id($1, $2) as id", [
+              v.speciesId,
+              v.norm,
+            ])
+          : c.query<{ id: string }>("select open_correction_id($1, $2, $3) as id", [
+              v.speciesId,
+              COLUMN[v.field],
+              v.proposedValue,
+            ]),
       );
       return { duplicate: dup.rows[0]?.id ?? "" };
     }
@@ -105,11 +131,13 @@ export class CorrectionPostgres implements CorrectionStore {
         c,
         r.rows.map((x) => x.id),
       );
+      const holders = await tradeNameHolders(c);
       return r.rows.map((x) => ({
         ...toCorrection(x),
         currentValue: x.currentValue,
         confirmations: byId.get(x.id)?.confirmations ?? 0,
         disputes: byId.get(x.id)?.disputes ?? 0,
+        duplicates: holders.get(x.id) ?? [],
       }));
     });
   }
@@ -145,42 +173,8 @@ export class CorrectionPostgres implements CorrectionStore {
     return rejectCorrection(this.pool, userId, id, reason);
   }
 
-  async history(userId: string, speciesId: string, field: CorrectionField) {
-    return withAccount(this.pool, userId, async (c) => {
-      const visible = await c.query("select 1 from species where id = $1", [speciesId]);
-      if (visible.rowCount === 0) return null;
-      const r = await c.query<{
-        version: number;
-        value: string;
-        origin: FieldVersion["origin"];
-        source: string | null;
-        link: string | null;
-        license: string | null;
-        retrievedOn: string | null;
-        citation: string | null;
-        disputed: boolean;
-        setAt: string;
-        setBy: string | null;
-      }>(
-        `select version, value, origin, source, link, license, to_char(retrieved_on, 'YYYY-MM-DD') as "retrievedOn",
-                citation, disputed, ${ISO("set_at")} as "setAt", set_by as "setBy"
-           from catalog_field_provenance where species_id = $1 and field = $2 order by version desc`,
-        [speciesId, COLUMN[field]],
-      );
-      return r.rows.map((x): FieldVersion => ({
-        version: x.version,
-        value: x.value,
-        origin: x.origin,
-        source:
-          x.source && x.link && x.license && x.retrievedOn
-            ? { name: x.source, link: x.link, license: x.license, retrievedOn: x.retrievedOn }
-            : null,
-        citation: x.citation,
-        disputed: x.disputed,
-        setAt: x.setAt,
-        setBy: x.setBy,
-      }));
-    });
+  history(userId: string, speciesId: string, field: CorrectionField) {
+    return historyOf(this.pool, userId, speciesId, field);
   }
 
   revert(userId: string, speciesId: string, field: CorrectionField, version: number) {
