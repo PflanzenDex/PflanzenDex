@@ -4,7 +4,11 @@ import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { modeChangeState } from "@/shared/platform/routing/tab-stack/tab-stack";
 import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { READ_PAGE_PATHS } from "@/shared/patterns/navigation/navigation/navigation";
-import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import {
+  BELOW,
+  pushedFrom,
+  pushedState,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import type { LightData } from "../../../shared/light-api/light-api";
@@ -33,7 +37,10 @@ function useShownList(): [ListKind, (next: ListKind) => void] {
     const query = new URLSearchParams(params);
     if (next === "zones") query.delete(LIST_PARAM);
     else query.set(LIST_PARAM, "locations");
-    setParams(query, { replace: true, state: modeChangeState(state) });
+    // The replace leaves the page below the entry as it is: a way back to it stays (issue 3477).
+    const below = (state as Record<string, unknown> | null)?.[BELOW];
+    const kept = typeof below === "string" ? pushedFrom(below) : {};
+    setParams(query, { replace: true, state: { ...modeChangeState(state), ...kept } });
   };
   return [list, choose];
 }

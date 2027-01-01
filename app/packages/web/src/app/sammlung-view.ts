@@ -1,10 +1,15 @@
-import { useLocation, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { modeChangeState } from "@/shared/platform/routing/tab-stack/tab-stack";
-import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { keptFocus, pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { leaveShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
-import { GROUP_PARAM, MANAGE_PARAM } from "../shared/patterns/navigation/navigation/navigation";
+import {
+  GROUP_PARAM,
+  MANAGE_ADDRESS,
+  MANAGE_PARAM,
+  PATHS,
+} from "../shared/patterns/navigation/navigation/navigation";
 import { SAMMLUNG_VIEW_KEY } from "../shared/patterns/navigation/navigation/reselect-link/reselect-link";
 import { dropLayerParts } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -162,12 +167,20 @@ export function usePlantGroup(): { group: PlantGroup; choose: (g: PlantGroup) =>
 /**
  * The management of the locations and light zones (US-LIC, US-QS-14): an in-page view of the plants, open while the
  * address carries `manage=locations`. Opening and closing are navigations without `keepFocus`, so the focus moves to
- * the heading of the view that appears; the grouping stays in the address, so closing returns to where the user was.
+ * the heading of the view that appears; the grouping stays in the address, so closing returns to where the user was. A
+ * page of its own, such as the page of a plant, never shows the view: from there it opens at the Sammlung as a step of its
+ * own that names the page below, so Back returns to that page (US-PHA-03, SG-NAV-05, issue 3477).
  */
 export function useManage(): { open: boolean; setOpen: (open: boolean) => void } {
   const [params, setParams] = useSearchParams();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   const open = params.get(MANAGE_PARAM) === "locations";
   const setOpen = (next: boolean) => {
+    if (next && pathname !== PATHS.collection) {
+      void navigate(MANAGE_ADDRESS, { state: pushedFrom(pathname) });
+      return;
+    }
     const query = new URLSearchParams(params);
     query.set(VIEW_PARAM, "plants");
     query.delete("sheet");
