@@ -220,14 +220,15 @@ function trustedOrigin(folder) {
   return originMemo.get(memoKey);
 }
 
+// The variables that point git at a repository from anywhere, and with it at the settings of that repository (issue 3446).
+const REPO_VARIABLES = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"];
 // The git answer for one question, or null when git does not give an answer (a missing ref or remote). A budget error propagates.
-function gitAnswer(repo, args, timeout) {
+// `without` names the environment variables that git does not get.
+function gitAnswer(repo, args, timeout, without = []) {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+  for (const name of without) delete env[name];
   try {
-    return run("git", args, {
-      cwd: repo.toplevel,
-      timeout,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
-    }).trim();
+    return run("git", args, { cwd: repo.toplevel, timeout, env }).trim();
   } catch (error) {
     if (error instanceof BudgetSpent) throw error;
     return null;
@@ -239,13 +240,22 @@ function gitAnswer(repo, args, timeout) {
 // is the one the worktree resolves, so a worktree with its own remote URL never takes the answer of another URL.
 // Round 7 (review 3, findings 2a and 2c): `ls-remote` matches the end of a ref name, so refs/heads/a/refs/heads/dev is listed too; only
 // the line of exactly refs/heads/dev counts. The program at the other end is named here, so remote.origin.uploadpack cannot replace it.
+// Issue 3446: the question runs outside the repository and names the URL, so the settings of the repository (a proxy without certificate
+// checks, core.sshCommand) do not decide who answers. The settings of the user and the machine still apply: the login needs them.
 const DEV_REF = "refs/heads/dev";
+const OUTSIDE = { toplevel: path.parse(root).root };
 const remoteMemo = new Map();
+// A path relative to the checkout (../origin.git) means another folder outside it. A colon before the first slash marks a host or scheme.
+const urlFromOutside = (repo, url) =>
+  /^[^/]*:/.test(url) ? url : path.resolve(repo.toplevel, url);
 function remoteDevAnswer(repo, url) {
   const memoKey = `${repo.common}\n${url}`;
   if (!remoteMemo.has(memoKey)) {
-    const args = ["ls-remote", "--upload-pack=git-upload-pack", "origin", DEV_REF];
-    const lines = (gitAnswer(repo, args, 4000) ?? "").split("\n").map((line) => line.split("\t"));
+    const target = urlFromOutside(repo, url);
+    const args = ["ls-remote", "--upload-pack=git-upload-pack", "--", target, DEV_REF];
+    const lines = (gitAnswer(OUTSIDE, args, 4000, REPO_VARIABLES) ?? "")
+      .split("\n")
+      .map((line) => line.split("\t"));
     const sha = lines.find(([, ref]) => ref === DEV_REF)?.[0];
     remoteMemo.set(memoKey, SHA.test(sha ?? "") ? sha : null);
   }
