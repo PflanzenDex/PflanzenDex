@@ -10,8 +10,10 @@ import { CorrectionPostgres, ReviewPostgres, SpeciesPostgres } from "./index.ts"
 import type { SpeciesName, SpeciesValues } from "./species/species.ts";
 
 // US-VAR-01 (issue 3443, point 2; issue 3462): a repropose of a taken-back or rejected cultivar entry keeps its trade
-// names and their sources, and the function takes no trade name from its payload. Real PostgreSQL (`make db-up`). Like the
-// other catalog tests, the trade-name rows with a source are written here directly, in the shape the seeds store.
+// names, and the function takes no trade name from its payload. A rename of the latin name (issue 3484, owner decision
+// 2027-01-01) keeps the trade names and clears their stored sources; the history keeps the sources. Real PostgreSQL
+// (`make db-up`). Like the other catalog tests, the trade-name rows with a source are written here directly, in the shape
+// the seeds store.
 let owner: Pool;
 let admin: Pool;
 let species: SpeciesPostgres;
@@ -125,6 +127,16 @@ interface NameRow {
   retrievedOn: string | null;
 }
 
+/** A name in the history snapshot of a repropose (the names of the entry before the repropose). */
+interface SnapshotName {
+  field: string;
+  display: string;
+  source?: string | null;
+  link?: string | null;
+  license?: string | null;
+  retrieved_on?: string | null;
+}
+
 /** The trade-name rows of an entry, with their source columns. */
 async function tradeRows(id: string): Promise<NameRow[]> {
   const r = await admin.query<NameRow>(
@@ -181,7 +193,7 @@ describe("US-VAR-01 a repropose keeps the trade names of the entry (issue 3443, 
     ]);
   });
 
-  it("US-VAR-01 a name the creator changes or removes in the payload is replaced as before; the trade name keeps its source", async () => {
+  it("US-VAR-01 a rename of the latin name keeps the trade name and clears its stored source; a synonym the payload drops is replaced as before (issue 3484)", async () => {
     const cult = await cultivar("Edited", [`Alt ${tag()}`]);
     const name = tradeName();
     await sourcedTradeName(cult.id, name);
@@ -197,8 +209,59 @@ describe("US-VAR-01 a repropose keeps the trade names of the entry (issue 3443, 
     );
     expect(rows.rows).toEqual([
       { field: "latin", display: changed, source: null },
-      { field: "trade", display: name, source: "shop" },
+      { field: "trade", display: name, source: null },
     ]);
+    expect(await tradeRows(cult.id)).toEqual([
+      {
+        display: name,
+        norm: normalize(name),
+        source: null,
+        link: null,
+        license: null,
+        retrievedOn: null,
+      },
+    ]);
+  });
+
+  it("US-VAR-01 a quote or case change of the latin name is no rename: the key is the same and the trade name keeps its source (issue 3484)", async () => {
+    const cult = await cultivar("Quoted");
+    const name = tradeName();
+    await sourcedTradeName(cult.id, name);
+    await takenBackAndRejected(cult.id);
+    const respelled = cult.latin.replaceAll("'", "").toUpperCase();
+    expect(await proposeAgain(cult, respelled, [])).toMatchObject({ kind: "fresh" });
+    expect(await tradeRows(cult.id)).toEqual([
+      {
+        display: name,
+        norm: normalize(name),
+        source: "shop",
+        link: "https://example.org/sorte",
+        license: "CC0-1.0",
+        retrievedOn: "2026-12-01",
+      },
+    ]);
+  });
+
+  it("US-VAR-01 the history of a rename keeps the source, link, license and day of each trade name it clears (P-10, issue 3484)", async () => {
+    const cult = await cultivar("History");
+    const name = tradeName();
+    await sourcedTradeName(cult.id, name);
+    await takenBackAndRejected(cult.id);
+    await proposeAgain(cult, `Genus ${tag()} 'Renamed'`);
+    const caseId = await reviewCaseOf(owner, operator, cult.id);
+    const snapshot = await admin.query<{ names: SnapshotName[] }>(
+      `select snapshot->'names' as names from review_decision
+        where case_id = $1 and decision = 'proposed_again'`,
+      [caseId],
+    );
+    expect(snapshot.rows[0]?.names).toContainEqual({
+      field: "trade",
+      display: name,
+      source: "shop",
+      link: "https://example.org/sorte",
+      license: "CC0-1.0",
+      retrieved_on: "2026-12-01",
+    });
   });
 
   it("US-VAR-01 the repropose function takes no trade name from its payload and gives no source to a name that is not a trade name (P-03)", async () => {

@@ -248,7 +248,13 @@ describe("US-BES-10 repropose a rejected proposal over HTTP (Q-166)", () => {
     );
     expect(entry?.history).toHaveLength(1);
     const [h] = entry.history;
-    expect(Object.keys(h).sort()).toEqual(["caseId", "decidedAt", "previous", "reason"]);
+    expect(Object.keys(h).sort()).toEqual([
+      "caseId",
+      "decidedAt",
+      "previous",
+      "previousTradeNames",
+      "reason",
+    ]);
     expect(h).toMatchObject({
       caseId,
       reason: REASON,

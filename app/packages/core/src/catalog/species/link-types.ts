@@ -17,6 +17,14 @@ export interface TradeNameSource {
   readonly retrievedOn: string;
 }
 
+/** A trade name of a species as the review reads it, with its source when it has one (US-VAR-01). */
+export interface TradeNameRecord {
+  readonly speciesId: string;
+  readonly name: string;
+  /** The source without the name; `null` when the trade name has none (a trade name of a rename has lost its source). */
+  readonly source: Omit<TradeNameSource, "name"> | null;
+}
+
 export interface CultivarFacts {
   /** The approved species of a cultivar entry; `null` when it has none (a proposal, or the species is not approved). */
   readonly parentSpecies?: ParentSpecies | null;
