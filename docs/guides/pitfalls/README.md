@@ -152,10 +152,10 @@ IDs are never renumbered.
 
 ## PF-018 A dispatched `ci.yml` on a PR head runs e2e and can block the merge
 
-- **Symptom:** After `gh workflow run ci.yml --ref <PR branch>` for e2e proof, a red e2e job makes `make merge` refuse, although the PR's own run is green.
-- **Cause:** A dispatch runs the full CI including e2e on the head commit, and its `ci-status` counts for that head.
-- **Fix:** For e2e proof push an empty commit to a new branch `exp/issue-<n>-e2e-proof` (suffix `-k` for more) and dispatch on that branch.
-- **Can it become a gate?** No: it is how check runs attach to a commit.
+- **Symptom:** After `gh workflow run ci.yml --ref <PR branch>` for e2e proof, a red e2e job makes the merge fail, although the PR's own run is green.
+- **Cause:** A dispatch runs the full CI including e2e on the head commit. On a branch from before issue 1768 its aggregate job is named `ci-status`, and that check counts for the head.
+- **Fix:** Merge `dev` into the branch first. Since issue 1768 the dispatched run reports as `ci-status-dispatched`, and `make merge` names it without judging it.
+- **Can it become a gate?** Done: the tests named "issue 1768" in `ci-wait.test.mjs`.
 - **Source:** Session memory audit 2026-11-14 (A04).
 
 ## PF-019 CodeQL stays cancelled or without the actions analysis

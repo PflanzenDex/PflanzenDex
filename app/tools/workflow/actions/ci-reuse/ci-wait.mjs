@@ -14,6 +14,7 @@ import {
   pullOf,
   shortSha,
 } from "./verdict/ci-verdict.mjs";
+import { dispatchedLines } from "./verdict/dispatched.mjs";
 import { parseQuarantine, QUARANTINE_PATH } from "./verdict/quarantine.mjs";
 import { isEntryPoint } from "../../../check/shared/entry-point.mjs";
 
@@ -154,9 +155,11 @@ export async function waitForCi(number, deps) {
   }
 }
 
-/** Problems of CI for `make merge` (see problemsNow): one read, nothing waited for. */
-export async function mergeProblems(client, number) {
-  return problemsNow(assess(await readSnapshot(client, number)));
+/** Problems of CI for `make merge` (see problemsNow): one read, nothing waited for. A run started by hand is printed (issue 1768). */
+export async function mergeProblems(client, number, log = console.log) {
+  const a = assess(await readSnapshot(client, number));
+  for (const line of dispatchedLines(a)) log(`merge-pr: ${line}`);
+  return problemsNow(a);
 }
 
 async function main(number) {
