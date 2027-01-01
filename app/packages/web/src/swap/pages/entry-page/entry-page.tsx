@@ -7,14 +7,13 @@ import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigatio
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest, type Response } from "../../../shared/data";
 import table from "../../swap.de.json";
+import { EntryPageSkeleton } from "./entry-page.skeleton";
 
 const t = texts(table);
 
 type Token = () => Promise<string | undefined>;
 
-/** The address of the list a page belongs to: the exchange with the part that holds the entry (`null` = "Meine"). */
-export const listAddress = (part: "friends" | "requests" | "history" | null): string =>
-  part === null ? EXCHANGE_PATH : `${EXCHANGE_PATH}?part=${part}`;
+export { listAddress } from "./entry-page.waiting";
 
 /**
  * The frame of a page of the exchange that shows one entry (US-QS-32, issue 2050, HIG: a row opens a pushed page): the chevron back
@@ -43,7 +42,14 @@ export function EntryPage<Data, Entry>(props: {
       title={entry === undefined ? props.kind : props.title(entry)}
       back={{ label: t("entry.back", { title: t("exchange.title") }), to: props.back(entry) }}
     >
-      <LoadFrame queryKey={queryKey} token={token} load={load} loadingText={t("entry.loading")}>
+      <LoadFrame
+        queryKey={queryKey}
+        token={token}
+        load={load}
+        loadingText={t("entry.loading")}
+        loadingFallback={<EntryPageSkeleton label={t("entry.loading")} />}
+        skeletonAtOnce
+      >
         {(data: Data) => {
           const found = find(data);
           return found === undefined ? (

@@ -36,6 +36,8 @@ export const PrintLabelsPage = lazyPage(() =>
 );
 /** The format the labels were printed in last on this device, and its callback (US-QS-32): the route gives them to the page. */
 export { labelFormatProps } from "./other-pages/print-labels-page/label-sheet/label-format";
+/** The archive while the code of the Sammlung is on its way (US-QS-14, issue 1697). */
+export { ArchivePageSkeleton } from "./archived/archive-page/archive-page.skeleton";
 /** The import of plants from a CSV file (US-BES-18, FR-BES-26): its own address `/collection/import`, shown while "csv_import" is on. */
 export const ImportPage = lazyPage(() =>
   import("./other-pages/import-page/import-page").then((m) => ({ default: m.ImportPage })),
@@ -87,5 +89,10 @@ export { HintsPageSkeleton } from "./other-pages/hints-page/hints-page.skeleton"
 export { CareProfileSectionSkeleton } from "./care-profile-page/care-profile-page.skeleton";
 // The page of a plant while its code is on its way: the route's fallback and the Sammlung's (US-QS-14, issue 1697).
 export { PlantPageSkeleton } from "./plants-screen/plant-page/plant-page.skeleton";
+// The pages with an address of their own while their code is on its way: the route's fallback (US-QS-14, issue 1697).
+export { ZonesWaiting } from "./insights/zones-page/zones-page.waiting";
+export { ImportWaiting } from "./other-pages/import-page/import-page.waiting";
+export { PotLabelWaiting } from "./other-pages/pot-label-page/pot-label-page.waiting";
+export { PrintLabelsWaiting } from "./other-pages/print-labels-page/print-labels-page.waiting";
 // The hints about incomplete specimens as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useHintCount } from "./insights/api/hint-count/hint-count";

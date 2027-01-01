@@ -10,6 +10,16 @@ function TextLines({ count }: { count: number }) {
   ));
 }
 
+/** The thin line of a share under a name, the box of the loaded bar (P-08: no value in a placeholder). */
+function Bar({ thinnest }: { thinnest: boolean }) {
+  return (
+    <>
+      {thinnest ? <SkeletonLine className="w-1/4 text-sm" /> : null}
+      <Skeleton data-skeleton="bar" className="h-1 w-full rounded-full" />
+    </>
+  );
+}
+
 /**
  * The loading picture of a group of `rows` `GroupedRow`s (default one), each with a title, a meta line and a chevron (US-QS-15, US-QS-32,
  * SG-STATE-02, issue 3121), for example the opener row "Lichtzonen". The row is built as the loaded row is: the title
@@ -23,7 +33,9 @@ function TextLines({ count }: { count: number }) {
  * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
  * `GroupedRow` has them. `roomForMeta` is for a first row whose meta line may or may not come (the rank row of the species):
  * it draws the title only, in the height of two lines, as that row is loaded. `lines` is for the rows of text without a
- * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697).
+ * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697). `bar` is for the
+ * rows of a share (the light zones): a thin line under the name in place of the meta line, and on the last row the line of
+ * the words of the thinnest zone above it.
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
@@ -34,9 +46,10 @@ export function GroupedRowSkeleton(props: {
   dense?: boolean;
   roomForMeta?: boolean;
   lines?: number;
+  bar?: boolean;
 }) {
   const { rows = 1, loadingLine = false, body = false, bare = false } = props;
-  const { plain = false, dense = false, roomForMeta = false, lines } = props;
+  const { plain = false, dense = false, roomForMeta = false, lines, bar = false } = props;
   const Row = bare ? "div" : "li";
   const list = Array.from({ length: rows }, (_, i) => (
     <Row key={i} className={HAIRLINE}>
@@ -57,7 +70,11 @@ export function GroupedRowSkeleton(props: {
             <>
               <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
               {body ? <SkeletonLine className="w-3/4" /> : null}
-              {plain ? null : <SkeletonLine className="w-1/2 text-sm" />}
+              {plain ? null : bar ? (
+                <Bar thinnest={i === rows - 1} />
+              ) : (
+                <SkeletonLine className="w-1/2 text-sm" />
+              )}
             </>
           ) : (
             <TextLines count={lines} />

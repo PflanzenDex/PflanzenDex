@@ -385,8 +385,9 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
   it("US-EQU-01 · P-09 a device that is not there names it and leads to the list, keeping its address", async () => {
     changeServer(EVERY_KIND);
     showEquipment("/collection/device/nobody");
-    const page = await pageOf("Gerät");
-    expect(within(page).getByText("Dieses Gerät gibt es nicht mehr")).toBeTruthy();
+    await screen.findByText("Dieses Gerät gibt es nicht mehr");
+    // The pending page is already the region "Gerät" (US-QS-14), so the region is read once the answer is there.
+    const page = screen.getByRole("region", { name: "Gerät" });
     const action = within(page).getByRole("link", { name: "Zu den Geräten" });
     expect(action.getAttribute("href")).toBe(LIST_PAGE);
     expect(where()).toBe("/collection/device/nobody");
@@ -396,8 +397,7 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
   it("US-EQU-01 · SG-NAV-09 an id that does not decode names no device either", async () => {
     changeServer(EVERY_KIND);
     showEquipment("/collection/device/%E0%A4%A");
-    const page = await pageOf("Gerät");
-    expect(within(page).getByText("Dieses Gerät gibt es nicht mehr")).toBeTruthy();
+    await screen.findByText("Dieses Gerät gibt es nicht mehr");
   });
 
   it("US-QS-32 '?sheet=new' is always the blank form of Neues Gerät, and its kind can be chosen", async () => {
@@ -409,3 +409,37 @@ describe("US-QS-32 · US-EQU-01 the device is a pushed page with its own edit la
     expect(form.textContent).not.toContain("Die Art lässt sich nicht ändern.");
   });
 });
+
+describe("US-QS-14 issue 1697 the page of a device while it loads", () => {
+  it("US-QS-14 the header and the way back to the list are there from the first frame, above the shape of the card", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    showEquipment("/collection/device/k-timer");
+    expect(screen.getByRole("heading", { level: 1, name: "Gerät" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zu Geräte" })).toBeTruthy();
+    const status = onlyStatus();
+    expect(status.textContent).toContain("Gerät wird geladen …");
+    expect(status.querySelector('[data-skeleton="card"]')).not.toBeNull();
+    expect(within(status).queryByRole("heading")).toBeNull();
+  });
+
+  it("US-QS-14 a load that fails keeps the header and the way back above the error", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }));
+    showEquipment("/collection/device/k-timer");
+    await screen.findByRole("button", { name: "Erneut versuchen" });
+    expect(screen.getByRole("heading", { level: 1, name: "Gerät" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Zurück zu Geräte" })).toBeTruthy();
+  });
+
+  it("US-QS-14 the list of devices, a pushed page, shows its skeleton at once", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    showEquipment("/collection/devices");
+    expect(onlyStatus().textContent).toContain("Geräte werden geladen …");
+  });
+});
+
+/** The one loading status of the view (DS-56); the `output` that a test reads the address from has the role without it. */
+function onlyStatus(): HTMLElement {
+  const all = document.querySelectorAll<HTMLElement>("[role=status]");
+  expect(all).toHaveLength(1);
+  return all[0] as HTMLElement;
+}

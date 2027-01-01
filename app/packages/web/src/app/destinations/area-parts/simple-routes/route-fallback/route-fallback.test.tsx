@@ -10,6 +10,7 @@ import {
   expectTitleInBar,
   renderInTopBar,
 } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.test-helpers";
+import { MatchHelpPage } from "@/swap";
 import { routeFallbackOf, type FallbackState } from "./route-fallback";
 
 afterEach(() => {
@@ -81,12 +82,10 @@ describe("routeFallbackOf: the routes of 'Freunde' and the species profile (US-Q
   });
 
   it("US-QS-14 issue 1727 · a route without its own skeleton keeps the generic one of the route boundary", () => {
-    expect(routeFallbackOf("/collection/labels", "", state)).toBeUndefined();
     expect(routeFallbackOf("/review", "", state)).toBeUndefined();
   });
 
-  it("US-QS-32 · US-TAU-01 the page of a match card keeps the generic skeleton, not the one of a friend's collection", () => {
-    expect(routeFallbackOf("/friends/match/card/o1", "", state)).toBeUndefined();
+  it("US-QS-32 · US-TAU-01 the help of the match deck has no fallback of a friend's collection: its page is part of the routes", () => {
     expect(routeFallbackOf("/friends/match/help", "", state)).toBeUndefined();
   });
 });
@@ -265,6 +264,81 @@ describe("routeFallbackOf: the sections of 'Heute' that are pages (US-QS-14, US-
   it("US-QS-14 issue 1697 · a section whose page the app wires keeps the generic skeleton", () => {
     for (const name of ["anniversaries", "news", "locked"])
       expect(routeFallbackOf(`/today/${name}`, "", state)).toBeUndefined();
+  });
+});
+
+/** Pages pushed below a tab: the address, the word of the page for its h1, the way back and the loading text of its own state. */
+const PUSHED_PAGES: [string, string, string, string][] = [
+  ["/collection/card/adiantum", "Karte", "Zurück zu Sammlerkarten", "Sammlerkarte wird geladen …"],
+  ["/discover/card/adiantum", "Karte", "Zurück zu Entdecken", "Vorschläge werden geladen …"],
+  ["/collection/devices", "Geräte", "Zurück zur Sammlung", "Geräte werden geladen …"],
+  ["/collection/device/d1", "Gerät", "Zurück zu Geräte", "Gerät wird geladen …"],
+  ["/collection/archive", "Archiv", "Zurück zur Sammlung", "Archiv wird geladen …"],
+  ["/collection/cards", "Sammlerkarten", "Zurück zur Sammlung", "Sammlerkarten werden geladen …"],
+  ["/collection/zones", "Lichtzonen", "Zurück zur Sammlung", "Lichtzonen werden geladen …"],
+  ["/collection/progress", "Fortschritt", "Zurück zur Sammlung", "Fortschritt wird geladen …"],
+  [
+    "/collection/milestones",
+    "Meilensteine",
+    "Zurück zum Fortschritt",
+    "Meilensteine werden geladen …",
+  ],
+  ["/collection/labels", "Etiketten drucken", "Zurück zur Sammlung", "Pflanzen werden geladen …"],
+  ["/collection/import", "Pflanzen importieren", "Zurück zur Sammlung", "Import wird geladen …"],
+  ["/label/p1", "Pflanze", "Zurück zur Sammlung", "Pflanze wird geladen …"],
+  ["/unlock/pot_labels", "Etiketten drucken", "Zurück zu Heute", "Funktion wird geladen …"],
+  ["/friends/exchange/offers/o1", "Angebot", "Zurück zu Tauschbörse", "Eintrag wird geladen …"],
+  [
+    "/friends/exchange/friend-offers/o1",
+    "Angebot",
+    "Zurück zu Tauschbörse",
+    "Eintrag wird geladen …",
+  ],
+  ["/friends/exchange/requests/s1", "Anfrage", "Zurück zu Tauschbörse", "Eintrag wird geladen …"],
+  ["/friends/match/card/o1", "Angebot", "Zurück zu Passende Angebote", "Angebote werden geladen …"],
+];
+
+describe("routeFallbackOf: the pushed pages below a tab (US-QS-14, DS-52, DS-55, issue 1697)", () => {
+  const page = (path: string) => (
+    <MemoryRouter initialEntries={[path]}>{routeFallbackOf(path, "", state)}</MemoryRouter>
+  );
+
+  it.each(PUSHED_PAGES)(
+    "US-QS-14 issue 1697 · %s has its header (%s, %s) and the status of its own loading state at once",
+    (path, title, back, label) => {
+      setViewportWidth(360);
+      render(page(path));
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe(title);
+      expect(headings[0]?.hasAttribute("data-route-fallback")).toBe(true);
+      // The way back is a button, or a link where the page's own is one.
+      expect(
+        screen.queryByRole("button", { name: back }) ?? screen.queryByRole("link", { name: back }),
+      ).toBeTruthy();
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.getByRole("status").textContent).toContain(label);
+    },
+  );
+
+  it.each(["/collection/card/adiantum", "/discover/card/adiantum"])(
+    "US-QS-14 issue 1697 · from 1024 px the card of %s stands in the pane, where the page will be beside its list",
+    (path) => {
+      setViewportWidth(1280);
+      render(page(path));
+      const pane = document.querySelector("[data-page-pane]");
+      expect(pane?.querySelector("[data-pane-bar]")).toBeTruthy();
+      expect(pane?.querySelector("[role=status]")).toBeTruthy();
+    },
+  );
+
+  it("US-QS-14 issue 1697 · the help of the match deck is part of the routes: it stands at once, with no loading shape", () => {
+    render(
+      <MemoryRouter initialEntries={["/friends/match/help"]}>
+        <MatchHelpPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("So funktionieren Anfragen");
   });
 });
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 /** An A4 sheet holds labels of 70 x 37 mm, three in a row; the single format is one 62 mm label per page. */
 export type PrintLabelFormat = "sheet" | "single";
@@ -9,6 +10,14 @@ const SIZE: Record<PrintLabelFormat, string> = {
   sheet: "h-[37mm] w-[70mm]",
   single: "h-[37mm] w-[62mm] [&:not(:last-child)]:break-after-page",
 };
+
+/**
+ * The place of one label on screen while it loads (US-QS-14, DS-52, issue 1697): a block in the size of the label, which
+ * the label owns, so what follows does not move when the label arrives. Decorative, as every skeleton block is.
+ */
+export function PrintLabelSkeleton({ format = "sheet" }: { format?: PrintLabelFormat }) {
+  return <Skeleton data-skeleton="print-label" className={cn("max-w-full", SIZE[format])} />;
+}
 
 /**
  * One printed label in millimeters (US-BES-17, US-QS-15, issue 3121): the code on the left, a title and a line below it on

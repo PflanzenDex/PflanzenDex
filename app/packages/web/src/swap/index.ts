@@ -6,9 +6,11 @@ export const ExchangePage = lazyPage(() =>
 export const MatchPage = lazyPage(() =>
   import("./pages/match/match").then((m) => ({ default: m.MatchPage })),
 );
-export const MatchHelpPage = lazyPage(() =>
-  import("./pages/match-help/match-help").then((m) => ({ default: m.MatchHelpPage })),
-);
+// Static text, no data: part of the routes, so it stands at once and needs no loading shape (US-QS-14, issue 1697).
+export { MatchHelpPage } from "./pages/match-help/match-help";
+// A page of one entry and a match card while their code is on its way: the route's fallback (US-QS-14, issue 1697).
+export { EntryWaiting } from "./pages/entry-page/entry-page.waiting";
+export { MatchCardWaiting } from "./pages/match/match-card-page/match-card-page.waiting";
 // One page for each offer or request of the exchange (US-QS-32, HIG: a list row opens a pushed page).
 export const OfferPage = lazyPage(() =>
   import("./pages/offer-page/offer-page").then((m) => ({ default: m.OfferPage })),

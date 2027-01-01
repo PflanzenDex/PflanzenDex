@@ -1,7 +1,6 @@
 import { useState, type MouseEventHandler, type ReactNode, type Ref } from "react";
-import { cn } from "@/shared/lib/utils";
 import { GroupedRow } from "../grouped-list/grouped-list";
-import { OBJECT_TEXT, ROW_ACTION } from "../grouped-list/row-classes";
+import { OBJECT_ACTION_BOX, OBJECT_BOX, OBJECT_TEXT_BOX } from "../grouped-list/group-classes";
 import { ObjectPlaceholder } from "../object-placeholder/object-placeholder";
 
 // The row of one object (a plant, a species, a wish; US-QS-32, SG-LIST-03): a 56 px square thumbnail, the name on up to two
@@ -9,7 +8,6 @@ import { ObjectPlaceholder } from "../object-placeholder/object-placeholder";
 // no surface of its own: it sits in one flat group (FX-35, SG-SHAPE-03), which draws the card and the hairline between its rows.
 // An action beside the row wraps: when the text (thumbnail and two lines of name) and the action do not fit beside each other,
 // the action moves below the text on its own line (issue 2322, SG-TYPE-05, SG-LIST-03); the text keeps its basis width.
-const SURFACE = "flex min-w-0 flex-wrap items-stretch text-card-foreground";
 /** The thumbnail box is reserved before the picture comes (SG-PHOTO-01): 56 px square in px, so it keeps its size at a large text size; the control radius. */
 const THUMB = "flex size-[56px] shrink-0 items-center justify-center overflow-hidden rounded-lg";
 
@@ -86,8 +84,8 @@ export function Thumbnail({ src, alt }: { src: string | undefined; alt: string }
 export function ObjectRow(props: ObjectRowProps) {
   const hasAction = props.action !== undefined;
   return (
-    <div ref={props.rootRef} data-object-row="" className={SURFACE}>
-      <div className={cn("flex min-w-0", OBJECT_TEXT)}>
+    <div ref={props.rootRef} data-object-row="" className={OBJECT_BOX}>
+      <div className={OBJECT_TEXT_BOX}>
         <GroupedRow
           bare
           variant="object"
@@ -106,11 +104,7 @@ export function ObjectRow(props: ObjectRowProps) {
           trailing={props.trailing}
         />
       </div>
-      {hasAction && (
-        <div className={cn("flex items-center py-1 pr-3 flat:pl-2 flat:pr-0", ROW_ACTION)}>
-          {props.action}
-        </div>
-      )}
+      {hasAction && <div className={OBJECT_ACTION_BOX}>{props.action}</div>}
     </div>
   );
 }

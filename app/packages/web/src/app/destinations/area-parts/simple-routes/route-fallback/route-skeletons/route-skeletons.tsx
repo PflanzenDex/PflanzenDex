@@ -1,8 +1,12 @@
+import type { ReactNode } from "react";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
+import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { CardPane } from "@/shared/patterns/display/card/card-page/card-page";
+import { CardPageSkeleton } from "@/shared/patterns/display/card/card-page/card-page.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -71,8 +75,59 @@ export function FriendCollectionRouteSkeleton() {
  */
 export function PlantRouteSkeleton() {
   return (
-    <LayerHost placeholder className="min-h-0">
+    <LayerHostFrame>
       <PlantPageSkeleton />
+    </LayerHostFrame>
+  );
+}
+
+/** The frame of the Sammlung around the fallback of a page of its own, as its area draws it. */
+export function LayerHostFrame({ children }: { children: ReactNode }) {
+  return (
+    <LayerHost placeholder className="min-h-0">
+      {children}
+    </LayerHost>
+  );
+}
+
+/**
+ * The route's fallback of the page of a card (`/collection/card/<species>`, `/discover/card/<species>`) until its chunk is
+ * there (US-QS-14, DS-52, issue 1697): the header of the page with its word for the title and the way back of the tab, and the
+ * card's own shape, at once because the keeper opened the page (DS-57). From 1024 px the card stands in the pane beside its
+ * list, as the page does (US-QS-32, DS-59).
+ */
+export function CardRouteSkeleton({
+  tab,
+  picture,
+}: {
+  tab: "collection" | "discover";
+  /** A card of one's own species carries its picture above the fields; a suggestion of "Entdecken" does not. */
+  picture: boolean;
+}) {
+  const split = useIsLg();
+  const { label, onBack } = useParentBack(tab, "card");
+  const title = t("card.title");
+  const back = { label, onBack };
+  const body = <CardPageSkeleton label={t(`card.loading.${tab}`)} picture={picture} />;
+  if (split)
+    return (
+      <LayerHost
+        placeholder
+        className="min-h-0"
+        page={
+          <CardPane title={title} back={back} actions={undefined}>
+            {body}
+          </CardPane>
+        }
+      >
+        {null}
+      </LayerHost>
+    );
+  return (
+    <LayerHost placeholder className="min-h-0">
+      <FullView fallback title={title} back={back}>
+        {body}
+      </FullView>
     </LayerHost>
   );
 }

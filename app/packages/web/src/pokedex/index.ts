@@ -22,6 +22,10 @@ export const CollectorCardsPage = lazyPage(() =>
     default: m.CollectorCards,
   })),
 );
+// The grid, "Fortschritt" and "Meilensteine" until their code is there: the route's fallback (US-QS-14, issue 1697).
+export { CollectorCardsWaiting } from "./pokedex-cards/collector-cards/collector-cards.waiting";
+export { ProgressWaiting } from "./collector-rank/progress-page/progress-page.waiting";
+export { MilestonesWaiting } from "./milestones/milestones-page/milestones-page.waiting";
 // The page of the details of one collector card, `/collection/card/<species>` (US-QS-32): lazy, the app's route renders it.
 export const CollectorCardPage = lazyPage(() =>
   import("./pokedex-cards/collector-card-page/collector-card-page").then((m) => ({

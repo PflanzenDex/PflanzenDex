@@ -106,6 +106,18 @@ describe("US-QS-32 · US-QS-19 'Lichtzonen' is a page of the Sammlung, not a she
     expect(screen.getByRole("status").textContent).toContain("Lichtzonen werden geladen");
   });
 
+  it("US-QS-14 issue 1697 · DS-52 the zone rows of the skeleton are a name over a thin bar, the last with the words of the thinnest zone", () => {
+    fakeServer(() => response(200, { distribution }));
+    delayLoads();
+    view();
+    const bars = [...document.querySelectorAll('[data-skeleton="bar"]')];
+    expect(bars).toHaveLength(3);
+    const lines = bars.map(
+      (bar) => bar.parentElement?.querySelectorAll("[data-skeleton-line]").length,
+    );
+    expect(lines).toEqual([1, 1, 2]);
+  });
+
   it("US-QS-32 · P-10 a failed load says so and offers a retry", async () => {
     fakeServer(() => response(500, { error: { code: "server.error", text: "Kaputt." } }));
     view();

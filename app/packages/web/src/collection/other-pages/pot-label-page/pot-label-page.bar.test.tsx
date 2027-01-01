@@ -117,7 +117,17 @@ describe("US-QS-32 · SG-HEAD-04 the pot label has the chevron back to the Samml
   it("US-QS-32 a scanned label opens with no entry of the app below, so the chevron replaces it by the plants of the Sammlung", async () => {
     serve(() => answer(200, specimen()));
     label("e1");
-    await userEvent.click(await screen.findByRole("button", { name: BACK }));
+    // The loaded page replaces the header of the pending one (US-QS-14), so the press waits for it.
+    await screen.findByRole("button", { name: "Gießen eintragen" });
+    await userEvent.click(screen.getByRole("button", { name: BACK }));
+    expect((await screen.findByTestId("address")).textContent).toBe("/collection?view=plants");
+  });
+
+  it("US-QS-14 a label that still loads already has the chevron beside its heading, and it leads to the Sammlung", async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    label("e1");
+    expectTitleInBar("Pflanze", BACK);
+    await userEvent.click(screen.getByRole("button", { name: BACK }));
     expect((await screen.findByTestId("address")).textContent).toBe("/collection?view=plants");
   });
 });

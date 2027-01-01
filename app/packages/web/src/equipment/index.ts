@@ -5,3 +5,5 @@ export const EquipmentPage = lazyPage(() =>
 );
 // The skeleton of the equipment mode, the mode's skeleton on "Sammlung" (US-QS-14, issue 1727).
 export { EquipmentPageSkeleton } from "./equipment-page/equipment-page.skeleton";
+// The list of the devices and the page of one device while the code is on its way (US-QS-14, issue 1697).
+export { DevicePagesWaiting } from "./equipment-page/equipment-page.waiting";

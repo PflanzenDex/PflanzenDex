@@ -44,6 +44,7 @@ export function CollectorCardPage({ api, token, embedded }: Props) {
   return (
     <CardPage
       tab="collection"
+      picture
       embedded={embedded}
       title={card ? speciesLines(card.species, card.germanName).title : t("title")}
       status={cards.status}

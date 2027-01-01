@@ -216,4 +216,23 @@ describe("US-POK-11 the milestones are a page (Q-96)", () => {
 
   it("US-QS-32 the skeleton of the page keeps its shape and its one status", () =>
     expectQuietLoadingLine(<MilestonesSkeleton label="Meilensteine werden geladen …" />));
+
+  it("US-QS-14 issue 1697 · the pushed page shows its skeleton at once, below its header", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    render(
+      <MemoryRouter initialEntries={["/collection/milestones"]}>
+        <MilestonesPage api="http://api" token={async () => "tok"} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Meilensteine" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("Meilensteine werden geladen …");
+  });
+
+  it("US-QS-14 · DS-52 the skeleton has the shape of the open milestones: a bar and a row each, no picture", () => {
+    const { container } = render(<MilestonesSkeleton label="Meilensteine werden geladen …" />);
+    expect(container.querySelectorAll('[data-skeleton="bar"]')).toHaveLength(2);
+    const groups = container.querySelectorAll("ul");
+    expect(groups).toHaveLength(2);
+    groups.forEach((group) => expect(group.querySelectorAll("li")).toHaveLength(1));
+  });
 });

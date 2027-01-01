@@ -4,6 +4,7 @@ import {
   type EmptyStateAction,
 } from "@/shared/patterns/elements/empty-state/empty-state";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
 import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import type { Response } from "@/shared/request/response";
@@ -62,6 +63,8 @@ export function LoadFrame<T>(props: {
   empty?: EmptyText & { isEmpty: (value: T) => boolean };
   /** Page level only: the main heading shown when the load fails (US-QS-09). */
   heading?: string;
+  /** A pushed page only: the way back beside that heading, which it keeps while it fails (US-QS-14). */
+  back?: PageBack;
   /** Says before the paint whether the load failed, to a page that draws actions outside the frame (SG-HEAD-05). */
   onFailed?: (failed: boolean) => void;
   children: (value: T) => ReactNode;
@@ -93,6 +96,7 @@ export function LoadFrame<T>(props: {
       }
       empty={empty ? <EmptyPlace place={empty} /> : null}
       {...(props.heading ? { heading: props.heading } : {})}
+      {...(props.back ? { back: props.back } : {})}
     >
       {r.value !== undefined ? props.children(r.value) : null}
     </RequestState>

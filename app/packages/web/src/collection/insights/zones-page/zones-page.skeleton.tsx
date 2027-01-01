@@ -16,7 +16,7 @@ export function ZonesSkeleton({ label }: { label: string }) {
           <SkeletonLine loadingLine className="w-full" />
           <SkeletonLine className="w-2/3" />
         </TextPair>
-        <GroupedRowSkeleton rows={3} />
+        <GroupedRowSkeleton rows={3} bar />
         <GroupedRowSkeleton plain />
       </PageSections>
     </SkeletonGroup>

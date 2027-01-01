@@ -1,10 +1,17 @@
 import type { ComponentProps } from "react";
-import { PlantPageSkeleton } from "@/collection";
-import { EquipmentPageSkeleton } from "@/equipment";
-import { readPageTitle, type ReadPage } from "@/shared/patterns/navigation/navigation/navigation";
+import { useLocation } from "react-router";
+import { ArchivePageSkeleton, PlantPageSkeleton } from "@/collection";
+import { DevicePagesWaiting, EquipmentPageSkeleton } from "@/equipment";
+import {
+  ARCHIVE_PATH,
+  readPageTitle,
+  type ReadPage,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
+  useDevicePageId,
   useDevicesBack,
+  useDevicesPage,
   useLightReferenceBack,
   usePlantPageId,
   useReadPage,
@@ -41,6 +48,18 @@ function ReadPageWaiting({ page, shape }: { page: ReadPage; shape: Shape }) {
   );
 }
 
+/**
+ * The list of the devices, one device and the archive are pages of their own: their header and their shape stand until
+ * their code is there (US-QS-14, issue 1697). `null` for every other address.
+ */
+function useOwnPageWaiting() {
+  const list = useDevicesPage();
+  const device = useDevicePageId() !== null;
+  const archive = useLocation().pathname === ARCHIVE_PATH;
+  if (list || device) return <DevicePagesWaiting device={device} />;
+  return archive ? <ArchivePageSkeleton /> : null;
+}
+
 /** A mode until its code is there: its skeleton, the management of locations with its header (its area has none, issue 2252). */
 function ModeWaiting({ shape }: { shape: Shape }) {
   return shape.managing ? (
@@ -60,9 +79,10 @@ export function Waiting(props: {
 }) {
   const page = useReadPage();
   const onPlant = usePlantPageId() !== null;
+  const own = useOwnPageWaiting();
   const body =
     page === null ? (
-      <ModeWaiting shape={props.shape} />
+      (own ?? <ModeWaiting shape={props.shape} />)
     ) : (
       <ReadPageWaiting page={page} shape={props.shape} />
     );

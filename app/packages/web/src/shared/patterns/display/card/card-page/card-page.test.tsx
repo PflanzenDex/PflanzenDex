@@ -85,6 +85,57 @@ describe("US-TAU-01 · US-QS-32 the page of a card that stands in no tab names i
   });
 });
 
+// US-QS-14 · DS-52 · DS-56 (issue 1697): while the card loads, the page shows one skeleton in the shape of the card.
+function loading(picture: boolean) {
+  return render(
+    <MemoryRouter initialEntries={["/collection/card/aloe"]}>
+      <CardPage
+        tab="collection"
+        embedded={false}
+        picture={picture}
+        title="Sammlerkarte"
+        status="pending"
+        errorText={undefined}
+        onRetry={() => undefined}
+        loadingText="Sammlerkarte wird geladen …"
+        gone={gone}
+      >
+        {null}
+      </CardPage>
+    </MemoryRouter>,
+  );
+}
+
+describe("US-QS-14 issue 1697 the pending card page", () => {
+  it.each([
+    ["with a picture", true],
+    ["without a picture", false],
+  ] as const)(
+    "US-QS-14 · DS-56 · DS-57 %s: the skeleton is there at once, with one status that says what loads and no shapeless loader",
+    (_name, picture) => {
+      const { container } = loading(picture);
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+      expect(screen.getByRole("status").textContent).toContain("Sammlerkarte wird geladen …");
+      // The sprout of the shapeless loader is a drawing inside the status; a skeleton has none.
+      expect(screen.getByRole("status").querySelector("svg")).toBeNull();
+      expect(container.querySelectorAll("[data-skeleton-line]").length).toBeGreaterThan(2);
+      expect(screen.getByRole("heading", { level: 1, name: "Sammlerkarte" })).toBeTruthy();
+    },
+  );
+
+  it("US-QS-14 · DS-52 the card with a picture reserves the 4:3 box of the photo in the card surface", () => {
+    const { container } = loading(true);
+    const photo = container.querySelector('[data-skeleton="photo"]');
+    expect(photo?.className).toContain("aspect-[4/3]");
+    expect(photo?.closest('[data-skeleton="card"]')?.className).toContain("rounded-card");
+  });
+
+  it("US-QS-14 · DS-52 the card without a picture has no photo box", () => {
+    const { container } = loading(false);
+    expect(container.querySelector('[data-skeleton="photo"]')).toBeNull();
+  });
+});
+
 // US-QS-32 · SG-HEAD-02 (issue 2962): every page in the side pane has the same title bar, the card pages too.
 function pane(props: { status: "ready" | "pending" | "error"; found?: boolean }) {
   setViewportWidth(1024);

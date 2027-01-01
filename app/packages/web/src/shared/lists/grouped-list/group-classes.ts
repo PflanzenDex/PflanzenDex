@@ -7,8 +7,8 @@
 //
 // Every class is written out: Tailwind builds only the classes it finds in a file.
 //
-// Only what the skeletons draw at start is here (`GROUP`, `HAIRLINE`, `OBJECT_GROUP`); the classes of the rows and of the other
-// lists are in `row-classes.ts`, so they load with the pages that use them.
+// Only what the skeletons draw at start is here (`GROUP`, `HAIRLINE`, `OBJECT_GROUP` and the boxes of an object row); the
+// classes of the rows and of the other lists are in `row-classes.ts`, so they load with the pages that use them.
 //
 // A group of a scrolling list (`ScrollEntries`, `flex-1` in fit mode) is a transparent list that stretches to
 // the height the frame leaves: the card and the rounded corners move onto its rows. The first row is rounded at the top, the last
@@ -51,3 +51,18 @@ export const ENTRY_GROUP = `${ENTRY_LIST} ${ROWS_OF_GROUP} ${HAIRLINE_ON_ROWS}`;
  * after the 56 px thumbnail (8 + 56 + 8 px), so the title lines up with it.
  */
 export const OBJECT_GROUP = `${ENTRY_GROUP} [&>li+li]:before:left-[72px] [&>li+li]:before:right-2 flat:[&>li+li]:before:left-[64px]`;
+
+/** The text part of an object row: the 56 px thumbnail and 10 rem, so at 390 px a meta line keeps its words beside a short button and a longer one moves below. */
+export const OBJECT_TEXT = "grow basis-[calc(56px_+_10rem)]";
+/** An action beside a row: it keeps its size and sits at the trailing edge of its own line when the row wraps. */
+export const ROW_ACTION = "ml-auto max-w-full shrink-0";
+
+/**
+ * The boxes of an object row (US-QS-32, issue 2322, SG-LIST-03): the row wraps when the text and the action do not fit beside
+ * each other, and the action then moves below the text on a line of its own. The text part keeps at least its basis, given in
+ * rem so it grows with the text size: a name keeps two lines beside the action. The skeleton of a list draws the same boxes,
+ * so a loading row is as tall as the loaded one (DS-52, US-QS-14).
+ */
+export const OBJECT_BOX = "flex min-w-0 flex-wrap items-stretch text-card-foreground";
+export const OBJECT_TEXT_BOX = `flex min-w-0 ${OBJECT_TEXT}`;
+export const OBJECT_ACTION_BOX = `flex items-center py-1 pr-3 flat:pl-2 flat:pr-0 ${ROW_ACTION}`;

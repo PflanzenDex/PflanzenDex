@@ -114,7 +114,7 @@ export function OpenTreatments(props: {
           token={token}
           load={load}
           loadingText={ui("loading")}
-          loadingFallback={<OpenTreatmentsSkeleton />}
+          loadingFallback={<OpenTreatmentsSkeleton {...(host ? { label: ui("loading") } : {})} />}
         >
           {(all) => <OpenList all={all} completion={completion} next={props.next} host={host} />}
         </LoadFrame>

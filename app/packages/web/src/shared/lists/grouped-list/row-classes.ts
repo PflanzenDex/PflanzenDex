@@ -3,6 +3,8 @@
 
 import { ENTRY_GROUP } from "./group-classes";
 
+export { OBJECT_TEXT, ROW_ACTION } from "./group-classes";
+
 /**
  * One group of rows with a round check at the leading edge (open treatments, US-QS-18): one rounded group on the card colour,
  * not a card per row (SG-SHAPE-03, SG-SHAPE-04). The row brings its own sides, 8 px before the check and 16 px after the text.
@@ -16,17 +18,8 @@ export const CHECK_GROUP = `${ENTRY_GROUP} [&>li+li]:before:left-[60px] [&>li+li
  */
 export const ROW_GROUP = `${ENTRY_GROUP} [&>li+li]:before:inset-x-4`;
 
-/**
- * The wrap of a row with an action beside its text (US-QS-32, issue 2322, SG-LIST-03): the row wraps when the text and the
- * action do not fit beside each other, and the action then moves below the text on a line of its own. The text part keeps at
- * least its basis, given in rem so it grows with the text size: a name keeps two lines beside the action.
- */
-/** The text part of an object row: the 56 px thumbnail and 10 rem, so at 390 px a meta line keeps its words beside a short button and a longer one moves below. */
-export const OBJECT_TEXT = "grow basis-[calc(56px_+_10rem)]";
 /** The heading of a group with an action beside it: it keeps at least 8 rem, in rem so it grows with the text size (issue 2524). */
 export const HEADING_TEXT = "grow basis-32";
-/** An action beside a row: it keeps its size and sits at the trailing edge of its own line when the row wraps. */
-export const ROW_ACTION = "ml-auto max-w-full shrink-0";
 
 /** A row's own box: at least 44 px high, 12 px above and below, 16 px at the sides (SG-SHAPE-07, SG-TOUCH-01). */
 export const ROW =

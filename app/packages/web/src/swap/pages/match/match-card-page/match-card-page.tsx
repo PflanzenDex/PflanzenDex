@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import type { MatchCard } from "@pflanzendex/core";
 import { CardPage } from "@/shared/patterns/display/card/card-page/card-page";
 import { MATCH_PATH } from "@/shared/patterns/navigation/navigation/navigation";
-import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useRequest } from "@/shared/request/use-request";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
@@ -10,6 +9,7 @@ import { loadMatchDeck, MATCH_DECK_KEY, type DeckData } from "../../../api/match
 import { cardTitle } from "../match-deck/deck-state";
 import { MatchDetails } from "../match-card/match-details/match-details";
 import table from "../../../swap.de.json";
+import { useMatchCardBack } from "./match-card-page.waiting";
 
 const t = texts(table);
 
@@ -55,7 +55,7 @@ export function MatchCardPage(props: {
     fresh: true,
     staleTime: Number.POSITIVE_INFINITY,
   });
-  const back = usePlaceBack(t("entry.back", { title: t("match.title") }), MATCH_PATH);
+  const back = useMatchCardBack();
   const found = cardOf(r.value, offerId);
   return (
     <CardPage
