@@ -7,6 +7,7 @@ export {
   answeredFailure,
   body,
   imageBody,
+  imageFailure,
   keyMissing,
   reply,
   streamQuery,
@@ -19,8 +20,26 @@ export { featureAccess, featureGate } from "./feature-gate";
 export { readOnly, sharedFindMany, sharedReads } from "./read-scope";
 export { accountEtag } from "./account-etag";
 export { requestBodyLimit, type OwnBodyLimit } from "./body-limit";
-export { INTERNAL_CALL_ENV, bodyWeight, holdsUpload, uploadGate } from "./upload-gate";
+export {
+  INTERNAL_CALL_ENV,
+  UPLOAD_GATE,
+  bodyWeight,
+  holdsUpload,
+  jsonBodyGate,
+  uploadGate,
+} from "./upload-gate";
 export { createUploadGate, type UploadGate } from "./upload-queue";
+export {
+  exemptFromReadLane,
+  handOverReads,
+  holdRead,
+  inReadScope,
+  READ_GATE,
+  READ_MCP_FACTOR,
+  READ_RAW_FACTOR,
+  readLaneScope,
+  readScope,
+} from "./read-lane/read-lane";
 export { REDEEM_LIMIT, WRITE_LIMIT, rateLimited, redeemGate, writeLimit } from "./write-limit";
 export type { RedeemLimit, WriteLimit } from "./write-limit";
 export type { FeatureAccess } from "./feature-gate";

@@ -51,6 +51,27 @@ export interface DataExportDependencies {
   readonly photos: ObjectStore;
 }
 
+/** One photo of the archive: its path inside the archive and its object name. */
+export interface PlannedPhoto {
+  readonly path: string;
+  readonly name: string;
+}
+
+/**
+ * The export before any photo is read (NFR-12): `data.json`, the photos the store still holds and a reader for each.
+ * The API counts the photos in the headers before the first byte, and reads each photo only when the archive reaches
+ * it, so the archive never holds every photo at once.
+ */
+export interface AccountExportPlan {
+  readonly dataJson: string;
+  /** The photos of the archive, sorted by path. */
+  readonly photos: readonly PlannedPhoto[];
+  /** Photos a row names but the store no longer holds: listed in `data.json`, never dropped (P-10). */
+  readonly missingPhotos: number;
+  /** Reads one planned photo. A failure ends the archive; a photo is never left out of it silently (P-10). */
+  readonly read: (name: string) => Promise<Result<Uint8Array>>;
+}
+
 /** JSON with keys sorted at every level and two spaces of indentation: one canonical text per value. */
 export function canonicalJson(value: unknown): string {
   const sorted = (v: unknown): unknown => {
@@ -67,6 +88,17 @@ export function canonicalJson(value: unknown): string {
 }
 
 const photoPath = (name: string) => `photos/${name}`;
+
+/** `data.json` of a snapshot: the tables as they are, and each photo with its file (`null` when the store lacks it). */
+function documentJson(snapshot: AccountDataSnapshot, missing: ReadonlySet<string>): string {
+  return canonicalJson({
+    ...EXPORT_FORMAT,
+    tables: snapshot.tables,
+    photos: [...snapshot.photos]
+      .sort((a, b) => a.name.localeCompare(b.name) || a.table.localeCompare(b.table))
+      .map((p) => ({ ...p, file: missing.has(p.name) ? null : photoPath(p.name) })),
+  });
+}
 
 /**
  * Collects the data of the account. A photo missing in the store is noted in the document (`file: null`) and the
@@ -87,12 +119,36 @@ export async function exportAccountData(
     else if (got.error.code === "media.not_found") missing.add(name);
     else return got;
   }
-  const document = {
-    ...EXPORT_FORMAT,
-    tables: snapshot.tables,
-    photos: [...snapshot.photos]
-      .sort((a, b) => a.name.localeCompare(b.name) || a.table.localeCompare(b.table))
-      .map((p) => ({ ...p, file: missing.has(p.name) ? null : photoPath(p.name) })),
-  };
-  return ok({ dataJson: canonicalJson(document), files, missingPhotos: missing.size });
+  return ok({ dataJson: documentJson(snapshot, missing), files, missingPhotos: missing.size });
+}
+
+/**
+ * Plans the export of the account (NFR-12): the rows, and which photos the store still holds. Existence is checked
+ * with `exists` for each photo, without reading any bytes; a failing check stops the plan (P-10).
+ */
+export async function planAccountExport(
+  deps: DataExportDependencies,
+  accountId: string,
+): Promise<Result<AccountExportPlan>> {
+  const snapshot = await deps.source.read(accountId);
+  if (!snapshot) return failed(appError("access.denied"));
+  const names = [...new Set(snapshot.photos.map((p) => p.name))].sort();
+  const missing = new Set<string>();
+  for (const name of names) {
+    const found = await deps.photos.exists(accountId, name);
+    if (!found.ok) return failed(found.error);
+    if (!found.value) missing.add(name);
+  }
+  const photos = names
+    .filter((name) => !missing.has(name))
+    .map((name) => ({ path: photoPath(name), name }));
+  return ok({
+    dataJson: documentJson(snapshot, missing),
+    photos,
+    missingPhotos: missing.size,
+    read: async (name) => {
+      const got = await deps.photos.get(accountId, name);
+      return got.ok ? ok(got.value.bytes) : failed(got.error);
+    },
+  });
 }

@@ -307,9 +307,9 @@ describe("NFR-12 the weight of a request is its factor times its body", () => {
     expect(await weigh({ "transfer-encoding": "chunked" }, photo)).toBe(3000);
   });
 
-  it("NFR-12 the module gate has the starting values: 120 MiB budget, 45 MiB per account, 20 s, 32 and 4 waiting", () => {
+  it("NFR-12 the module gate has the starting values: 96 MiB budget (the read lane takes 24 of the 120), 45 MiB per account, 20 s, 32 and 4 waiting", () => {
     const MIB = 1024 * 1024;
-    expect(UPLOAD_BUDGET_BYTES).toBe(120 * MIB);
+    expect(UPLOAD_BUDGET_BYTES).toBe(96 * MIB);
     expect(ACCOUNT_SHARE_BYTES).toBe(45 * MIB);
     expect(UPLOAD_WAIT_MS).toBe(20_000);
     expect([UPLOAD_QUEUE_MAX, UPLOAD_QUEUE_PER_ACCOUNT]).toEqual([32, 4]);

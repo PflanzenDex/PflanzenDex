@@ -1,12 +1,6 @@
 import {
-  imageReader,
-  imageStorage,
-  wishImageFile,
-  wishStoreImage,
-  type ImageDownload,
   type ImageProcessor,
   type ObjectStore,
-  type SourceClient,
   wishBought,
   wishBuy,
   wishCandidates,
@@ -24,24 +18,13 @@ import {
   type WishRow,
   type ZoneStockSource,
   type ZoneUsage,
-  MEDIA_LIMITS,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, WishesPostgres, WishVisibilityPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { randomUUID } from "node:crypto";
 import { addNoImageRoutes } from "./wish-image-unavailable";
-import {
-  body,
-  errorBody,
-  readOnly,
-  sharedReads,
-  statusFor,
-  write,
-  imageBody,
-  uploadGate,
-  type AuthEnv,
-} from "../kernel";
+import { addImageRoutes, type WishImageSources } from "./wish-image-routes";
+import { body, readOnly, sharedReads, write, type AuthEnv } from "../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const WISH_PATHS = ["/wishes"] as const;
@@ -152,49 +135,4 @@ function addOutcomeRoutes(
   routes.post("/wishes/:id/specimen", async (c) =>
     write(c, deps, link, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
   );
-}
-
-/** What storing a wish image needs (US-WUN-04): the source client for Commons and the downloader of the original. */
-export interface WishImageSources {
-  readonly sources: SourceClient;
-  readonly download: ImageDownload;
-}
-
-type ImageDeps = WishImageSources & { media: { store: ObjectStore; processor: ImageProcessor } };
-
-/** The process-wide gate weight of a wish picture fetch: the server fetches up to the upload limit, 3 times (NFR-12, issue 3437). */
-const WISH_IMAGE_WEIGHT = 3 * MEDIA_LIMITS.uploadMaxBytes;
-
-/**
- * `POST /wishes/:id/image` stores a local copy; `GET /wishes/:id/image` serves it to the owner only (P-05), the 256 px
- * thumbnail with `?size=thumb` (NFR-12).
- */
-function addImageRoutes(
-  routes: Hono<AuthEnv>,
-  wishes: WishesPostgres,
-  deps: { idempotency: IdempotencyPostgres },
-  image: ImageDeps,
-): void {
-  const store = wishStoreImage({
-    wishes,
-    sources: image.sources,
-    download: image.download,
-    storage: imageStorage(image.media),
-    newName: randomUUID,
-  });
-  const holdPicture = uploadGate<AuthEnv>(() => WISH_IMAGE_WEIGHT);
-  routes.post("/wishes/:id/image", holdPicture, async (c) =>
-    write(c, deps, store, { input: { wishId: c.req.param("id") } }),
-  );
-  const images = imageReader(image.media.store);
-  routes.get("/wishes/:id/image", async (c) => {
-    const r = await wishImageFile(
-      { wishes, images },
-      c.get("account").id,
-      c.req.param("id"),
-      c.req.queries("size") ?? [],
-    );
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return imageBody(c, r.value, "private, max-age=3600");
-  });
 }

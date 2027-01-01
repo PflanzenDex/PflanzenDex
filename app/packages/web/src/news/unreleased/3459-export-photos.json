@@ -1,0 +1,6 @@
+{
+  "title": "Datenexport ohne Lücken",
+  "line": "Kann ein Foto beim Export nicht gelesen werden, bricht der Download ab, statt ein Archiv ohne das Foto zu liefern.",
+  "area": "Konto",
+  "kind": "fix"
+}

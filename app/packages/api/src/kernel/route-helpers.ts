@@ -11,6 +11,7 @@ import { isDatabaseUnavailable } from "@pflanzendex/db";
 import type { Context, Env } from "hono";
 import type { AuthEnv } from "./auth-env";
 import { errorBody, statusFor } from "./error-http";
+import { READ_RETRY_AFTER_SECONDS } from "./upload-limits";
 
 /**
  * The version of the running API: `APP_VERSION`, the version name the Deploy workflow sets, the same variable the
@@ -107,16 +108,51 @@ export function streamQuery<E extends Env>(c: Context<E>) {
   };
 }
 
-/** An image answer: the bytes with their content type and the given cache rule (the owner's photos are private). */
+/** The bytes sent in slices of this size: the photo read lane ends its lease when the client has taken the last slice. */
+const SLICE_BYTES = 64 * 1024;
+
+/** The bytes as a stream of slices, pulled one at a time (high water mark 0), so a slow client holds the lease. */
+function sliceStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  let at = 0;
+  return new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        if (at >= bytes.byteLength) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(bytes.subarray(at, at + SLICE_BYTES));
+        at += SLICE_BYTES;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+}
+
+/**
+ * An image answer: the bytes with their content type, and the given cache rule when one is set (the owner's photos are
+ * private). The length is declared, so the client knows when the answer is complete.
+ */
 export function imageBody(
   c: Context,
   file: { readonly bytes: Uint8Array; readonly contentType: string },
-  cache: string,
+  cache?: string,
 ) {
-  return c.body(file.bytes as unknown as ArrayBuffer, 200, {
+  return c.body(sliceStream(file.bytes), 200, {
     "content-type": file.contentType,
-    "cache-control": cache,
+    "content-length": String(file.bytes.byteLength),
+    ...(cache ? { "cache-control": cache } : {}),
   });
+}
+
+/**
+ * A failed photo read: its stable code and status. A refused read (`request.rate_limited`, the read lane is full) also
+ * carries Retry-After, so the client waits and retries instead of taking it for a missing photo (NFR-12, issue 3459).
+ */
+export function imageFailure(c: Context, error: AppError) {
+  if (error.code === "request.rate_limited")
+    c.header("Retry-After", String(READ_RETRY_AFTER_SECONDS));
+  return c.json(errorBody(error), statusFor(error));
 }
 
 /**

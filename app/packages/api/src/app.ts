@@ -46,6 +46,7 @@ import { bindFriends } from "./friends-bindings";
 import {
   accountEtag,
   featureAccess,
+  readLaneScope,
   redeemGate,
   requestBodyLimit,
   writeLimit,
@@ -102,7 +103,7 @@ function bindAccount(
   // `/account/*` also matches `/account` itself: one registration guards both (NFR-12).
   app.use("/account/*", auth);
   app.route("/account", accountRoutes(pool, opt.access));
-  app.route("/account", exportRoutes(pool, opt.media?.store));
+  app.route("/account", exportRoutes(pool, opt.media?.store, opt.accountExport));
   app.route("/account", deletionRoutes(pool, opt.clock));
   app.route("/account", signOutRoutes(pool, opt.identitySessions));
   for (const path of OPERATOR_PATHS) app.use(`${path}/*`, auth);
@@ -114,6 +115,9 @@ function bindAccount(
 /** The protected routes of all modules behind the sign-in guard. */
 function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool) {
   const features = featureAccess(pool, opt.features ?? ALL_FEATURES);
+  // The stored photo reads of a request are held until its answer has been sent (NFR-12, issue 3459). Registered before the
+  // ETag, so its leases end after the ETag has read the answer.
+  app.use("*", readLaneScope());
   // Every answer of the account may be asked again with its ETag (NFR-12, issue 1244); registered first, so it wraps all
   // protected routes and not the public health routes, which answer before it.
   app.use("*", accountEtag());

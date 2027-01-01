@@ -14,7 +14,7 @@ import {
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, imageBody, readOnly, statusFor, write, type AuthEnv } from "../../kernel";
+import { body, imageBody, imageFailure, readOnly, write, type AuthEnv } from "../../kernel";
 
 /**
  * The keeper's side of drafts and the log (US-KI-09, US-KI-10); the sign-in guard of the web app is applied by the
@@ -60,9 +60,7 @@ export function draftRoutes(
         now: clock(),
       },
     );
-    return r.ok
-      ? imageBody(c, r.value, "no-store")
-      : c.json(errorBody(r.error), statusFor(r.error));
+    return r.ok ? imageBody(c, r.value, "no-store") : imageFailure(c, r.error);
   });
   routes.post("/ai/drafts/:id/adopt", async (c) =>
     write(c, writes, aiAdoptDraft(deps, clock), {

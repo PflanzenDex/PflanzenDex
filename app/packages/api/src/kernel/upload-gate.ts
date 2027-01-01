@@ -40,6 +40,27 @@ export function bodyWeight(c: Context, rule: WeightRule): number | undefined {
   return Math.max(minimum, rule.factor * declared);
 }
 
+/**
+ * The weight of a JSON body that is parsed whole (NFR-12, issue 3459), measured in a fresh process with Hono, bodyLimit and
+ * `c.req.json()` (scratchpad `measure-import.cjs`, peak RSS above the start): an 8 MiB import body with non-Latin-1 text
+ * peaked at +43.5 MB (5.3 times the body), the ASCII variant at +42.8 MB (5.1 times), a 2 MiB preview body at +9.7 MB
+ * (4.7 times). The factor 5.6 covers the worst measured case with a margin. At 5.6 times the 8 MiB import limit the
+ * reservation is 44.8 MiB, within the 45 MiB account share (ACCOUNT_SHARE_BYTES). A body up to 1 MiB reserves nothing.
+ */
+const JSON_BODY_FACTOR = 5.6;
+const JSON_BODY_FLOOR = 1024 * 1024;
+
+/** The gate of a JSON body of at most `largest` bytes: it holds the body's weight while the handler reads and runs it. */
+export function jsonBodyGate<E extends AuthEnv = AuthEnv>(
+  largest: number,
+  gate?: UploadGate,
+): MiddlewareHandler<E> {
+  return uploadGate<E>(
+    (c) => bodyWeight(c, { factor: JSON_BODY_FACTOR, largest, floor: JSON_BODY_FLOOR }),
+    { gate },
+  );
+}
+
 /** Marks a call made inside this process: the outer request already holds its bytes (set by the environment, never by a header). */
 export const INTERNAL_CALL = Symbol("internal-call");
 export const INTERNAL_CALL_ENV: Readonly<Record<symbol, true>> = Object.freeze({
@@ -65,7 +86,7 @@ function withBody(c: Context, body: Uint8Array | ReadableStream<Uint8Array>): vo
 }
 
 export interface GateOptions<E extends AuthEnv = AuthEnv> {
-  gate?: UploadGate;
+  gate?: UploadGate | undefined;
   /** The answer of a refused request; the default is the JSON error `request.rate_limited` with Retry-After. */
   refuse?: (c: Context<E>, retryAfter: number) => Response;
   /** A body of unknown length is read up to this many bytes, within the head's limit, before anything is reserved (MCP, NFR-12). */
