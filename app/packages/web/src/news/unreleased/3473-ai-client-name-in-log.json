@@ -1,0 +1,6 @@
+{
+  "title": "KI-Protokoll behält den Client-Namen",
+  "line": "Ändert dein KI-Client seinen Namen, behalten neue Protokolleinträge und Entwürfe künftig den Namen von damals.",
+  "area": "Konto",
+  "kind": "fix"
+}
