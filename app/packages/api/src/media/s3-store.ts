@@ -7,8 +7,16 @@ import {
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { appError, failed, objectKey, ok, putKey } from "@pflanzendex/core";
 import type { ObjectStore, Result } from "@pflanzendex/core";
+import {
+  S3_TIMEOUTS,
+  readBody,
+  timedRequest,
+  type ObjectBody,
+  type S3Timeouts,
+} from "./s3-timeouts";
 
 /** Connection to any S3-compatible host (MinIO in development, an EU provider later). Provider-neutral (TE-03 open). */
 export interface S3Config {
@@ -49,24 +57,34 @@ const isMissing = (cause: unknown) => {
 };
 const unavailable = (cause: unknown) => failed(appError("media.storage_unavailable", { cause }));
 
-export const createS3Client = (config: S3Config) =>
+export const createS3Client = (config: S3Config, timeouts: S3Timeouts = S3_TIMEOUTS) =>
   new S3Client({
     region: config.region,
     forcePathStyle: config.forcePathStyle,
     credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
+    requestHandler: new NodeHttpHandler({ connectionTimeout: timeouts.connectMs }),
     ...(config.endpoint ? { endpoint: config.endpoint } : {}),
   });
 
 /** Removes every object below the prefix, page by page; throws if the store reports an object it could not remove (P-10). */
-async function removePrefix(client: Pick<S3Client, "send">, Bucket: string, Prefix: string) {
+async function removePrefix(
+  client: Pick<S3Client, "send">,
+  Bucket: string,
+  Prefix: string,
+  requestMs: number,
+) {
   let removed = 0;
   let ContinuationToken: string | undefined;
   do {
-    const page = await client.send(new ListObjectsV2Command({ Bucket, Prefix, ContinuationToken }));
+    const page = await timedRequest(requestMs, (abortSignal) =>
+      client.send(new ListObjectsV2Command({ Bucket, Prefix, ContinuationToken }), { abortSignal }),
+    );
     const keys = (page.Contents ?? []).flatMap((o) => (o.Key ? [{ Key: o.Key }] : []));
     if (keys.length > 0) {
-      const done = await client.send(
-        new DeleteObjectsCommand({ Bucket, Delete: { Objects: keys, Quiet: true } }),
+      const done = await timedRequest(requestMs, (abortSignal) =>
+        client.send(new DeleteObjectsCommand({ Bucket, Delete: { Objects: keys, Quiet: true } }), {
+          abortSignal,
+        }),
       );
       if ((done.Errors ?? []).length > 0) throw new Error("object removal failed");
       removed += keys.length;
@@ -76,55 +94,76 @@ async function removePrefix(client: Pick<S3Client, "send">, Bucket: string, Pref
   return removed;
 }
 
-/** `ObjectStore` on S3. The key is always `objectKey(accountId, name)`: one account can never address another's object. */
+/** Runs one store call: a failed key stays a failure, a missing object goes to `onMissing`, any other error is unavailable. */
+async function runStore<T>(
+  key: Result<string>,
+  act: (Key: string) => Promise<T>,
+  onMissing?: () => Result<T>,
+): Promise<Result<T>> {
+  if (!key.ok) return key;
+  try {
+    return ok(await act(key.value));
+  } catch (cause) {
+    return isMissing(cause) && onMissing ? onMissing() : unavailable(cause);
+  }
+}
+
+/**
+ * `ObjectStore` on S3. The key is always `objectKey(accountId, name)`: one account can never address another's object.
+ * Every request and every body read has a time limit (`timeouts`); a timeout answers `media.storage_unavailable`.
+ */
 export function createS3ObjectStore(
   config: S3Config,
   client: Pick<S3Client, "send"> = createS3Client(config),
+  timeouts: S3Timeouts = S3_TIMEOUTS,
 ): ObjectStore {
   const Bucket = config.bucket;
-  const run = async <T>(
-    key: Result<string>,
-    act: (Key: string) => Promise<T>,
-    onMissing?: () => Result<T>,
-  ): Promise<Result<T>> => {
-    if (!key.ok) return key;
-    try {
-      return ok(await act(key.value));
-    } catch (cause) {
-      return isMissing(cause) && onMissing ? onMissing() : unavailable(cause);
-    }
-  };
+  const { requestMs } = timeouts;
+  const request = <T>(act: (abortSignal: AbortSignal) => Promise<T>) =>
+    timedRequest(requestMs, act);
   return {
     put: (accountId, name, bytes, contentType) =>
-      run(putKey(accountId, name, bytes, contentType), async (Key) => {
-        await client.send(
-          new PutObjectCommand({ Bucket, Key, Body: bytes, ContentType: contentType }),
+      runStore(putKey(accountId, name, bytes, contentType), async (Key) => {
+        await request((abortSignal) =>
+          client.send(
+            new PutObjectCommand({ Bucket, Key, Body: bytes, ContentType: contentType }),
+            {
+              abortSignal,
+            },
+          ),
         );
       }),
     get: (accountId, name) =>
-      run(
+      runStore(
         objectKey(accountId, name),
         async (Key) => {
-          const out = await client.send(new GetObjectCommand({ Bucket, Key }));
-          const bytes = await out.Body?.transformToByteArray();
-          if (!bytes) throw new Error("empty body");
+          const out = await request((abortSignal) =>
+            client.send(new GetObjectCommand({ Bucket, Key }), { abortSignal }),
+          );
+          const body = out.Body as ObjectBody | undefined;
+          if (!body) throw new Error("empty body");
+          const bytes = await readBody(body, timeouts.bodyMs);
           return { bytes, contentType: out.ContentType ?? "application/octet-stream" };
         },
         () => failed(appError("media.not_found")),
       ),
     delete: (accountId, name) =>
-      run(objectKey(accountId, name), async (Key) => {
-        await client.send(new DeleteObjectCommand({ Bucket, Key }));
+      runStore(objectKey(accountId, name), async (Key) => {
+        await request((abortSignal) =>
+          client.send(new DeleteObjectCommand({ Bucket, Key }), { abortSignal }),
+        );
       }),
     deleteAll: (accountId) =>
-      run(objectKey(accountId, "x.webp"), (probe) =>
-        removePrefix(client, Bucket, probe.slice(0, probe.length - "x.webp".length)),
+      runStore(objectKey(accountId, "x.webp"), (probe) =>
+        removePrefix(client, Bucket, probe.slice(0, probe.length - "x.webp".length), requestMs),
       ),
     exists: (accountId, name) =>
-      run(
+      runStore(
         objectKey(accountId, name),
         async (Key) => {
-          await client.send(new HeadObjectCommand({ Bucket, Key }));
+          await request((abortSignal) =>
+            client.send(new HeadObjectCommand({ Bucket, Key }), { abortSignal }),
+          );
           return true;
         },
         () => ok(false),
