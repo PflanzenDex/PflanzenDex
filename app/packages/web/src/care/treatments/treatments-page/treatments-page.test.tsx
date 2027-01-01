@@ -78,6 +78,19 @@ describe("US-BEH-01 Seite Behandlung planen", () => {
     );
   });
 
+  it("US-QS-14 · DS-56 the pending body of the page of Heute has one status that says what loads", async () => {
+    fakeServer([specimen("e1", "Bogenhanf")]);
+    delayLoads();
+    render(
+      <MemoryRouter>
+        <TreatmentsPage api="http://api" token={token} host />
+      </MemoryRouter>,
+    );
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Offene Behandlungen werden geladen");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
   it("US-BEH-01 · DS-48 an invalid form focuses the first invalid field and links its message", async () => {
     fakeServer([specimen("e1", "Bogenhanf")]);
     const user = userEvent.setup();

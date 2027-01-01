@@ -14,11 +14,13 @@ import {
   type EquipmentPart,
 } from "./equipment-screen/part-page/part-page";
 import { EquipmentPageSkeleton } from "./equipment-page.skeleton";
+import { DevicePageSkeleton } from "./equipment-screen/device-page/device-page.skeleton";
 import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { useCountedAdd } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import {
   useDevicePageId,
   useDevicesPage,
+  useParentBack,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -103,6 +105,26 @@ function Head(props: {
 }
 
 /**
+ * How the load of a view shows (US-QS-14, DS-52): a page the keeper opened shows its skeleton at once, and the page of a
+ * device stands under its header with the way back to the list, which it keeps when the load fails.
+ */
+function useLoadShape(kind: "device" | "list" | "part" | undefined, loading: string) {
+  const back = useParentBack("collection", "device");
+  if (kind !== "device")
+    return {
+      loadingFallback: <EquipmentPageSkeleton label={loading} page={kind} />,
+      ...(kind === undefined ? {} : { skeletonAtOnce: true }),
+    };
+  const title = t("device.title");
+  return {
+    loadingFallback: <DevicePageSkeleton title={title} label={loading} back={back} />,
+    skeletonAtOnce: true,
+    heading: title,
+    back,
+  };
+}
+
+/**
  * Equipment (US-EQU-01): the list of what the keeper owns and the form to record more. It works without any
  * recommendation (FR-EQU-01) and is private to the account (P-05). The destination "Sammlung" shows it below its title; the
  * page of the list, the page of a device (`/collection/device/<id>`) and the pages of its topics (`/collection/costs` and so
@@ -121,6 +143,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
   );
   const page = kind !== undefined;
   const add = useBarAdd(host, kind, part);
+  const shape = useLoadShape(kind, loading);
   return (
     <div
       className={
@@ -142,9 +165,7 @@ export function EquipmentPage(props: { api: string; token: Token; host?: Host })
             token={token}
             load={load}
             loadingText={loading}
-            loadingFallback={<EquipmentPageSkeleton label={loading} page={kind} />}
-            {...(kind === "device" ? { heading: t("device.title") } : {})}
-            {...(kind === "part" ? { skeletonAtOnce: true } : {})}
+            {...shape}
             onFailed={add.setFailed}
           >
             {(data: EquipmentData) => (

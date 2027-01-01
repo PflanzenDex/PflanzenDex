@@ -9,13 +9,13 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 /**
  * Placeholder with the layout of the equipment on a phone (DS-52, DS-53, US-QS-32, F-0113), the shape of the loaded page, so
  * the cold load does not shift. Without `page` it is the overview (`EquipmentOverviewSkeleton`, the source the start frame and
- * the route's fallback draw too). For the page of a device (`page="device"`) and of a topic (`page="part"`) it is a title line
- * and a short group of rows (US-EQU-01), for the page of the list (`page="list"`) the line of the list's heading or filter and
- * object rows: its header stands above the skeleton.
+ * the route's fallback draw too). For the page of a topic (`page="part"`) it is a title line and a short group of rows
+ * (US-EQU-01), for the page of the list (`page="list"`) the line of the list's heading or filter and object rows: its header
+ * stands above the skeleton. The page of one device has its own (`DevicePageSkeleton`).
  */
 export function EquipmentPageSkeleton(props: {
   label: string;
-  page?: "device" | "list" | "part" | undefined;
+  page?: "list" | "part" | undefined;
 }) {
   const { label, page } = props;
   if (page === "list")
@@ -27,7 +27,7 @@ export function EquipmentPageSkeleton(props: {
         </Stack>
       </SkeletonGroup>
     );
-  if (page === "device" || page === "part")
+  if (page === "part")
     return (
       <SkeletonGroup label={label} className="min-w-0">
         <Stack>

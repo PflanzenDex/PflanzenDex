@@ -1,10 +1,29 @@
 import type { ReactNode } from "react";
+import { UnlockWaiting } from "@/app/flows";
 import {
+  ArchivePageSkeleton,
+  ImportWaiting,
+  PotLabelWaiting,
+  PrintLabelsWaiting,
+  ZonesWaiting,
+} from "@/collection";
+import { DevicePagesWaiting } from "@/equipment";
+import { CollectorCardsWaiting, MilestonesWaiting, ProgressWaiting } from "@/pokedex";
+import {
+  ARCHIVE_PATH,
+  CARDS_PATH,
+  COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
+  IMPORT_PATH,
+  LABELS_PATH,
   MATCH_PATH,
+  MILESTONES_PATH,
   PATHS,
+  PROGRESS_PATH,
+  ZONES_PATH,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
+  EXCHANGE_ENTRIES,
   MATCH_HELP_PATH,
   isExchangePath,
   isMatchCardPath,
@@ -17,12 +36,14 @@ import {
 import { readStored } from "@/shared/platform/browser/storage";
 import { TodaySkeleton } from "@/today";
 import {
+  CardRouteSkeleton,
   FriendCollectionRouteSkeleton,
   FriendsRouteSkeleton,
+  LayerHostFrame,
   PlantRouteSkeleton,
   ProfileRouteSkeleton,
 } from "./route-skeletons/route-skeletons";
-import { ExchangeRouteSkeleton, MatchRouteSkeleton } from "@/swap";
+import { EntryWaiting, ExchangeRouteSkeleton, MatchCardWaiting, MatchRouteSkeleton } from "@/swap";
 import { AccountRouteSkeleton } from "@/app/destinations/account-area/account-area.skeleton";
 import { sectionOf } from "@/app/destinations/account-area/account-model/account-model";
 import { CollectionRouteSkeleton } from "@/app/destinations/collection-area/collection-area.skeleton";
@@ -49,23 +70,71 @@ export function useRouteFallback(pathname: string, search: string): ReactNode | 
   return routeFallbackOf(pathname, search, { suggestionsOn, offered });
 }
 
-/** An offer or a request of the exchange, the help of the match deck and the details of a match card are pages of their own (US-QS-32). */
-const hasOwnPage = (pathname: string) =>
-  isExchangePath(pathname) || pathname === MATCH_HELP_PATH || isMatchCardPath(pathname);
+/**
+ * The pages of the exchange and the match deck below their addresses (US-QS-32, issue 1697): one offer or request and one match
+ * card. The help of the deck is part of the routes and needs no fallback.
+ */
+function exchangeFallback(pathname: string): ReactNode | undefined {
+  if (isMatchCardPath(pathname)) return <MatchCardWaiting />;
+  const entry = EXCHANGE_ENTRIES.find((e) => pathname.startsWith(`${EXCHANGE_PATH}/${e}/`));
+  return entry ? <EntryWaiting entry={entry} /> : undefined;
+}
+
+/** A page that the Sammlung draws in its frame, so its fallback stands in the same one. */
+const framed = (page: ReactNode) => <LayerHostFrame>{page}</LayerHostFrame>;
+
+/** The list of "Entdecken" in its shape, made when it is needed: it reads the stored view. */
+type DiscoverList = () => ReactNode;
 
 /** The pushed pages of a tab with a shape of their own; the other kinds keep the generic skeleton (US-QS-32, issue 1697). */
-const PUSHED: Partial<Record<PageKind, () => ReactNode>> = {
+const PUSHED: Partial<Record<PageKind, (pathname: string, discover: DiscoverList) => ReactNode>> = {
   species: () => <ProfileRouteSkeleton />,
   plant: () => <PlantRouteSkeleton />,
+  device: () => framed(<DevicePagesWaiting device />),
+  card: (pathname, discoverList) => {
+    const discover = pathname.startsWith(`${PATHS.discover}/`);
+    return (
+      <CardRouteSkeleton
+        tab={discover ? "discover" : "collection"}
+        picture={!discover}
+        list={discover ? discoverList() : <CollectorCardsWaiting />}
+      />
+    );
+  },
 };
 
+/** The pages below "Sammlung" with an address of their own: their header and shape until their code is there (issue 1697). */
+const OWN_PAGES: Record<string, () => ReactNode> = {
+  [COLLECTION_DEVICES_PATH]: () => framed(<DevicePagesWaiting device={false} />),
+  [ARCHIVE_PATH]: () => framed(<ArchivePageSkeleton />),
+  [CARDS_PATH]: () => framed(<CollectorCardsWaiting />),
+  [ZONES_PATH]: () => <ZonesWaiting />,
+  [PROGRESS_PATH]: () => <ProgressWaiting />,
+  [MILESTONES_PATH]: () => <MilestonesWaiting />,
+  [LABELS_PATH]: () => <PrintLabelsWaiting />,
+  [IMPORT_PATH]: () => <ImportWaiting />,
+};
+
+/** The pages of a direct link with an id: the scanned pot label and the lock view (US-BES-17, US-ONB-05). */
+function linkedFallback(pathname: string): ReactNode | undefined {
+  if (pathname.startsWith("/label/")) return <PotLabelWaiting />;
+  if (pathname.startsWith("/unlock/"))
+    return <UnlockWaiting id={pathname.slice("/unlock/".length)} />;
+  return undefined;
+}
+
 /** The fallback of the addresses that name a page or a section below a tab or "Konto". */
-function belowFallback(pathname: string): ReactNode | undefined {
-  // The generic page skeleton of the boundary (US-QS-32).
-  if (hasOwnPage(pathname)) return undefined;
+function belowFallback(pathname: string, discover: DiscoverList): ReactNode | undefined {
+  if (isExchangePath(pathname) || isMatchCardPath(pathname)) return exchangeFallback(pathname);
+  // The help is part of the routes; anything it waits for shows the generic page skeleton of the boundary (US-QS-32).
+  if (pathname === MATCH_HELP_PATH) return undefined;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   const kind = pushedPageKindOf(pathname);
-  if (kind !== null) return PUSHED[kind]?.();
+  if (kind !== null) return PUSHED[kind]?.(pathname, discover);
+  const own = OWN_PAGES[pathname];
+  if (own) return own();
+  const linked = linkedFallback(pathname);
+  if (linked) return linked;
   if (pathname.startsWith(PATHS.account))
     return <AccountRouteSkeleton section={sectionOf(pathname)} page={accountPageOf(pathname)} />;
   return undefined;
@@ -85,12 +154,12 @@ export function routeFallbackOf(
   // The root address redirects to "Heute" (US-QS-16): the same skeleton, so the redirect changes nothing on screen (issue 2230).
   if (pathname === PATHS.today || pathname === "/") return <TodaySkeleton />;
   if (pathname.startsWith(`${PATHS.today}/`)) return todaySectionFallback(pathname);
-  if (pathname === PATHS.discover)
-    return (
-      <DiscoverRouteSkeleton
-        view={discoverViewOf(search, readStored(DISCOVER_VIEW_KEY) ?? null, state.suggestionsOn)}
-      />
-    );
+  const discover = () => (
+    <DiscoverRouteSkeleton
+      view={discoverViewOf(search, readStored(DISCOVER_VIEW_KEY) ?? null, state.suggestionsOn)}
+    />
+  );
+  if (pathname === PATHS.discover) return discover();
   if (pathname === PATHS.collection)
     return (
       <CollectionRouteSkeleton
@@ -102,5 +171,5 @@ export function routeFallbackOf(
   // The exchange and the match deck are addresses of their own below "Freunde": they come before the friend's collection.
   if (pathname === EXCHANGE_PATH) return <ExchangeRouteSkeleton />;
   if (pathname === MATCH_PATH) return <MatchRouteSkeleton />;
-  return belowFallback(pathname);
+  return belowFallback(pathname, discover);
 }

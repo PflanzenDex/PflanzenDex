@@ -15,12 +15,12 @@ import {
   PANE_BODY,
   PANE_CARD,
 } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
-import { PlantLoader } from "@/shared/patterns/states/plant-loader/plant-loader";
 import {
   RequestState,
   type RequestStatus,
 } from "@/shared/patterns/states/request-state/request-state";
 import { CardSectionLevel } from "../card-more/card-more";
+import { CardPageSkeleton } from "./card-page.skeleton";
 
 /**
  * The way back of a card that stands in no tab, as the match card of "Freunde" (US-TAU-01, issue 2931): the label of the chevron, what
@@ -41,6 +41,8 @@ type CardPageProps = {
   errorText: string | undefined;
   onRetry: () => void;
   loadingText: string;
+  /** The loaded card starts with a picture in a card box (the collector card): the skeleton takes that shape. */
+  picture?: boolean;
   /** What the page says when there is no card (SG-NAV-09); the way back is the chevron's own label. */
   gone: { title: string; description?: string };
   /** The details of the card, or `null` for one that has none. */
@@ -112,7 +114,8 @@ export function CardPage(props: CardPageProps) {
       status={props.status}
       {...(props.errorText === undefined ? {} : { errorText: props.errorText })}
       onRetry={props.onRetry}
-      loader={<PlantLoader label={props.loadingText} size="lg" className="mx-auto my-8 flex" />}
+      skeleton={<CardPageSkeleton label={props.loadingText} picture={props.picture ?? false} />}
+      skeletonAtOnce
     >
       {found ? (
         <CardSectionLevel value={props.embedded ? 3 : 2}>{props.children}</CardSectionLevel>

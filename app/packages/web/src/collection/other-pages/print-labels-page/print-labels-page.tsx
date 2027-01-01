@@ -3,12 +3,7 @@ import { Navigate } from "react-router";
 import type { SpecimenCard } from "@pflanzendex/core";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import {
-  ADD_PLANT_ADDRESS,
-  PATHS,
-  plantAddress,
-} from "@/shared/patterns/navigation/navigation/navigation";
-import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { ADD_PLANT_ADDRESS, PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { errorText } from "@/shared/lib/error-text";
@@ -26,6 +21,7 @@ import { useLabelChoice } from "./use-label-choice";
 import { useLabelCultivars } from "./use-label-cultivars";
 import table from "./print-labels-page.de.json";
 import { PrintLabelsSkeleton } from "./print-labels-page.skeleton";
+import { useLabelsBack } from "./print-labels-page.waiting";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);
@@ -38,12 +34,6 @@ export function PrintLabelsPage(props: { api: string; token: Token } & Partial<L
   const on = useFeature("pot_labels");
   if (!on) return <Navigate to={PATHS.collection} replace />;
   return <LabelsView {...props} format={props.format ?? "sheet"} />;
-}
-
-/** Opened from a plant (owner answer Q-133), the way back leads there; else to the Sammlung. */
-function useLabelsBack(plantId: string) {
-  const toPlant = usePlaceBack(ui("backToPlant"), plantAddress(plantId));
-  return plantId ? toPlant : { label: ui("back"), to: PATHS.collection };
 }
 
 function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
@@ -79,6 +69,7 @@ function LabelsView(props: { api: string; token: Token } & LabelFormatProps) {
           {...(list.error ? { errorText: errorText(list.error.code) } : {})}
           onRetry={list.retry}
           skeleton={<PrintLabelsSkeleton label={ui("loading")} />}
+          skeletonAtOnce
           empty={
             <EmptyState
               title={ui("emptyTitle")}

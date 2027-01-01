@@ -14,6 +14,7 @@ import {
 import { RequestForm } from "../../friend-offers/request-form/request-form";
 import { swapTitle } from "../swap-text";
 import table from "../../../swap.de.json";
+import { CounterSkeleton } from "./requester-actions.skeleton";
 
 const t = texts(table);
 
@@ -43,11 +44,7 @@ function CounterChange(props: {
       load={counter.load}
       fresh
       loadingText={t("counter.loading")}
-      loadingStatus={
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("counter.loading")}
-        </p>
-      }
+      loadingFallback={<CounterSkeleton label={t("counter.loading")} />}
     >
       {(choices: readonly CounterChoice[]) => (
         <RequestForm

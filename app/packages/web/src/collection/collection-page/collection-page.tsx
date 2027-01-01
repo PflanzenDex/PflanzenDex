@@ -15,6 +15,7 @@ import { COLLECTION_KEY, useCollection, useHostReport } from "../specimens/hooks
 import { usePlantsAddAction } from "../plants-screen/plants-parts/plants-bar/plants-bar";
 import { useZoneList } from "../insights/zone-plants-page/use-zone-list";
 import { useArchive } from "../specimens/hooks/use-archive";
+import { useArchiveLoadShape } from "../archived/archive-page/archive-page.skeleton";
 import { useRepot } from "../specimens/hooks/use-repot";
 import { useMarker } from "../markers/marker/use-marker";
 import { useCatchDate } from "../markers/catch-date/catch-date-field/catch-date-field";
@@ -30,6 +31,16 @@ const ui = texts(table);
 function pageStatus(summary: string, first: string): "ready" | "pending" | "error" {
   if (summary === "ready" && first === "ready") return "ready";
   return summary === "pending" || first === "pending" ? "pending" : "error";
+}
+
+/** How the load of the page shows: the archive has its own header and shape (US-QS-14, issue 1697). */
+function useLoadShape(hosted: boolean, archived: boolean) {
+  const archive = useArchiveLoadShape();
+  if (archived) return archive;
+  return {
+    skeleton: <CollectionPageSkeleton label={ui("loading")} />,
+    ...(hosted ? {} : { heading: ui("heading") }),
+  };
 }
 
 /** A plant's address waits in the shape of the plant page, not of the list it was never opened from (US-QS-14, issue 1697). */
@@ -67,6 +78,7 @@ export function CollectionPage(props: Props) {
   const zoneList = useZoneList() !== null;
   const archiveShown = useLocation().pathname === ARCHIVE_PATH;
   useHostReport(props.host, opened.some(Boolean) || zoneList || archiveShown);
+  const shape = useLoadShape(props.host !== undefined, archiveShown);
   useFormMirrors({
     form,
     plant: formPlant,
@@ -98,8 +110,7 @@ export function CollectionPage(props: Props) {
             request.retry();
             plants.retry();
           }}
-          {...(props.host ? {} : { heading: ui("heading") })}
-          skeleton={<CollectionPageSkeleton label={ui("loading")} />}
+          {...shape}
         >
           {request.value && (
             <Views

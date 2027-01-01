@@ -12,6 +12,7 @@ import type { LabelFormat } from "./label-sheet/label-sheet";
 import { expectOneLoadingStatus } from "@/shared/ui/skeleton.loading-contract";
 import table from "./print-labels-page.de.json";
 import { PrintLabelsSkeleton } from "./print-labels-page.skeleton";
+import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { hasErrorMark } from "@/shared/testing/refusal-mark";
 
 // The QR code is encoded by uqr. The tests read the text that goes into the code, not the picture (US-BES-17, FR-BES-25).
@@ -565,4 +566,36 @@ describe("US-BES-17 a sample label of the chosen format stands above the list", 
 describe("US-QS-14 issue 1697 · the plants to print show their shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(<PrintLabelsSkeleton label={table["loading"]} />, table["loading"]));
+
+  it("US-QS-14 issue 1697 · the pushed page shows the shape of the choice at once, below its header", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    show();
+    expect(screen.getByRole("heading", { level: 1, name: table["heading"] })).toBeTruthy();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain(table["loading"]);
+    // "Alle auswählen" is a group of its own above the four plants.
+    expect(status.querySelectorAll("li")).toHaveLength(5);
+    expect(status.querySelector('[data-skeleton="action"]')).not.toBeNull();
+  });
+
+  it("US-QS-14 issue 1697 · DS-52 the skeleton holds the room of the sample label and of 'Alle auswählen'", () => {
+    // Inside a skeleton that is already due it shows at once (DS-57).
+    const { container } = render(
+      <DelayedSkeleton delayMs={0}>
+        <PrintLabelsSkeleton label={table["loading"]} />
+      </DelayedSkeleton>,
+    );
+    expect(container.querySelector('[data-skeleton="print-label"]')).not.toBeNull();
+    expect(container.querySelectorAll("ul")).toHaveLength(2);
+  });
+
+  it("US-QS-14 issue 1697 · DS-52 the intro takes three lines on a phone and two on a wide screen", () => {
+    const { container } = render(
+      <DelayedSkeleton delayMs={0}>
+        <PrintLabelsSkeleton label={table["loading"]} />
+      </DelayedSkeleton>,
+    );
+    const intro = [...container.querySelectorAll("[data-skeleton-line]")].slice(0, 3);
+    expect(intro.map((line) => line.classList.contains("sm:hidden"))).toEqual([false, false, true]);
+  });
 });

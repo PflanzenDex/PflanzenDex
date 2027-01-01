@@ -692,6 +692,31 @@ describe("US-MON-09 Düngen eintragen on a scanned pot label", () => {
 describe("US-QS-14 issue 1697 · the pot label show their shaped skeleton once", () => {
   it("US-QS-14 issue 1697 · a slow load shows one status with the loading text, and nothing before the delay", () =>
     expectOneLoadingStatus(<PotLabelSkeleton label={table["loading"]} />, table["loading"]));
+
+  it("US-QS-14 issue 1697 · the pending page has its header and the way back at once, above the shape of the three actions", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    show();
+    expect(screen.getByRole("heading", { level: 1, name: table["heading"] })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Zurück zu/ })).toBeTruthy();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain(table["loading"]);
+    expect(status.querySelectorAll('[data-skeleton="action"]')).toHaveLength(3);
+    // The loaded page has no photo: the placeholder draws none.
+    expect(status.querySelector(".h-40")).toBeNull();
+  });
+
+  it("US-QS-14 issue 1697 · DS-52 a state line of the pending label has the small text size of the loaded one", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    show();
+    const lines = screen
+      .getByRole("status")
+      .querySelectorAll('[data-skeleton="action"] + [data-skeleton-line]');
+    expect([...lines].map((line) => line.classList.contains("text-sm"))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
 });
 
 describe("US-QS-32 · SG-BTN-01 the pot label: no outline button (FX-39 sweep 4)", () => {

@@ -2,5 +2,8 @@
   "friends.title": "Freunde",
   "friendCollection.title": "Sammlung eines Freundes",
   "friendCollection.back": "Zurück zu Freunde",
-  "friendCollection.loading": "Sammlung wird geladen …"
+  "friendCollection.loading": "Sammlung wird geladen …",
+  "card.title": "Karte",
+  "card.loading.collection": "Sammlerkarte wird geladen …",
+  "card.loading.discover": "Vorschläge werden geladen …"
 }

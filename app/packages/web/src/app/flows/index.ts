@@ -9,6 +9,8 @@ export const TodayIntro = lazyPage(() =>
 export const UnlockPage = lazyPage(() =>
   import("./unlock/unlock-page/unlock-page").then((m) => ({ default: m.UnlockPage })),
 );
+/** The lock view until its code is there: the route's fallback (US-QS-14, issue 1697). */
+export { UnlockWaiting } from "./unlock/unlock-page/unlock-page.waiting";
 /** The overview "Was die App kann" (US-ONB-06) is its own chunk: it loads when "Konto" shows it (DS-08). */
 export const FunctionOverview = lazyPage(
   () => import("./onboarding/function-overview/function-overview"),

@@ -92,6 +92,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("US-QS-14 issue 1697 the choice of a counter-offer while it loads", () => {
+  it("US-QS-14 · DS-52 · DS-56 shows the shape of the form with one status that says what loads", async () => {
+    server({ sent: [side()] });
+    const seen = vi.mocked(globalThis.fetch);
+    const answer = seen.getMockImplementation() as typeof fetch;
+    // The choices never arrive: the part stays in its loading state.
+    seen.mockImplementation((url, init) =>
+      new URL(String(url)).pathname === "/specimens"
+        ? new Promise<Response>(() => undefined)
+        : answer(url, init),
+    );
+    show();
+    await userEvent.click(await opener());
+    const status = await screen.findByRole("status", {}, { timeout: 3000 });
+    expect(status.textContent).toContain("werden geladen");
+    expect(status.querySelector('[data-skeleton="field"]')).not.toBeNull();
+    expect(status.querySelectorAll('[data-skeleton="action"]')).toHaveLength(2);
+  });
+});
+
 describe("US-SOZ-10 the requester changes the counter-offer of an open request", () => {
   it("US-SOZ-10 an open request of mine offers 'Gegenangebot ändern' as a 44 px button with the keyboard's focus ring", async () => {
     server({ sent: [side()] });

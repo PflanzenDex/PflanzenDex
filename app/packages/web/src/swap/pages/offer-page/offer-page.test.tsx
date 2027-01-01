@@ -57,6 +57,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("US-QS-14 issue 1697 a page of one entry of the exchange while it loads", () => {
+  it("US-QS-14 · DS-52 · DS-56 shows at once one skeleton with one status that says what loads, and no shapeless loader", () => {
+    server();
+    show();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Eintrag wird geladen");
+    expect(status.querySelector("svg")).toBeNull();
+    // The state badge, the two lines of kind and facts, and the step of the page.
+    expect(status.querySelectorAll("[data-skeleton-line]").length).toBeGreaterThan(1);
+    expect(status.querySelector('[data-skeleton="badge"]')).not.toBeNull();
+    expect(status.querySelector('[data-skeleton="action"]')?.className).toContain("h-11");
+  });
+});
+
 describe("US-SOZ-08 the page of my offer, below the exchange", () => {
   it("US-QS-32 · #2050 the heading names the plant, the chevron leads back to 'Meine'", async () => {
     server();

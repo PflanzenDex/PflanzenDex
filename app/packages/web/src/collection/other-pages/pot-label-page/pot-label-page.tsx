@@ -15,7 +15,6 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
-import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog";
@@ -25,7 +24,7 @@ import { useFormAddress } from "../../plants-screen/plant-layers/plant-forms/add
 import { FormGuard } from "../../plants-screen/plant-layers/plant-forms/form-guard/form-guard";
 import { Archived } from "./pot-label-page.archived";
 import { QuickActions } from "./quick-actions/quick-actions";
-import { PotLabelSkeleton } from "./pot-label-page.skeleton";
+import { PotLabelLoading, usePotLabelBack } from "./pot-label-page.waiting";
 
 type Token = () => Promise<string | undefined>;
 const ui = texts(table);
@@ -51,8 +50,7 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
   const { api, token, id } = props;
   // Every state of the page leads back to the plants of the Sammlung (SG-HEAD-04): a scanned label is a direct link, so the
   // chevron replaces the page by the plants when no entry of the app lies below it.
-  const parent = useParentBack("collection", "plant");
-  const back = { label: parent.label, onBack: parent.onBack };
+  const back = usePotLabelBack();
   // "Messen" is a form with its own history entry above the label (`?form=measure&plant=<id>`, issue 1979): Back, "Abbrechen",
   // Escape and the swipe return to the label, and typed input asks first (SG-NAV-05, SG-FORM-06).
   const form = useFormAddress(true);
@@ -72,7 +70,9 @@ function LabelPlant(props: { api: string; token: Token; id: string }) {
       status={plant.status}
       {...(plant.error ? { errorText: errorText(plant.error.code) } : {})}
       onRetry={plant.retry}
-      skeleton={<PotLabelSkeleton label={ui("loading")} />}
+      // A full-view page: its header and the way back are there from the first frame, while it loads or fails (US-QS-14).
+      skeleton={<PotLabelLoading back={back} />}
+      skeletonAtOnce
       heading={ui("heading")}
       back={back}
     >
