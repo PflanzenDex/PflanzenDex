@@ -16,6 +16,33 @@ export function imageLicenseOf(shortName: string): ImageLicense | null {
   return `CC-${kind === "by" ? "BY" : "BY-SA"}-${version}${port}`;
 }
 
+const COMMONS_VERSION = /^\d(?:\.\d)?$/;
+const COMMONS_LOCALE = /^[A-Z]{2,3}$/;
+
+/** The Commons name of a CC BY or CC BY-SA id (`CC-BY-SA-3.0-DE`); `null` for any other form the table does not keep. */
+function ccName(id: string): string | null {
+  const kind = id.startsWith("CC-BY-SA-") ? "BY-SA" : "BY";
+  const prefix = `CC-${kind}-`;
+  const parts = id.slice(prefix.length).split("-");
+  const [version = "", locale, extra] = parts;
+  if (!id.startsWith(prefix) || extra !== undefined || !COMMONS_VERSION.test(version)) return null;
+  if (locale === undefined) return `CC ${kind} ${version}`;
+  return COMMONS_LOCALE.test(locale) ? `CC ${kind} ${version} ${locale.toLowerCase()}` : null;
+}
+
+/**
+ * The name Commons writes for a license id, the one `imageLicenseOf` reads back. A Discover wish stores this name, so its
+ * license reads like the local copy of a Commons file (US-ENT-04). An id without a Commons name is refused, never guessed
+ * (P-08); the table's check keeps such an id out of the database.
+ */
+export function commonsLicenseName(id: ImageLicense): string {
+  if (id === "PD") return "Public domain";
+  if (id.startsWith("CC0")) return "CC0";
+  const name = ccName(id);
+  if (name === null) throw new Error(`No Commons license name for the license ${id}`);
+  return name;
+}
+
 /** Longest author the table keeps and a card shows; a longer one is not cut (a cut name is wrong), the file page names it. */
 export const AUTHOR_MAX = 100;
 
