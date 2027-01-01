@@ -15,10 +15,13 @@ const t = texts(table);
 
 type SourceLink = SpeciesParts["sourceLink"];
 
-/** "Quelle: <name>", linked where the source has an address and the app gives the link (F-0045). */
-function SourceText({ line, link }: { line: SourceLine; link: SourceLink }) {
+/**
+ * "Quelle: <name>", linked where the source has an address and the app gives the link (F-0045). A long host breaks inside
+ * its box, so the page never scrolls sideways at 360 px. The trade names of a cultivar use it too (US-VAR-01).
+ */
+export function SourceText({ line, link }: { line: SourceLine; link: SourceLink }) {
   return (
-    <p>
+    <p className="[overflow-wrap:anywhere]">
       {t("source.label")} {line.href && link ? link(line.href, line.name) : line.name}
     </p>
   );

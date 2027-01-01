@@ -64,6 +64,91 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
     expect(speciesLink().getAttribute("href")).toBe("/discover/species/p1");
   });
 
+  describe("US-VAR-01 the sources of the trade names", () => {
+    const cited = (name: string, source: "register" | "shop", link: string) => ({
+      name,
+      source,
+      link,
+      license: "unbekannt",
+      retrievedOn: "2026-12-30",
+    });
+    const register = "https://register.example.org/thai";
+    const shop = "https://shop.example.org/thai";
+    const withSources = (
+      tradeNames: string[],
+      tradeNameSources: ReturnType<typeof cited>[],
+    ): SpeciesView => ({ ...cultivar, tradeNames, tradeNameSources });
+    const sourced = (species: SpeciesView) =>
+      render(
+        <MemoryRouter>
+          <SpeciesProfile
+            species={species}
+            parts={{ sourceLink: (href, text) => <a href={href}>{text}</a> }}
+          />
+        </MemoryRouter>,
+      );
+    /** The source that stands directly under a line of names. */
+    const under = (names: string) =>
+      screen.getByText(`Auch verkauft als ${names}`).nextElementSibling;
+    const linkOf = (names: string) => under(names)?.querySelector("a")?.getAttribute("href");
+
+    it("US-VAR-01 shows the source of each trade name, linked, when they differ", () => {
+      sourced(
+        withSources(
+          ["Monstera Thai", "Thai Stern"],
+          [cited("Monstera Thai", "register", register), cited("Thai Stern", "shop", shop)],
+        ),
+      );
+      expect(under("Monstera Thai")?.textContent).toBe("Quelle: Sortenregister");
+      expect(linkOf("Monstera Thai")).toBe(register);
+      expect(under("Thai Stern")?.textContent).toBe("Quelle: Händler");
+      expect(linkOf("Thai Stern")).toBe(shop);
+    });
+
+    it("US-VAR-01 names with the same source stand together under it once", () => {
+      sourced(
+        withSources(
+          ["Monstera Thai", "Thai Stern"],
+          [cited("Monstera Thai", "register", register), cited("Thai Stern", "register", register)],
+        ),
+      );
+      expect(under("Monstera Thai, Thai Stern")?.textContent).toBe("Quelle: Sortenregister");
+      expect(screen.getAllByText(/^Quelle:/)).toHaveLength(1);
+    });
+
+    it("US-VAR-01 two pages of one kind of source are two sources", () => {
+      sourced(
+        withSources(
+          ["Monstera Thai", "Thai Stern"],
+          [cited("Monstera Thai", "shop", shop), cited("Thai Stern", "shop", `${shop}/stern`)],
+        ),
+      );
+      expect(linkOf("Monstera Thai")).toBe(shop);
+      expect(linkOf("Thai Stern")).toBe(`${shop}/stern`);
+    });
+
+    it("US-VAR-01 names without a stored source come last, with the source 'unbekannt' (P-08)", () => {
+      sourced(
+        withSources(
+          ["Alt", "Monstera Thai", "Neu"],
+          [cited("Monstera Thai", "register", register)],
+        ),
+      );
+      expect(under("Alt, Neu")?.textContent).toBe("Quelle: unbekannt");
+      expect(linkOf("Alt, Neu")).toBeUndefined();
+      expect(screen.getAllByText(/^Auch verkauft als/).map((line) => line.textContent)).toEqual([
+        "Auch verkauft als Monstera Thai",
+        "Auch verkauft als Alt, Neu",
+      ]);
+    });
+
+    it("US-VAR-01 without any source the names stay one line and no source is named", () => {
+      sourced(withSources(["Monstera Thai", "Thai Stern"], []));
+      expect(screen.getByText("Auch verkauft als Monstera Thai, Thai Stern")).toBeTruthy();
+      expect(screen.queryByText(/Quelle/)).toBeNull();
+    });
+  });
+
   it("US-VAR-03 an entry that took over others says under which names it was listed before, for good", () => {
     page({
       ...cultivar,
