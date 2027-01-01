@@ -113,7 +113,12 @@ function TradeNameForm(props: { send: Send; onSent: () => void }) {
               {alertText}
             </Banner>
           )}
-          <FormBar formId={formId} needsNetwork pending={form.formState.isSubmitting}>
+          <FormBar
+            formId={formId}
+            needsNetwork
+            pending={form.formState.isSubmitting}
+            confirmName={t("submitName")}
+          >
             {t("submit")}
           </FormBar>
         </Stack>
