@@ -17,7 +17,7 @@ Per failed job, the publish step does one of these:
 | `unfixed` | An issue with the cause and the log excerpt.                                                                                                                                                                                                                                                                                                                                 |
 | `flake`   | A comment on the open rolling issue labelled `nightly`, saying that the agent reports a pass on a rerun. Publish does not check that claim, and opens no pull request. If that issue does not exist, a fallback issue with the run marker.                                                                                                                                   |
 
-A run that is already published is not published again. A fix is skipped when its branch already has a pull request of this repository by the bot (open, merged or closed); the fork check uses the API's cross-repository flag. A gate or unfixed entry is skipped when an issue with its markers exists. Publish takes the steps in the order push, issue, pull request. A failed run is resumed by the next dispatch: it reuses an existing remote branch or issue and never forces a push. Each issue and pull request names the run and the job.
+A run that is already published is not published again. A fix is skipped when its branch already has a pull request of this repository by the bot (open, merged or closed); the fork check uses the API's cross-repository flag. A gate or unfixed entry is skipped when an issue with its markers exists. Publish takes the steps in the order push, issue, pull request. A failed publish is resumed by re-running its job in Actions, not by a new dispatch: the re-run reuses an existing remote branch or issue, adds the missing pull request, never forces a push and starts no agent run. A dispatch resumes nothing, because an open issue of the bot with the job's marker blocks that job in the plan (see the rerun item below). Whether the re-run still finds the plan outputs and the artifact of the first attempt is not verified on GitHub yet (see "Not verified yet"). Each issue and pull request names the run and the job.
 
 ## Owner settings
 
@@ -57,7 +57,7 @@ Disable the workflow `Nightly fixer` in the Actions tab. The nightly keeps runni
 
 - Actions, "Nightly fixer": the plan step names the failed jobs and the skipped ones. The fix step holds the agent's log. The artifact `nightly-fixer-<run id>` holds the report and the patches.
 - The publish step prints one row per job: outcome, action, issue and pull request numbers. A refusal prints the reason and turns the job red; nothing is published after a refusal.
-- A rerun: dispatch `Nightly fixer` with the run id (digits). It starts a new agent run and spends again; publish skips only what the outcome needs and that already exists.
+- A rerun: dispatch `Nightly fixer` with the run id (digits). It starts a new agent run and spends again, but only for a failed job with no open issue of the bot; publish skips only what the outcome needs and that already exists. A dispatch does not resume a failed publish of the run: for that, re-run the failed publish job in Actions (see the resume sentence above).
 
 ## Not verified yet
 

@@ -9,6 +9,7 @@ import {
   classifyJobName,
   markerLines,
   markerOf,
+  NIGHTLY_WORKFLOW_PATH,
   normaliseLogin,
   planFixes,
   selectFailures,
@@ -66,6 +67,31 @@ test("US-QG-02: a job with an open issue of the fixer carrying its two marker li
   const issues = [{ number: 10, author: BOT, body: `text\n${PAIR("e2e", 77)}\n` }];
   const plan = planFixes({ failed: ["e2e", "perf"], issues, author: BOT });
   assert.deepEqual(plan.fix, ["perf"]);
+  assert.deepEqual(plan.skipped, [{ job: "e2e", issue: 10 }]);
+});
+
+test("US-QG-02: a failed job whose fix issue of the same run is still open gets no second fix from a dispatch of that run", () => {
+  const repo = "PflanzenDex/PflanzenDex";
+  const run = {
+    id: 77,
+    head_sha: "abc123",
+    path: NIGHTLY_WORKFLOW_PATH,
+    head_branch: "dev",
+    conclusion: "failure",
+    repository: { full_name: repo },
+    head_repository: { full_name: repo },
+  };
+  const openIssues = [
+    { number: 10, author: BOT, state: "OPEN", body: `text\n${PAIR("e2e", 77)}\n` },
+  ];
+  const plan = buildPlan({
+    run,
+    jobs: [{ id: 1, name: "e2e", conclusion: "failure" }],
+    openIssues,
+    repo,
+  });
+  assert.equal(plan.ok, true);
+  assert.deepEqual(plan.fix, []);
   assert.deepEqual(plan.skipped, [{ job: "e2e", issue: 10 }]);
 });
 
