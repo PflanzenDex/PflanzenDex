@@ -53,7 +53,19 @@ Acceptance criteria:
 - Given a new cultivar from a keeper, then it enters the catalog as a proposal (like US-BES-01) and becomes visible to everyone only after a reviewer approves it (FR-BES-11).
 - Given a well-documented variegated cultivar, then the operator adds it with a catalog seed as an approved operator batch (FR-BES-28; owner decision 2026-12-17, issue 2967). The fill job of US-BES-12 does not create cultivars.
 
-**Open:** a keeper cannot yet propose an alias for an existing entry. The duplicate hint covers the names of a new proposal.
+Acceptance criteria for a trade name proposed for an existing cultivar entry (issue 3440):
+
+- Given an approved cultivar entry, when a keeper proposes a trade name with a reason (a source is optional), then the proposal is stored as an open correction, and no name or value of the entry or its species changes.
+- Given a proposal without a trade name, with a trade name of more than 160 characters, or with a name that has no letter or digit, then it is refused and nothing is stored.
+- Given a plain species entry without a cultivar, then no trade name can be proposed for it.
+- Given the entry already holds the name, as its name or as a trade name, then the proposal is refused as no change and nothing is stored.
+- Given an open proposal of the same entry for the same name (folded as in US-WUN-01), when another keeper proposes it, then the keeper is pointed to the open proposal and nothing is stored twice.
+- Given a reviewer opens the review of the proposal, then it names the other approved entries that hold the name, with their Latin names (duplicate hint, US-BES-10).
+- Given a reviewer accepts the proposal and no other entry holds the name, then the name becomes a trade name of the entry, with no catalog version and no account or keeper name stored with it (FR-BES-21).
+- Given another entry holds the name when the reviewer accepts, also when it was added in the meantime, then the accept is refused, the proposal stays open and nothing changes.
+- Given a reviewer rejects the proposal with a reason, then the entry stays unchanged and the keeper sees the reason (P-10).
+- Given the entry is merged into another entry (US-VAR-03), then an open trade-name proposal moves to the remaining entry. A duplicate open proposal, or a name the remaining entry already holds, is refused with the merge's reason.
+- Given a keeper erases the account or exports its data, then the keeper's trade-name proposals are erased or exported with the rest of the account, and an accepted trade name stays on the entry without a link to the keeper (P-04, P-05).
 
 **Decided** (owner decision 2026-12-31): a hybrid cultivar, or a cultivar whose species is unknown, such as `Philodendron 'Pink Princess'`, has no species row. It is approved as its own entry and counts for no species in the Pokédex. The seed format writes it as a cultivar row with `species: null` and the Latin name `Genus 'Cultivar'`. It links to the approved entry of its genus alone when the catalog holds one, else to no entry (`parentAmong` on approval, `findGenusEntry` in the seed runner). The seeds add no genus entries.
 

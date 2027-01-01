@@ -48,6 +48,8 @@ export const CORRECTION_ERROR_TEXTS = {
     "Der Katalog hat diesen Wert schon. Schlage einen anderen Wert vor oder lass es, wie es ist.",
   "correction.duplicate_open":
     "Diesen Wert hat schon jemand vorgeschlagen und er ist noch in Prüfung. Es wurde nichts doppelt angelegt.",
+  "correction.name_taken":
+    "Diesen Namen führt schon ein anderer Eintrag im Katalog. Der Vorschlag bleibt offen und es wurde nichts geändert. Lehne ihn mit einer Begründung ab.",
   "correction.version_not_found":
     "Diese Version des Feldes gibt es nicht. Öffne den Verlauf und wähle eine vorhandene Version.",
   "correction.unchanged":
