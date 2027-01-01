@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createSpecimenOn } from "./collection/index.ts";
+import { SpeciesGone, createSpecimenOn } from "./collection/index.ts";
 import { countRowsOfSpecies } from "./review-fixtures.ts";
 import { assignRole, createAccountWithName } from "./fixtures.ts";
 import { migrate, openAdminPool, openPool, testDatabaseUrl, withAccount } from "./kernel/index.ts";
@@ -51,6 +51,27 @@ async function waitsBehind(pid: number): Promise<void> {
     await new Promise((done) => setTimeout(done, 20));
   }
   throw new Error("the take-back does not wait for the open write");
+}
+
+/** A proposal of the keeper, approved by the reviewer: a reviewed species that no keeper uses yet. */
+async function approvedFreshSpecies(): Promise<{ speciesId: string; caseId: string }> {
+  const speciesId = randomUUID();
+  const caseId = await withAccount(owner, keeper, async (c) => {
+    const cs = await c.query<{ id: string }>(
+      `insert into review_case (account_id, object_kind, object_id, status)
+       values ($1, 'species', $2, 'proposal') returning id`,
+      [keeper, speciesId],
+    );
+    await c.query(
+      `insert into species (id, genus, latin_name, difficulty, standard_level, light_demand_lux,
+         growth_measure, etiolation_signs, success_criteria, created_by)
+       values ($1, 'Lockus', $2, 1, 2, 100, 'height', 'v', 'e', 'user')`,
+      [speciesId, `Lockus fresh ${speciesId}`],
+    );
+    return cs.rows[0]?.id ?? "";
+  });
+  await reviews.decide(reviewer, caseId, "reviewed", null);
+  return { speciesId, caseId };
 }
 
 beforeAll(async () => {
@@ -137,6 +158,61 @@ describe("US-ACC-04 the take-back waits for an open write of the species (non-su
     expect((await reviews.find(keeper, caseId))?.status).toBe("reviewed");
     expect(await countRowsOfSpecies(scratchAdmin, speciesId)).toEqual({
       specimens: 1,
+      profiles: 0,
+    });
+  });
+
+  it("US-ACC-04 a write that starts while the take-back is open waits for it, and is refused with no row once it commits", async () => {
+    const fresh = await approvedFreshSpecies();
+    let takeHeld: (pid: number) => void = () => undefined;
+    const takeSignal = new Promise<number>((resolve) => (takeHeld = resolve));
+    let releaseTake: () => void = () => undefined;
+    const takeGate = new Promise<void>((resolve) => (releaseTake = resolve));
+    // The take-back stays open in its own transaction: it locks the case and the species row until the gate opens.
+    const taking = withAccount(owner, operator, async (c) => {
+      const backend = await c.query<{ pid: number }>("select pg_backend_pid() as pid");
+      const r = await c.query<{ takenBack: boolean }>(
+        `select taken_back as "takenBack" from take_back_approval($1, $2)`,
+        [fresh.caseId, "Quelle fehlt"],
+      );
+      takeHeld(backend.rows[0]?.pid ?? 0);
+      await takeGate;
+      return r.rows[0];
+    });
+    const takePid = await Promise.race([takeSignal, taking.then(() => 0)]);
+    expect(takePid).toBeGreaterThan(0);
+
+    // The write starts now: its specimen insert needs the species row, so it waits behind the open take-back.
+    let wroteSignal: (pid: number) => void = () => undefined;
+    const wrote = new Promise<number>((resolve) => (wroteSignal = resolve));
+    let settled = false;
+    const writing = withAccount(owner, foreign, async (c) => {
+      const backend = await c.query<{ pid: number }>("select pg_backend_pid() as pid");
+      wroteSignal(backend.rows[0]?.pid ?? 0);
+      return createSpecimenOn(c, foreign, {
+        speciesId: fresh.speciesId,
+        name: `Nach ${run}`,
+        marker: null,
+        locationId: null,
+        caughtAt: null,
+      });
+    });
+    writing.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    await wrote;
+    await waitsBehind(takePid);
+    expect(settled).toBe(false);
+
+    releaseTake();
+    expect(await taking).toEqual({ takenBack: true });
+    // The write goes on after the commit: its species check runs in a later statement and sees the take-back.
+    await expect(writing).rejects.toBeInstanceOf(SpeciesGone);
+
+    expect((await reviews.find(keeper, fresh.caseId))?.status).toBe("proposal");
+    expect(await countRowsOfSpecies(scratchAdmin, fresh.speciesId)).toEqual({
+      specimens: 0,
       profiles: 0,
     });
   });
