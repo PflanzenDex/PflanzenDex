@@ -26,6 +26,24 @@ index 1111111..2222222 100644
 +b
 `;
 
+const FIXER_TOOL = `diff --git a/app/tools/workflow/nightly-fixer/jobs.mjs b/app/tools/workflow/nightly-fixer/jobs.mjs
+index 1111111..2222222 100644
+--- a/app/tools/workflow/nightly-fixer/jobs.mjs
++++ b/app/tools/workflow/nightly-fixer/jobs.mjs
+@@ -1 +1 @@
+-a
++b
+`;
+
+const FIXER_PROMPT = `diff --git a/.github/nightly-fixer/prompt.md b/.github/nightly-fixer/prompt.md
+index 1111111..2222222 100644
+--- a/.github/nightly-fixer/prompt.md
++++ b/.github/nightly-fixer/prompt.md
+@@ -1 +1 @@
+-a
++b
+`;
+
 const MAKEFILE = `diff --git a/Makefile b/Makefile
 index 1111111..2222222 100644
 --- a/Makefile
@@ -218,6 +236,25 @@ test("US-QG-02: a patch that the agent marks as gate becomes an issue with the d
   assert.ok(body.includes("Nightly-fixer-job: perf"));
   assert.ok(body.trimEnd().endsWith("Nightly-fixer-run: 77"));
   assert.equal(result.results[0].outcome, "gate");
+});
+
+test("US-QG-02: a fix that touches the fixer's own tools or its prompt is held as an issue, and no branch is made", async (t) => {
+  for (const [patch, path] of [
+    [FIXER_TOOL, "app/tools/workflow/nightly-fixer/jobs.mjs"],
+    [FIXER_PROMPT, ".github/nightly-fixer/prompt.md"],
+  ]) {
+    const { ctx, calls } = setup(t, { entries: [entry("perf", "fix")], state: { patch } });
+    await publishRun(ctx);
+    assert.equal(
+      calls.some((call) => call.file === "git" && call.args.includes("worktree")),
+      false,
+    );
+    assert.equal(callsOf(calls, "git", "push").length, 0);
+    assert.equal(callsOf(calls, "gh", "create").length, 0);
+    const created = callsOf(calls, "node", "create");
+    assert.equal(created.length, 1);
+    assert.ok(bodyOf(created[0]).includes(path));
+  }
 });
 
 test("US-QG-02: a staged change that differs from the patch's files stops the publish, and no pull request is made", async (t) => {
