@@ -17,12 +17,14 @@ const OFF_FILLED =
   "aria-disabled:bg-muted aria-disabled:text-muted-foreground " +
   "aria-disabled:hover:bg-muted aria-disabled:hover:text-muted-foreground";
 
-// A button without a fill gets the neutral text only; hover brings neither a fill nor an underline.
+// A button without a fill gets the neutral text only; hover brings no fill.
 const OFF_BARE =
   "disabled:text-muted-foreground aria-disabled:text-muted-foreground " +
-  "aria-disabled:hover:text-muted-foreground aria-disabled:hover:bg-transparent aria-disabled:hover:no-underline";
+  "aria-disabled:hover:text-muted-foreground aria-disabled:hover:bg-transparent";
 
 export const disabledVariants = [
   { variant: [...FILLED], className: `${OFF_FILLED} ${FORCED}` },
   { variant: [...BARE], className: `${OFF_BARE} ${FORCED}` },
+  // Only `link` underlines on hover, so only it takes the underline back: other buttons carry no underline class at all.
+  { variant: "link" as const, className: "aria-disabled:hover:no-underline" },
 ];

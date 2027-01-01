@@ -159,9 +159,10 @@ describe("Button (US-QS-07, DS-15, DS-34, DS-36)", () => {
             "aria-disabled:text-muted-foreground",
             "aria-disabled:hover:text-muted-foreground",
             "aria-disabled:hover:bg-transparent",
-            "aria-disabled:hover:no-underline",
           ]),
         );
+        // Only `link` underlines on hover, so only it takes the underline back.
+        expect(classes.includes("aria-disabled:hover:no-underline")).toBe(variant === "link");
         expect(classes.filter((c) => /disabled:.*bg-muted|opacity-/.test(c))).toEqual([]);
       }
     },
