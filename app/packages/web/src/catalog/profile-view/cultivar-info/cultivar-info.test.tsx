@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
@@ -78,19 +78,22 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
       tradeNames: string[],
       tradeNameSources: ReturnType<typeof cited>[],
     ): SpeciesView => ({ ...cultivar, tradeNames, tradeNameSources });
-    const sourced = (species: SpeciesView) =>
+    const sourced = (species: SpeciesView, embedded = false) =>
       render(
         <MemoryRouter>
           <SpeciesProfile
             species={species}
+            embedded={embedded}
             parts={{ sourceLink: (href, text) => <a href={href}>{text}</a> }}
           />
         </MemoryRouter>,
       );
-    /** The source that stands directly under a line of names. */
-    const under = (names: string) =>
-      screen.getByText(`Auch verkauft als ${names}`).nextElementSibling;
-    const linkOf = (names: string) => under(names)?.querySelector("a")?.getAttribute("href");
+    const section = () => screen.getByRole("region", { name: "Auch verkauft als" });
+    /** The rows of the section, one for each source: its names and under them where they come from. */
+    const rows = () => within(section()).getAllByRole("listitem");
+    const rowTexts = () => rows().map((row) => plain(row.textContent));
+    const linkOf = (names: string) =>
+      screen.getByText(names).closest("li")?.querySelector("a")?.getAttribute("href");
 
     it("US-VAR-01 shows the source of each trade name, linked, when they differ", () => {
       sourced(
@@ -99,10 +102,25 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
           [cited("Monstera Thai", "register", register), cited("Thai Stern", "shop", shop)],
         ),
       );
-      expect(under("Monstera Thai")?.textContent).toBe("Quelle: Sortenregister");
+      expect(rowTexts()).toEqual([
+        "Monstera Thai Quelle: Sortenregister",
+        "Thai Stern Quelle: Händler",
+      ]);
       expect(linkOf("Monstera Thai")).toBe(register);
-      expect(under("Thai Stern")?.textContent).toBe("Quelle: Händler");
       expect(linkOf("Thai Stern")).toBe(shop);
+    });
+
+    it("US-VAR-01 one heading says 'Auch verkauft als' for all sources, a level below the name", () => {
+      const two = withSources(
+        ["Monstera Thai", "Thai Stern"],
+        [cited("Monstera Thai", "register", register), cited("Thai Stern", "shop", shop)],
+      );
+      sourced(two);
+      expect(screen.getAllByText(/Auch verkauft als/)).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 2, name: "Auch verkauft als" })).toBeTruthy();
+      cleanup();
+      sourced(two, true);
+      expect(screen.getByRole("heading", { level: 3, name: "Auch verkauft als" })).toBeTruthy();
     });
 
     it("US-VAR-01 names with the same source stand together under it once", () => {
@@ -112,8 +130,7 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
           [cited("Monstera Thai", "register", register), cited("Thai Stern", "register", register)],
         ),
       );
-      expect(under("Monstera Thai, Thai Stern")?.textContent).toBe("Quelle: Sortenregister");
-      expect(screen.getAllByText(/^Quelle:/)).toHaveLength(1);
+      expect(rowTexts()).toEqual(["Monstera Thai, Thai Stern Quelle: Sortenregister"]);
     });
 
     it("US-VAR-01 two pages of one kind of source are two sources", () => {
@@ -134,17 +151,17 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
           [cited("Monstera Thai", "register", register)],
         ),
       );
-      expect(under("Alt, Neu")?.textContent).toBe("Quelle: unbekannt");
-      expect(linkOf("Alt, Neu")).toBeUndefined();
-      expect(screen.getAllByText(/^Auch verkauft als/).map((line) => line.textContent)).toEqual([
-        "Auch verkauft als Monstera Thai",
-        "Auch verkauft als Alt, Neu",
+      expect(rowTexts()).toEqual([
+        "Monstera Thai Quelle: Sortenregister",
+        "Alt, Neu Quelle: unbekannt",
       ]);
+      expect(linkOf("Alt, Neu")).toBeUndefined();
     });
 
     it("US-VAR-01 without any source the names stay one line and no source is named", () => {
       sourced(withSources(["Monstera Thai", "Thai Stern"], []));
       expect(screen.getByText("Auch verkauft als Monstera Thai, Thai Stern")).toBeTruthy();
+      expect(screen.queryByRole("heading", { name: "Auch verkauft als" })).toBeNull();
       expect(screen.queryByText(/Quelle/)).toBeNull();
     });
   });

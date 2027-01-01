@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { familyLines } from "@/shared/species-name/species-name.lines";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -16,13 +17,31 @@ const t = texts(table);
 type SourceLink = SpeciesParts["sourceLink"];
 
 /**
- * "Quelle: <name>", linked where the source has an address and the app gives the link (F-0045). A long host breaks inside
- * its box, so the page never scrolls sideways at 360 px. The trade names of a cultivar use it too (US-VAR-01).
+ * "Quelle: <name>", linked where the source has an address and the app gives the link (F-0045). `plain` draws a name without
+ * a link where the caller needs it drawn like one. The trade names of a cultivar use it too (US-VAR-01).
  */
-export function SourceText({ line, link }: { line: SourceLine; link: SourceLink }) {
+export function SourceRef({
+  line,
+  link,
+  plain,
+}: {
+  line: SourceLine;
+  link: SourceLink;
+  plain?: (name: string) => ReactNode;
+}) {
+  return (
+    <>
+      {t("source.label")}{" "}
+      {line.href && link ? link(line.href, line.name) : (plain?.(line.name) ?? line.name)}
+    </>
+  );
+}
+
+/** One source on a line of its own. A long host breaks inside its box, so the page never scrolls sideways at 360 px. */
+function SourceText({ line, link }: { line: SourceLine; link: SourceLink }) {
   return (
     <p className="[overflow-wrap:anywhere]">
-      {t("source.label")} {line.href && link ? link(line.href, line.name) : line.name}
+      <SourceRef line={line} link={link} />
     </p>
   );
 }
