@@ -114,8 +114,9 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
               // In a row a label stays on one line (the row stacks before it would clip); stacked, a label longer than
               // the whole width wraps between words instead of running past its segment.
               !four && !stacked ? "whitespace-nowrap" : "break-words",
+              // A locked group turns neutral like any button (SG-BTN-05); the choice keeps its fill and its border.
               selected
-                ? "border-input bg-card font-semibold text-foreground shadow-elevation-1 hover:bg-card hover:text-foreground forced-colors:border-[color:Highlight]"
+                ? "border-input bg-card font-semibold text-foreground shadow-elevation-1 hover:bg-card hover:text-foreground aria-disabled:hover:bg-card forced-colors:border-[color:Highlight] forced-colors:aria-disabled:border-[color:Highlight]"
                 : "border-transparent font-normal text-muted-foreground hover:bg-transparent hover:text-foreground",
             )}
           >

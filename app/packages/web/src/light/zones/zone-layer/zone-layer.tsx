@@ -52,7 +52,6 @@ function ZoneSheet(props: {
         disabled={inUse}
         needsNetwork
         aria-describedby={inUse ? reason : undefined}
-        className="disabled:text-muted-foreground"
         onClick={() => {
           setError(null);
           void props.onDelete().then((f) => {
