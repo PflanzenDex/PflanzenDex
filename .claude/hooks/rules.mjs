@@ -28,7 +28,8 @@ const GATE_FILES = [
   // root files; a CLAUDE.md inside a package (app/packages/x/CLAUDE.md) is no gate file (issue 2400).
   /^CLAUDE\.md$/,
   /^CONTRIBUTING\.md$/,
-  /^tools\/(lint\/(gitleaks|actionlint|tool)|repo\/rulesets-apply)\.sh$/,
+  // Every shell script in tools/lint/ is a check script, a new one too (owner decision 2026-11-15, issue 2148).
+  /^tools\/(lint\/[^/]+|repo\/rulesets-apply)\.sh$/,
   /^app\/eslint\.config\.js$/,
   /^app\/config\/lint\/knip\.json$/,
   /^app\/config\/project\/commitlint\.config\.js$/,
