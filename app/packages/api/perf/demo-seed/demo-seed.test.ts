@@ -205,7 +205,7 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(plant).toBeDefined();
     const view = await api.ok(SUBJECTS.test2, "GET", `/specimens/${plant?.id}/leaves`);
     expect(view["keeperOff"]).toBe(false);
-    // The leaf log pages by PAGE_SIZE (plant-leaves.tsx, one leaf now): four leaves give a pager at two per page or fewer.
+    // Four leaves: the leaf log of this plant has several entries, with a comparison between them.
     expect(view["count"]).toBe(4);
     const leaves = view["leaves"] as {
       lengthMm: number | null;

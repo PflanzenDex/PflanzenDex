@@ -53,5 +53,7 @@ export async function reproposalsOf(
     reason: row.reason,
     decidedAt: row.decidedAt,
     previous: valuesOf(row.snapshot),
+    // The trade names the entry held before this repropose (US-VAR-01, issue 3484); older snapshots hold them too.
+    previousTradeNames: row.snapshot.names.filter((n) => n.field === "trade").map((n) => n.display),
   }));
 }

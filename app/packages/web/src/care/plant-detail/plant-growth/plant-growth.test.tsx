@@ -44,19 +44,15 @@ function expectOneLineFrame(frame: HTMLElement) {
 }
 
 describe("US-QS-32 · SG-SHAPE-09 the growth line takes the height of its reading (issue 3069)", () => {
-  it("US-QS-32 while the trend loads, the frame holds one text line and no status yet", () => {
+  it("US-QS-14 · US-QS-32 issue 1697 · while the trend loads, the frame holds one skeleton line at once, never a loading text", () => {
     answer.load = never;
     const { container } = renderGrowth();
-    expectOneLineFrame(frameOf(container));
-    expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("US-QS-32 exactly one status while the trend loads, after the delay", async () => {
-    answer.load = never;
-    renderGrowth();
-    expect(await screen.findByRole("status")).toBeTruthy();
+    const frame = frameOf(container);
+    expectOneLineFrame(frame);
     expect(screen.getAllByRole("status")).toHaveLength(1);
-    expect(screen.getByRole("status").textContent).toContain("Trend wird geladen …");
+    expect(screen.getByRole("status").textContent).toBe("Trend wird geladen …");
+    expect(frame.querySelectorAll(".animate-pulse")).toHaveLength(1);
+    expect(frame.querySelectorAll("p")).toHaveLength(0);
   });
 
   it("US-QS-32 · Q-34 an unknown growth reads 'Wachstum: unbekannt' and the one reason line, with no trend line, no dot and no reserved line", async () => {

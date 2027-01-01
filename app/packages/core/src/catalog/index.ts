@@ -24,6 +24,8 @@ export type {
   Reproposal,
 } from "./types";
 export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
+export type { ReviewTradeName } from "./review/trade-names";
+export type { TradeNameRecord } from "./species/link-types";
 export type { ApprovalIssue } from "./review/approval";
 export {
   SPECIES_LIMITS,

@@ -127,6 +127,8 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
       items: g.species,
     };
   });
+  // One walk over the families, in the order they are shown (US-QS-34).
+  const order = groups.flatMap((g) => g.items.map((c) => c.speciesId));
   return (
     <GroupSections
       label={ui("browse.label")}
@@ -137,7 +139,7 @@ function Families(props: { result: ReturnType<typeof browsePokedex>; level: 2 | 
         pageSize: 20,
         getKey: (c) => c.species,
         listClassName: OBJECT_GROUP,
-        renderItem: (c) => <SpeciesRow c={c} showFamily={false} />,
+        renderItem: (c) => <SpeciesRow c={c} showFamily={false} order={order} />,
       }}
     />
   );

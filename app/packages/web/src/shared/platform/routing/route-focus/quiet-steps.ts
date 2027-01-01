@@ -74,8 +74,9 @@ export function isRedirect(nav: {
 /**
  * Whether the arrival keeps the focus where it is (`keepFocus` of its entry). A Back from a form, or its close, is a return
  * to the control that opened it: the flag of that entry was for the arrival that made it, such as a page opened beside its
- * list (issue 1696).
+ * list (issue 1696). So is a Back from a page that wished a row of its list (`focusOnBack`, US-QS-34): the entry of that
+ * list may carry the flag of a mode switch or of a typed search.
  */
-export function keepsFocus(keepFocus: boolean, type: string, fromForm: boolean): boolean {
-  return keepFocus && !(type === "POP" && fromForm);
+export function keepsFocus(keepFocus: boolean, type: string, returns: boolean): boolean {
+  return keepFocus && !(type === "POP" && returns);
 }

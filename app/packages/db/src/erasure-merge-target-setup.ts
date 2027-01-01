@@ -154,6 +154,20 @@ export async function standInForCitations(admin: Pool): Promise<() => Promise<vo
   };
 }
 
+/**
+ * The trade-name move of a merge (migration 0061, US-VAR-01): a test that seeds an older schema through the current
+ * adapters stands it in as a no-op, as `standInForCitations` does, and drops it before the later migration adds it.
+ */
+export async function standInForTradeNameMove(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `create function review_move_trade_names(p_from uuid, p_into uuid) returns integer
+       language sql as $$ select 0 $$`,
+  );
+  return async () => {
+    await admin.query("drop function review_move_trade_names(uuid, uuid)");
+  };
+}
+
 /** The keeper requests the deletion, its deadline has passed, and the erasure runs (the job's order: erase). */
 export async function eraseDueAccount(
   ports: MergeTargetPorts,

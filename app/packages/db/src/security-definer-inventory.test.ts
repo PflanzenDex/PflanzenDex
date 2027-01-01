@@ -53,6 +53,10 @@ const REGISTER: Record<string, readonly [Status, string]> = {
     "gated",
     "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013); migrations 0014 and 0060 replace the function and keep the trade names of the entry with their sources (US-VAR-01)",
   ],
+  review_move_trade_names: [
+    "gated",
+    "reviewer check in the function; moves the trade names of one merged proposal to its target, scoped by the transaction settings app.trade_from and app.trade_into and by the merged_into of the case, through the owner-only policy trade_move that requires is_reviewer() (migration 0061)",
+  ],
   catalog_link_parent: [
     "gated",
     "reviewer check in the function; sets the parent species of the cultivar behind one review case, found by its id, and reads only catalog rows with an explicit status (migration 0043)",

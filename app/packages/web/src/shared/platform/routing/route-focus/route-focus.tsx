@@ -14,7 +14,7 @@ import {
   takeQuiet,
 } from "./quiet-steps";
 import { useInputKind } from "./use-input-kind";
-import { claimedTitle, focusIt, mainHeading, mainRegion } from "./view-start";
+import { claimedTitle, focusIt, mainHeading, mainRegion, returnsTo } from "./view-start";
 import type { createFocusMover } from "./focus-moves";
 
 type Mover = ReturnType<typeof createFocusMover>;
@@ -182,7 +182,7 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
     previous.current = key;
     view.current = here;
     viewPath.current = pathname;
-    const kept = keepsFocus(keepFocus, type, formBefore.current);
+    const kept = keepsFocus(keepFocus, type, returnsTo(formBefore.current, left));
     const sheet = inForm && !formBefore.current;
     formBefore.current = inForm;
     const opener = layerOpener({ left, key, type, keepFocus, sameView });

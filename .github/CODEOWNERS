@@ -49,10 +49,10 @@
 /app/tools/workflow/merge-pr.test.ts                     @konradhe14 @MaxNize @NiklasKoch-14
 /app/tools/workflow/merge-pr.test.js                     @konradhe14 @MaxNize @NiklasKoch-14
 /app/tools/workflow/merge-pr.selftest.mjs                @konradhe14 @MaxNize @NiklasKoch-14
-/app/tools/workflow/actions/ci-reuse/**/*.test.mjs       @konradhe14 @MaxNize @NiklasKoch-14
+/app/tools/workflow/actions/ci-reuse/**/*.mjs            @konradhe14 @MaxNize @NiklasKoch-14
+/app/tools/workflow/actions/ci-reuse/**/*.fixtures.json  @konradhe14 @MaxNize @NiklasKoch-14
 /app/tools/workflow/actions/ci-reuse/**/*.test.ts        @konradhe14 @MaxNize @NiklasKoch-14
 /app/tools/workflow/actions/ci-reuse/**/*.test.js        @konradhe14 @MaxNize @NiklasKoch-14
-/app/tools/workflow/actions/ci-reuse/**/*.selftest.mjs   @konradhe14 @MaxNize @NiklasKoch-14
 
 # Display tolerances (one-screen and a11y judges) and the changelog logic
 /app/packages/e2e/support/display/one-screen/baseline.ts     @konradhe14 @MaxNize @NiklasKoch-14

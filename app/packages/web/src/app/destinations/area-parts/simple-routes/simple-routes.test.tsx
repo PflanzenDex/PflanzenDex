@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { prefetchHints } from "@/app/flows";
+import { entry, list, server } from "@/catalog/review/review.test-helpers";
 import { createQueryClient } from "@/shared/data";
 
 vi.mock("@/app/destinations/today-area/today-area", () => ({
@@ -81,6 +82,45 @@ describe("US-DEV-06 routes of the function group social", () => {
     renderAt("/friends");
     expect(await screen.findByRole("heading", { name: /Freunde/ })).toBeTruthy();
     expect(screen.queryByText("START")).toBeNull();
+  });
+});
+
+describe("US-VAR-01 the review case route", () => {
+  it("US-VAR-01 gives the source of a trade name its link, as the species page does", async () => {
+    server(
+      list([
+        entry({
+          tradeNames: [
+            {
+              name: "Monstera Galaxy",
+              source: {
+                source: "shop",
+                link: "https://shop.example/monstera",
+                license: "CC BY 4.0",
+                retrievedOn: "2026-10-01",
+              },
+              fromName: null,
+            },
+          ],
+        }),
+      ]),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <MemoryRouter initialEntries={["/review/c1"]}>
+          <AppRoutes
+            api="http://api.test"
+            session={{ token: async () => "tok" } as never}
+            account={{ id: "1", reviewer: true } as never}
+            onOpen={() => undefined}
+            handOver={{} as never}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const link = await screen.findByRole("link", { name: "Händler" });
+    expect(link.getAttribute("href")).toBe("https://shop.example/monstera");
+    expect(link.getAttribute("target")).toBe("_blank");
   });
 });
 

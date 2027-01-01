@@ -104,7 +104,7 @@ Acceptance criteria:
 - List "Connected AI clients": name, rights, connected since, last use. Revocation takes effect immediately; a revoked or expired access is rejected.
 - A connection belongs to exactly one account (KI-R6). Instructions for connecting (copy link, example flows) are in the app.
 
-State of implementation (issue 2022, FX-81): every empty page of "KI-Clients" offers its next step ("KI-Client verbinden", or "Auftrag anlegen" where a client is connected), and the log says that it lists what the client reads and changes; the status stays 🟨. Issue 3397: a client that states no usable name over MCP is listed as "Unbenannter KI-Client", never by its client ID; the sign-in token names no client.
+State of implementation (issue 2022, FX-81): every empty page of "KI-Clients" offers its next step ("KI-Client verbinden", or "Auftrag anlegen" where a client is connected), and the log says that it lists what the client reads and changes; the status stays 🟨. Issue 3397: a client that states no usable name over MCP is listed as "Unbenannter KI-Client", never by its client ID; the sign-in token names no client. Issue 3473: a log entry and a draft keep the client name of their call, so a rename does not relabel them (DM-KI-03, DM-KI-04).
 
 ### US-KI-08 · Tasks from the app to the AI client · 🟨 new
 
@@ -307,11 +307,15 @@ Acceptance criteria:
 
 ### DM-KI-03 Draft
 
-`Account`, `Type`, `Reference`, `Content` (per the schema of the target operation), `Source`, `Connection`, `Status` (`open | adopted | discarded | expired`), `Created_At`.
+`Account`, `Type`, `Reference`, `Content` (per the schema of the target operation), `Source`, `Connection`, `Client_Name`, `Status` (`open | adopted | discarded | expired`), `Created_At`.
+
+`Client_Name` is the name the connection had when the draft was made (issue 3473). A draft stored before that has none and shows the connection's current name. A later rename of the connection does not change it.
 
 ### DM-KI-04 Log entry
 
-`Account`, `Connection`, `Operation`, `Time`, `Effect`, `Undone_At?`. From US-KI-14 also `Client_Name` (as at the time of the call), `Targets` (ids only, no content), `Result` (`ok` or error code), `Idempotency_Key?`, `Import_Run?` (FR-KI-19).
+`Account`, `Connection`, `Client_Name`, `Operation`, `Time`, `Effect`, `Undone_At?`. From US-KI-14 also `Targets` (ids only, no content), `Result` (`ok` or error code), `Idempotency_Key?`, `Import_Run?` (FR-KI-19).
+
+`Client_Name` is the name the connection had at the time of the call (issue 3473). An entry written before that has none and shows the connection's current name. A later rename of the connection does not change it.
 
 ### DM-KI-05 Confirmation request
 

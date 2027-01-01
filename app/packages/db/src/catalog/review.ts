@@ -7,6 +7,7 @@ import { listDecidedCases } from "./review-decided.ts";
 import { lockMergePair } from "./review-lock.ts";
 import { reproposalsOf } from "./review-repropose.ts";
 import { takeBackApproval } from "./review-take-back.ts";
+import { readTradeNames } from "./review-trade-names.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type {
@@ -18,6 +19,7 @@ import type {
   ReviewStatus,
   Role,
   TakeBackOutcome,
+  TradeNameRecord,
 } from "@pflanzendex/core";
 export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 
@@ -136,6 +138,11 @@ export class ReviewPostgres {
         );
         const reviewCase = closed.rows[0];
         if (!reviewCase) return null;
+        // The trade names of the proposal move to the entry it is merged into, with their sources (US-VAR-01, issue 3483).
+        await c.query("select review_move_trade_names($1, $2)", [
+          reviewCase.objectId,
+          targetSpeciesId,
+        ]);
         const moved = [];
         for (const port of this.repointers) {
           const done = await port.repoint(c, {
@@ -165,5 +172,10 @@ export class ReviewPostgres {
 
   reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]> {
     return reproposalsOf(this.pool, userId, caseIds);
+  }
+
+  /** The trade names of the given species with their sources (US-VAR-01), under the caller's row rules. */
+  tradeNames(userId: string, speciesIds: readonly string[]): Promise<readonly TradeNameRecord[]> {
+    return readTradeNames(this.pool, userId, speciesIds);
   }
 }

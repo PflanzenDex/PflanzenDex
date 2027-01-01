@@ -180,7 +180,7 @@ describe("US-DEV-01 states profile makes every inventory state reachable (#1072)
     expect(JSON.stringify(overview)).toContain('"source":"manual"'); // the UI text "manuell eingetragen" (US-ACC-05)
   });
 
-  it("US-DEV-01 friends: Ben's request to Anna is declined (sender sees it), Clara's long wishlist for the pager", async () => {
+  it("US-DEV-01 friends: Ben's request to Anna is declined (sender sees it), Clara's long wishlist", async () => {
     const outgoing = list(await get(subjectOf.ben, "/friends/requests"), "outgoing");
     expect(outgoing.some((r) => r["status"] === "declined")).toBe(true);
     const wishes = await get(subjectOf.clara, "/wishes/candidates");

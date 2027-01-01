@@ -2,6 +2,7 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import type { CaughtSpecies } from "@pflanzendex/core";
@@ -38,13 +39,15 @@ export { catchDateText };
  * SG-TYPE-08); the catch date is on the species page, not on the row (owner decision 2026-12-15, issue 1912). Under the
  * heading of a family (`showFamily` false) the family is not repeated. In the order "Schwierigkeit" (`showDifficulty`) the
  * meta line ends with the difficulty (US-BES-05); an unknown one is not named on the row, its section says it (P-08).
- * Choosing the row opens the page of the species in the stack of the Sammlung (US-POK-09). The wrapper keeps the `data-species`
+ * Choosing the row opens the page of the species in the stack of the Sammlung (US-POK-09). It passes `order`, the species
+ * ids of the list as it shows them, so the page can step to the neighbours (US-QS-34). The wrapper keeps the `data-species`
  * hook of the lists and their tests.
  */
 export function SpeciesRow(props: {
   c: CaughtSpecies;
   showFamily?: boolean;
   showDifficulty?: boolean;
+  order?: readonly string[] | undefined;
 }) {
   const { c, showFamily = true } = props;
   const openPage = useOpenPage();
@@ -58,9 +61,12 @@ export function SpeciesRow(props: {
   return (
     <div data-species={c.species}>
       <ObjectRow
+        id={walkRowId(c.speciesId)}
         title={title}
         meta={meta}
-        onClick={() => openPage("collection", "species", c.speciesId)}
+        onClick={() =>
+          openPage("collection", "species", c.speciesId, { state: walkState(props.order ?? []) })
+        }
       />
     </div>
   );
@@ -77,8 +83,11 @@ export function SpeciesList(props: {
   showDifficulty?: boolean;
   /** The count of the end marker of a list that has a second part; `false` shows none (SG-LIST-01). */
   end?: number | false;
+  /** The order of all species of the view, where this list is a part of it; else the order of this list (US-QS-34). */
+  order?: readonly string[] | undefined;
 }) {
   const size = useRowPageSize();
+  const order = props.order ?? props.species.map((c) => c.speciesId);
   return (
     <ScrollEntries
       items={props.species}
@@ -88,7 +97,9 @@ export function SpeciesList(props: {
       getKey={(c) => c.species}
       listClassName={OBJECT_GROUP}
       {...(props.end === undefined ? {} : { end: props.end })}
-      renderItem={(c) => <SpeciesRow c={c} showDifficulty={props.showDifficulty ?? false} />}
+      renderItem={(c) => (
+        <SpeciesRow c={c} order={order} showDifficulty={props.showDifficulty ?? false} />
+      )}
     />
   );
 }

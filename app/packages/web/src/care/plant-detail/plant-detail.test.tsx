@@ -220,6 +220,27 @@ describe("US-QS-23 Verlauf", () => {
   });
 });
 
+describe("US-QS-14 issue 1697 · the history of a plant while it loads (DS-52)", () => {
+  it("US-QS-14 issue 1697 · shows its entry rows as a skeleton at once, never a loading text of its own", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => {})),
+    );
+    const { container } = render(
+      <MemoryRouter>
+        <PlantHistory api={API} token={TOKEN} specimenId="e1" />
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toBe("Verlauf wird geladen …");
+    const rows = container.querySelectorAll("li");
+    expect(rows).toHaveLength(2);
+    for (const entry of rows)
+      expect(entry.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
+    expect(container.querySelectorAll("p")).toHaveLength(0);
+  });
+});
+
 describe("US-QS-23 Pflege", () => {
   const open = (id: string, specimenId: string, reason: string) => ({
     id,
