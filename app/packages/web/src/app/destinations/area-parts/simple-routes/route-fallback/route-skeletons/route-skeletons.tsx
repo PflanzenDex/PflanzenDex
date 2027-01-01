@@ -94,15 +94,18 @@ export function LayerHostFrame({ children }: { children: ReactNode }) {
  * The route's fallback of the page of a card (`/collection/card/<species>`, `/discover/card/<species>`) until its chunk is
  * there (US-QS-14, DS-52, issue 1697): the header of the page with its word for the title and the way back of the tab, and the
  * card's own shape, at once because the keeper opened the page (DS-57). From 1024 px the card stands in the pane beside its
- * list, as the page does (US-QS-32, DS-59).
+ * list, as the page does (US-QS-32, DS-59), and the list stands in its own waiting shape in the column beside it.
  */
 export function CardRouteSkeleton({
   tab,
   picture,
+  list,
 }: {
   tab: "collection" | "discover";
   /** A card of one's own species carries its picture above the fields; a suggestion of "Entdecken" does not. */
   picture: boolean;
+  /** The list the card was opened from, in its waiting shape; only from 1024 px it is on the screen with the card. */
+  list: ReactNode;
 }) {
   const split = useIsLg();
   const { label, onBack } = useParentBack(tab, "card");
@@ -120,7 +123,7 @@ export function CardRouteSkeleton({
           </CardPane>
         }
       >
-        {null}
+        {list}
       </LayerHost>
     );
   return (

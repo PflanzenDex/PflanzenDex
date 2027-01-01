@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { VIEW_KEY } from "@/app/sammlung-view";
@@ -346,6 +346,22 @@ describe("routeFallbackOf: the pushed pages below a tab (US-QS-14, DS-52, DS-55,
       const pane = document.querySelector("[data-page-pane]");
       expect(pane?.querySelector("[data-pane-bar]")).toBeTruthy();
       expect(pane?.querySelector("[role=status]")).toBeTruthy();
+    },
+  );
+
+  it.each([
+    ["/collection/card/adiantum", "Sammlerkarten", "Sammlerkarten werden geladen …"],
+    ["/discover/card/adiantum", "Entdecken", "Vorschläge werden geladen …"],
+  ])(
+    "US-QS-14 issue 1697 · from 1024 px the list of %s stands beside the card in the shape of its page (%s)",
+    async (path, title, label) => {
+      setViewportWidth(1280);
+      render(page(path));
+      const content = document.querySelector("[data-layer-host]")?.firstElementChild;
+      expect(content?.querySelector("h1")?.textContent).toBe(title);
+      await waitFor(() =>
+        expect(content?.querySelector("[role=status]")?.textContent).toContain(label),
+      );
     },
   );
 

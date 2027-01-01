@@ -83,14 +83,23 @@ function exchangeFallback(pathname: string): ReactNode | undefined {
 /** A page that the Sammlung draws in its frame, so its fallback stands in the same one. */
 const framed = (page: ReactNode) => <LayerHostFrame>{page}</LayerHostFrame>;
 
+/** The list of "Entdecken" in its shape, made when it is needed: it reads the stored view. */
+type DiscoverList = () => ReactNode;
+
 /** The pushed pages of a tab with a shape of their own; the other kinds keep the generic skeleton (US-QS-32, issue 1697). */
-const PUSHED: Partial<Record<PageKind, (pathname: string) => ReactNode>> = {
+const PUSHED: Partial<Record<PageKind, (pathname: string, discover: DiscoverList) => ReactNode>> = {
   species: () => <ProfileRouteSkeleton />,
   plant: () => <PlantRouteSkeleton />,
   device: () => framed(<DevicePagesWaiting device />),
-  card: (pathname) => {
+  card: (pathname, discoverList) => {
     const discover = pathname.startsWith(`${PATHS.discover}/`);
-    return <CardRouteSkeleton tab={discover ? "discover" : "collection"} picture={!discover} />;
+    return (
+      <CardRouteSkeleton
+        tab={discover ? "discover" : "collection"}
+        picture={!discover}
+        list={discover ? discoverList() : <CollectorCardsWaiting />}
+      />
+    );
   },
 };
 
@@ -115,13 +124,13 @@ function linkedFallback(pathname: string): ReactNode | undefined {
 }
 
 /** The fallback of the addresses that name a page or a section below a tab or "Konto". */
-function belowFallback(pathname: string): ReactNode | undefined {
+function belowFallback(pathname: string, discover: DiscoverList): ReactNode | undefined {
   if (isExchangePath(pathname) || isMatchCardPath(pathname)) return exchangeFallback(pathname);
   // The help is part of the routes; anything it waits for shows the generic page skeleton of the boundary (US-QS-32).
   if (pathname === MATCH_HELP_PATH) return undefined;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   const kind = pushedPageKindOf(pathname);
-  if (kind !== null) return PUSHED[kind]?.(pathname);
+  if (kind !== null) return PUSHED[kind]?.(pathname, discover);
   const own = OWN_PAGES[pathname];
   if (own) return own();
   const linked = linkedFallback(pathname);
@@ -145,12 +154,12 @@ export function routeFallbackOf(
   // The root address redirects to "Heute" (US-QS-16): the same skeleton, so the redirect changes nothing on screen (issue 2230).
   if (pathname === PATHS.today || pathname === "/") return <TodaySkeleton />;
   if (pathname.startsWith(`${PATHS.today}/`)) return todaySectionFallback(pathname);
-  if (pathname === PATHS.discover)
-    return (
-      <DiscoverRouteSkeleton
-        view={discoverViewOf(search, readStored(DISCOVER_VIEW_KEY) ?? null, state.suggestionsOn)}
-      />
-    );
+  const discover = () => (
+    <DiscoverRouteSkeleton
+      view={discoverViewOf(search, readStored(DISCOVER_VIEW_KEY) ?? null, state.suggestionsOn)}
+    />
+  );
+  if (pathname === PATHS.discover) return discover();
   if (pathname === PATHS.collection)
     return (
       <CollectionRouteSkeleton
@@ -162,5 +171,5 @@ export function routeFallbackOf(
   // The exchange and the match deck are addresses of their own below "Freunde": they come before the friend's collection.
   if (pathname === EXCHANGE_PATH) return <ExchangeRouteSkeleton />;
   if (pathname === MATCH_PATH) return <MatchRouteSkeleton />;
-  return belowFallback(pathname);
+  return belowFallback(pathname, discover);
 }
