@@ -16,7 +16,7 @@ export function PotLabelSkeleton({ label }: { label: string }) {
           {["water", "fertilize", "measure"].map((action) => (
             <ControlRow key={action} stack>
               <Skeleton data-skeleton="action" className="h-12 w-full rounded-pill sm:w-32" />
-              <SkeletonLine className="w-1/2" />
+              <SkeletonLine className="w-1/2 text-sm" />
             </ControlRow>
           ))}
           <div className="flex h-11 items-center justify-center">
