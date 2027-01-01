@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -49,15 +50,10 @@ export type SlotPart = "growth" | "history" | "course" | "care" | "water";
 /** The parts drawn as a skeleton while they load. */
 export type SkeletonPart = Exclude<SlotPart, "water">;
 
-/** The shape of each part as it stands in the layer (DS-52, DS-53): the one-line trend, two measurement cards, the open treatment with the plan button and the done line. "Gießen" stands as its disabled button instead (`plant-layer.tsx`, F-0082). */
+/** The shape of each part as it stands in the layer (DS-52, DS-53): the one-line trend, two entry rows of the history (as `PlantHistory` draws them while its data loads), the open treatment with the plan button and the done line. "Gießen" stands as its disabled button instead (`plant-layer.tsx`, F-0082). */
 const SHAPES: Record<SkeletonPart, ReactNode> = {
   growth: <Skeleton className="h-5 w-3/4" />,
-  history: (
-    <>
-      <Skeleton className="h-24 w-full rounded-lg" />
-      <Skeleton className="h-24 w-full rounded-lg" />
-    </>
-  ),
+  history: <GroupedRowSkeleton rows={2} lines={3} />,
   course: (
     <>
       <Skeleton className="h-5 w-3/4" />

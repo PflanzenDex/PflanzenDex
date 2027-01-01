@@ -4,7 +4,11 @@ import { FIRST_ADULT_ZONE } from "../../light";
 import { WISH_LIMITS, wishNameKey, type ZoneStock } from "../../wishlist";
 import type { Suggestion } from "../suggestions";
 
-/** Only an https image with a source that fits the column limits is taken over; a picture never comes without its source (P-08). */
+/**
+ * Only an https image with a source that fits the column limits is taken over, with the license of the card's picture
+ * (US-ENT-04). A picture never comes without its source, and a license never without its picture (P-08): when the picture
+ * is not taken over, the license is `null`, whatever the card credits. A card without a credit has no license (P-08).
+ */
 function image(s: Suggestion) {
   const usable =
     s.imageUrl !== null &&
@@ -14,13 +18,14 @@ function image(s: Suggestion) {
     s.sourceUrl.length <= WISH_LIMITS.imageSource.max &&
     !/^https:\/\/[^/?#]*@/i.test(s.imageUrl);
   return usable
-    ? { imageUrl: s.imageUrl, imageSource: s.sourceUrl }
-    : { imageUrl: null, imageSource: null };
+    ? { imageUrl: s.imageUrl, imageSource: s.sourceUrl, license: s.imageCredit?.license ?? null }
+    : { imageUrl: null, imageSource: null, license: null };
 }
 
 /**
- * The values of the wish from the card: the target zone is the account's zone n-th (as in US-ENT-03); the license is not
- * taken over and stays unknown (P-08); the reasons are those the keeper saw, joined into one text.
+ * The values of the wish from the card: the target zone is the account's zone n-th (as in US-ENT-03); the picture with its
+ * source and license is taken over together or not at all (`image`); the reasons are those the keeper saw, joined into one
+ * text.
  */
 export function wishValuesOf(found: Suggestion, stock: readonly ZoneStock[]) {
   const zone = found.lightZone === null ? undefined : stock[found.lightZone - FIRST_ADULT_ZONE];
@@ -30,7 +35,6 @@ export function wishValuesOf(found: Suggestion, stock: readonly ZoneStock[]) {
     difficulty: found.difficulty,
     reasoning: found.reasons.join(" ").slice(0, WISH_LIMITS.reasoning.max),
     ...image(found),
-    license: null,
   };
 }
 

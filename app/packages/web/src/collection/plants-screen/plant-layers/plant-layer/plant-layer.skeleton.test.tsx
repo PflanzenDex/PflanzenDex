@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PlantLayerSkeleton } from "./plant-layer.skeleton";
+import { PlantLayerSkeleton, PlantSlotSkeleton } from "./plant-layer.skeleton";
 
 afterEach(cleanup);
 
@@ -25,5 +25,16 @@ describe("US-QS-14 · US-QS-32 · SG-SHEET-08 the skeleton of the page of a plan
     expect(classes(tabs)).toContain("h-13");
     expect(chips.children.length).toBeGreaterThan(0);
     expect(photo.children.length).toBeGreaterThan(0);
+  });
+});
+
+describe("US-QS-14 issue 1697 · the history part while its code loads has the shape it has while its data loads (DS-52)", () => {
+  it("US-QS-14 issue 1697 · is two entry rows of three lines each, so nothing moves when the code arrives", async () => {
+    render(<PlantSlotSkeleton part="history" label="Wird geladen …" />);
+    const status = await screen.findByRole("status");
+    const rows = status.querySelectorAll("li");
+    expect(rows).toHaveLength(2);
+    for (const entry of rows)
+      expect(entry.querySelectorAll("[data-skeleton-line]")).toHaveLength(3);
   });
 });

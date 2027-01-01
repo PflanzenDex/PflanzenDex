@@ -3,6 +3,13 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { GROUP, HAIRLINE } from "../group-classes";
 
+/** The lines of a row of text: the first short, as a value is, the others half as wide. */
+function TextLines({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, n) => (
+    <SkeletonLine key={n} className={n === 0 ? "w-1/4" : "w-1/2"} />
+  ));
+}
+
 /**
  * The loading picture of a group of `rows` `GroupedRow`s (default one), each with a title, a meta line and a chevron (US-QS-15, US-QS-32,
  * SG-STATE-02, issue 3121), for example the opener row "Lichtzonen". The row is built as the loaded row is: the title
@@ -15,7 +22,8 @@ import { GROUP, HAIRLINE } from "../group-classes";
  * lines with no distance, as that row has them. `bare` draws only the rows, for a group that the caller draws itself
  * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
  * `GroupedRow` has them. `roomForMeta` is for a first row whose meta line may or may not come (the rank row of the species):
- * it draws the title only, in the height of two lines, as that row is loaded.
+ * it draws the title only, in the height of two lines, as that row is loaded. `lines` is for the rows of text without a
+ * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697).
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
@@ -25,9 +33,10 @@ export function GroupedRowSkeleton(props: {
   plain?: boolean;
   dense?: boolean;
   roomForMeta?: boolean;
+  lines?: number;
 }) {
   const { rows = 1, loadingLine = false, body = false, bare = false } = props;
-  const { plain = false, dense = false, roomForMeta = false } = props;
+  const { plain = false, dense = false, roomForMeta = false, lines } = props;
   const Row = bare ? "div" : "li";
   const list = Array.from({ length: rows }, (_, i) => (
     <Row key={i} className={HAIRLINE}>
@@ -44,11 +53,17 @@ export function GroupedRowSkeleton(props: {
             roomForMeta && i === 0 && "min-h-12 justify-center",
           )}
         >
-          <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
-          {body ? <SkeletonLine className="w-3/4" /> : null}
-          {plain ? null : <SkeletonLine className="w-1/2 text-sm" />}
+          {lines === undefined ? (
+            <>
+              <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
+              {body ? <SkeletonLine className="w-3/4" /> : null}
+              {plain ? null : <SkeletonLine className="w-1/2 text-sm" />}
+            </>
+          ) : (
+            <TextLines count={lines} />
+          )}
         </span>
-        <Skeleton className="size-[20px] shrink-0 rounded-full" />
+        {lines === undefined ? <Skeleton className="size-[20px] shrink-0 rounded-full" /> : null}
       </div>
     </Row>
   ));

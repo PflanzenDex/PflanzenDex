@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
+import { PlantPageSkeleton } from "@/collection";
 import { EquipmentPageSkeleton } from "@/equipment";
 import { readPageTitle, type ReadPage } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import {
   useDevicesBack,
   useLightReferenceBack,
+  usePlantPageId,
   useReadPage,
 } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
@@ -48,20 +50,26 @@ function ModeWaiting({ shape }: { shape: Shape }) {
   );
 }
 
-/** What stands for a mode until its code is there: the waiting bar and the skeleton of its shape, a read page with its header. */
+/**
+ * What stands for a mode until its code is there: the waiting bar and the skeleton of its shape, a read page with its header,
+ * the page of a plant with its own (issue 1697).
+ */
 export function Waiting(props: {
   report: ComponentProps<typeof WaitingBar>["report"];
   shape: Shape;
 }) {
   const page = useReadPage();
+  const onPlant = usePlantPageId() !== null;
+  const body =
+    page === null ? (
+      <ModeWaiting shape={props.shape} />
+    ) : (
+      <ReadPageWaiting page={page} shape={props.shape} />
+    );
   return (
     <>
       <WaitingBar report={props.report} />
-      {page === null ? (
-        <ModeWaiting shape={props.shape} />
-      ) : (
-        <ReadPageWaiting page={page} shape={props.shape} />
-      )}
+      {onPlant ? <PlantPageSkeleton /> : body}
     </>
   );
 }

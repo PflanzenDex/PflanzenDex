@@ -8,6 +8,7 @@ import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendCollectionSkeleton } from "@/social";
+import { PlantPageSkeleton } from "@/collection";
 import { PROFILE_PAGE, ProfileSkeleton } from "@/catalog";
 import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import table from "./route-skeletons.de.json";
@@ -60,6 +61,18 @@ export function FriendCollectionRouteSkeleton() {
           <FriendCollectionSkeleton label={t("friendCollection.loading")} />
         </DelayedSkeleton>
       </FullView>
+    </LayerHost>
+  );
+}
+
+/**
+ * The route's fallback of the page of a plant (`/collection/plant/<id>`) until its chunk is there (US-QS-14, DS-55, issue
+ * 1697): the frame of the Sammlung and the page's own shape, which the area and the page keep showing until the plant is there.
+ */
+export function PlantRouteSkeleton() {
+  return (
+    <LayerHost placeholder className="min-h-0">
+      <PlantPageSkeleton />
     </LayerHost>
   );
 }
