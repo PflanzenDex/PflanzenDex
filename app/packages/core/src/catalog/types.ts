@@ -111,6 +111,15 @@ export interface ApprovalUse {
   readonly careProfiles: number;
 }
 
+/** What the store answers to a take-back; anything but the case itself leaves everything as it was. */
+export type TakeBackOutcome =
+  | ReviewCase
+  | { inUse: ApprovalUse }
+  | { linkedCultivars: number }
+  | "unavailable"
+  | "creator_missing"
+  | null;
+
 /** A decided species case as the adapter reads it (US-BES-10 "Entschieden"); the operation cuts it to its fields. */
 export interface DecidedRow {
   readonly id: string;
@@ -163,26 +172,24 @@ export interface ReviewStore {
    * Folds an open proposal into an existing approved species: re-points the creator's references to the target
    * and marks the case `merged`, all in one transaction (all or nothing, FR-BES-11, P-10). `null`: the case is
    * not open (decided in the meantime). `conflict`: a reference cannot be re-pointed (e.g. same marker on the
-   * target). `lock_failed`: the species row of the proposal could not be locked; nothing was changed in either case.
+   * target). `lock_failed`: the species row of the proposal could not be locked. `target_invalid`: a merge of two
+   * entries closed the target in the meantime (US-VAR-03). Nothing is changed in any of these cases.
    */
   merge(
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null>;
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null>;
   /**
    * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
    * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing
    * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes.
    * `"unavailable"`: a host that cannot count the references (fail closed, nothing changes). The Postgres adapter does not
    * return it since migrations 0011 and 0012 (the scoped count works with the NOBYPASSRLS owner, #907). The adapter counts the
-   * references itself, across all accounts.
+   * references itself, across all accounts. `{ linkedCultivars }`: approved cultivar entries link to the species
+   * (US-VAR-03); they would lose their species and family, so nothing changes.
    */
-  takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
+  takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome>;
   /**
    * The earlier rejections of the given cases, oldest first (US-BES-10, Q-166). Read under the row rules: the creator
    * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.

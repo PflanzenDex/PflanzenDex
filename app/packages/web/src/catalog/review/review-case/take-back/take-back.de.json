@@ -10,5 +10,8 @@
   "inUse.counted": "{parts} anderer Halter nutzen diese Art.",
   "inUse.both": "{specimens} und {careProfiles} anderer Halter nutzen diese Art.",
   "inUse.unknown": "Andere Halter nutzen diese Art.",
-  "inUse.kept": "Die Freigabe bleibt bestehen; nichts wurde geändert."
+  "inUse.kept": "Die Freigabe bleibt bestehen; nichts wurde geändert.",
+  "linked.one": "1 freigegebene Sorte gehört zu dieser Art.",
+  "linked.other": "{count} freigegebene Sorten gehören zu dieser Art.",
+  "linked.unknown": "Freigegebene Sorten gehören zu dieser Art."
 }

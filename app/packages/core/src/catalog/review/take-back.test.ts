@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isApprovedSpecies } from "../types";
-import { ReviewWorld } from "../test-helpers";
+import { linkRow } from "../species/test-helpers.link";
+import { FULL, ReviewWorld } from "../test-helpers";
 import { catalogReview } from "./review";
 import { catalogTakeBack } from "./take-back";
 
@@ -154,5 +155,24 @@ describe("US-BES-10 take back an approval, creator gone (M3, #907)", () => {
     const r = await takeBack("operator", { id: p.caseId, reason: "Quelle fehlt" });
     expect(!r.ok && r.error.code).toBe("review.creator_missing");
     expect(statusOf(p.caseId)).toBe("reviewed");
+  });
+});
+
+describe("US-VAR-03 take back the approval of a species with linked cultivar entries", () => {
+  it("is refused with their number; nothing changes", async () => {
+    const species = await world.approvedSpecies({ ...FULL, synonyms: [] });
+    for (const name of ["Albo", "Mint"]) {
+      const cultivar = await world.approvedSpecies({
+        ...FULL,
+        latinName: `${FULL.latinName} '${name}'`,
+        synonyms: [],
+      });
+      linkRow(world.species.rows, cultivar.speciesId, species.speciesId);
+    }
+    const r = await takeBack("operator", { id: species.caseId, reason: "Quelle fehlt" });
+    expect(!r.ok && r.error.code).toBe("review.approval_linked");
+    expect(!r.ok && r.error.data).toEqual({ cultivars: 2 });
+    expect(statusOf(species.caseId)).toBe("reviewed");
+    expect(world.reviews.decisions).toHaveLength(0);
   });
 });

@@ -1,5 +1,7 @@
 import type { ReviewList } from "@pflanzendex/core";
 import { useCallback } from "react";
+import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import {
@@ -8,7 +10,8 @@ import {
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
 import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState, useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { useInvalidate } from "../../../shared/data";
 import { loadReviewList } from "../review-api";
@@ -61,6 +64,13 @@ function ReviewBody(props: {
       <SectionSwipe>
         {summary && <p className="m-0 text-sm">{summary}</p>}
         <DuplicatesNotice duplicates={list.duplicates} />
+        <ul className={GROUP}>
+          <GroupedRow
+            title={t("mergeEntries")}
+            to={`${PATHS.review}/merge-entries`}
+            linkState={pushedState()}
+          />
+        </ul>
         {show === "decided" ? (
           <DecidedList
             api={props.api}

@@ -104,8 +104,10 @@ export const aiGetSpecies = (deps: ReadDependencies, call: ReadCall) =>
       if (!id.ok) return id;
       const species = await deps.source.species(call.userId, id.value);
       if (!species) return failed(appError("species.not_found", { data: { nearest: [] } }));
-      // A cultivar entry also carries the names it is sold as and the name of its species (US-VAR-01).
-      const data = [...SPECIES_DATA, "familyGerman", "tradeNames", "parentSpecies.latinName"];
+      // A cultivar entry also carries the names it is sold as and the name of its species (US-VAR-01), and the names of the
+      // entries merged into it (US-VAR-03).
+      const names = ["familyGerman", "tradeNames", "formerNames", "parentSpecies.latinName"];
+      const data = [...SPECIES_DATA, ...names];
       return ok({ species, dataFields: data.map((f) => `species.${f}`) });
     },
     effect: () => "one species",

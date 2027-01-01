@@ -64,6 +64,21 @@ describe("US-VAR-01 the species page of a cultivar entry", () => {
     expect(speciesLink().getAttribute("href")).toBe("/discover/species/p1");
   });
 
+  it("US-VAR-03 an entry that took over others says under which names it was listed before, for good", () => {
+    page({
+      ...cultivar,
+      formerNames: ["Monstera deliciosa 'Alt'", "Monstera deliciosa 'Älter'"],
+    });
+    expect(plain(screen.getByText(/Früher als/, { selector: "p" }).textContent)).toBe(
+      "Früher als Monstera deliciosa 'Alt', Monstera deliciosa 'Älter' geführt",
+    );
+  });
+
+  it("US-VAR-03 an entry that took over nothing carries no such line", () => {
+    page({ ...cultivar, formerNames: [] });
+    expect(screen.queryByText(/Früher als/)).toBeNull();
+  });
+
   it("US-VAR-01 the link keeps the tab the page was opened from", () => {
     page(cultivar, "collection");
     expect(speciesLink().getAttribute("href")).toBe("/collection/species/p1");

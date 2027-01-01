@@ -67,6 +67,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     `${PATHS.friends}/:friendId`,
     `${PATHS.friends}/:friendId/devices`,
     `${PATHS.review}/:caseId`,
+    `${PATHS.review}/merge-entries`,
     `${PATHS.operator}/:section`,
     ...PAGE_TABS.flatMap((tab) => [
       pushedPagePattern(tab, "species"),
@@ -104,6 +105,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     '":friendId"',
     '":friendId/devices"',
     '":caseId"',
+    '"merge-entries"',
     '":section"',
     "LABELS_PATH",
     "MILESTONES_PATH",

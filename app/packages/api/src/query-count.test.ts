@@ -36,6 +36,8 @@ const EXCLUDED: Record<string, string> = {
     "reviewer role; the open list is installation-wide, so its rows depend on parallel test files",
   "/review/decided":
     "reviewer role; the decided list is installation-wide, like the open list of /review",
+  "/review/merge-preview":
+    "reviewer role: a keeper gets 403; the merge of two cultivar entries has its own tests (US-VAR-03)",
   "/catalog/corrections":
     "reviewer role; the open correction list is installation-wide (as /review)",
   "/catalog/gaps": "reviewer role; the gap list reads the installation-wide catalog (as /review)",
