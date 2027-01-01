@@ -24,6 +24,7 @@ import {
   type WishRow,
   type ZoneStockSource,
   type ZoneUsage,
+  MEDIA_LIMITS,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, WishesPostgres, WishVisibilityPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
@@ -38,6 +39,7 @@ import {
   statusFor,
   write,
   imageBody,
+  uploadGate,
   type AuthEnv,
 } from "../kernel";
 
@@ -160,6 +162,9 @@ export interface WishImageSources {
 
 type ImageDeps = WishImageSources & { media: { store: ObjectStore; processor: ImageProcessor } };
 
+/** The process-wide gate weight of a wish picture fetch: the server fetches up to the upload limit, 3 times (NFR-12, issue 3437). */
+const WISH_IMAGE_WEIGHT = 3 * MEDIA_LIMITS.uploadMaxBytes;
+
 /**
  * `POST /wishes/:id/image` stores a local copy; `GET /wishes/:id/image` serves it to the owner only (P-05), the 256 px
  * thumbnail with `?size=thumb` (NFR-12).
@@ -177,7 +182,8 @@ function addImageRoutes(
     storage: imageStorage(image.media),
     newName: randomUUID,
   });
-  routes.post("/wishes/:id/image", async (c) =>
+  const holdPicture = uploadGate<AuthEnv>(() => WISH_IMAGE_WEIGHT);
+  routes.post("/wishes/:id/image", holdPicture, async (c) =>
     write(c, deps, store, { input: { wishId: c.req.param("id") } }),
   );
   const images = imageReader(image.media.store);

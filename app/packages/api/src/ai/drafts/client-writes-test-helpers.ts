@@ -47,32 +47,37 @@ export function clientApp(pool: Pool, extra: Extra = {}) {
     path: string,
     ...[body, key = randomUUID()]: [body?: unknown, key?: string]
   ) {
+    // A client declares the length of its body; without it the upload gate reserves the largest body (NFR-12).
+    const text = body === undefined ? undefined : JSON.stringify(body);
     const res = await app.request(path, {
       method,
       headers: {
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
         "idempotency-key": key,
+        ...(text === undefined ? {} : { "content-length": String(Buffer.byteLength(text)) }),
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(text === undefined ? {} : { body: text }),
     });
     return { status: res.status, body: (await res.json().catch(() => ({}))) as Json };
   }
   let rpcId = 1;
   async function tool(sub: string, name: string, args: Json, scope = WRITE) {
+    const text = JSON.stringify({
+      jsonrpc: "2.0",
+      id: rpcId++,
+      method: "tools/call",
+      params: { name, arguments: { idempotencyKey: randomUUID(), ...args } },
+    });
     const res = await app.request("/mcp", {
       method: "POST",
       headers: {
         authorization: `Bearer ${ai(sub, scope)}`,
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
+        "content-length": String(Buffer.byteLength(text)),
       },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: rpcId++,
-        method: "tools/call",
-        params: { name, arguments: { idempotencyKey: randomUUID(), ...args } },
-      }),
+      body: text,
     });
     const result = ((await res.json()) as Json)["result"] as Json;
     return { error: result["isError"] as boolean, body: result["structuredContent"] as Json };

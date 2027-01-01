@@ -1,5 +1,6 @@
 import {
   aiClientWrite,
+  MEDIA_LIMITS,
   PHOTO_WRITE,
   type AiLogStore,
   type CollectionReadSource,
@@ -10,9 +11,21 @@ import {
   type TreatmentPort,
   type WateringStore,
 } from "@pflanzendex/core";
-import { Hono } from "hono";
-import { answeredFailure, errorBody, keyMissing, statusFor } from "../../kernel";
-import { imageLimit, textLimit } from "../guard/message-size";
+import { Hono, type MiddlewareHandler } from "hono";
+import {
+  answeredFailure,
+  bodyWeight,
+  errorBody,
+  keyMissing,
+  statusFor,
+  uploadGate,
+} from "../../kernel";
+import {
+  AI_MESSAGE_WEIGHT_FACTOR,
+  PHOTO_MESSAGE_MAX,
+  imageLimit,
+  textLimit,
+} from "../guard/message-size";
 import {
   aiCall,
   clientAuthentication,
@@ -91,8 +104,21 @@ export function clientWriteRoutes(
     idempotency: digestedKeys(stores.idempotency),
   };
   for (const [write, path] of Object.entries(WRITE_PATHS) as [ClientWrite, string][]) {
-    const limit = write === PHOTO_WRITE ? imageLimit : textLimit;
-    client.post(path, clientAuthentication(guard, "drafts"), limit, async (c) => {
+    // The photo write holds its message in the upload gate before the body is read (NFR-12, issue 3437).
+    const photo = write === PHOTO_WRITE;
+    const limit = photo ? imageLimit : textLimit;
+    const holds: MiddlewareHandler<AiEnv>[] = photo
+      ? [
+          uploadGate<AiEnv>((c) =>
+            bodyWeight(c, {
+              factor: AI_MESSAGE_WEIGHT_FACTOR,
+              largest: PHOTO_MESSAGE_MAX,
+              minimum: MEDIA_LIMITS.uploadMaxBytes,
+            }),
+          ),
+        ]
+      : [];
+    client.post(path, clientAuthentication(guard, "drafts"), ...holds, limit, async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
       const body = objectOf(await c.req.json().catch(() => null));

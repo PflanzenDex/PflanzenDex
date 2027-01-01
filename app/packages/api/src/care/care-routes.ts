@@ -15,7 +15,7 @@ import {
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { errorBody, body, write, type AuthEnv } from "../kernel";
+import { errorBody, body, write, bodyWeight, uploadGate, type AuthEnv } from "../kernel";
 import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
 import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
 import { plantLogRoutes, plantPhotoRoute, storageUnavailable } from "./plant-log-routes";
@@ -45,6 +45,18 @@ export const photoBodyLimit = bodyLimit({
   maxSize: MEDIA_LIMITS.uploadMaxBytes,
   onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
 });
+
+/**
+ * A raw photo upload holds 3 × its body, and at least its whole upload limit, in the process-wide gate (NFR-12,
+ * issue 3437; at most 3 photos per account). The gate runs first: the body limit reads a chunked body in full, so
+ * the bytes must be reserved before it.
+ */
+const RAW_PHOTO_WEIGHT = {
+  factor: 3,
+  largest: MEDIA_LIMITS.uploadMaxBytes,
+  minimum: MEDIA_LIMITS.uploadMaxBytes,
+};
+export const photoGate = uploadGate<AuthEnv>((c) => bodyWeight(c, RAW_PHOTO_WEIGHT));
 
 /** The uploaded file of a photo route: the raw body and its content type without parameters. */
 export const uploadOf = async (c: Context<AuthEnv>) => ({
@@ -106,7 +118,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
     deps,
   });
   measurementEditRoutes(routes, deps, edit);
-  routes.post("/specimens/:id/measurements/photo", photoBodyLimit, async (c) => {
+  routes.post("/specimens/:id/measurements/photo", photoGate, photoBodyLimit, async (c) => {
     if (!opt.media) return storageUnavailable(c);
     const upload = await uploadOf(c);
     const photo = measurementPhotoFor(
