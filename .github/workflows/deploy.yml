@@ -215,8 +215,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # docker/setup-buildx-action v4.4.1.
+      # docker/setup-buildx-action v4.4.1. Its binary does not come from the shared Actions cache (issue 3500).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
 
       - id: plan
         name: Which images GHCR has (reuse) and which it lacks (build)
@@ -326,6 +328,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          use-cache: false # the binaries do not come from the shared Actions cache (issue 3500)
 
       # The SSH settings of the job (see the deploy job, "Configure SSH").
       - name: Configure SSH
@@ -432,12 +435,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # docker/setup-buildx-action v4.4.1.
+      # docker/setup-buildx-action v4.4.1. Its binary does not come from the shared Actions cache (issue 3500).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
 
       # docker/build-push-action v7.4.0. The Dockerfile path is relative to the repository root (the working directory);
-      # the build context is app/. One arm64 manifest per image: no provenance attestation. The cache is per environment
-      # and image, so a web build of test does not reuse a web build of prod.
+      # the build context is app/. One arm64 manifest per image: no provenance attestation. No build cache (issue
+      # 3500): any job on dev can write to the Actions cache, so what the hosts run is built from the checkout alone.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: app
@@ -448,8 +453,6 @@ jobs:
           tags: ${{ steps.prep.outputs.ref }}
           push: true
           provenance: false
-          cache-from: type=gha,scope=${{ inputs.environment }}-${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.environment }}-${{ matrix.name }}
 
       # The release tag (vX.Y.Z, only when the commit has one) names the same manifest as the content tag: a copy in the
       # registry, no rebuild.
@@ -532,6 +535,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          use-cache: false # the binaries do not come from the shared Actions cache (issue 3500)
 
       # Tailscale SSH authenticates both sides through the tailnet (WireGuard node keys, policy rule tag:ci -> deploy), so
       # there is no key or password and no known_hosts file on the runner. `accept-new` records the host key on first
