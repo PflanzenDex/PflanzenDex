@@ -2,7 +2,7 @@
 // US-KI-09 KI-R3 issue 3410: the inbox shows every value the keeper adopts, for each type of draft.
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { jsonSchemaOf, speciesSchema, wishCreateSchema } from "@pflanzendex/core";
+import { jsonSchemaOf, speciesSchema, wishCreateSchema, zoneLabel } from "@pflanzendex/core";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AiDraftRow } from "../api/connections-api";
 import { DraftEntry } from "./drafts-section.entry";
@@ -21,8 +21,12 @@ const row = (over: Partial<AiDraftRow>): AiDraftRow => ({
   createdAt: "2026-10-10T08:00:00.000Z",
   ...over,
 });
-/** The unit keeps to its number with a no-break space. */
-const plain = (lines: readonly string[]) => lines.map((l) => l.replaceAll("\u00a0", " "));
+/**
+ * The unit keeps to its number with a no-break space; a text of the client stands in its own isolate
+ * (`drafts-section.client-text.test.tsx`), which reads as nothing.
+ */
+const read = (text: string) => text.replaceAll("\u00a0", " ").replace(/[\u2068\u2069]/g, "");
+const plain = (lines: readonly string[]) => lines.map(read);
 const fieldsOf = (schema: object) =>
   Object.keys((jsonSchemaOf(schema) as { properties: Record<string, unknown> }).properties);
 
@@ -64,7 +68,7 @@ const SPECIES = {
 describe("US-KI-05 KI-R3 issue 3410 a wish draft shows every value", () => {
   it("US-KI-05 names each field of the wish under the title", () => {
     const d = row({ content: WISH, lightZoneName: "Lampe 3" });
-    expect(title(d)).toBe("Wunsch: „Hoya carnosa“");
+    expect(read(title(d))).toBe("Wunsch: „Hoya carnosa“");
     expect(plain(details(d))).toEqual([
       "Deutscher Name: „Wachsblume“",
       "Ziel-Lichtzone: Zone 3",
@@ -79,7 +83,7 @@ describe("US-KI-05 KI-R3 issue 3410 a wish draft shows every value", () => {
 
   it("US-KI-05 P-04 a zone of another account reads as unknown; what the draft leaves out is not named", () => {
     const content = { name: "Hoya", targetZoneId: "z9", german: null };
-    expect(details(row({ content, lightZoneName: null }))).toEqual([
+    expect(plain(details(row({ content, lightZoneName: null })))).toEqual([
       "Ziel-Lichtzone: unbekannte Lichtzone",
     ]);
   });
@@ -89,7 +93,7 @@ describe("US-KI-03 KI-R3 issue 3410 a species draft shows the whole profile", ()
   const draft = row({ type: "species", content: SPECIES });
 
   it("US-KI-03 the title and the profile together name each field of the species", () => {
-    expect(title(draft)).toBe("Artprofil: „Geigenfeige (Ficus lyrata)“");
+    expect(read(title(draft))).toBe("Artprofil: „Geigenfeige (Ficus lyrata)“");
     expect(plain(profile(draft))).toEqual([
       "Englischer Name: „Fiddle-leaf fig“",
       "Synonyme: „Ficus pandurata“, „Ficus vieja“",
@@ -125,7 +129,7 @@ describe("US-KI-03 KI-R3 issue 3410 a species draft shows the whole profile", ()
     expect(box.open).toBe(false);
     await userEvent.click(summary);
     expect(box.open).toBe(true);
-    expect(box.textContent).toContain("Substrat: „Locker.“");
+    expect(read(box.textContent ?? "")).toContain("Substrat: „Locker.“");
     const adopt = screen.getByRole("button", { name: /übernehmen$/ });
     expect(box.compareDocumentPosition(adopt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -189,13 +193,71 @@ describe("US-KI-09 KI-R3 issue 3410 values that only adopting adds are announced
       { ...repot, status: "discarded", content: { timeZone: "Europe/Berlin" } },
       [],
     ],
-    [
-      "what a Yes of Discover brings",
-      { type: "discover_decision", content: { species: "Hoya", decision: "yes" } },
-      ["Die Art kommt mit den Angaben aus „Entdecken“ auf deine Wunschliste."],
-    ],
   ])("US-KI-09 names %s", (_what, over, lines) => {
-    expect(details(row(over))).toEqual(lines);
+    expect(plain(details(row(over)))).toEqual(lines);
+  });
+});
+
+describe("US-KI-09 KI-R3 issue 3450 the inbox lists what adopting a Discover draft writes", () => {
+  const values = {
+    german: "Wachsblume",
+    zoneName: "Vollsonne / Kunstlicht",
+    difficulty: 2,
+    reasoning: "Leicht zu pflegen.",
+    imageUrl: "https://example.test/hoya.jpg",
+    imageSource: "https://example.test/hoya",
+    license: null,
+  };
+  const draft = (decision: string, preview: AiDraftRow["decisionPreview"]) =>
+    row({
+      type: "discover_decision",
+      content: { species: "Hoya carnosa", decision },
+      ...(preview ? { decisionPreview: preview } : {}),
+    });
+
+  it("US-KI-09 P-08 names every value of a Yes, and an unknown one as unknown", () => {
+    expect(plain(details(draft("yes", { outcome: "writes", values })))).toEqual([
+      "Die Art kommt mit diesen Angaben aus „Entdecken“ auf deine Wunschliste.",
+      "Deutscher Name: Wachsblume",
+      `Ziel-Lichtzone: ${zoneLabel("Vollsonne / Kunstlicht")}`,
+      "Schwierigkeit: Mittel",
+      "Begründung: Leicht zu pflegen.",
+      "Bild-Adresse: https://example.test/hoya.jpg",
+      "Bildquelle: https://example.test/hoya",
+      "Lizenz: unbekannt",
+    ]);
+  });
+
+  it("US-KI-09 P-08 a No is kept as discarded, with unknown values named", () => {
+    const empty = { german: null, zoneName: null, difficulty: null, reasoning: "" };
+    const none = { ...values, ...empty, imageUrl: null, imageSource: null };
+    expect(details(draft("no", { outcome: "writes", values: none }))).toEqual([
+      "Die Art wird mit diesen Angaben auf deiner Wunschliste als verworfen gemerkt.",
+      "Deutscher Name: unbekannt",
+      "Ziel-Lichtzone: unbekannt",
+      "Schwierigkeit: unbekannt",
+      "Begründung: unbekannt",
+      "Bild-Adresse: unbekannt",
+      "Bildquelle: unbekannt",
+      "Lizenz: unbekannt",
+    ]);
+  });
+
+  it.each([
+    [
+      "already_wished",
+      "Zu dieser Art hast du schon einen Wunsch. Beim Übernehmen wird nichts gespeichert.",
+    ],
+    [
+      "not_suggested",
+      "Diese Art wird dir nicht mehr vorgeschlagen. Übernehmen geht nicht, du kannst den Entwurf verwerfen.",
+    ],
+  ] as const)("US-KI-09 tells the truth where adopting is %s", (outcome, line) => {
+    expect(details(draft("yes", { outcome }))).toEqual([line]);
+  });
+
+  it("US-KI-09 says nothing where the server sends no preview", () => {
+    expect(details(draft("yes", undefined))).toEqual([]);
   });
 });
 
@@ -213,6 +275,6 @@ describe("US-KI-09 KI-R3 issue 3410 text of the client cannot end its quotation"
     "\u2e42",
   ])("US-KI-09 a mark that looks like a double quote (%s) shows as a single one", (mark) => {
     const content = { name: `Aloe${mark}, Zone 3` };
-    expect(title(row({ content }))).toBe("Wunsch: „Aloe', Zone 3“");
+    expect(read(title(row({ content })))).toBe("Wunsch: „Aloe', Zone 3“");
   });
 });

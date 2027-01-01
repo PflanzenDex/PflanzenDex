@@ -9,11 +9,12 @@ import {
   type DraftNameSource,
   type DraftStore,
   type DraftTypes,
+  type DiscoverSource,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, errorBody, imageBody, statusFor, write, type AuthEnv } from "../../kernel";
+import { body, errorBody, imageBody, readOnly, statusFor, write, type AuthEnv } from "../../kernel";
 
 /**
  * The keeper's side of drafts and the log (US-KI-09, US-KI-10); the sign-in guard of the web app is applied by the
@@ -30,6 +31,8 @@ export function draftRoutes(
     log: AiLogStore;
     /** The account's collection: names a draft's plants, species, location, light zone and pot (issues 3208, 3233, 3407). */
     plants: DraftNameSource;
+    /** What adopting an open Discover draft writes (issue 3450). */
+    discover: Pick<DiscoverSource, "previewDecisions">;
     /** The photos that wait in a draft (US-KI-14), for the own account only. */
     images: DraftImages;
   },
@@ -40,10 +43,12 @@ export function draftRoutes(
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.get("/ai/log", async (c) => c.json({ log: await aiLog({ log }, c.get("account").id) }));
-  routes.get("/ai/drafts", async (c) =>
-    c.json({
-      drafts: await aiDrafts({ ...deps, plants: stores.plants }, c.get("account").id, clock()),
-    }),
+  // The previews are for the keeper only: the AI client's list of drafts goes without them.
+  const inbox = { ...deps, plants: stores.plants, decisionPreviews: stores.discover };
+  // One read scope: a read that several drafts need is sent once (NFR-12, issue 3450).
+  routes.get(
+    "/ai/drafts",
+    readOnly(async (c) => c.json({ drafts: await aiDrafts(inbox, c.get("account").id, clock()) })),
   );
   routes.get("/ai/drafts/:id/photo", async (c) => {
     const r = await aiDraftPhoto(

@@ -147,6 +147,31 @@ describe("US-ENT-08 Discover through the AI client", () => {
     expect(await wishes(subA)).toContain(name);
   });
 
+  it("US-KI-09 the inbox lists what adopting a Discover draft writes, the AI client's list does not, and adopting writes just that", async () => {
+    const name = species[2] as string;
+    await allow(subA, "pflanzen:draft", "drafts");
+    expect((await decide(ai(subA, "pflanzen:draft"), name, "no")).body["mode"]).toBe("draft");
+    const [d] = (await call(web(subA), "GET", "/ai/drafts")).body["drafts"].filter(
+      (x: { status: string; content: { species?: string } }) =>
+        x.status === "open" && x.content.species === name,
+    );
+    expect(d.decisionPreview.outcome).toBe("writes");
+    // `list_ai_drafts` of the AI client stays as it was: the preview holds account texts the tool does not mark as data.
+    const read = await call(ai(subA, "pflanzen:draft"), "GET", "/mcp/drafts");
+    const seen = read.body["items"].find((x: { id: string }) => x.id === d.id);
+    expect(seen).toMatchObject({ content: { species: name, decision: "no" } });
+    expect(seen).not.toHaveProperty("decisionPreview");
+    await call(web(subA), "POST", `/ai/drafts/${d.id}/adopt`);
+    const written = await admin.query(
+      `select w.german, z.name as "zoneName", w.difficulty, w.reasoning, w.image_url as "imageUrl",
+              w.image_source as "imageSource", w.license
+         from wish w left join light_zone z on z.id = w.target_zone_id
+        where w.name = $1 and w.account_id = (select id from account where subject = $2)`,
+      [name, subA],
+    );
+    expect(written.rows).toEqual([d.decisionPreview.values]);
+  });
+
   it("US-ENT-08 a client with 'write' decides at once, with the effect of US-ENT-04; 'later' stores the postponement and writes no wish (US-ENT-12)", async () => {
     const name = species[1] as string;
     await allow(subA, "pflanzen:write", "write");

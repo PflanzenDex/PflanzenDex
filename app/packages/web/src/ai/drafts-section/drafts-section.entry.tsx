@@ -12,6 +12,7 @@ import { nameInText } from "@/shared/species-name/species-name";
 import { entityKey, type useWriteAction } from "../../shared/data";
 import table from "../ai.de.json";
 import { adoptDraft, discardDraft, type AiDraftRow } from "../api/connections-api";
+import { isolated } from "./drafts-section.client-text";
 import { details, profile } from "./drafts-section.details";
 import { DraftPhoto } from "./drafts-section.photo";
 import { title, titleSpecies } from "./drafts-section.titles";
@@ -103,8 +104,8 @@ export function DraftEntry(props: EntryProps) {
         )}
         <DraftPhoto api={props.api} token={props.token} row={row} />
         <p className="m-0 text-sm text-muted-foreground">
-          {ui("drafts.from", { name: readableText(row.clientName) })}{" "}
-          <span className="break-all">{readableText(row.source)}</span>
+          {ui("drafts.from", { name: isolated(readableText(row.clientName)) })}{" "}
+          <bdi className="break-all">{readableText(row.source)}</bdi>
         </p>
         {row.status === "open" && (
           <Decisions {...props} {...(lines.length > 0 ? { described: id } : {})} />

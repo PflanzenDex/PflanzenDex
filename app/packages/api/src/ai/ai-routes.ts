@@ -131,7 +131,8 @@ export function aiAccessRoutes(
   const types = draftTypes(pool, ports.discover, ports.writes);
   const { pots, treatments, moveTargets, draftImages: images } = ports;
   const plants = { ...ports.collection, pots, treatments, moveTargets };
-  routes.route("/", draftRoutes(pool, { drafts, types, log, plants, images }, clock));
+  const { discover } = ports;
+  routes.route("/", draftRoutes(pool, { drafts, types, log, plants, discover, images }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));
   routes.route(
