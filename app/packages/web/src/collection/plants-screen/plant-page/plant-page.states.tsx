@@ -1,11 +1,11 @@
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import type { Walk } from "@/shared/patterns/navigation/walk/use-walk";
+import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PlantLayerSkeleton } from "../plant-layers/plant-layer/plant-layer.skeleton";
-import { barActions, useShownInWalk } from "./plant-page.walk";
+import { barActions } from "./plant-page.walk";
 import table from "./plant-page.de.json";
 import type { usePlantRead } from "./use-plant-read";
 

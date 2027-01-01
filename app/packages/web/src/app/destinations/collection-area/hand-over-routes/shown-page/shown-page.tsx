@@ -15,7 +15,11 @@ export type Token = () => Promise<string | undefined>;
 /** The pages a tab shows beside or instead of its list: the species page and the page of a card. */
 export type ShownPage = "species" | "card";
 
-/** The species page of the address, as a page of its own or, from 1024 px, in the pane beside the list of its tab (`embedded`). */
+/**
+ * The species page of the address, as a page of its own or, from 1024 px, in the pane beside the list of its tab (`embedded`).
+ * It is the same element for every id, so a walk to a neighbour keeps its control and its words (US-QS-34); the catalog
+ * builds anew what belongs to one species.
+ */
 function SpeciesProfile(props: {
   api: string;
   token: Token;
@@ -28,7 +32,6 @@ function SpeciesProfile(props: {
   return (
     <SpeciesPage
       {...page}
-      key={id}
       openId={id ?? null}
       tab={tab}
       embedded={embedded}

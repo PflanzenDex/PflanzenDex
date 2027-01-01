@@ -27,5 +27,8 @@ export const walkMarks = (state: unknown): Record<string, unknown> => {
   return order.length > 0 ? walkState(order) : {};
 };
 
+/** The way of one step through the order. */
+export type WalkWay = "previous" | "next";
+
 /** The id of the row of an entry in its list: a Back from the walk gives the last shown row the focus. */
 export const walkRowId = (id: string): string => `walk-row-${id}`;

@@ -199,25 +199,42 @@ function ListAndPages() {
 
 const TITLES: Record<string, string> = { "/": "Liste", "/page": "Seite", "/next": "Weiter" };
 
+/** Renders the list and its pages, on a list entry with `state`; the result steps in the history. */
+function renderListAndPages(state?: object) {
+  let navigator: NavigateFunction | null = null;
+  function Navigator() {
+    const navigate = useNavigate();
+    useEffect(() => void (navigator = navigate), [navigate]);
+    return null;
+  }
+  render(
+    <AnnouncerProvider>
+      <MemoryRouter initialEntries={[{ pathname: "/", state }]}>
+        <Navigator />
+        <main id="inhalt" tabIndex={-1}>
+          <RouteFocus titleOf={(pathname) => `${TITLES[pathname]} – PflanzenDéx`} />
+          <ListAndPages />
+        </main>
+      </MemoryRouter>
+    </AnnouncerProvider>,
+  );
+  return (step: number) => act(() => navigator?.(step));
+}
+
 describe("US-QS-34 the focus a page wished for its way back", () => {
-  it("US-QS-34 a Forward out of that page moves to the heading and says the title at once; only a Back gets the wished row", async () => {
-    let navigator: NavigateFunction | null = null;
-    function Navigator() {
-      const navigate = useNavigate();
-      useEffect(() => void (navigator = navigate), [navigate]);
-      return null;
-    }
-    render(
-      <AnnouncerProvider>
-        <MemoryRouter>
-          <Navigator />
-          <main id="inhalt" tabIndex={-1}>
-            <RouteFocus titleOf={(pathname) => `${TITLES[pathname]} – PflanzenDéx`} />
-            <ListAndPages />
-          </main>
-        </MemoryRouter>
-      </AnnouncerProvider>,
+  it("US-QS-34 a Back gives the wished row the focus also when the list entry keeps the focus, as after a mode switch or a typed search", async () => {
+    const go = renderListAndPages({ keepFocus: true });
+    await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
+    const page = await screen.findByRole("heading", { level: 1, name: "Seite" });
+    await waitFor(() => expect(document.activeElement).toBe(page));
+    await go(-1);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Zeile" })),
     );
+  });
+
+  it("US-QS-34 a Forward out of that page moves to the heading and says the title at once; only a Back gets the wished row", async () => {
+    const go = renderListAndPages();
     const live = () => document.querySelector('[aria-live="polite"]')?.textContent ?? "";
     // Shorter than the 2.5 s the mover waits for a wished element: a view that is no way back does not wait for one.
     const onHeading = async (name: string) => {
@@ -227,7 +244,6 @@ describe("US-QS-34 the focus a page wished for its way back", () => {
         { timeout: 1_500 },
       );
     };
-    const go = (step: number) => act(() => navigator?.(step));
     await userEvent.click(screen.getByRole("button", { name: "Öffnen" }));
     await onHeading("Seite");
     await userEvent.click(screen.getByRole("button", { name: "Weiter gehen" }));

@@ -10,9 +10,9 @@ import {
   test,
   uniqueLatin,
 } from "../support/fixtures";
-import { settle } from "../support/display/one-screen/fit.settle";
 import { createPlant } from "../support/new-plant";
 import { addressOf, expectAddress } from "../support/species-page";
+import { swipe } from "../support/swipe";
 
 // US-QS-34 (SG-TOUCH-06, SG-NAV-05): the walk from a plant to its neighbour in the list that opened it. Real browser, real
 // API: the history entries and `history.state` are the browser's own, and on the phone project the swipe is a real touch.
@@ -21,28 +21,6 @@ const plantRows = (page: Page) => page.getByRole("grid", { name: "Pflanzen" }).g
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const next = (page: Page) => page.getByRole("button", { name: "Nächste Pflanze" });
 const previous = (page: Page) => page.getByRole("button", { name: "Vorherige Pflanze" });
-
-/**
- * One sideways move of a finger across the content of the shown tab, between the edges that belong to the system. The
- * bar of a phone is outside the area of the gesture.
- */
-async function swipe(page: Page, fromX: number, toX: number): Promise<void> {
-  // A page that still slides in takes no touch.
-  await settle(page);
-  const box = await page.getByRole("tabpanel").boundingBox();
-  const y = box ? box.y + 24 : 300;
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
-    cdp.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: x === undefined ? [] : [{ x, y }],
-    });
-  await touch("touchStart", fromX);
-  for (let step = 1; step <= 8; step += 1)
-    await touch("touchMove", fromX + ((toX - fromX) * step) / 8);
-  await touch("touchEnd");
-  await cdp.detach();
-}
 
 test("US-QS-34 a plant opened from the list walks to its neighbour, and one Back returns to the list at its row", async ({
   page,
