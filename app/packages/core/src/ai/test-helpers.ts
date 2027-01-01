@@ -33,11 +33,17 @@ export class InMemoryConnections implements ConnectionStore {
     return row;
   }
 
-  async touch(userId: string, id: string, now: Date, requested: AiConnection["rights"] | null) {
+  async touch(
+    userId: string,
+    id: string,
+    now: Date,
+    change: { requested: AiConnection["rights"] | null; clientName?: string | undefined },
+  ) {
     this.change(userId, id, (row) => ({
       ...row,
       lastUse: now.toISOString(),
-      requestedRights: requested,
+      requestedRights: change.requested,
+      clientName: change.clientName ?? row.clientName,
     }));
   }
 
