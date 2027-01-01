@@ -67,6 +67,9 @@ Acceptance criteria for a trade name proposed for an existing cultivar entry (is
 - Given a reviewer rejects the proposal with a reason, then the entry stays unchanged and the keeper sees the reason (P-10).
 - Given the entry is merged into another entry (US-VAR-03), then an open trade-name proposal moves to the remaining entry. A duplicate open proposal, or a name the remaining entry already holds, is refused with the merge's reason.
 - Given a keeper erases the account or exports its data, then the keeper's trade-name proposals are erased or exported with the rest of the account, and an accepted trade name stays on the entry without a link to the keeper (P-04, P-05).
+- Given a cultivar entry with trade names from different sources, then the species page shows the source of each trade name; a name without a stored source shows "unbekannt" when other names have one (P-08).
+- Given an entry with trade names whose approval was taken back or whose proposal was rejected, when its creator proposes it again, then its trade names and their sources stay on the entry (P-10; issues 3443 and 3462).
+- Given an approved entry of my own without a species epithet, then its hint says that the entry is approved and does not say that it counts in the Pokédex (owner decision 2026-12-31, line "Decided" below).
 
 **Decided** (owner decision 2026-12-31): a hybrid cultivar, or a cultivar whose species is unknown, such as `Philodendron 'Pink Princess'`, has no species row. It is approved as its own entry and counts for no species in the Pokédex. The seed format writes it as a cultivar row with `species: null` and the Latin name `Genus 'Cultivar'`. It links to the approved entry of its genus alone when the catalog holds one, else to no entry (`parentAmong` on approval, `findGenusEntry` in the seed runner). The seeds add no genus entries.
 

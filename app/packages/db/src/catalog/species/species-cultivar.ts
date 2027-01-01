@@ -17,6 +17,17 @@ const FORMER_NAMES = `coalesce((select array_agg(m.former_name order by m.merged
                where m.into_species_id = a.id), '{}')`;
 
 /**
+ * The trade names that have a source (FR-BES-29, US-VAR-01): each with the link, the license and the day of the source that
+ * states it, ordered by name. The same cultivar rule as `tradeNames`. The former-name rule applies to synonyms only, so it is
+ * not repeated here. `jsonb` rather than `json`: the columns of a read may take part in DISTINCT, which json cannot.
+ */
+const TRADE_NAME_SOURCES = `case when a.cultivar is not null then
+    coalesce((select jsonb_agg(jsonb_build_object('name', n.display, 'source', n.source, 'link', n.link,
+                 'license', n.license, 'retrievedOn', to_char(n.retrieved_on, 'YYYY-MM-DD')) order by n.display)
+               from species_name n where n.species_id = a.id and n.field = 'trade' and n.source is not null), '[]'::jsonb)
+    else '[]'::jsonb end`;
+
+/**
  * The species of a cultivar entry and its aliases: trade names, and for a keeper's proposal the synonyms. A former name of
  * a merged entry is an alias too, but it has its own line, so it is not listed again as a name the plant is sold under.
  */
@@ -26,4 +37,5 @@ export const CULTIVAR_COLUMNS = `${ofSpecies("json_build_object('id', p.id, 'lat
                where n.species_id = a.id and n.field in ('trade', 'synonym')
                  and not (n.field = 'synonym' and n.display = any (${FORMER_NAMES}))), '{}')
     else '{}' end as "tradeNames",
+  ${TRADE_NAME_SOURCES} as "tradeNameSources",
   ${FORMER_NAMES} as "formerNames"`;

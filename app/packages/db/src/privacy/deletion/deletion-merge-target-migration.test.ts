@@ -12,6 +12,7 @@ import {
   cultivarSeedRow,
   eraseDueAccount,
   proposeSpecies,
+  standInForCitations,
   standInForEntryMerges,
 } from "../../erasure-merge-target-setup.ts";
 import type { Proposal } from "../../erasure-merge-target-setup.ts";
@@ -75,6 +76,7 @@ beforeAll(async () => {
   await migrate(owner, { directory: dir });
   ports = mergeTargetPorts(owner);
   const endStandIn = await standInForEntryMerges(admin);
+  const endCitations = await standInForCitations(admin);
   for (const id of [keeperA, keeperB, keeperC, operator])
     await createAccountWithName(owner, id, `Account ${run} ${id.slice(0, 4)}`);
   await assignRole(owner, operator, "operator");
@@ -100,6 +102,7 @@ beforeAll(async () => {
   expect(seeded.report.created).toBe(1);
   expect(await takeBack(cultivarTarget.caseId)).toBe(true);
   await endStandIn();
+  await endCitations();
 }, 120_000);
 
 afterAll(async () => {

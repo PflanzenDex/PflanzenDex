@@ -17,6 +17,7 @@
   "fact.etiolation": "Vergeilungsanzeichen",
   "fact.success": "Erfolgskriterien",
   "cultivar.soldAs": "Auch verkauft als {names}",
+  "cultivar.soldAsLabel": "Auch verkauft als",
   "cultivar.species": "Art",
   "fact.genus": "Gattung",
   "fact.family": "Familie",
@@ -35,6 +36,7 @@
   "source.society": "Pflanzengesellschaft",
   "source.shop": "Händler",
   "source.other": "Andere Quelle",
+  "source.unknown": "unbekannt",
   "tab.basics": "Steckbrief",
   "tab.care": "Pflege",
   "tab.origin": "Herkunft"

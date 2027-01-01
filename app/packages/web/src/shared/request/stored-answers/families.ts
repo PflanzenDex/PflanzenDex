@@ -31,7 +31,7 @@ export const STORED: Readonly<Record<string, number>> = {
   "onboarding/kept/equipment": 1,
   "onboarding/kept/wishlist": 1,
   "account/profile": 1,
-  "catalog/species": 4,
+  "catalog/species": 5,
 };
 
 /** The shape number of the account record, which the start without a network reads. */

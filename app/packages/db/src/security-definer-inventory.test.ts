@@ -51,7 +51,7 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   ],
   catalog_repropose: [
     "gated",
-    "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013)",
+    "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013); migrations 0014 and 0060 replace the function and keep the trade names of the entry with their sources (US-VAR-01)",
   ],
   catalog_link_parent: [
     "gated",
