@@ -12,6 +12,7 @@ export { shortText } from "./enrich";
 export {
   IMAGE_BACKFILL_BATCH,
   IMAGE_BACKFILL_JOB_TYPE,
+  commonsLicenseName,
   imageLicenseOf,
   orderImageBackfill,
   runImageBackfill,

@@ -37,6 +37,7 @@ export {
   IMAGE_BACKFILL_BATCH,
   IMAGE_BACKFILL_JOB_TYPE,
   IUCN_CATEGORIES,
+  commonsLicenseName,
   imageLicenseOf,
   orderImageBackfill,
   runImageBackfill,

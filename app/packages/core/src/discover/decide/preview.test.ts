@@ -114,10 +114,10 @@ describe("US-KI-09 KI-R3 the preview of a Discover draft is what adopting writes
       const w = world(CREDIT);
       const [preview] = await discoverPreview(w.deps, "anna", ["aloe VERA"]);
       await w.adopt("aloe VERA", decision);
-      expect(w.wishes.rows[0]?.license).toBe("CC-BY-SA-4.0");
+      expect(w.wishes.rows[0]?.license).toBe("CC BY-SA 4.0");
       expect(preview).toMatchObject({
         outcome: "writes",
-        values: { imageUrl: "https://upload.example/x.jpg", license: "CC-BY-SA-4.0" },
+        values: { imageUrl: "https://upload.example/x.jpg", license: "CC BY-SA 4.0" },
       });
       expect(preview).toMatchObject({ values: { license: w.wishes.rows[0]?.license } });
     },

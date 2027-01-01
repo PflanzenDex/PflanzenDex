@@ -1,24 +1,40 @@
 // What a Yes or a No of Discover writes for a suggestion (US-ENT-04, US-KI-09): the one derivation of `discover.decide`
 // and of the preview the drafts inbox shows, so the keeper reads what adopting writes (P-01, P-03).
 import { FIRST_ADULT_ZONE } from "../../light";
+import { commonsLicenseName } from "../../pokedex";
 import { WISH_LIMITS, wishNameKey, type ZoneStock } from "../../wishlist";
 import type { Suggestion } from "../suggestions";
 
 /**
- * Only an https image with a source that fits the column limits is taken over, with the license of the card's picture
- * (US-ENT-04). A picture never comes without its source, and a license never without its picture (P-08): when the picture
- * is not taken over, the license is `null`, whatever the card credits. A card without a credit has no license (P-08).
+ * The source of the picture: the Commons file page of the card's picture when it has one that fits the column limit, else
+ * the card's source link (US-ENT-04). The file page names the picture itself; the article names only the species.
+ */
+function sourceOf(s: Suggestion): string | null {
+  const page = s.imageCredit?.fileUrl ?? null;
+  return page !== null && page.length <= WISH_LIMITS.imageSource.max ? page : s.sourceUrl;
+}
+
+/**
+ * Only an https image with a source that fits the column limits is taken over (US-ENT-04), with the license of the card's
+ * picture in the Commons spelling (`commonsLicenseName`, the one a local copy of the file stores). A picture never comes
+ * without its source, and a license never without its picture (P-08): when the picture is not taken over, all three values
+ * are `null`, whatever the card credits. A card without a credit has no license (P-08).
  */
 function image(s: Suggestion) {
+  const source = sourceOf(s);
   const usable =
     s.imageUrl !== null &&
     s.imageUrl.startsWith("https://") &&
     s.imageUrl.length <= WISH_LIMITS.imageUrl.max &&
-    s.sourceUrl !== null &&
-    s.sourceUrl.length <= WISH_LIMITS.imageSource.max &&
+    source !== null &&
+    source.length <= WISH_LIMITS.imageSource.max &&
     !/^https:\/\/[^/?#]*@/i.test(s.imageUrl);
   return usable
-    ? { imageUrl: s.imageUrl, imageSource: s.sourceUrl, license: s.imageCredit?.license ?? null }
+    ? {
+        imageUrl: s.imageUrl,
+        imageSource: source,
+        license: s.imageCredit ? commonsLicenseName(s.imageCredit.license) : null,
+      }
     : { imageUrl: null, imageSource: null, license: null };
 }
 
