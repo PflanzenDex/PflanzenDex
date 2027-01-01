@@ -131,12 +131,20 @@ export function collectionReadSourceFor(
     zones: (userId) => zones.list(userId),
     measurements: (userId, id) => measurementView({ measurements, specimens, species }, userId, id),
     measurementsById: (userId, ids) => measurements.getMany(userId, ids),
-    // The location `specimen.create` derives; a species the account does not see has none (issue 3410, P-04).
-    async newPlantLocation(userId, { speciesId, status, timeZone }) {
-      const found = await species.find(userId, speciesId);
-      if (!found) return null;
-      const plant = { species: found, status, today: localToday(clock(), timeZone) };
-      return derivedLocation(opt.targetLocation ?? NO_TARGET_LOCATION, userId, plant);
+    // The location `specimen.create` derives; a species the account does not see has none (issue 3410, P-04). All
+    // drafted plants share one read of their species (NFR-12, issue 3450).
+    async newPlantLocations(userId, plants) {
+      const ids = plants.map((p) => p.speciesId);
+      const found = await species.findMany(userId, ids);
+      const port = opt.targetLocation ?? NO_TARGET_LOCATION;
+      return Promise.all(
+        plants.map(async ({ status, timeZone }, i) => {
+          const of = found[i];
+          if (!of) return null;
+          const today = localToday(clock(), timeZone);
+          return derivedLocation(port, userId, { species: of, status, today });
+        }),
+      );
     },
   };
 }

@@ -1,4 +1,5 @@
 import {
+  discoverPreview,
   execute,
   suggestions,
   suggestionStream,
@@ -23,5 +24,7 @@ export function discoverSourceFor(pool: Pool, stock: ZoneStockSource): DiscoverS
     schema: decide.schema,
     decide: (userId, input, key) =>
       execute(decide, writes, { context: { userId }, input, idempotencyKey: key }),
+    // What an open draft of `decide` writes, for the drafts inbox (US-KI-09): the same candidates and stock.
+    previewDecisions: (userId, species) => discoverPreview(deps, userId, species),
   };
 }
