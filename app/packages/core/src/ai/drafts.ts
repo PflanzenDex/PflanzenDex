@@ -11,6 +11,11 @@ import {
   type Result,
   type Schema,
 } from "../kernel";
+import {
+  withDecisionPreviews,
+  type DecisionPreview,
+  type DecisionPreviewSource,
+} from "./results/decision-preview";
 import { withDraftNames, type DraftNameSource } from "./writes/draft-names";
 
 export type DraftStatus = "open" | "adopted" | "discarded" | "expired";
@@ -65,6 +70,8 @@ export interface AiDraft {
    * it stays unknown (US-BES-02, P-08).
    */
   readonly addedLocationName?: string | null;
+  /** Only in the inbox, only for an open Discover draft: what adopting it writes today (issue 3450). */
+  readonly decisionPreview?: DecisionPreview;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -121,15 +128,20 @@ export const DRAFT_EXPIRY_DAYS = 14;
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
  * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
  * drafted new plant the name of its species (`withDraftNames`, P-04), the locations,
- * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407).
+ * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407). With Discover as a source, an open
+ * Discover draft carries what adopting it writes (issue 3450).
  */
 export async function aiDrafts(
-  deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },
+  deps: Pick<DraftDependencies, "drafts"> & {
+    readonly plants?: DraftNameSource;
+    readonly discover?: DecisionPreviewSource;
+  },
   userId: string,
   now: Date,
 ): Promise<readonly AiDraft[]> {
   const drafts = await deps.drafts.list(userId, now);
-  return deps.plants ? withDraftNames(deps.plants, userId, drafts) : drafts;
+  const named = deps.plants ? await withDraftNames(deps.plants, userId, drafts) : drafts;
+  return deps.discover ? withDecisionPreviews(deps.discover, userId, named) : named;
 }
 
 const decision = shape({ id: idField("id") });

@@ -1,4 +1,4 @@
-import type { AiConnection, AiRights } from "@pflanzendex/core";
+import type { AiConnection, AiRights, DecisionPreview } from "@pflanzendex/core";
 import {
   call,
   createWrite,
@@ -75,6 +75,8 @@ export interface AiDraftRow {
   readonly measurement?: { readonly date: string; readonly value: number } | null;
   /** Of an open new plant without a location: the name of the one adopting gives it; `null` = it stays unknown (P-08). */
   readonly addedLocationName?: string | null;
+  /** Of an open Discover draft: what adopting it writes today (issue 3450). */
+  readonly decisionPreview?: DecisionPreview;
   /** Every watered, treated or moved plant once, or the existing plants a new one gives a marker, in the order of the content. */
   readonly plantNames?: readonly (string | null)[];
 }

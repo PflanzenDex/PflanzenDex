@@ -1,6 +1,6 @@
 // The fields of a drafted wish and of a drafted species profile, one line each (US-KI-09, KI-R3, issue 3410): the keeper
 // adopts all of them with one tap. A field the draft leaves out is not named; the title names the rest.
-import { zoneLabel } from "@pflanzendex/core";
+import { zoneLabel, type WishPreview } from "@pflanzendex/core";
 import { numberText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
@@ -19,10 +19,8 @@ const zone: Text = (_value, d) =>
 const monthDay: Text = (value) => `${String(value).slice(3)}.${String(value).slice(0, 2)}.`;
 
 /** A value the app names by a word; one without a word here shows as it is, so no value is hidden. */
-const worded =
-  (words: Readonly<Record<string, string>>): Text =>
-  (value) =>
-    words[String(value)] ?? String(value);
+const worded = (words: Readonly<Record<string, string>>) => (value: unknown) =>
+  words[String(value)] ?? String(value);
 const difficulty = worded({
   1: ui("drafts.difficulty.easy"),
   2: ui("drafts.difficulty.medium"),
@@ -97,3 +95,22 @@ const linesOf = (fields: readonly Field[]) => (d: AiDraftRow) => {
 
 export const wishLines = linesOf(WISH);
 export const speciesLines = linesOf(SPECIES);
+
+/**
+ * What adopting a Discover draft writes (issue 3450), under the same labels as a drafted wish. The values are the app's
+ * own, so they stand without quotation marks, and every field is named, an unknown one too (P-08).
+ */
+export const previewLines = (values: WishPreview): readonly string[] => {
+  const shown: Readonly<Record<string, string | null>> = {
+    german: values.german,
+    targetZoneId: values.zoneName && zoneLabel(values.zoneName),
+    difficulty: values.difficulty === null ? null : difficulty(values.difficulty),
+    reasoning: values.reasoning,
+    imageUrl: values.imageUrl,
+    imageSource: values.imageSource,
+    license: values.license,
+  };
+  return WISH.map(([key, label]) =>
+    ui("drafts.field.line", { label, value: shown[key] || ui("drafts.value.unknown") }),
+  );
+};

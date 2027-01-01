@@ -7,7 +7,6 @@ import {
   MEASUREMENT_WRITE,
   MOVE_WRITE,
   PLAN_WRITE,
-  readableText,
   REPOT_WRITE,
   WATERING_WRITE,
   ZONE_DEFAULT,
@@ -18,7 +17,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
 import { addedToDecision, addedToPlant, addedToRepot } from "./drafts-section.added";
-import { quoted, unquoted } from "./drafts-section.client-text";
+import { cleanRow, quoted, unquoted } from "./drafts-section.client-text";
 import { speciesLines, wishLines } from "./drafts-section.fields";
 import { lightText } from "./drafts-section.places";
 
@@ -90,7 +89,6 @@ const LINES: Readonly<Record<string, (d: AiDraftRow) => readonly string[]>> = {
 
 /** A species profile is too long for lines that both buttons read out: it opens under its own control (issue 3410). */
 export const profile = (d: AiDraftRow): readonly string[] =>
-  d.type === "species" ? speciesLines(d).map(readableText) : [];
+  d.type === "species" ? speciesLines(cleanRow(d)) : [];
 
-export const details = (d: AiDraftRow): readonly string[] =>
-  (LINES[d.type]?.(d) ?? []).map(readableText);
+export const details = (d: AiDraftRow): readonly string[] => LINES[d.type]?.(cleanRow(d)) ?? [];

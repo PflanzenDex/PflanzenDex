@@ -39,5 +39,5 @@ export const NO_CARE_NAMES = {
   treatments: new InMemoryTreatmentPort(),
   moveTargets: async () => new Map<string, string | null>(),
   measurementsById: async () => [],
-  newPlantLocation: async () => null,
+  newPlantLocations: async (_userId: string, plants: readonly unknown[]) => plants.map(() => null),
 };

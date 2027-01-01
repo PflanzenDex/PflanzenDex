@@ -65,6 +65,7 @@ export type {
   DiscoverSource,
   DiscoverStreamOptions,
 } from "./results/discover";
+export type { DecisionPreview, WishPreview } from "./results/decision-preview";
 export { aiCheckImageSource } from "./results/image-source";
 // Rule discovery (US-KI-13, FR-KI-17).
 export {

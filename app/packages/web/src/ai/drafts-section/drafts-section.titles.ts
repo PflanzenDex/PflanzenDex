@@ -1,19 +1,13 @@
 // The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name and every value it sets; what is
 // too long for a title stands under it (`details`).
-import {
-  LIGHT_WRITES,
-  LOCATION_DEFAULT,
-  MARKER_WRITE,
-  readableText,
-  WATERING_WRITE,
-} from "@pflanzendex/core";
+import { LIGHT_WRITES, LOCATION_DEFAULT, MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
 import { careText } from "./drafts-section.care";
-import { quoted, unquoted } from "./drafts-section.client-text";
+import { cleanRow, clientMarks, quoted, unquoted } from "./drafts-section.client-text";
 import { KIND_TEXT, placeTitle } from "./drafts-section.places";
 import { withPlantValues } from "./drafts-section.plants";
 
@@ -95,16 +89,21 @@ const changeTitle = (d: AiDraftRow) =>
 
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 
+const markedOf = (value: unknown) => clientMarks(textOf(value));
+
 /** The species a draft proposes or decides, only from the fields its type writes; a proposed one by its German name too. */
 const contentSpecies = (d: AiDraftRow) => {
   const c = (d.content ?? {}) as { latinName?: unknown; germanName?: unknown; species?: unknown };
-  if (d.type === "species") return namedSpecies(textOf(c.latinName), textOf(c.germanName) || null);
-  return d.type === "discover_decision" ? namedSpecies(textOf(c.species), null) : undefined;
+  if (d.type === "species")
+    return namedSpecies(markedOf(c.latinName), markedOf(c.germanName) || null);
+  return d.type === "discover_decision" ? namedSpecies(markedOf(c.species), null) : undefined;
 };
 
-/** The species a title names, so the scientific name in it stands in italics (SG-TYPE-06, issue 2175). */
-export const titleSpecies = (d: AiDraftRow) =>
+const speciesOfTitle = (d: AiDraftRow) =>
   d.speciesName === undefined ? contentSpecies(d) : namedSpecies(d.speciesLatinName, d.speciesName);
+
+/** The species a title names, so the scientific name in it stands in italics (SG-TYPE-06, issue 2175). */
+export const titleSpecies = (d: AiDraftRow) => speciesOfTitle(cleanRow(d));
 
 interface ContentFields {
   readonly name?: unknown;
@@ -143,5 +142,5 @@ const titleText = (d: AiDraftRow) => {
   return contentTitle(d);
 };
 
-/** Without characters that hide or reorder the text, also in names the account stored before (`readableText`). */
-export const title = (d: AiDraftRow) => readableText(titleText(d));
+/** Without characters that hide or turn text, also in names the account stored before (`cleanRow`). */
+export const title = (d: AiDraftRow) => titleText(cleanRow(d));

@@ -3,6 +3,7 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
+import { previewLines } from "./drafts-section.fields";
 
 const ui = texts(table);
 
@@ -29,12 +30,23 @@ const repot: Lines = (c) => {
   return [ui(c.timeZone ? "drafts.added.day" : "drafts.added.dayUnknown")];
 };
 
-/** A Yes becomes a wish with what Discover knows about the species (US-ENT-04). */
-const decision: Lines = (c) => (c.decision === "yes" ? [ui("drafts.added.wish")] : []);
-
 const whileOpen = (lines: Lines) => (d: AiDraftRow) =>
   d.status === "open" ? lines((d.content ?? {}) as AddedContent, d) : [];
 
 export const addedToPlant = whileOpen(newPlant);
 export const addedToRepot = whileOpen(repot);
-export const addedToDecision = whileOpen(decision);
+
+/**
+ * What adopting a Yes or a No of Discover does (US-ENT-04, issue 3450). The server derives it with the functions of the
+ * operation and sends it for an open draft only.
+ */
+export const addedToDecision = ({ content, decisionPreview: preview }: AiDraftRow) => {
+  if (!preview) return [];
+  if (preview.outcome === "already_wished") return [ui("drafts.added.wished")];
+  if (preview.outcome === "not_suggested") return [ui("drafts.added.notSuggested")];
+  const yes = (content as AddedContent).decision === "yes";
+  return [
+    ui(yes ? "drafts.added.wish" : "drafts.added.discarded"),
+    ...previewLines(preview.values),
+  ];
+};
