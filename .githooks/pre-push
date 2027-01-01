@@ -17,6 +17,18 @@ if [ -z "$pushes" ]; then
 fi
 
 zero=0000000000000000000000000000000000000000
+# Issue 3465: the secret scan reads only what this push publishes (tools/lint/gitleaks.sh), not the unpushed commits of other
+# worktrees. A push to another remote than origin names no commits, so it scans the full history.
+SECRETS_COMMITS=
+if [ "${1:-}" = origin ]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] || SECRETS_COMMITS="${SECRETS_COMMITS:+$SECRETS_COMMITS }$local_sha"
+  done <<EOF
+$pushes
+EOF
+fi
+export SECRETS_COMMITS
+
 dev_tree="$(git rev-parse -q --verify 'origin/dev^{tree}' 2>/dev/null || true)"
 adds_content=no
 same_tree=no

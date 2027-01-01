@@ -1,6 +1,6 @@
 // The realm settings job (US-QS-32, #2881): applies pflanzendex-realm.json to the running realm `pflanzendex`; the argument
 // `check` only compares (the smoke phase reads the settings back). It runs as the one-shot service `keycloak-realm`
-// (docker-compose.yml, profile `setup`), deploy.sh starts it after Keycloak is healthy, and an operator can run it with
+// (docker-compose.yml, profile `setup`), remote-deploy.sh starts it in the jobs phase, and an operator can run it with
 // `docker compose run --rm keycloak-realm` (add `node /realm/job.mjs check` for the check). The image has this folder as
 // /realm and the realm file as /pflanzendex-realm.json, so the relative paths below match the repo and the image.
 // Env: KC_URL (default http://keycloak:8080), KC_ADMIN_USER, KC_ADMIN_PASSWORD (the setup user, never from the command line),

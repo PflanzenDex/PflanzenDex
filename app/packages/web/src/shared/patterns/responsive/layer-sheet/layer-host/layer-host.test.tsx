@@ -67,13 +67,22 @@ describe("US-QS-32 · SG-NAV-09 an address that names no layer of the page says 
   });
 
   it("US-QS-32 the way to close it replaces the address without the layer and its parts, no new entry", async () => {
-    render(page("/heute?view=plants&sheet=gibt-es-nicht&tab=standort"));
+    render(page("/heute?view=plants&sheet=gibt-es-nicht&teil=profil"));
     await wait(UNKNOWN_SHEET_HOLD_MS + 50);
     await userEvent.click(screen.getByRole("button", { name: "Schließen" }), {
       advanceTimers: vi.advanceTimersByTime,
     });
     expect(screen.getByTestId("where").textContent).toBe("/heute?view=plants REPLACE");
     expect(screen.queryByText(TITLE)).toBeNull();
+  });
+
+  it("US-QS-32 · issue 3467 the way to close it keeps the tab, which is the page's own", async () => {
+    render(page("/heute?view=plants&sheet=gibt-es-nicht&tab=standort"));
+    await wait(UNKNOWN_SHEET_HOLD_MS + 50);
+    await userEvent.click(screen.getByRole("button", { name: "Schließen" }), {
+      advanceTimers: vi.advanceTimersByTime,
+    });
+    expect(screen.getByTestId("where").textContent).toBe("/heute?view=plants&tab=standort REPLACE");
   });
 
   it("US-QS-32 a sheet that names a layer of the page shows no notice, open or not", async () => {

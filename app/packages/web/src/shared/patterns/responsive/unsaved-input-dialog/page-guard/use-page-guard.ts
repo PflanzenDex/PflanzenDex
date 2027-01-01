@@ -8,14 +8,17 @@ import { historyIndex, useLeaveListeners } from "./use-leave-listeners";
 
 /**
  * A direct link or a reload in a new tab has no entry of the app below the page, so system Back would leave the app without
- * a question. The page below goes under it, and the page is pushed on top as if it had been opened from there.
+ * a question. Then the address `below` goes under it, and the page is pushed on top as if it had been opened from there.
+ * Nothing happens where an entry of the app lies below already.
  */
-function stackPageBelow(navigate: NavigateFunction, at: Location, parentSearch: string): void {
+export function stackPageBelow(navigate: NavigateFunction, at: Location, below: string): void {
+  if (historyIndex(window.history.state) !== 0) return;
   const { pathname, search, hash } = at;
-  void navigate({ pathname, search: parentSearch }, { replace: true });
+  const [under = below] = below.split("?", 1);
+  void navigate(below, { replace: true });
   void navigate(
     { pathname, search, hash },
-    { state: { ...pushedFrom(pathname), ...keptFocus(at.state) } },
+    { state: { ...pushedFrom(under), ...keptFocus(at.state) } },
   );
 }
 
@@ -39,8 +42,7 @@ export function usePageGuard(onBack: () => void, parentSearch: string) {
         if (!next) return;
         preloadUnsavedQuestion();
         const now = latest.current;
-        if (historyIndex(window.history.state) === 0)
-          stackPageBelow(now.navigate, now.location, now.parentSearch);
+        stackPageBelow(now.navigate, now.location, `${now.location.pathname}${now.parentSearch}`);
         dirty.current = true;
       },
       leave: (action) => (dirty.current ? ask(action) : action()),

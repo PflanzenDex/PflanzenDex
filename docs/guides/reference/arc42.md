@@ -116,7 +116,7 @@ flowchart LR
 | One logic for all interfaces       | Web, AI client and jobs call the same validating operations of `core` (P-02, P-03)                                                                                     |
 | Maintainability under fast change  | Modular monolith with a dependency matrix as code; boundaries, file layout, complexity and file length are CI gates (FR-QG-19, FR-QG-21)                               |
 | Predictable errors                 | Stable error codes `<domain>.<reason>` with German UI texts in `ERROR_TEXTS`; nothing swallowed (FR-QG-11, P-10)                                                       |
-| Simple operation                   | One host, Docker Compose, forward-only migrations, backup before every deploy, smoke test and tag-based rollback                                                       |
+| Simple operation                   | One host, Docker Compose, forward-only migrations, backup before a migration, smoke test and tag-based rollback                                                       |
 | AI without AI risk at the operator | Only an interface (MCP) over the existing operations; scopes and drafts instead of trust in prompts (E-04, R-02, R-07)                                                 |
 
 ## 5. Building block view
@@ -364,7 +364,7 @@ The risk register is in `16-releases-and-decisions.md` ("Technical risks"); the 
 
 | Risk                                                                       | Mitigation                                                                                          |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| R-09/R-11: self-operation on own hardware (availability, backups off-site) | One host, Docker Compose, backups before every deploy, runbooks; re-evaluate hosting before stage 2 |
+| R-09/R-11: self-operation on own hardware (availability, backups off-site) | One host, Docker Compose, backups before a migration, runbooks; re-evaluate hosting before stage 2 |
 | R-02/R-07: AI writes outside the schema, prompt injection                  | Only validating operations, scopes, drafts, contract tests instead of prompt tests                  |
 | R-04: domain logic duplicated across UI, jobs and AI                       | One `core`, shared operations, tests that "Today", reminders and AI use the same logic              |
 | R-05: sensitive data (locations, photos)                                   | Private by default, EXIF/GPS removed, isolation tests                                               |

@@ -101,6 +101,9 @@ function UnknownSheet({ sheet }: { sheet: string }) {
   const close = () => {
     const next = new URLSearchParams(params);
     dropLayerParts(next);
+    // `?tab=` is the page's own here (a plant, a species, the devices): closing the notice keeps what the page shows.
+    const tab = params.get("tab");
+    if (tab !== null) next.set("tab", tab);
     // The page keeps its place beside its list (`besideList`), if it had one: only the focus is new here.
     setParams(next, { replace: true, state: keptFocus(state) });
   };

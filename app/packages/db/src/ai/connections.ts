@@ -59,7 +59,7 @@ export class ConnectionsPostgres {
     return row;
   }
 
-  /** A `clientName` renames the connection in the same statement (US-KI-07, issue 3397); without one the name stays. */
+  /** A `clientName` replaces a stored client id in the same statement (US-KI-07, issue 3397); without one the name stays. */
   async touch(
     userId: string,
     id: string,
@@ -73,6 +73,16 @@ export class ConnectionsPostgres {
           where id = $1 and revoked_at is null`,
         [id, now, change.requested, change.clientName ?? null],
       ),
+    );
+  }
+
+  /** Sets the name the client states over MCP (US-KI-07, issue 3397); only an active connection of the account changes. */
+  async rename(userId: string, id: string, clientName: string): Promise<void> {
+    await withAccount(this.pool, userId, (c) =>
+      c.query(`update ai_connection set client_name = $2 where id = $1 and revoked_at is null`, [
+        id,
+        clientName,
+      ]),
     );
   }
 

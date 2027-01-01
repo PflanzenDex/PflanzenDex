@@ -129,6 +129,7 @@ export function PlantPage(props: PlantRouteProps) {
     // "Rückgängig" has the room of the steps while it stands (US-BES-03).
     held: props.markUndo?.offered(props.id) === true,
     keep: [PLANT_TAB_PARAM],
+    below: back.parent,
   });
   return (
     <WalkArea walk={walk}>

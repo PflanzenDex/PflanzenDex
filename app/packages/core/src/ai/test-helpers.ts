@@ -47,6 +47,13 @@ export class InMemoryConnections implements ConnectionStore {
     }));
   }
 
+  /** Renames an active connection of the account; a revoked one keeps its name (as the PostgreSQL adapter does). */
+  async rename(userId: string, id: string, clientName: string) {
+    const row = this.rows.find((r) => r.userId === userId && r.id === id);
+    if (!row || row.revokedAt) return;
+    this.change(userId, id, (r) => ({ ...r, clientName }));
+  }
+
   private change(userId: string, id: string, fn: (row: Stored) => Stored): Stored | null {
     const i = this.rows.findIndex((r) => r.userId === userId && r.id === id);
     const row = this.rows[i];

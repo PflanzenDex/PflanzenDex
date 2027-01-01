@@ -35,17 +35,37 @@ function useLabelPrint(id: string): (() => void) | undefined {
 }
 
 /**
+ * The page's own ways that would discard typed input, each asking first (SG-FORM-06, issue 3467): the chevron, another tab
+ * (it unmounts the form of the tab shown; the tab shown stays as it is) and "Archivieren", before its write.
+ */
+function useGuardedWays(props: PlantPageProps & { back: Back; walk: Walk }) {
+  const { walk, back } = props;
+  const plantTab = usePlantTab();
+  const archive = useArchiveAction(props, walk.keepGuarding);
+  const { run } = archive;
+  return {
+    tab: plantTab.tab,
+    choose: (value: string) =>
+      value === plantTab.tab
+        ? plantTab.choose(value)
+        : walk.beforeLeaving(() => plantTab.choose(value)),
+    archive,
+    archiveRun: run ? () => walk.beforeLeaving(run) : undefined,
+    back: { label: back.label, onBack: () => walk.beforeLeaving(back.onBack) },
+  };
+}
+
+/**
  * One plant as a page of the Sammlung (US-QS-23, US-QS-32, SG-NAV-04, FX-41.2): the name as its one heading with the chevron
  * back to the list, the menu "Mehr" in the bar, the quick actions "Messen", "Gießen" and "Foto" at its top and directly under
  * them the tabs "Überblick", "Verlauf", "Pflege" and "Standort" (SG-SHEET-08), so the control has one place on every tab. The
  * tab is in the address. The chips and the calm notes (US-ONB-07) stand inside the tabs that they belong to (issue 3069).
  */
 export function PlantView(props: PlantPageProps & { note: PlantNote; back: Back; walk: Walk }) {
-  const { card, note, back, walk } = props;
-  const tab = usePlantTab();
-  const archive = useArchiveAction(props);
+  const { card, note, walk } = props;
+  const { tab, choose, archive, archiveRun, back } = useGuardedWays(props);
   const print = useLabelPrint(card.id);
-  const own = plantActions(card, props.markUndo, moreItems(card, props, archive.run, print));
+  const own = plantActions(card, props.markUndo, moreItems(card, props, archiveRun, print));
   const actions = barActions(own, walk);
   useShownInWalk(walk, card.name);
   const measure = props.onMeasure;
@@ -87,9 +107,9 @@ export function PlantView(props: PlantPageProps & { note: PlantNote; back: Back;
           <Tabs
             label={layers("tabs.label")}
             wrap
-            tabs={plantTabs(props, tab, note, setLastHost)}
-            value={tab.tab}
-            onValueChange={tab.choose}
+            tabs={plantTabs(props, { tab, choose }, note, setLastHost)}
+            value={tab}
+            onValueChange={choose}
           />
         </Stack>
       </PageSections>
