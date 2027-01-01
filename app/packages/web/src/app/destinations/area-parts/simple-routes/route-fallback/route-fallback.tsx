@@ -80,19 +80,19 @@ function exchangeFallback(pathname: string): ReactNode | undefined {
   return entry ? <EntryWaiting entry={entry} /> : undefined;
 }
 
+/** A page that the Sammlung draws in its frame, so its fallback stands in the same one. */
+const framed = (page: ReactNode) => <LayerHostFrame>{page}</LayerHostFrame>;
+
 /** The pushed pages of a tab with a shape of their own; the other kinds keep the generic skeleton (US-QS-32, issue 1697). */
 const PUSHED: Partial<Record<PageKind, (pathname: string) => ReactNode>> = {
   species: () => <ProfileRouteSkeleton />,
   plant: () => <PlantRouteSkeleton />,
-  device: () => <DevicePagesWaiting device />,
+  device: () => framed(<DevicePagesWaiting device />),
   card: (pathname) => {
     const discover = pathname.startsWith(`${PATHS.discover}/`);
     return <CardRouteSkeleton tab={discover ? "discover" : "collection"} picture={!discover} />;
   },
 };
-
-/** A page that the Sammlung draws in its frame, so its fallback stands in the same one. */
-const framed = (page: ReactNode) => <LayerHostFrame>{page}</LayerHostFrame>;
 
 /** The pages below "Sammlung" with an address of their own: their header and shape until their code is there (issue 1697). */
 const OWN_PAGES: Record<string, () => ReactNode> = {

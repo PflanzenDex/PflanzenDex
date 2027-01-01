@@ -329,6 +329,15 @@ describe("routeFallbackOf: the pushed pages below a tab (US-QS-14, DS-52, DS-55,
     expect(add.getAttribute("aria-haspopup")).toBe("dialog");
   });
 
+  it.each(["/collection/devices", "/collection/device/d1"])(
+    "US-QS-14 issue 1697 · from 1024 px %s loads in the frame of the Sammlung, as its area draws the page",
+    (path) => {
+      setViewportWidth(1280);
+      render(page(path));
+      expect(screen.getByRole("status").closest("[data-layer-host]")).not.toBeNull();
+    },
+  );
+
   it.each(["/collection/card/adiantum", "/discover/card/adiantum"])(
     "US-QS-14 issue 1697 · from 1024 px the card of %s stands in the pane, where the page will be beside its list",
     (path) => {
