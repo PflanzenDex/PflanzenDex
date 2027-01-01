@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import type { SpeciesSearchPage } from "@pflanzendex/core";
 import {
   createKey,
@@ -15,6 +15,7 @@ import {
   withConflictDismiss,
 } from "../shared/data";
 import { refusalText } from "@/shared/lib/error-text";
+import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { SEARCH_TEXT_PARAM } from "@/shared/platform/routing/place-memory/place-address";
 import { REVIEW_KEY } from "./review/review-case/use-case-actions";
 import type { SpeciesParts } from "./profile-view/species-parts";
@@ -52,6 +53,7 @@ function useDebounced(text: string, ms: number): string {
  */
 export function useSearchText(initial: string | undefined): [string, (text: string) => void] {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const [text, setText] = useState(params.get(SEARCH_TEXT_PARAM) ?? initial ?? "");
   const term = useDebounced(text, 250);
   const written = useRef(text);
@@ -61,8 +63,9 @@ export function useSearchText(initial: string | undefined): [string, (text: stri
     const next = new URLSearchParams(params);
     if (term) next.set(SEARCH_TEXT_PARAM, term);
     else next.delete(SEARCH_TEXT_PARAM);
-    setParams(next, { replace: true, state: { keepFocus: true } });
-  }, [term, params, setParams]);
+    // The entry keeps its place beside the list, if it has one (`besideList`).
+    setParams(next, { replace: true, state: keptFocus(state) });
+  }, [term, params, setParams, state]);
   return [text, setText];
 }
 

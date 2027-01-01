@@ -296,6 +296,13 @@ describe("US-QS-32 · DS-59 a page opens beside its list from 1024 px, and as a 
     expect(screen.getByTestId("state").textContent).toContain('"pagePushed":true');
   });
 
+  it("US-QS-14 from 1024 px the page opened beside its list carries the mark besideList, which alone makes its Back cut", async () => {
+    setViewportWidth(1280);
+    render(listApp("/collection?view=species"));
+    await userEvent.click(screen.getByRole("button", { name: "weiter" }));
+    expect(screen.getByTestId("state").textContent).toContain('"besideList":true');
+  });
+
   it("US-QS-32 from 1024 px a page of the other tab is a step into that tab: it pushes with a clean address and the focus moves to it", async () => {
     setViewportWidth(1280);
     render(listApp("/discover/species/a1?view=catalog&q=ficus"));

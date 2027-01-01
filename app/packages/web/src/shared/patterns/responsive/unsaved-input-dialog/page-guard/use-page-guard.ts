@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useLocation, useNavigate, type Location, type NavigateFunction } from "react-router";
-import { pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { keptFocus, pushedFrom } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import type { UnsavedGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
 import { preloadUnsavedQuestion } from "../unsaved-question/unsaved-question";
 import { historyIndex, useLeaveListeners } from "./use-leave-listeners";
@@ -45,7 +45,7 @@ function stackPageBelow(navigate: NavigateFunction, at: Location, parentSearch: 
   void navigate({ pathname, search: parentSearch }, { replace: true });
   void navigate(
     { pathname, search, hash },
-    { state: { ...pushedFrom(pathname), keepFocus: true } },
+    { state: { ...pushedFrom(pathname), ...keptFocus(at.state) } },
   );
 }
 

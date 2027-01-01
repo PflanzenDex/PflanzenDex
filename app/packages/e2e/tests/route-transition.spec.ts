@@ -8,55 +8,18 @@ import {
   uniqueLatin,
 } from "../support/fixtures";
 import { createPlant } from "../support/new-plant";
+import {
+  forget,
+  heading,
+  leftHeadings,
+  recordTransitions,
+  seen,
+} from "../support/transition-recorder";
 import type { Page } from "@playwright/test";
 
 // US-QS-14 (SG-MOTION-09) and US-QS-33 (SG-MOTION-02): a page pushed below a tab slides in and out again, and nothing moves while
 // the person asked for less motion. Real browser, real API: the page of a plant is the pushed page; the test reads the view
 // transitions that the browser was asked to start (`document.startViewTransition`) and the marker that the router set for each.
-
-/**
- * Records the marker of the root (`data-route-transition`) at every call of `document.startViewTransition`, and the page heading
- * on screen when the browser asks for the new view: that is what the picture of the old page shows.
- */
-async function recordTransitions(page: Page): Promise<void> {
-  await page.addInitScript(() => {
-    const seen: string[] = [];
-    const left: string[] = [];
-    const scope = window as unknown as {
-      seenTransitions: string[];
-      leftHeadings: string[];
-      transitionsRecorded: boolean;
-    };
-    scope.seenTransitions = seen;
-    scope.leftHeadings = left;
-    const doc = document as unknown as {
-      startViewTransition?: (update?: () => unknown) => unknown;
-    };
-    const original = doc.startViewTransition?.bind(document);
-    if (!original) return;
-    scope.transitionsRecorded = true;
-    doc.startViewTransition = (update) => {
-      seen.push(document.documentElement.dataset["routeTransition"] ?? "");
-      return original(() => {
-        left.push(document.querySelector("h1")?.textContent ?? "");
-        return update?.();
-      });
-    };
-  });
-}
-
-const seen = (page: Page) =>
-  page.evaluate(() => (window as unknown as { seenTransitions: string[] }).seenTransitions);
-const leftHeadings = (page: Page) =>
-  page.evaluate(() => (window as unknown as { leftHeadings: string[] }).leftHeadings);
-const heading = (page: Page) =>
-  page.evaluate(() => document.querySelector("h1")?.textContent ?? "");
-const forget = (page: Page) =>
-  page.evaluate(() => {
-    const scope = window as unknown as { seenTransitions: string[]; leftHeadings: string[] };
-    scope.seenTransitions.length = 0;
-    scope.leftHeadings.length = 0;
-  });
 
 /** A signed-in account with one plant; the recorder is on before the first page loads. */
 async function withPlant(page: Page, account: Parameters<typeof signIn>[1]): Promise<string> {

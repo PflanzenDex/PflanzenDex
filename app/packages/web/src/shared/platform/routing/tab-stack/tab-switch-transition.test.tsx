@@ -6,7 +6,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NavItem } from "@/shared/patterns/navigation/nav-item";
 import { ReselectLink } from "@/shared/patterns/navigation/navigation/reselect-link/reselect-link";
-import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { BESIDE_LIST, pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import { TransitionRouter } from "@/shared/platform/routing/route-transition/transition-router/transition-router";
@@ -58,7 +58,10 @@ function Where() {
   return <p data-testid="where">{pathname + search}</p>;
 }
 
-/** The pages below a tab, opened as a pushed page is opened; "beside" is the split view from 1024 px (`keepFocus`). */
+/**
+ * The pages below a tab, opened as a pushed page is opened. "Pflanze daneben" is opened beside its list (the split view from
+ * 1024 px: the mark `besideList` with `keepFocus`); "Pflanze mit Fokus" keeps its focus alone (a walked card, a changed filter).
+ */
 function Pages() {
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -67,8 +70,11 @@ function Pages() {
       <Link to="/collection/plant/p7" state={pushedState()}>
         Pflanze
       </Link>
-      <Link to="/collection/plant/p7" state={pushedState({ keepFocus: true })}>
+      <Link to="/collection/plant/p7" state={pushedState({ keepFocus: true, [BESIDE_LIST]: true })}>
         Pflanze daneben
+      </Link>
+      <Link to="/collection/plant/p7" state={pushedState({ keepFocus: true })}>
+        Pflanze mit Fokus
       </Link>
       <Link to="/account/achievements" state={pushedState()}>
         Erfolge
@@ -252,6 +258,16 @@ describe("US-QS-14 · SG-NAV-03 · SG-MOTION-10 a tap on the selected tab from a
     await settled();
     expect(transitions).toEqual([]);
     expect(shown).toEqual(["/collection?view=plants"]);
+  });
+
+  it("US-QS-14 from a page that kept its focus alone (a walked card, a changed filter) the tap on the selected tab is one slide back", async () => {
+    await start("/today");
+    await open("Sammlung", "Pflanze mit Fokus");
+    await tap("Sammlung");
+    await settled();
+    oneSlideBack("/collection/plant/p7", "/collection?view=plants");
+    await reaches("/collection?view=plants", 1);
+    expect(document.activeElement).toBe(link("Sammlung"));
   });
 
   it("US-QS-14 from another mode of the start page the tap changes the mode with a cut", async () => {

@@ -26,7 +26,7 @@ import {
 } from "../navigation/navigation";
 import table from "./pushed-page.de.json";
 import { listParts } from "./pushed-page.ids";
-import { BELOW, PAGE_PUSHED, pushedState } from "./pushed-page.state";
+import { BELOW, BESIDE_FLAGS, PAGE_PUSHED, pushedState } from "./pushed-page.state";
 
 export * from "./pushed-page.ids";
 export * from "./pushed-page.state";
@@ -133,9 +133,9 @@ export function belowIs(state: unknown, isPage: (pathname: string) => boolean): 
  * the focus moving to it, and it replaces the entry of a layer that it leaves behind (Back then lands on the list, not on the
  * layer). From 1024 px, and from a place of the same tab, it opens beside its list, as in a split view: the address keeps the
  * parts of the list (the mode, the sort, the search text), so the list shows what it showed; the row that was chosen keeps the
- * focus (`keepFocus`); and choosing another page while one is open replaces it, as a change inside the view (one Back leaves
- * the view). From another tab, or from a place that is no tab (Heute), it is a step into the tab: a push with a clean address
- * and the focus on the page. `replace` in the options decides alone when it is given.
+ * focus (`keepFocus`) and the mark `besideList`, which alone makes its Back and a tap on its tab cut; choosing another page
+ * while one is open replaces it, as a change inside the view. From another tab or from Heute it is a step into the tab: a push
+ * with a clean address and the focus on the page. `replace` in the options decides alone when it is given.
  */
 export function useOpenPage() {
   const navigate = useNavigate();
@@ -153,7 +153,7 @@ export function useOpenPage() {
       options.replace ?? (leavesLayer || (beside && pushedPageKindOf(pathname) !== null));
     void navigate(`${pushedPageAddress(tab, kind, id)}${beside ? listParts(search) : ""}`, {
       replace,
-      state: pushedState({ ...(beside ? { keepFocus: true } : {}), ...options.state }),
+      state: pushedState({ ...(beside ? BESIDE_FLAGS : {}), ...options.state }),
     });
   };
 }
