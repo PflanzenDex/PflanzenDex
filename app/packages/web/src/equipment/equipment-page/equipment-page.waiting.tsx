@@ -1,5 +1,6 @@
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import { AddAction } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import {
   useDevicesBack,
   useParentBack,
@@ -23,7 +24,12 @@ export function DevicePagesWaiting({ device }: { device: boolean }) {
     return <DevicePageSkeleton title={t("device.title")} label={t("device.loading")} back={back} />;
   return (
     <Stack>
-      <PageHeader fallback title={t("page.title")} back={list} />
+      <PageHeader
+        fallback
+        title={t("page.title")}
+        back={list}
+        actions={[<AddAction key="add" label={t("items.none.action")} opensDialog />]}
+      />
       <EquipmentPageSkeleton label={t("page.loading")} page="list" />
     </Stack>
   );

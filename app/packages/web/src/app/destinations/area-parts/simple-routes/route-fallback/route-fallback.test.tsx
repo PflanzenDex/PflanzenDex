@@ -321,6 +321,14 @@ describe("routeFallbackOf: the pushed pages below a tab (US-QS-14, DS-52, DS-55,
     },
   );
 
+  it("US-QS-14 issue 1697 · the list of devices has the '+' of its header while its code loads: there, not yet usable", () => {
+    setViewportWidth(360);
+    render(page("/collection/devices"));
+    const add = screen.getByRole("button", { name: "Gerät erfassen" });
+    expect(add.hasAttribute("disabled")).toBe(true);
+    expect(add.getAttribute("aria-haspopup")).toBe("dialog");
+  });
+
   it.each(["/collection/card/adiantum", "/discover/card/adiantum"])(
     "US-QS-14 issue 1697 · from 1024 px the card of %s stands in the pane, where the page will be beside its list",
     (path) => {
