@@ -1872,6 +1872,31 @@
     "title": "Art vorschlagen"
   },
   {
+    "id": "species-profile-trade-name",
+    "tab": "discover",
+    "parent": "/discover/species/*",
+    "account": "test2",
+    "path": "/discover?view=catalog&q=Thai+Constellation",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "Thai Constellation"
+      },
+      {
+        "role": "button",
+        "name": "Handelsnamen vorschlagen"
+      }
+    ],
+    "expect": {
+      "text": "Woher kennst du den Namen?"
+    },
+    "route": "/discover/species/:id",
+    "layerFile": "catalog/species-page/trade-name/trade-name.layer.tsx",
+    "title": "Handelsnamen vorschlagen"
+  },
+  {
     "id": "collection-plants-care-profile",
     "account": "test2",
     "path": "/collection?view=plants",

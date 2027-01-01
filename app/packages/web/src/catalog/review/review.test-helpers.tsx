@@ -98,33 +98,63 @@ export const decidedList = (entries: DecidedEntry[], more = false): DecidedList 
 
 export type Posted = { path: string; body: Record<string, unknown>; key: string | undefined };
 
+/** An open trade-name proposal as the review list of corrections returns it (US-VAR-01). */
+export const tradeName = (over: Record<string, unknown> = {}) => ({
+  id: "t1",
+  speciesId: "s9",
+  latinName: "Monstera deliciosa 'Thai Constellation'",
+  field: "tradeName",
+  oldValue: null,
+  proposedValue: "Thai Constellation Gold",
+  reason: "Etikett im Gartencenter",
+  source: null,
+  status: "open",
+  createdAt: "2026-10-08T08:00:00Z",
+  decidedAt: null,
+  decisionReason: null,
+  confirmations: 0,
+  disputes: 0,
+  currentValue: null,
+  duplicates: [],
+  ...over,
+});
+
 /**
- * Stubs the API: `GET /review`, `GET /review/decided` and every `POST`, which it records with its Idempotency-Key. After an
- * accepted write the open list is empty, as the server would show it.
+ * Stubs the API: `GET /review`, `GET /review/decided`, `GET /catalog/corrections` and every `POST`, which it records with
+ * its Idempotency-Key. After an accepted write the open list is empty, as the server would show it; a decided correction
+ * leaves the list of corrections only.
  */
 export function server(
   initial: ReviewList,
   write: (path: string) => Promise<Response> = () => response(200, {}),
   decided: DecidedList = decidedList([]),
+  corrections: readonly ReturnType<typeof tradeName>[] = [],
 ) {
   const posts: Posted[] = [];
   let current = initial;
+  let open = corrections;
+  const read = (path: string) => {
+    if (path === "/review") return response(200, current);
+    if (path === "/review/decided") return response(200, decided);
+    if (path === "/catalog/corrections") return response(200, { open: open.length, entries: open });
+    return response(404, {});
+  };
+  const record = async (path: string, init: RequestInit) => {
+    posts.push({
+      path,
+      body: JSON.parse(String(init.body ?? "{}")) as Record<string, unknown>,
+      key: (init.headers as Record<string, string>)["Idempotency-Key"],
+    });
+    const answer = await write(path);
+    const correction = /^\/catalog\/corrections\/([^/]+)\//.exec(path)?.[1];
+    if (answer.ok && correction) open = open.filter((c) => c.id !== correction);
+    else if (answer.ok) current = list([], 0);
+    return answer;
+  };
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
     const path = new URL(String(url)).pathname;
-    const get = (init?.method ?? "GET") === "GET";
-    if (path === "/review" && get) return response(200, current);
-    if (path === "/review/decided" && get) return response(200, decided);
-    if (init?.method === "POST") {
-      posts.push({
-        path,
-        body: JSON.parse(String(init.body)) as Record<string, unknown>,
-        key: (init.headers as Record<string, string>)["Idempotency-Key"],
-      });
-      const answer = await write(path);
-      if (answer.ok) current = list([], 0);
-      return answer;
-    }
-    return response(404, {});
+    if (init?.method === "POST") return record(path, init);
+    return (init?.method ?? "GET") === "GET" ? read(path) : response(404, {});
   });
   vi.stubGlobal("fetch", fetchFn);
   return { posts, fetchFn };
