@@ -781,7 +781,7 @@ The keeper's AI client (Claude, ChatGPT, ...) connects to `https://<APP_HOST>/ap
    Expected: `scopes` lists `pflanzen:read`, `pflanzen:draft`, `pflanzen:write`; `cimd` is `false` or `null` (CIMD off, clients use DCR). `pkce` still reads `["plain","S256"]`: Keycloak 26.8 announces both whatever the client policy says, so check the refusal instead: `curl -s -o /dev/null -w '%{redirect_url}\n' 'https://<AUTH_HOST>/realms/pflanzendex/protocol/openid-connect/auth?response_type=code&client_id=pflanzendex-web&redirect_uri=https://<APP_HOST>/&scope=openid&code_challenge=abcdefghijklmnopqrstuvwxyzabcdefghijklmnopq&code_challenge_method=plain'` ends in `error=invalid_request` and `code+challenge+method+is+not+matching`.
 
    Still by hand:
-   - [ ] Optional: a mapper that puts the client's name into the claim `client_name` (else the list "KI-Clients" shows "Unbenannter KI-Client", never the client id).
+   - [ ] The list "KI-Clients" shows the name that the client states over MCP after its first call (issue 3397). No Keycloak mapper is needed: the token carries no name. Before that it shows "Unbenannter KI-Client", never the client id.
    - [ ] Consent page: names client, requested rights and that the AI provider receives what the client retrieves (US-KI-06; theme text).
    - [ ] CIMD (open item of TE-16, #181): build and verify a CIMD client policy (`client-id-metadata-document` executor, condition `client-id-uri`; spike finding 6) against Claude's real metadata document, which the spike saw refused; only then add `cimd` to `KC_FEATURES` and flip the job's discovery check.
 

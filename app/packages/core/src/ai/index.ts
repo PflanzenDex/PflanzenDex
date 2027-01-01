@@ -13,6 +13,7 @@ export {
 } from "./rights";
 export type { AiRights, OperationClass } from "./rights";
 export { aiAllowAgain, aiConnections, aiRevoke, aiSetRights, authorizeClient } from "./connection";
+export { nameByStatedClient, type StatedClientInfo } from "./connection.client-name";
 export type {
   AiConnection,
   Authorized,

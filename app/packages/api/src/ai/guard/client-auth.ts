@@ -102,13 +102,12 @@ export function clientAuthentication(
       return c.json({ error: { code: "not_signed_in" } }, 401, {
         "WWW-Authenticate": challenge(opt.metadataUrl),
       });
-    // The declared name is untrusted: core keeps only safe text and falls back to "Unbenannter KI-Client" (US-KI-07).
+    // The token names no client: the name comes from what the client states over MCP (US-KI-07, issue 3397).
     const r = await authorizeClient(
       { connections: opt.connections },
       {
         userId: id,
         clientId,
-        clientName: claims["client_name"],
         scope: claims["scope"],
         needs,
         now: clock(),

@@ -104,7 +104,7 @@ Acceptance criteria:
 - List "Connected AI clients": name, rights, connected since, last use. Revocation takes effect immediately; a revoked or expired access is rejected.
 - A connection belongs to exactly one account (KI-R6). Instructions for connecting (copy link, example flows) are in the app.
 
-State of implementation (issue 2022, FX-81): every empty page of "KI-Clients" offers its next step ("KI-Client verbinden", or "Auftrag anlegen" where a client is connected), and the log says that it lists what the client reads and changes; the status stays 🟨. Issue 3397: a client that declares no name is listed as "Unbenannter KI-Client", never by its client ID.
+State of implementation (issue 2022, FX-81): every empty page of "KI-Clients" offers its next step ("KI-Client verbinden", or "Auftrag anlegen" where a client is connected), and the log says that it lists what the client reads and changes; the status stays 🟨. Issue 3397: a client that states no usable name over MCP is listed as "Unbenannter KI-Client", never by its client ID; the sign-in token names no client.
 
 ### US-KI-08 · Tasks from the app to the AI client · 🟨 new
 
@@ -298,6 +298,8 @@ Acceptance criteria:
 ### DM-KI-01 Connection
 
 `Account`, `Client_Name`, `Rights` (`read | drafts | write`), `Created_At`, `Last_Use`, `Revoked_At?`.
+
+`Client_Name` is the name the client states over MCP (`clientInfo`: `title`, else `name`; issue 3397). It is self-declared and untrusted: the system keeps safe plain text only (no control or invisible characters, at most 100 characters, never a UUID). The sign-in token names no client. Until a client states a usable name, the connection shows "Unbenannter KI-Client"; it never shows the client ID.
 
 ### DM-KI-02 Task
 

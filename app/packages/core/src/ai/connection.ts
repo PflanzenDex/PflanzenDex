@@ -19,7 +19,7 @@ import {
   rightsOfScope,
   type AiRights,
 } from "./rights";
-import { offeredName, renamedTo, UNNAMED_AI_CLIENT } from "./connection.client-name";
+import { idNameReplacement, offeredName, UNNAMED_AI_CLIENT } from "./connection.client-name";
 
 export interface AiConnection {
   readonly id: string;
@@ -44,13 +44,15 @@ export interface ConnectionStore {
     input: { clientId: string; clientName: string; rights: AiRights },
     now: Date,
   ): Promise<AiConnection>;
-  /** Records the use, the right the client's token asked for beyond the allowed one and, when it changed, the name. */
+  /** Records the use, the right the client's token asked for beyond the allowed one and, when a stored client id is replaced, the name. */
   touch(
     userId: string,
     id: string,
     now: Date,
     change: { requested: AiRights | null; clientName?: string | undefined },
   ): Promise<void>;
+  /** Sets the name an active connection of the account states (US-KI-07); a revoked connection keeps its name. */
+  rename(userId: string, id: string, clientName: string): Promise<void>;
   /** Newest first, revoked ones included (P-10: a revocation stays visible). */
   list(userId: string): Promise<readonly AiConnection[]>;
   /** Sets the allowed right of an active connection and clears a request the new right covers; `null` if none. */
@@ -66,8 +68,6 @@ export interface ConnectionDependencies {
 export interface ClientCall {
   readonly userId: string;
   readonly clientId: string;
-  /** The name the client declares (`client_name` claim), if any. Untrusted: `safeClientName` decides what is kept. */
-  readonly clientName?: unknown;
   /** The `scope` claim of the verified access token. */
   readonly scope: unknown;
   /** The right the called operation needs (`rightNeeded`). */
@@ -87,7 +87,8 @@ export interface Authorized {
  * refresh token that is still valid; the keeper has to allow the client again. A token that carries more than the
  * keeper allowed creates a request the keeper confirms in the app (step-up): never more is allowed silently. If the
  * effective right is below what the operation needs, the call fails with `ai.scope_insufficient` and names the scope.
- * The name is the one the client declares, or "Unbenannter KI-Client" (US-KI-07, issue 3397); see `connection.client-name`.
+ * A new connection is named "Unbenannter KI-Client" until the client states its name (`nameByStatedClient`, US-KI-07,
+ * issue 3397); the token names nothing. See `connection.client-name`.
  */
 export async function authorizeClient(
   deps: ConnectionDependencies,
@@ -103,12 +104,12 @@ export async function authorizeClient(
       call.userId,
       {
         clientId: call.clientId,
-        clientName: offeredName(call.clientName, call.clientId) ?? UNNAMED_AI_CLIENT,
+        clientName: UNNAMED_AI_CLIENT,
         rights: lowerOf(tokenRights, DEFAULT_AI_RIGHTS),
       },
       call.now,
     );
-  const clientName = renamedTo(connection.clientName, call.clientId, call.clientName);
+  const clientName = idNameReplacement(connection.clientName, call.clientId);
   const requested = rankOf(tokenRights) > rankOf(connection.rights) ? tokenRights : null;
   await connections.touch(call.userId, connection.id, call.now, { requested, clientName });
   const rights = lowerOf(connection.rights, tokenRights);

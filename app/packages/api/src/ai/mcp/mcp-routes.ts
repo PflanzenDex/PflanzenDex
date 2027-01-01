@@ -23,6 +23,7 @@ import {
   type Call,
   type Reply,
 } from "./protocol";
+import { keepStatedName } from "./stated-name";
 import { available, callTool, type Answer, type McpOptions } from "./tool-call";
 import { describeTool } from "./tools";
 
@@ -165,6 +166,7 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       // Only a call of the photo tool may be larger than any other message (US-KI-14).
       const tool = call.method === "tools/call" ? call.params["name"] : undefined;
       if (!fitsTool(text, tool)) return tooLarge(c);
+      await keepStatedName(c, guard, call);
       const a = await answer(c, opt, call);
       if (a instanceof Response) return a;
       if ("error" in a)

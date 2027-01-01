@@ -102,7 +102,7 @@ describe("US-KI-07 connections in the database", () => {
     });
   });
 
-  it("US-KI-07 a touch with a declared name renames the connection; a touch without one keeps it; a revoked one keeps its name", async () => {
+  it("US-KI-07 a touch with a name replaces a stored client id; a touch without one keeps the name; a revoked one keeps its name", async () => {
     const anna = await newAccount();
     const made = await store.create(anna, { ...client, clientName: "Unbenannter KI-Client" }, now);
     await store.touch(anna, made.id, now, {
@@ -118,6 +118,22 @@ describe("US-KI-07 connections in the database", () => {
     );
     await store.revoke(anna, made.id, now);
     await store.touch(anna, made.id, now, { requested: null, clientName: "Andere Name" });
+    expect((await store.latest(anna, client.clientId))?.clientName).toBe(
+      "Claude Code (pflanzendex)",
+    );
+  });
+
+  it("US-KI-07 rename sets the name the client states; another account cannot rename it and a revoked connection keeps its name", async () => {
+    const [anna, ben] = [await newAccount(), await newAccount()];
+    const made = await store.create(anna, { ...client, clientName: "Unbenannter KI-Client" }, now);
+    await store.rename(ben, made.id, "Fremd");
+    expect((await store.latest(anna, client.clientId))?.clientName).toBe("Unbenannter KI-Client");
+    await store.rename(anna, made.id, "Claude Code (pflanzendex)");
+    expect((await store.latest(anna, client.clientId))?.clientName).toBe(
+      "Claude Code (pflanzendex)",
+    );
+    await store.revoke(anna, made.id, now);
+    await store.rename(anna, made.id, "Claude Desktop");
     expect((await store.latest(anna, client.clientId))?.clientName).toBe(
       "Claude Code (pflanzendex)",
     );
