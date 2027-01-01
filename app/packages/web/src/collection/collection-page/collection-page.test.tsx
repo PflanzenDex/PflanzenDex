@@ -167,6 +167,15 @@ describe("US-BES-02 Seite Sammlung", () => {
     expect(screen.queryByText("Bogenhanf")).toBeNull();
   });
 
+  it("US-QS-14 issue 1697 · a cold load of a plant's address shows the plant page's shape, not the list's", async () => {
+    fakeServer({ specimens: [specimen({ locationId: "s1" })] });
+    delayLoads();
+    render(page({}, "/collection/plant/e1"));
+    expect((await screen.findByRole("status")).textContent).toContain("Pflanze wird geladen");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pflanze");
+    expect(screen.queryByText("Sammlung wird geladen …")).toBeNull();
+  });
+
   it("US-ONB-01 Pflanze anlegen (the plus) opens the quick flow, not the species choice", async () => {
     fakeServer({ specimens: [specimen()] });
     const [onAdd, onSpeciesChoose] = [vi.fn(), vi.fn()];

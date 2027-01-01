@@ -3,6 +3,7 @@ import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/loa
 import { texts } from "@/shared/lib/text-rules/texts";
 import { loadMeasurementView } from "../../shared/api/measurements-api";
 import { GrowthFrame, GrowthLines } from "./growth-frame/growth-frame";
+import { GrowthLineSkeleton } from "./plant-growth.skeleton";
 import table from "./plant-growth.de.json";
 
 type Token = () => Promise<string | undefined>;
@@ -29,11 +30,8 @@ export function PlantGrowth(props: { api: string; token: Token; specimenId: stri
         token={token}
         load={load}
         loadingText={loading}
-        loadingStatus={
-          <p role="status" className="text-sm text-muted-foreground">
-            {loading}
-          </p>
-        }
+        loadingFallback={<GrowthLineSkeleton label={loading} />}
+        skeletonAtOnce
       >
         {(view) => <GrowthLines growth={view.growth} />}
       </LoadFrame>

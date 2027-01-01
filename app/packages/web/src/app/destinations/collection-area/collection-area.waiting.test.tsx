@@ -59,3 +59,14 @@ describe("US-QS-32 a page of a read topic while its code is on its way", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 });
+
+describe("US-QS-14 issue 1697 · the page of a plant while its code is on its way", () => {
+  it("US-QS-14 issue 1697 · shows the plant page's shape, its h1 and way back, never the list of plants", async () => {
+    renderAt("/collection/plant/p1", EQUIPMENT);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pflanze");
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Pflanze wird geladen");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+});

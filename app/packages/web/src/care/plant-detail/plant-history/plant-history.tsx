@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from "react";
 import type { MeasurementRow } from "@pflanzendex/core";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
+import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadMeasurementView } from "../../shared/api/measurements-api";
@@ -71,11 +73,13 @@ export function PlantHistory(props: {
       token={token}
       load={load}
       loadingText={loading}
-      loadingStatus={
-        <p role="status" className="text-sm text-muted-foreground">
-          {loading}
-        </p>
+      // The entry rows of the chunk fallback before it (`PlantSlotSkeleton`), so nothing jumps between the two (issue 1697).
+      loadingFallback={
+        <SkeletonGroup label={loading}>
+          <GroupedRowSkeleton rows={2} lines={3} />
+        </SkeletonGroup>
       }
+      skeletonAtOnce
       empty={{
         isEmpty: (view) => view.measurements.length === 0,
         title: t("empty.line"),

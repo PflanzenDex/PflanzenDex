@@ -85,5 +85,7 @@ export { UnsavedInputDialog } from "@/shared/patterns/responsive/unsaved-input-d
 export { HintsPageSkeleton } from "./other-pages/hints-page/hints-page.skeleton";
 // The skeleton of the care profile in the shape of its card, the section's skeleton on a species profile (US-QS-14, issue 1697).
 export { CareProfileSectionSkeleton } from "./care-profile-page/care-profile-page.skeleton";
+// The page of a plant while its code is on its way: the route's fallback and the Sammlung's (US-QS-14, issue 1697).
+export { PlantPageSkeleton } from "./plants-screen/plant-page/plant-page.skeleton";
 // The hints about incomplete specimens as a count, the same request and key as the layer: the app icon's number (US-QS-29).
 export { useHintCount } from "./insights/api/hint-count/hint-count";
