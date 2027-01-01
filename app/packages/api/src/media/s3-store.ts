@@ -10,13 +10,8 @@ import {
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { appError, failed, objectKey, ok, putKey } from "@pflanzendex/core";
 import type { ObjectStore, Result } from "@pflanzendex/core";
-import {
-  S3_TIMEOUTS,
-  readBody,
-  timedRequest,
-  type ObjectBody,
-  type S3Timeouts,
-} from "./s3-timeouts";
+import { READ_REFUSED, readHeld } from "./read-lane";
+import { S3_TIMEOUTS, timedRequest, type S3Timeouts } from "./s3-timeouts";
 
 /** Connection to any S3-compatible host (MinIO in development, an EU provider later). Provider-neutral (TE-03 open). */
 export interface S3Config {
@@ -133,20 +128,23 @@ export function createS3ObjectStore(
           ),
         );
       }),
-    get: (accountId, name) =>
-      runStore(
+    get: async (accountId, name) => {
+      // The bytes are read only when the read lane of the request admits them (NFR-12, issue 3459).
+      const read = await runStore(
         objectKey(accountId, name),
         async (Key) => {
           const out = await request((abortSignal) =>
             client.send(new GetObjectCommand({ Bucket, Key }), { abortSignal }),
           );
-          const body = out.Body as ObjectBody | undefined;
-          if (!body) throw new Error("empty body");
-          const bytes = await readBody(body, timeouts.bodyMs);
-          return { bytes, contentType: out.ContentType ?? "application/octet-stream" };
+          return readHeld(accountId, out, timeouts.bodyMs);
         },
         () => failed(appError("media.not_found")),
-      ),
+      );
+      if (!read.ok) return read;
+      return read.value === READ_REFUSED
+        ? failed(appError("request.rate_limited"))
+        : ok(read.value);
+    },
     delete: (accountId, name) =>
       runStore(objectKey(accountId, name), async (Key) => {
         await request((abortSignal) =>

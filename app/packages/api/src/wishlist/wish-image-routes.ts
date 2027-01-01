@@ -13,10 +13,9 @@ import { IdempotencyPostgres, WishesPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import {
-  errorBody,
   imageBody,
+  imageFailure,
   rateLimited,
-  statusFor,
   UPLOAD_GATE,
   write,
   type AuthEnv,
@@ -79,7 +78,7 @@ export function addImageRoutes(
       c.req.param("id"),
       c.req.queries("size") ?? [],
     );
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
+    if (!r.ok) return imageFailure(c, r.error);
     return imageBody(c, r.value, "private, max-age=3600");
   });
 }

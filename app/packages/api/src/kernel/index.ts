@@ -7,6 +7,7 @@ export {
   answeredFailure,
   body,
   imageBody,
+  imageFailure,
   keyMissing,
   reply,
   streamQuery,

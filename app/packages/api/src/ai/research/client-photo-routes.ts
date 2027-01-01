@@ -1,6 +1,6 @@
 import { aiMeasurementPhoto, type AiLogStore, type PhotoSource } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, imageBody, statusFor } from "../../kernel";
+import { imageBody, imageFailure } from "../../kernel";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /**
@@ -23,7 +23,7 @@ export function clientPhotoRoutes(
       measurementId: c.req.param("id"),
       now: clock(),
     });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
+    if (!r.ok) return imageFailure(c, r.error);
     return imageBody(c, r.value, "no-store");
   });
   return client;

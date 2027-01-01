@@ -43,6 +43,7 @@ import {
 import { wishZoneUsageFor } from "./wishlist";
 import { equipmentLocationUsageFor, equipmentZoneUsageFor } from "./equipment";
 import { bindFriends } from "./friends-bindings";
+import { readLaneScope } from "./media/read-lane";
 import {
   accountEtag,
   featureAccess,
@@ -114,6 +115,9 @@ function bindAccount(
 /** The protected routes of all modules behind the sign-in guard. */
 function bindApi(app: Hono, opt: AppOptions, reviewer: TokenVerifier, pool: Pool) {
   const features = featureAccess(pool, opt.features ?? ALL_FEATURES);
+  // The stored photo reads of a request are held until its answer has been sent (NFR-12, issue 3459). Registered before the
+  // ETag, so its leases end after the ETag has read the answer.
+  app.use("*", readLaneScope());
   // Every answer of the account may be asked again with its ETag (NFR-12, issue 1244); registered first, so it wraps all
   // protected routes and not the public health routes, which answer before it.
   app.use("*", accountEtag());

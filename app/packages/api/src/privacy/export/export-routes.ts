@@ -16,6 +16,7 @@ import {
   type AuthEnv,
   type UploadGate,
 } from "../../kernel";
+import { exemptFromReadLane } from "../../media/read-lane";
 import { NO_STORE } from "../unavailable-store";
 import {
   EXPORT_LIMITS,
@@ -75,6 +76,8 @@ export function exportRoutes(
 }
 
 async function exportArchive(c: Context<AuthEnv>, deps: ExportDeps): Promise<Response> {
+  // The archive holds its own weight in the upload gate (above), so its photo reads are not held a second time (NFR-12).
+  exemptFromReadLane();
   const account = c.get("account").id;
   if (deps.running.has(account)) return rateLimited(c, EXPORT_RETRY_AFTER_SECONDS);
   deps.running.add(account);

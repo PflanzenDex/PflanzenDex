@@ -10,7 +10,7 @@ import {
 } from "@pflanzendex/core";
 import type { IdempotencyPostgres } from "@pflanzendex/db";
 import type { Context, Hono } from "hono";
-import { body, errorBody, imageBody, statusFor, write, type AuthEnv } from "../kernel";
+import { body, errorBody, imageBody, imageFailure, write, type AuthEnv } from "../kernel";
 
 /** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
 const STORAGE_UNAVAILABLE = 502;
@@ -72,7 +72,7 @@ export function plantPhotoRoute(routes: Hono<AuthEnv>, photo: PlantPhotoRoute): 
       entryId: c.req.param(photo.entry) ?? "",
       sizes: c.req.queries("size") ?? [],
     });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
+    if (!r.ok) return imageFailure(c, r.error);
     return imageBody(c, r.value, "private, max-age=3600");
   });
 }
