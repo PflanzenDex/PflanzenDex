@@ -1,10 +1,15 @@
 import type { AccountData } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthEnv } from "./auth-env";
 import type { DeadlineLimits } from "./body-deadline";
-import { uploadGate } from "./upload-gate";
-import { createUploadGate, UPLOAD_RETRY_AFTER_SECONDS, type UploadGate } from "./upload-queue";
+import { bodyWeight, uploadGate } from "./upload-gate";
+import {
+  createUploadGate,
+  UPLOAD_RETRY_AFTER_SECONDS,
+  UPLOAD_WAIT_MS,
+  type UploadGate,
+} from "./upload-queue";
 
 // Budget 100, one account at most 40: a weight of 30 is a normal reservation, 60 a large one.
 const gate = () => createUploadGate({ budget: 100, accountShare: 40, waitMs: 40 });
@@ -29,8 +34,17 @@ const trickle = (gap: number) => {
   });
 };
 
-const post = (path: string, body: ReadableStream<Uint8Array>) =>
-  new Request(`http://test${path}`, { method: "POST", body, duplex: "half" } as RequestInit);
+const post = (
+  path: string,
+  body: ReadableStream<Uint8Array>,
+  headers: Record<string, string> = {},
+) =>
+  new Request(`http://test${path}`, {
+    method: "POST",
+    body,
+    duplex: "half",
+    headers,
+  } as RequestInit);
 
 /** An app whose photo-like routes hold `weight` bytes with the given deadlines; `seen` records the held bytes. */
 function app(
@@ -143,5 +157,112 @@ describe("NFR-12 a held body that stalls or trickles gives its bytes back and is
     expect(second.status).toBe(429);
     expect(second.headers.get("retry-after")).toBe("1");
     expect(g.held()).toBe(0);
+  });
+});
+
+const MIB = 1024 * 1024;
+
+/** The headers of an upload that declares 15 MiB. */
+const DECLARED = { "content-length": String(15 * MIB) };
+
+/** A body of one chunk with the text, then the end. */
+const once = (text: string) =>
+  new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(new TextEncoder().encode(text));
+      c.close();
+    },
+  });
+
+/** A route that holds the bytes its body declares, or 15 MiB when the length is unknown (bodyWeight, NFR-12). */
+function shared(g: UploadGate) {
+  const routes = new Hono<AuthEnv>();
+  routes.use("*", async (c, next) => {
+    c.set("account", { id: "a", data: {} as AccountData });
+    await next();
+  });
+  routes.post(
+    "/up",
+    uploadGate((c) => bodyWeight(c, { factor: 1, largest: 15 * MIB }), { gate: g }),
+    async (c) => {
+      const bytes = await c.req.arrayBuffer();
+      return c.json({ size: bytes.byteLength });
+    },
+  );
+  return routes;
+}
+
+/**
+ * Moves the fake clock from timer to timer until `done()` holds; returns the elapsed ms, or Infinity when `done()`
+ * does not hold within `limitMs`.
+ */
+async function elapsedUntil(done: () => boolean, limitMs: number): Promise<number> {
+  const start = Date.now();
+  for (let steps = 0; steps < 10_000 && !done(); steps += 1) {
+    if (Date.now() - start >= limitMs) break;
+    await vi.advanceTimersToNextTimerAsync();
+  }
+  return done() ? Date.now() - start : Number.POSITIVE_INFINITY;
+}
+
+/**
+ * Three trickling uploads of one account hold its share (45 MiB, the account share of the gate), and a fourth upload of
+ * that account waits behind them. The queue outlasts a stall here (200 s), so the answer shows when the share is given
+ * back: the fourth is admitted when the first receive window has passed.
+ */
+async function stallsHoldTheShare(headers: Record<string, string>) {
+  const g = createUploadGate({ waitMs: 200_000 });
+  const routes = shared(g);
+  const stalls = [1, 2, 3].map(() => routes.request(post("/up", trickle(5_000), headers)));
+  const fourth = routes.request(post("/up", once("abc")));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(g.held()).toBe(45 * MIB);
+  expect(g.waiting()).toBe(1);
+  const admitted = await elapsedUntil(() => g.waiting() === 0, 200_000);
+  const answers = await Promise.all([...stalls, fourth]);
+  return { admitted, statuses: answers.map((r) => r.status), held: g.held() };
+}
+
+describe("NFR-12 a trickling upload gives its share back at the end of its first receive window", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("NFR-12 three trickling uploads that declare 15 MiB hold the account share, and a fourth is admitted at 30 s, not after 180 s", async () => {
+    const r = await stallsHoldTheShare(DECLARED);
+    expect(r.admitted).toBe(30_000);
+    expect(r.statuses).toEqual([429, 429, 429, 200]);
+    expect(r.held).toBe(0);
+  });
+
+  it("NFR-12 three trickling uploads without a declared length hold the account share, and a fourth is admitted at 30 s, not after 180 s", async () => {
+    const r = await stallsHoldTheShare({});
+    expect(r.admitted).toBe(30_000);
+    expect(r.statuses).toEqual([429, 429, 429, 200]);
+    expect(r.held).toBe(0);
+  });
+
+  it("NFR-12 a queued upload that gives up at the 20 s queue wait is admitted on its retry, once the first receive window has passed", async () => {
+    const g = createUploadGate();
+    const routes = shared(g);
+    const stalls = [1, 2, 3].map(() => routes.request(post("/up", trickle(5_000), DECLARED)));
+    await vi.advanceTimersByTimeAsync(0);
+    const queued = Promise.resolve(routes.request(post("/up", once("abc"))));
+    let answered = false;
+    void queued.then(() => {
+      answered = true;
+    });
+    expect(await elapsedUntil(() => answered, 60_000)).toBe(UPLOAD_WAIT_MS);
+    const refused = await queued;
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get("retry-after")).toBe(String(UPLOAD_RETRY_AFTER_SECONDS));
+    await vi.advanceTimersByTimeAsync(UPLOAD_RETRY_AFTER_SECONDS * 1_000);
+    expect(g.held()).toBe(0);
+    const retry = await routes.request(post("/up", once("abc")));
+    expect(retry.status).toBe(200);
+    expect((await Promise.all(stalls)).map((r) => r.status)).toEqual([429, 429, 429]);
   });
 });

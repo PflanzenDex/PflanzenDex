@@ -110,8 +110,9 @@ interface Hold<E extends AuthEnv> {
 }
 
 /**
- * Reserves the bytes of `ask` and runs the handler with them held. A body that does not arrive within its deadline
- * is refused as a full gate refuses, also when the handler swallowed the read error.
+ * Reserves the bytes of `ask` and runs the handler with them held. A body that stalls, trickles below its receive
+ * window (NFR-12, issue 3482) or does not arrive within its total limit is refused as a full gate refuses, also when
+ * the handler swallowed the read error.
  */
 async function holdRequest<E extends AuthEnv>(c: Context<E>, next: Next, ask: Ask, h: Hold<E>) {
   const admission = await h.gate.admit(ask.account, ask.bytes, c.req.raw.signal);
@@ -120,7 +121,9 @@ async function holdRequest<E extends AuthEnv>(c: Context<E>, next: Next, ask: As
   const guard =
     ask.source === null
       ? undefined
-      : guardBody(ask.source, { idleMs: h.limits.idleMs, totalMs }, () => admission.release());
+      : guardBody(ask.source, { idleMs: h.limits.idleMs, totalMs, window: h.limits.window }, () =>
+          admission.release(),
+        );
   if (guard !== undefined) withBody(c, guard.stream);
   HOLDING.add(c);
   try {
