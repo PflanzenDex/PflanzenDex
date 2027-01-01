@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { DEFAULT_AUTHOR, FIXABLE_JOBS } from "./jobs.mjs";
 import { publishRun } from "./publish.mjs";
+import { oneLine } from "./report.mjs";
 
 /** Runs a command with an argument array, never through a shell; a spawn failure counts as exit 1. */
 function run(file, args, options = {}) {
@@ -91,7 +92,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       process.exitCode = code;
     })
     .catch((error) => {
-      process.stderr.write(`publish failed: ${error.message}\n`);
+      process.stderr.write(`publish failed: ${oneLine(error.message)}\n`);
       process.exitCode = 1;
     });
 }

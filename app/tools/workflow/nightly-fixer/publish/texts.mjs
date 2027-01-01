@@ -6,6 +6,8 @@ const FIX_MODEL = "claude-sonnet-5-6";
 /** GitHub accepts 65,536 characters in an issue body; the publish job stays well under it (bytes, not characters). */
 const BODY_LIMIT_BYTES = 60_000;
 const REASON_LIMIT = 500;
+/** A patch can name thousands of files, and each refused one is a reason; the issue shows the first ones and a count. */
+const REASONS_SHOWN = 20;
 const ARTIFACT = (runId) => `nightly-fixer-${runId}`;
 
 export const branchOf = (runId, job) => `fix/nightly-${runId}-${job}`;
@@ -29,7 +31,10 @@ function renderIssue(ctx, item, { note, reasons, diff, kind, truncated }) {
   ];
   if (reasons.length > 0) {
     // The reasons hold paths and the agent's words: one fence keeps a link, a mention or a closing keyword inert.
-    const lines = reasons.map((reason) => neutralise(capped(reason, REASON_LIMIT)));
+    const lines = reasons
+      .slice(0, REASONS_SHOWN)
+      .map((reason) => neutralise(capped(reason, REASON_LIMIT)));
+    if (reasons.length > REASONS_SHOWN) lines.push(`and ${reasons.length - REASONS_SHOWN} more`);
     parts.push("", "## Why no pull request", "", fence(lines.join("\n")));
   }
   if (diff !== null) {
@@ -94,9 +99,9 @@ export function pullRequestBody(ctx, item, issue) {
     "",
     `The nightly run ${ctx.runId} on dev failed the job \`${item.job}\`. The nightly fixer (${FIX_MODEL}) proposed this change without supervision, from the text of the failed log. Whoever merges it reviews the diff first. The gates of this pull request check it. [skip-changelog]`,
     "",
-    "Cause, from the fixer:",
-    "",
-    fence(neutralise(item.cause)),
+    // The agent's words stay in the issue: the deploy and the migration number read markers such as `[deploy-test]` from
+    // a pull request body, inside a fence too.
+    `The cause and the log excerpt are in issue #${issue}.`,
     "",
     "## Test evidence",
     "",

@@ -3,7 +3,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loginOf } from "../jobs.mjs";
+import { isAppAuthor, loginOf } from "../jobs.mjs";
+import { oneLine } from "../report.mjs";
 
 // The issue CLI of the checkout this script runs from (head_sha, a dev commit). It is never read from a fixer worktree
 // or from the patch, because the app token is in the environment of that process.
@@ -14,13 +15,19 @@ export const BOT_EMAIL = "pflanzendex-agent[bot]@users.noreply.github.com";
 // Only gh, the issue CLI and the push get it.
 export const LOCAL_ENV = Object.freeze({ GH_TOKEN: "" });
 
-/** True when the author is the fixer's bot, with or without the "app/" and "[bot]" forms. */
-export const isBot = (ctx, author) => loginOf(author) === loginOf(ctx.author);
+/**
+ * True when a comment's author is the fixer's bot. gh gives a comment's author without the "app/" form, so a person with
+ * the same login would pass; all it could do is stop one flake comment. Issues and pull requests use isAppAuthor.
+ */
+export const isCommentBot = (ctx, author) => loginOf(author) === loginOf(ctx.author);
 
-/** A publish step that failed; the job goes red and names the step (P-10). */
+/**
+ * A publish step that failed; the job goes red and names the step (P-10). The message can hold a path from the patch, so
+ * it stays on one line: a line of its own that starts with `::` would be a workflow command.
+ */
 export class PublishError extends Error {
   constructor(message) {
-    super(message);
+    super(oneLine(message));
     this.name = "PublishError";
   }
 }
@@ -75,7 +82,7 @@ export async function listFixerIssues(ctx) {
     "--json",
     "number,title,body,author,state",
   ]);
-  return JSON.parse(result.stdout).filter((issue) => isBot(ctx, issue.author));
+  return JSON.parse(result.stdout).filter((issue) => isAppAuthor(issue.author, ctx.author));
 }
 
 export async function rollingIssue(ctx) {
@@ -123,7 +130,9 @@ export async function branchHasPr(ctx, branch) {
     "--json",
     "number,isCrossRepository,author",
   ]);
-  return JSON.parse(result.stdout).some((pr) => !pr.isCrossRepository && isBot(ctx, pr.author));
+  return JSON.parse(result.stdout).some(
+    (pr) => !pr.isCrossRepository && isAppAuthor(pr.author, ctx.author),
+  );
 }
 
 /**

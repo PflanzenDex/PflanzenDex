@@ -3,7 +3,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { endsWithLine, endsWithLines } from "../jobs.mjs";
-import { commentsOf, createIssue, gh, isBot, rollingIssue } from "./github.mjs";
+import { commentsOf, createIssue, gh, isCommentBot, rollingIssue } from "./github.mjs";
 import { flakeComment, flakeIssueBody } from "./texts.mjs";
 
 /** The flake rows of one run: a comment on the open nightly issue, or a flake issue when there is none. */
@@ -25,7 +25,7 @@ async function commentOnRolling(ctx, { flakes, rolling }) {
   const runLine = `Nightly-fixer-run: ${ctx.runId}`;
   const comments = await commentsOf(ctx, rolling.number);
   const seen = comments.some(
-    (comment) => isBot(ctx, comment.author) && endsWithLine(comment.body, runLine),
+    (comment) => isCommentBot(ctx, comment.author) && endsWithLine(comment.body, runLine),
   );
   if (!seen) {
     const file = join(ctx.scratch, "flake-comment.md");

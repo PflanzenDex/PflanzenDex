@@ -21,7 +21,7 @@ const TOKENS = [
 ];
 
 /** One line, whatever the agent wrote: a line break would start a new line of the log, where a workflow command can sit. */
-function oneLine(text) {
+export function oneLine(text) {
   return String(text).replace(/\r/g, "\\r").replace(/\n/g, "\\n");
 }
 

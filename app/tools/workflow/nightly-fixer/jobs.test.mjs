@@ -7,6 +7,7 @@ import {
   buildPlan,
   checkRun,
   classifyJobName,
+  isAppAuthor,
   markerLines,
   markerOf,
   NIGHTLY_WORKFLOW_PATH,
@@ -97,6 +98,18 @@ test("US-QG-02: a failed job whose fix issue of the same run is still open gets 
 
 test("US-QG-02: an issue by another author does not block a fix", () => {
   const issues = [{ number: 11, author: "someone-else", body: markerLines("e2e", 70)[0] }];
+  assert.deepEqual(planFixes({ failed: ["e2e"], issues, author: BOT }), {
+    fix: ["e2e"],
+    skipped: [],
+  });
+});
+
+test("US-QG-02: a person whose login is the App's bare name is not the bot, for an issue", () => {
+  assert.equal(isAppAuthor({ is_bot: true, login: "app/pflanzendex-agent" }, BOT), true);
+  assert.equal(isAppAuthor(BOT, BOT), true);
+  assert.equal(isAppAuthor({ login: "pflanzendex-agent" }, BOT), false);
+  assert.equal(isAppAuthor(undefined, BOT), false);
+  const issues = [{ number: 16, author: { login: "pflanzendex-agent" }, body: PAIR("e2e", 77) }];
   assert.deepEqual(planFixes({ failed: ["e2e"], issues, author: BOT }), {
     fix: ["e2e"],
     skipped: [],

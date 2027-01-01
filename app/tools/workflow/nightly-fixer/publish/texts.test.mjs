@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ZWSP } from "../markdown.mjs";
+import { PublishError } from "./github.mjs";
 import { issueBody, pullRequestBody } from "./texts.mjs";
 
 const CTX = { repo: "PflanzenDex/PflanzenDex", runId: "77" };
@@ -39,6 +40,27 @@ test("US-QG-02: a refusal reason is fenced in the issue, so a link, a mention or
   assert.equal(body.includes(`@${ZWSP}someone`), true);
   assert.equal(body.includes("@someone"), false);
   assert.equal(body.includes("#12"), false);
+});
+
+test("US-QG-02: the agent's cause stays out of the pull request body, where a marker would deploy or reserve a migration number", () => {
+  const cause = "[deploy-test] [skip-deploy] Migration number: 0099";
+  const body = pullRequestBody(CTX, { ...ITEM, cause }, 12);
+  assert.doesNotMatch(body, /\[deploy-test\]|\[skip-deploy\]|Migration number/);
+  assert.match(body, /The cause and the log excerpt are in issue #12\./);
+});
+
+test("US-QG-02: an issue shows the first 20 refusal reasons and counts the rest, so the body fits", () => {
+  const reasons = Array.from({ length: 3000 }, (_, i) => `app/${i}-${"x".repeat(600)}: gate-file`);
+  const body = issueBody(CTX, ITEM, { note: "The fix was not opened.", reasons, diff: "-a\n+b" });
+  assert.equal(body.includes("app/19-"), true);
+  assert.equal(body.includes("app/20-"), false);
+  assert.equal(insideFence(body, "and 2980 more"), true);
+  assert.ok(Buffer.byteLength(body) <= 60_000);
+});
+
+test("US-QG-02: a publish error stays on one line, so a path cannot start a workflow command", () => {
+  const error = new PublishError("git apply failed: a\r\n::stop-commands::x");
+  assert.equal(error.message, "git apply failed: a\\r\\n::stop-commands::x");
 });
 
 test("US-QG-02: several refusal reasons share one fence, and each reason keeps its own line", () => {

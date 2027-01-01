@@ -107,12 +107,21 @@ export function loginOf(author) {
   return normaliseLogin(typeof author === "string" ? author : author?.login);
 }
 
+/**
+ * True when the author is the App itself: gh writes `app/<name>` and the REST API `<name>[bot]` for an App. A plain
+ * `<name>` is a person's login, which anyone could register, so it never counts.
+ */
+export function isAppAuthor(author, app) {
+  const login = typeof author === "string" ? author : author?.login;
+  const name = normaliseLogin(app);
+  return login === `app/${name}` || login === `${name}[bot]`;
+}
+
 /** Decides which failed jobs get a fix attempt: a job with an open issue of the fixer is skipped. */
 export function planFixes({ failed, issues, author = DEFAULT_AUTHOR }) {
   const mine = issues.filter(
     (issue) =>
-      loginOf(issue.author) === loginOf(author) &&
-      (issue.state === undefined || issue.state === "OPEN"),
+      isAppAuthor(issue.author, author) && (issue.state === undefined || issue.state === "OPEN"),
   );
   const fix = [];
   const skipped = [];
