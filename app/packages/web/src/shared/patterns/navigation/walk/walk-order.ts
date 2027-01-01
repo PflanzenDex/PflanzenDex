@@ -18,5 +18,14 @@ export function walkOrderOf(state: unknown): readonly string[] {
   return Array.isArray(order) && order.every((id) => typeof id === "string") ? order : NO_ORDER;
 }
 
+/**
+ * The mark an entry of the same page keeps when it is replaced or pushed (a sheet's entry, a closed notice), so the walk
+ * goes on there; nothing for a page without an order.
+ */
+export const walkMarks = (state: unknown): Record<string, unknown> => {
+  const order = walkOrderOf(state);
+  return order.length > 0 ? walkState(order) : {};
+};
+
 /** The id of the row of an entry in its list: a Back from the walk gives the last shown row the focus. */
 export const walkRowId = (id: string): string => `walk-row-${id}`;

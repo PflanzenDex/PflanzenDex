@@ -132,6 +132,7 @@ export function ArchivedPlantPage(props: {
       title={plantNameText(titleOf(entry), entry.speciesLatinName)}
       back={{ label: t("back"), onBack }}
       {...(actions ? { actions } : {})}
+      metaLine={props.steps && !titleIsSpecies(entry) ? titleOf(entry) : undefined}
     >
       <Facts entry={entry} access={props.access} />
       {onReason && <ArchiveReasonSelect value={entry.archivedReason} onChange={onReason} />}

@@ -1,4 +1,5 @@
 // A leaf module: the navigation in the first load reads it, so it brings neither the pages nor their texts along (DS-08).
+import { walkMarks } from "../walk/walk-order";
 
 /**
  * History state of an entry the app pushed for a page: the chevron then goes back. Browsers also record the position of an
@@ -30,9 +31,10 @@ export const isBesideList = (state: unknown): boolean =>
   (state as Record<string, unknown> | null)?.[BESIDE_LIST] === true;
 /**
  * The history state of a writer that keeps the focus on the entry it replaces (`keepFocus`): an entry beside its list keeps
- * its mark with the focus, so the page stays beside its list after the write.
+ * its mark with the focus, so the page stays beside its list after the write, and a walked page keeps its order (US-QS-34).
  */
 export const keptFocus = (state: unknown): Record<string, unknown> => ({
   keepFocus: true,
   ...(isBesideList(state) ? { [BESIDE_LIST]: true } : {}),
+  ...walkMarks(state),
 });

@@ -9,8 +9,8 @@ import type { Walk } from "../use-walk";
  * its bar, and it is where the inline forms report unsaved input, so a step asks first (SG-FORM-06). It adds no box.
  */
 export function WalkArea({ walk, children }: { walk: Walk; children: ReactNode }) {
-  const { box, listed, step, guard, asking, stay, discard } = walk;
-  useAreaSwipe(box, { active: () => listed, onStep: (way) => step(way, false) });
+  const { box, listed, held, step, guard, asking, stay, discard } = walk;
+  useAreaSwipe(box, { active: () => listed && !held, onStep: (way) => step(way, false) });
   return (
     <LayerGuardContext.Provider value={guard}>
       <div ref={box} className="contents">

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import type { Walk } from "@/shared/patterns/navigation/walk/use-walk";
 import { WalkStep } from "@/shared/patterns/navigation/walk/walk-step/walk-step";
@@ -7,14 +7,10 @@ import table from "./plant-page.de.json";
 
 const t = texts(table);
 
-/**
- * "Vorherige Pflanze" and "Nächste Pflanze" (US-QS-34) as one item of the bar, together with what stands before them, so
- * the bar keeps its two items (SG-HEAD-05).
- */
-function PlantSteps({ walk, before }: { walk: Walk; before?: ReactNode }) {
+/** "Vorherige Pflanze" and "Nächste Pflanze" (US-QS-34) as one item of the bar, so the bar keeps its two (SG-HEAD-05). */
+function PlantSteps({ walk }: { walk: Walk }) {
   return (
     <div className="flex items-center">
-      {before}
       <WalkStep
         way="previous"
         label={t("walk.previous")}
@@ -34,18 +30,23 @@ function PlantSteps({ walk, before }: { walk: Walk; before?: ReactNode }) {
 }
 
 /**
- * The items of the bar of a plant page: the steps of the walk before the page's own last item ("Mehr"), and what stood
- * before that ("Rückgängig") with the steps. Without an order the page keeps its own items.
+ * The items of the bar of a plant page: the steps of the walk before the page's own item ("Mehr"). Without an order the page
+ * keeps its own items, and so it does while the steps stand back (`held`): "Rückgängig" has their room, as a title row at
+ * 360 px holds no title beside both (SG-HEAD-04).
  */
 export function barActions(
   own: PageActions | undefined,
   walk: Walk | undefined,
 ): PageActions | undefined {
-  if (!walk?.listed) return own;
+  if (!walk?.listed || walk.held) return own;
   const last = own?.at(-1);
-  const before = own && own.length > 1 ? own[0] : null;
-  const steps = <PlantSteps key="walk" walk={walk} before={before} />;
+  const steps = <PlantSteps key="walk" walk={walk} />;
   return last ? [steps, last] : [steps];
+}
+
+/** The marker that a bar with the steps may cut: the page shows it uncut as its first line (SG-TYPE-05). */
+export function markerLine(walk: Walk, marker: string | null): string | undefined {
+  return walk.listed && marker ? marker : undefined;
 }
 
 /** The live region says which plant shows after a step. */

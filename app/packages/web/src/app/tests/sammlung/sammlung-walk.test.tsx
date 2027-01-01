@@ -70,12 +70,41 @@ const archived = (id: string, name: string) => ({
 });
 const ARCHIVED = [archived("8", "Alte Yucca"), archived("9", "Alter Ficus")];
 
-function stubServer() {
+/**
+ * A first page of only `limit` plants for every location and an end of the list that never comes near, so no further part
+ * is asked for (FR-BES-23). The location `waiting` never answers.
+ */
+function stubParts(cards: readonly SpecimenCard[], limit: number, waiting?: string) {
+  stubServer(cards);
+  const whole = globalThis.fetch;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn<typeof fetch>(async (url, init) => {
+      const u = new URL(String(url));
+      const location = u.searchParams.get("location");
+      if (u.pathname === "/specimens/cards" && location !== null) {
+        if (location === waiting) return new Promise<Response>(() => undefined);
+        u.searchParams.set("limit", String(limit));
+      }
+      return whole(u, init);
+    }),
+  );
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+}
+
+function stubServer(cards: readonly SpecimenCard[] = CARDS) {
   vi.stubGlobal(
     "fetch",
     vi.fn<typeof fetch>(async (url) => {
       const u = new URL(String(url));
-      const own = answerCardRead(u, CARDS);
+      const own = answerCardRead(u, cards);
       if (own) return own;
       const path = u.pathname;
       if (path === "/locations")
@@ -244,6 +273,33 @@ describe(
       expect(atEnd(next())).toBe(true);
       await back();
       await focusedRow("Alter Ficus");
+    });
+
+    it("US-QS-34 a step never jumps over a plant that is not loaded: such a location ends the walk", async () => {
+      // "Flur" holds 2, 5 and 6, of which only 2 and 5 are there.
+      stubParts([...CARDS, card("5", "Flur"), card("6", "Flur")], 2);
+      renderAt("/collection?view=plants&group=location");
+      // The plants after the gap keep their walk; the first of them has none before it.
+      await open("Pflanze 1");
+      expect(atEnd(previous())).toBe(true);
+      await userEvent.click(next());
+      await userEvent.click(next());
+      expect(title()).toContain("Pflanze 4");
+      expect(atEnd(next())).toBe(true);
+      await back();
+      // Before the gap the walk ends at the last loaded plant of the location.
+      await open("Pflanze 2");
+      expect(atEnd(previous())).toBe(true);
+      await userEvent.click(next());
+      expect(title()).toContain("Pflanze 5");
+      expect(atEnd(next())).toBe(true);
+    });
+
+    it("US-QS-34 a location that still loads ends the walk too", async () => {
+      stubParts(CARDS, 100, "Wohnzimmer");
+      renderAt("/collection?view=plants&group=location");
+      await open("Pflanze 2");
+      expect(atEnd(next())).toBe(true);
     });
   },
 );

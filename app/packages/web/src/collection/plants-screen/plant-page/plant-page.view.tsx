@@ -20,7 +20,7 @@ import table from "./plant-page.de.json";
 import { usePlantTab } from "./use-plant-tab";
 import { useArchiveAction } from "./use-archive-action";
 import { MarkUndoRefusal, plantActions } from "./plant-page.mark-undo";
-import { barActions, useShownInWalk } from "./plant-page.walk";
+import { barActions, markerLine, useShownInWalk } from "./plant-page.walk";
 
 const t = texts(table);
 const layers = texts(plantLayers);
@@ -57,6 +57,7 @@ export function PlantView(props: PlantPageProps & { note: PlantNote; back: Back;
       title={plantNameText(card.name, card.speciesLatinName)}
       back={back}
       {...(actions ? { actions } : {})}
+      metaLine={markerLine(walk, card.marker)}
     >
       <PageSections>
         <QuickActions

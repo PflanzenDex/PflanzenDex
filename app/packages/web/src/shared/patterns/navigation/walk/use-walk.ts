@@ -17,6 +17,11 @@ export type WalkOptions = {
   address: (id: string) => string;
   /** No neighbours here, such as on a sub-page of the page. */
   off?: boolean;
+  /**
+   * The steps stand back for a moment, such as while "Rückgängig" has their room in the bar: no controls and, as a swipe needs
+   * a visible control (SG-TOUCH-03), no swipe. The page stays a walked one (`listed`).
+   */
+  held?: boolean;
   /** The query parameters a neighbour keeps, such as the chosen tab; every other part of the address is dropped. */
   keep?: readonly string[];
 };
@@ -113,7 +118,7 @@ function useSayArrival(id: string) {
  * returns to the list, which then gives the row of the last shown page the focus (`walkRowId`). Without an order there are
  * no neighbours. Use it with `WalkArea` (swipe and question) and `WalkStep` (the controls of the bar).
  */
-export function useWalk({ id, address, off = false, keep = [] }: WalkOptions) {
+export function useWalk({ id, address, off = false, held = false, keep = [] }: WalkOptions) {
   const location = useLocation();
   const navigate = useNavigate();
   const order = useWalkOrder();
@@ -147,6 +152,7 @@ export function useWalk({ id, address, off = false, keep = [] }: WalkOptions) {
 
   return {
     listed: at >= 0,
+    held,
     previous,
     next,
     step,

@@ -21,6 +21,7 @@ import { FeaturesProvider } from "@/shared/data";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { LayerHost, useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import {
   discardInput,
   keepEditing,
@@ -121,10 +122,23 @@ const opened = (id: string, order: readonly string[] = ORDER, search = ""): Init
   state: walkState(order, pushedState()),
 });
 
-type Setup = { extra?: Extra; at?: InitialEntry[]; dir?: "rtl"; cards?: SpecimenCard[] };
+type Setup = {
+  extra?: Extra;
+  at?: InitialEntry[];
+  dir?: "rtl";
+  cards?: SpecimenCard[];
+  /** Props that change while the page shows, from a hook of the test. */
+  useMore?: () => Extra;
+};
 
-function show({ extra = {}, at = [LIST, opened("e1")], dir, cards = CARDS }: Setup = {}) {
-  const screenOf = (plantId?: string) => (
+function show({
+  extra = {},
+  at = [LIST, opened("e1")],
+  dir,
+  cards = CARDS,
+  useMore = () => ({}),
+}: Setup = {}) {
+  const screenOf = (plantId?: string, more: Extra = {}) => (
     <LayerHost>
       <PlantsScreen
         cards={cards}
@@ -141,11 +155,13 @@ function show({ extra = {}, at = [LIST, opened("e1")], dir, cards = CARDS }: Set
         slots={SLOTS}
         {...(plantId ? { plantId } : {})}
         {...extra}
+        {...more}
       />
     </LayerHost>
   );
   function PlantRoute() {
-    return screenOf(useParams()["pageId"]);
+    const more = useMore();
+    return screenOf(useParams()["pageId"], more);
   }
   const main: ReactNode = (
     <main id="inhalt">
@@ -354,6 +370,108 @@ describe("US-QS-34 the neighbours of the plant page", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Zurück/ }));
     expect(step()).toBe("POP");
     expect(address()).toBe(ARCHIVE_PATH);
+  });
+});
+
+describe("US-QS-34 a write on the plant page keeps the order of the list", () => {
+  /** A control that opens a sheet which no part of the page has: the frame says so (US-QS-32). */
+  function Opener() {
+    const layer = useLayer("gibt-es-nicht");
+    return (
+      <button type="button" onClick={() => layer.openLayer()}>
+        Blatt öffnen
+      </button>
+    );
+  }
+  // The page asks for its repot plan. It gets an answer at once: the notice waits while anything loads, and a request to
+  // a host that does not exist can take seconds to fail.
+  beforeEach(notFound);
+  /** The notice shows once the page has stood still for a while, so the wait is longer than a test's usual one. */
+  const close = async () =>
+    userEvent.click(await screen.findByRole("button", { name: "Schließen" }, { timeout: 9000 }));
+
+  it("US-QS-34 closing the notice of a sheet that does not exist leaves the controls", async () => {
+    const extra = { slots: { ...SLOTS, history: () => <Opener /> } };
+    show({ extra, at: [LIST, opened("e1", ORDER, "?tab=verlauf")] });
+    await userEvent.click(screen.getByRole("button", { name: "Blatt öffnen" }));
+    expect(address()).toContain("sheet=gibt-es-nicht");
+    await close();
+    // The close drops the parts a layer owns, the plant's tab among them (`LAYER_PARTS`).
+    expect(address()).toBe(plant("e1"));
+    await userEvent.click(next());
+    expect(address()).toBe(plant("e2"));
+  }, 15_000);
+
+  it("US-QS-34 also when the entry itself names that sheet", async () => {
+    show({ at: [LIST, opened("e1", ORDER, "?sheet=gibt-es-nicht")] });
+    await close();
+    expect(address()).toBe(plant("e1"));
+    expect(next()).toBeTruthy();
+  }, 15_000);
+
+  it("US-QS-34 a change of tab keeps the order", async () => {
+    show();
+    await userEvent.click(screen.getByRole("tab", { name: "Pflege" }));
+    await userEvent.click(next());
+    expect(address()).toBe(plant("e2", "?tab=pflege"));
+  });
+});
+
+describe("US-QS-34 SG-TYPE-05 the marker that the bar may cut stands uncut in the page", () => {
+  const MARKER = "Südfenster neben dem Regal";
+  const marked = { ...card("e1", `Aloe vera – ${MARKER}`), marker: MARKER };
+  const cards = [marked, card("e2", "Bogen"), card("e3", "Clivia")];
+  const line = (text = MARKER) => screen.queryByText(text, { selector: "p" });
+
+  it("US-QS-34 a walked page with a marker opens with it, before the quick actions, and no heading", async () => {
+    show({ cards, extra: { onMeasure: vi.fn() } });
+    const found = line();
+    expect(found).toBeTruthy();
+    const measure = screen.getByRole("button", { name: /^Messen/ });
+    const after = found?.compareDocumentPosition(measure) ?? 0;
+    expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: MARKER })).toBeNull();
+    await userEvent.click(next());
+    expect(line()).toBeNull();
+    await userEvent.click(previous());
+    expect(line()).toBeTruthy();
+    await waitFor(() => expect(said()).toContain(MARKER));
+  });
+
+  it("US-QS-34 a page without a list has no such line", () => {
+    show({ cards, at: [plant("e1")] });
+    expect(line()).toBeNull();
+  });
+
+  it("US-QS-34 the archived page shows its own name in the same place while it walks", () => {
+    const extra = { archived: [ARCHIVED] };
+    show({ extra, at: [LIST, opened("e9", ["e1", "e9"])] });
+    expect(line("Alter Ficus")).toBeTruthy();
+    cleanup();
+    show({ extra, at: [plant("e9")] });
+    expect(line("Alter Ficus")).toBeNull();
+  });
+
+  it("US-QS-34 SG-TOUCH-03 while Rückgängig has the room of the steps there are none and no swipe", async () => {
+    const useMore = (): Extra => {
+      const [offered, setOffered] = useState(true);
+      const markUndo = {
+        offered: (id: string) => offered && id === "e1",
+        refusal: () => null,
+        busy: false,
+        takeBack: () => setOffered(false),
+      };
+      return { markUndo };
+    };
+    show({ cards, useMore });
+    noControls();
+    expect(line()).toBeTruthy();
+    swipeSideways(screen.getByRole("heading", { level: 1 }), "left");
+    expect(address()).toBe(plant("e1"));
+    await userEvent.click(screen.getByRole("button", { name: /Rückgängig/ }));
+    expect(next()).toBeTruthy();
+    swipeSideways(screen.getByRole("heading", { level: 1 }), "left");
+    expect(address()).toBe(plant("e2"));
   });
 });
 

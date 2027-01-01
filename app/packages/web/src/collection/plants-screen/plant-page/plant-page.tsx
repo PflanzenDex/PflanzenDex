@@ -126,6 +126,8 @@ export function PlantPage(props: PlantRouteProps) {
     id: props.id,
     address: plantAddress,
     off: sub !== null,
+    // "Rückgängig" has the room of the steps while it stands (US-BES-03).
+    held: props.markUndo?.offered(props.id) === true,
     keep: [PLANT_TAB_PARAM],
   });
   return (
