@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from "react-router";
 import type { Species, Specimen } from "@pflanzendex/core";
 import {
   CollectionPage,
@@ -12,7 +13,9 @@ import { PokedexPage } from "@/pokedex";
 import { WishlistPage, type WishOnTheWay, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
 import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
+import { plantIdOfPath } from "@/shared/patterns/navigation/navigation/navigation";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import { belowIs } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import type { ReportActions } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import { useQueryClient } from "@/shared/data";
 import { plantSlots } from "../plant-slots/plant-slots";
@@ -101,16 +104,7 @@ export function ModeBody(p: ModeProps) {
   if (p.view === MODE.species)
     return <PokedexPage api={api} token={token} host={host} onAdd={addOf(p)} />;
   if (p.onReference) return <LightReferencePage api={api} token={token} />;
-  if (p.managing)
-    return (
-      <FullView
-        headingId="light-title"
-        title={t("manage.title")}
-        back={{ label: t("manage.back"), onBack: p.onCloseManage }}
-      >
-        <LightPage api={api} token={token} hosted />
-      </FullView>
-    );
+  if (p.managing) return <ManageView api={api} token={token} onClose={p.onCloseManage} />;
   const plants =
     p.group === GROUP.phase ? (
       <CarePhasesPage api={api} token={token} host={host} onAdd={addOf(p)} />
@@ -138,6 +132,29 @@ export function ModeBody(p: ModeProps) {
         </FormGuard>
       ) : null}
     </>
+  );
+}
+
+/**
+ * "Standorte und Lichtzonen" with its way back. Opened from the page of a plant, the chevron names the plant and takes the
+ * step of system Back (SG-HEAD-04, SG-NAV-05, issue 3477); from anywhere else it closes to the Sammlung.
+ */
+function ManageView({ api, token, onClose }: { api: string; token: Token; onClose: () => void }) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const toPlant = belowIs(state, (pathname) => plantIdOfPath(pathname) !== null);
+  return (
+    <FullView
+      headingId="light-title"
+      title={t("manage.title")}
+      back={
+        toPlant
+          ? { label: t("manage.back.plant"), onBack: () => void navigate(-1) }
+          : { label: t("manage.back"), onBack: onClose }
+      }
+    >
+      <LightPage api={api} token={token} hosted />
+    </FullView>
   );
 }
 
