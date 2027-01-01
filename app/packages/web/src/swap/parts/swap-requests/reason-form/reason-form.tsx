@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
+import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { Textarea } from "@/shared/ui/textarea";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -19,6 +21,8 @@ export function ReasonForm(props: {
 }) {
   const [text, setText] = useState("");
   const [missing, setMissing] = useState(false);
+  // Typed text asks before "Abbrechen" or a way off the page drops it (SG-FORM-06, issue 3511).
+  const { leave } = useUnsavedInput(text.trim() !== "");
   return (
     <Stack dense>
       <label className="text-sm font-semibold">
@@ -50,7 +54,13 @@ export function ReasonForm(props: {
         >
           {props.submit}
         </Button>
-        <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
+        <Button
+          type="button"
+          size="touch"
+          variant="plain"
+          onMouseDown={keepFieldWhilePressed}
+          onClick={() => leave(props.onCancel)}
+        >
           {t("reason.cancel")}
         </Button>
       </ControlRow>

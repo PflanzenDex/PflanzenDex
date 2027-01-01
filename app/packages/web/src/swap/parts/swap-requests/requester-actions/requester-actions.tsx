@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { OFFER_MODE_SWAP, type SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
+import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
+import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
+import { useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import type { Response } from "../../../../shared/data";
+import type { Response, SaveTap } from "../../../../shared/data";
 import {
   COUNTER_CHOICES_KEY,
   type CounterChoice,
@@ -23,7 +26,7 @@ export interface CounterEdit {
   token: () => Promise<string | undefined>;
   load: (token: string) => Promise<Response<readonly CounterChoice[]>>;
   /** Sends the whole counter-offer; `true` once it is written, and the choice then closes. */
-  onSend: (input: RequestInput) => Promise<boolean>;
+  onSend: (input: RequestInput, tap: SaveTap) => Promise<boolean>;
 }
 
 /**
@@ -56,7 +59,10 @@ function CounterChange(props: {
           initialText={s.proposal ? "" : (s.counterText ?? "")}
           choices={choices}
           busy={props.busy}
-          onSend={(input) => void counter.onSend(input).then((done) => done && props.onClose())}
+          onSend={(input, tap) =>
+            // A late delivery closes the choice only while it still shows what was sent (US-QS-32).
+            void counter.onSend(input, tap).then((done) => done && tap.stays() && props.onClose())
+          }
           onCancel={props.onClose}
         />
       )}
@@ -79,11 +85,14 @@ export function RequesterActions(props: {
   const { s, counter } = props;
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open) opener.current?.focus();
-    wasOpen.current = open;
-  }, [open]);
+  useReturnFocus(open, opener);
+  // Closing the choice by its button drops what was typed there too, so it asks first (SG-FORM-06, issue 3511).
+  const leave = useLayerLeave();
+  const toggle = () => {
+    if (props.busy) return;
+    if (open) leave(() => setOpen(false));
+    else setOpen(true);
+  };
   const title = swapTitle(s);
   const change = counter !== undefined && s.status === "requested" && s.mode === OFFER_MODE_SWAP;
   const editing = change && open;
@@ -99,7 +108,8 @@ export function RequesterActions(props: {
             aria-expanded={open}
             aria-disabled={props.busy || undefined}
             aria-label={t("swap.counterChangeAria", { title })}
-            onClick={() => !props.busy && setOpen(!open)}
+            onMouseDown={keepFieldWhilePressed}
+            onClick={toggle}
           >
             {t("swap.counterChange")}
           </Button>

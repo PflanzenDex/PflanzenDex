@@ -7,7 +7,7 @@ import {
   type SwapOverview,
   type SwapSide,
 } from "@pflanzendex/core";
-import { entityKey, useInvalidate, useWriteAction } from "../../../shared/data";
+import { entityKey, useInvalidate, useWriteAction, type OnBuffered } from "../../../shared/data";
 import { loadCounterChoices } from "../../api/exchange-api";
 import {
   answerSwap,
@@ -96,7 +96,7 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
       entityKey("swap", s.swapId, `answer:${a.action}`),
     );
   };
-  const handover = (marker: string | null) => {
+  const handover = (marker: string | null, onBuffered: OnBuffered) => {
     setHanded(null);
     void write.run(
       async (tk, opts) => {
@@ -110,14 +110,15 @@ function RequestBody(props: { s: SwapSide; api: string; token: Token; onWritten:
       },
       "",
       entityKey("swap", s.swapId, `handover:${marker}`),
+      onBuffered,
     );
   };
   const counter: CounterEdit = {
     token: props.token,
     load: useCallback((tk: string) => loadCounterChoices(api, tk), [api]),
-    onSend: (input) => {
+    onSend: (input, tap) => {
       setHanded(null);
-      return counterWrite(write, api, s, setHanded)(input);
+      return counterWrite(write, api, s, setHanded)(input, tap.onBuffered);
     },
   };
   return (

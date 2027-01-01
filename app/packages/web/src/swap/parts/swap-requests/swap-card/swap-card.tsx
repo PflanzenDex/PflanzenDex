@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useRef, useState, type Ref } from "react";
 import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ScientificLine } from "@/shared/species-name/species-name";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import type { OnBuffered } from "../../../../shared/data";
 import type { AnswerInput } from "../../../api/swaps-api";
 import { HandoverBox } from "../handover-box/handover-box";
 import { ReasonForm } from "../reason-form/reason-form";
@@ -23,6 +25,8 @@ function OpenButtons(props: {
   busy: boolean;
   onAccept: () => void;
   onMode: (m: Mode) => void;
+  declineButton: Ref<HTMLButtonElement>;
+  proposeButton: Ref<HTMLButtonElement>;
 }) {
   const { title } = props;
   return (
@@ -37,6 +41,7 @@ function OpenButtons(props: {
         {t("swap.accept")}
       </Button>
       <Button
+        ref={props.declineButton}
         type="button"
         variant="plain"
         className="flex-1"
@@ -46,6 +51,7 @@ function OpenButtons(props: {
         {t("swap.decline")}
       </Button>
       <Button
+        ref={props.proposeButton}
         type="button"
         variant="plain"
         className="w-full sm:w-auto"
@@ -58,34 +64,50 @@ function OpenButtons(props: {
   );
 }
 
+/** The reason of a decline (optional) or the proposal of something else (required), as its answer (US-SOZ-10). */
+function AnswerForm(props: {
+  decline: boolean;
+  busy: boolean;
+  onSend: (input: AnswerInput) => void;
+  onCancel: () => void;
+}) {
+  const { decline } = props;
+  return (
+    <ReasonForm
+      label={t(decline ? "swap.declineLabel" : "swap.proposeLabel")}
+      submit={t(decline ? "swap.declineSubmit" : "swap.proposeSubmit")}
+      required={!decline}
+      busy={props.busy}
+      onSend={(text) => {
+        if (!decline) props.onSend({ action: "propose", proposal: text });
+        else props.onSend(text ? { action: "decline", reason: text } : { action: "decline" });
+      }}
+      onCancel={props.onCancel}
+    />
+  );
+}
+
 /** The giver's actions on a request: accept, decline (reason optional), propose something else; cancel once accepted. */
 function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerInput) => void }) {
   const { s } = props;
   const [mode, setMode] = useState<Mode>(null);
+  // A closed form gives the focus back to the button that opened it (WCAG 2.4.3).
+  const declineButton = useRef<HTMLButtonElement>(null);
+  const proposeButton = useRef<HTMLButtonElement>(null);
+  useReturnFocus(mode === SWAP_ACTION_DECLINE, declineButton);
+  useReturnFocus(mode === SWAP_ACTION_PROPOSE, proposeButton);
   const title = swapTitle(s);
   const send = (input: AnswerInput) => {
     setMode(null);
     props.onAnswer(input);
   };
-  if (mode === SWAP_ACTION_DECLINE)
+  if (mode === SWAP_ACTION_DECLINE || mode === SWAP_ACTION_PROPOSE)
     return (
-      <ReasonForm
-        label={t("swap.declineLabel")}
-        submit={t("swap.declineSubmit")}
-        required={false}
+      <AnswerForm
+        key={mode}
+        decline={mode === SWAP_ACTION_DECLINE}
         busy={props.busy}
-        onSend={(text) => send(text ? { action: "decline", reason: text } : { action: "decline" })}
-        onCancel={() => setMode(null)}
-      />
-    );
-  if (mode === SWAP_ACTION_PROPOSE)
-    return (
-      <ReasonForm
-        label={t("swap.proposeLabel")}
-        submit={t("swap.proposeSubmit")}
-        required
-        busy={props.busy}
-        onSend={(text) => send({ action: "propose", proposal: text })}
+        onSend={send}
         onCancel={() => setMode(null)}
       />
     );
@@ -109,6 +131,8 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
       busy={props.busy}
       onAccept={() => send({ action: "accept" })}
       onMode={setMode}
+      declineButton={declineButton}
+      proposeButton={proposeButton}
     />
   );
 }
@@ -126,7 +150,7 @@ export function SwapCard(props: {
   /** The change of my counter-offer (US-SOZ-10, issue 2999); without it the request has no such action. */
   counter?: CounterEdit;
   onAnswer: (a: AnswerInput) => void;
-  onHandover: (marker: string | null) => void;
+  onHandover: (marker: string | null, onBuffered: OnBuffered) => void;
 }) {
   const { s } = props;
   const waiting = isWaiting(s);
