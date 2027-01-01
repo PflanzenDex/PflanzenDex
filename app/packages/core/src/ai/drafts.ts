@@ -128,20 +128,22 @@ export const DRAFT_EXPIRY_DAYS = 14;
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
  * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
  * drafted new plant the name of its species (`withDraftNames`, P-04), the locations,
- * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407). With Discover as a source, an open
- * Discover draft carries what adopting it writes (issue 3450).
+ * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407). With previews, an open Discover draft
+ * carries what adopting it writes (issue 3450). Only the keeper's inbox asks for them: they hold account texts the list of
+ * the AI client would not mark as data, so the dependency has its own name and no spread of the ports supplies it.
  */
 export async function aiDrafts(
   deps: Pick<DraftDependencies, "drafts"> & {
     readonly plants?: DraftNameSource;
-    readonly discover?: DecisionPreviewSource;
+    readonly decisionPreviews?: DecisionPreviewSource;
   },
   userId: string,
   now: Date,
 ): Promise<readonly AiDraft[]> {
   const drafts = await deps.drafts.list(userId, now);
   const named = deps.plants ? await withDraftNames(deps.plants, userId, drafts) : drafts;
-  return deps.discover ? withDecisionPreviews(deps.discover, userId, named) : named;
+  const { decisionPreviews } = deps;
+  return decisionPreviews ? withDecisionPreviews(decisionPreviews, userId, named) : named;
 }
 
 const decision = shape({ id: idField("id") });

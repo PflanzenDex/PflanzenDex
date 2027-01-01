@@ -123,8 +123,8 @@ describe("US-KI-09 inbox of AI drafts", () => {
     show();
     const title = "Gießen: Aloe vera – rot, 01.01.2026";
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain(title);
-    expect(screen.getByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    expect(reads(list)).toContain(title);
+    expect(screen.getByRole("button", { name: labelled(title) })).toBeTruthy();
   });
 
   it("US-KI-14 an open watering draft from before the date existed names the plant only (no day invented)", async () => {
@@ -138,7 +138,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     expect(
-      await screen.findByRole("button", { name: "Gießen: Aloe vera – rot übernehmen" }),
+      await screen.findByRole("button", { name: labelled("Gießen: Aloe vera – rot") }),
     ).toBeTruthy();
   });
 
@@ -651,8 +651,8 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Kennzeichen entfernen: Aloe vera – rot");
-    expect(list.textContent).toContain("Kennzeichen entfernen: unbekannte Pflanze");
+    expect(reads(list)).toContain("Kennzeichen entfernen: Aloe vera – rot");
+    expect(reads(list)).toContain("Kennzeichen entfernen: unbekannte Pflanze");
   });
 
   it("US-ENT-08 names a decision of Discover with the species and the answer", async () => {
@@ -768,7 +768,9 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
     show();
     const [move, planned] = await screen.findAllByRole("button", { name: /übernehmen$/ });
     const described = (button: HTMLElement | undefined) =>
-      document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent;
+      plain(
+        document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent ?? "",
+      );
     expect(described(move)).toBe("Aloe – blau → FlurKaktus → unbekannter Standort");
     expect(described(planned)).toBe("Pflanzen: Aloe – blau, Kaktus");
   });
@@ -790,7 +792,7 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
     show();
     const picture = await screen.findByRole("img", { name: "Foto, das zur Messung kommt" });
     expect(picture.getAttribute("src")).toBe("blob:p");
-    expect(screen.getAllByText("Foto zur Messung: Aloe – blau, 05.11.2026")).toHaveLength(2);
+    expect(screen.getAllByText(named("Foto zur Messung: Aloe – blau, 05.11.2026"))).toHaveLength(2);
     expect(calls).toEqual(["GET /ai/drafts/d1/photo"]);
   });
 

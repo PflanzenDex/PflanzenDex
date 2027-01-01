@@ -54,7 +54,7 @@ describe("US-KI-09 issue 3450 text of the client keeps its own direction", () =>
     [
       "a new marker, which the table quotes itself",
       { type: "set_specimen_marker", plantName: "Aloe", content: { marker: RTL } },
-      `Kennzeichen: „${apart(RTL)}“ für Aloe`,
+      `Kennzeichen: „${apart(RTL)}“ für ${apart("Aloe")}`,
     ],
   ])("US-KI-09 isolates the title of %s", (_what, over, text) => {
     expect(title(row(over))).toBe(text);
@@ -93,6 +93,121 @@ describe("US-KI-09 issue 3450 text of the client keeps its own direction", () =>
     ],
   ])("US-KI-09 the scientific name of %s still stands in italics", (_what, over) => {
     const { container } = entry(over);
+    expect(container.querySelector("strong i")?.textContent).toBe("Ficus lyrata");
+  });
+});
+
+describe("US-KI-09 issue 3450 names of the account and the catalog keep their own direction", () => {
+  /** "Shelf" in Hebrew letters. */
+  const SHELF = "\u05de\u05d3\u05e3";
+  const plant = apart(RTL);
+  const shelf = apart(SHELF);
+  const preview = {
+    outcome: "writes" as const,
+    values: {
+      german: RTL,
+      zoneName: SHELF,
+      difficulty: null,
+      reasoning: "",
+      imageUrl: null,
+      imageSource: null,
+      license: null,
+    },
+  };
+
+  it.each<[string, Partial<AiDraftRow>, readonly string[]]>([
+    [
+      "a move",
+      { type: "confirm_care_phase_move", plantNames: [RTL], targetNames: [SHELF] },
+      [`${plant} → ${shelf}`],
+    ],
+    [
+      "the watered plants",
+      { type: "record_watering", plantNames: [RTL, SHELF] },
+      [`Pflanzen: ${plant}, ${shelf}`],
+    ],
+    [
+      "the markers of a new plant",
+      { type: "create_specimen", plantNames: [RTL], content: { markers: [{ marker: "A" }] } },
+      [
+        `Fangdatum: der Tag, an dem du übernimmst`,
+        `Neue Kennzeichen: „${apart("A")}“ für ${plant}`,
+      ],
+    ],
+    [
+      "the location a new plant gets",
+      { type: "create_specimen", addedLocationName: SHELF, content: { catchDate: "2026-10-01" } },
+      [`Standort: ${shelf}, aus deinem Pflegeprofil`],
+    ],
+    [
+      "the target zone of a wish",
+      { content: { name: "Aloe", targetZoneId: "z" }, lightZoneName: SHELF },
+      [`Ziel-Lichtzone: ${shelf}`],
+    ],
+  ])("US-KI-09 isolates the names in the lines of %s", (_what, over, lines) => {
+    expect(details(row(over))).toEqual(lines);
+  });
+
+  it("US-KI-09 isolates the values of a Discover preview", () => {
+    const over = { type: "discover_decision", content: { species: "Aloe", decision: "yes" } };
+    const lines = details(row({ ...over, decisionPreview: preview }));
+    expect(lines).toContain(`Deutscher Name: ${plant}`);
+    expect(lines).toContain(`Ziel-Lichtzone: ${shelf}`);
+  });
+
+  it.each<[string, Partial<AiDraftRow>, string]>([
+    [
+      "a plant and its location",
+      { type: "set_specimen_location", plantName: RTL, locationName: SHELF },
+      `Standort setzen: ${plant}, ${shelf}`,
+    ],
+    [
+      "a plant and its light zone",
+      {
+        type: "set_specimen_light_zone",
+        plantName: RTL,
+        lightZoneName: SHELF,
+        content: { lightZoneId: "z" },
+      },
+      `Lichtzone setzen: ${plant}, ${shelf}`,
+    ],
+    [
+      "a plant and its pot",
+      { type: "repot_specimen", plantName: RTL, potName: SHELF, content: { potId: "p" } },
+      `Eintopfen oder umtopfen: ${plant}, ${shelf}`,
+    ],
+    [
+      "a new plant",
+      {
+        type: "create_specimen",
+        speciesName: RTL,
+        locationName: SHELF,
+        lightZoneName: SHELF,
+        content: { locationId: "l", lightZoneId: "z" },
+      },
+      `Neue Pflanze: ${plant}, Standort ${shelf}, Lichtzone ${shelf}`,
+    ],
+    [
+      "a renamed location",
+      { type: "update_location", placeName: SHELF, content: { name: RTL } },
+      `Standort ändern: ${shelf}, neuer Name „${plant}“`,
+    ],
+    [
+      "a renamed light zone",
+      { type: "update_light_zone", placeName: SHELF, content: { name: RTL } },
+      `Lichtzone ändern: ${shelf}, neuer Name „${plant}“`,
+    ],
+  ])("US-KI-09 isolates the names in the title of %s", (_what, over, text) => {
+    expect(title(row(over))).toBe(text);
+  });
+
+  it("US-KI-09 an isolated scientific name still stands in italics", () => {
+    const { container } = entry({
+      type: "create_specimen",
+      speciesName: "Ficus lyrata",
+      speciesLatinName: "Ficus lyrata",
+      content: {},
+    });
     expect(container.querySelector("strong i")?.textContent).toBe("Ficus lyrata");
   });
 });
@@ -163,11 +278,22 @@ describe("US-KI-09 issue 3450 text of the client cannot pass for a quotation mar
     ["'\u00ad\u200a'", "'"],
     ["\"'", "'"],
     ["'\u201d", "'"],
+    ["\u055d\u055d", "\u055d"],
+    ["\u07f4\u07f4", "\u07f4"],
+    ["\u07f5\u07f5", "\u07f5"],
+    ["\u144a\u144a", "\u144a"],
+    ["\u16cc\u16cc", "\u16cc"],
+    ["\ua78b\ua78b", "\ua78b"],
+    ["\u05d9\u05d9", "\u05d9"],
+    ["'\u05d9", "'"],
+    ["'\u202f'", "'"],
+    ["'\u2006'", "'"],
+    ["'\u205f'", "'"],
   ])("US-KI-09 apostrophes in a row (%s) show as one", (run, one) => {
     expect(shown(`Aloe${run} Zone 3`)).toBe(expected(`Aloe${one} Zone 3`));
   });
 
-  it.each([",,", "\u201a\u201a", ",\u201a", ",\u200b,"])(
+  it.each([",,", "\u201a\u201a", ",\u201a", ",\u200b,", ",\u202f,"])(
     "US-KI-09 commas in a row (%s) show as one",
     (run) => {
       expect(shown(`Aloe${run} Zone 3`)).toBe(expected(`Aloe${run[0]} Zone 3`));
@@ -185,12 +311,33 @@ describe("US-KI-09 issue 3450 text of the client cannot pass for a quotation mar
     "\u{1f676}",
     "\u{1f677}",
     "\u{1f678}",
+    "\u1fcd",
+    "\u1fce",
+    "\u1fcf",
+    "\u1fdd",
+    "\u1fde",
+    "\u1fdf",
   ])(
     "US-KI-09 a further mark that looks like a double quote (%s) shows as a single one",
     (mark) => {
       expect(shown(`Aloe${mark} Zone 3`)).toBe(expected("Aloe' Zone 3"));
     },
   );
+
+  it.each(["\u030b", "\u030e"])(
+    "US-KI-09 a double accent on no letter (%s) shows as a single quote",
+    (mark) => {
+      expect(shown(`Aloe ${mark} Zone 3`)).toBe(expected("Aloe ' Zone 3"));
+      expect(shown(`Aloe.${mark}${mark} Zone 3`)).toBe(expected("Aloe.' Zone 3"));
+    },
+  );
+
+  it("US-KI-09 words that double a yod and letters with a double accent stay as written", () => {
+    // Hebrew words with two yods at the start, inside and at the end; Hungarian letters written in two parts.
+    const name =
+      "\u05d9\u05d9\u05df \u05d1\u05e0\u05d9\u05d9\u05df \u05d1\u05d9\u05d9 Erdo\u030bs Tu\u030b";
+    expect(shown(name)).toBe(expected(name));
+  });
 
   it("US-KI-09 single apostrophes, primes and commas stay as the client wrote them", () => {
     const name = "Hooker's \u2018Pink\u2019, 5\u2032 hoch, O\u02bbahu ' '";

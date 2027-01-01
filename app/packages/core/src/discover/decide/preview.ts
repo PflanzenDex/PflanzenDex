@@ -2,7 +2,7 @@
 // nothing and derives with the same functions as `discover.decide`.
 import { candidatesFor } from "../suggestions/suggestions";
 import type { SuggestionsDependencies } from "../suggestions";
-import { suggestedCard, wishValuesOf } from "./wish-of";
+import { cardLookup, wishValuesOf } from "./wish-of";
 
 /** The values of the wish with the name of the target zone instead of its id; `null` = unknown (P-08). */
 export interface DiscoverPreviewValues {
@@ -33,8 +33,9 @@ export async function discoverPreview(
 ): Promise<readonly DiscoverPreview[]> {
   if (species.length === 0) return [];
   const account = await candidatesFor(deps, userId, "UTC");
+  const cardOf = cardLookup(account);
   return species.map((name) => {
-    const card = suggestedCard(account, name);
+    const card = cardOf(name);
     if (typeof card === "string") return { outcome: card };
     const { targetZoneId, ...values } = wishValuesOf(card, account.stock);
     const zoneName = account.stock.find((z) => z.zoneId === targetZoneId)?.name ?? null;

@@ -3,6 +3,7 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
+import { isolated } from "./drafts-section.client-text";
 import { previewLines } from "./drafts-section.fields";
 
 const ui = texts(table);
@@ -17,7 +18,11 @@ type Lines = (c: AddedContent, d: AiDraftRow) => readonly string[];
 
 const addedLocation = ({ addedLocationName: name }: AiDraftRow) => {
   if (name === undefined) return [];
-  return [name ? ui("drafts.added.location", { name }) : ui("drafts.added.locationUnknown")];
+  return [
+    name
+      ? ui("drafts.added.location", { name: isolated(name) })
+      : ui("drafts.added.locationUnknown"),
+  ];
 };
 const newPlant: Lines = (c, d) => [
   ...(c.catchDate ? [] : [ui("drafts.added.catchDate")]),

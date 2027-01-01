@@ -17,14 +17,15 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
 import { addedToDecision, addedToPlant, addedToRepot } from "./drafts-section.added";
-import { cleanRow, quoted, unquoted } from "./drafts-section.client-text";
+import { cleanRow, isolatedName, quoted, unquoted } from "./drafts-section.client-text";
 import { speciesLines, wishLines } from "./drafts-section.fields";
 import { lightText } from "./drafts-section.places";
 
 const ui = texts(table);
 
+/** Each name in its own direction: the lines put several values side by side (issue 3450). */
 const plantNames = (d: AiDraftRow) =>
-  (d.plantNames ?? []).map((name) => name ?? ui("drafts.plant.unknown"));
+  (d.plantNames ?? []).map((name) => isolatedName(name, ui("drafts.plant.unknown")));
 
 /** One plant stands in the title already; of several the title names the first one only. */
 const watered = (d: AiDraftRow) => {
@@ -39,7 +40,7 @@ const moved = (d: AiDraftRow) => {
   return plantNames(d).map((plant, i) =>
     ui("drafts.detail.move", {
       plant,
-      location: targetNames[i] ?? ui("drafts.location.unknown"),
+      location: isolatedName(targetNames[i], ui("drafts.location.unknown")),
     }),
   );
 };

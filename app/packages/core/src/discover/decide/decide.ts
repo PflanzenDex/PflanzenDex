@@ -17,7 +17,7 @@ import { wishNameKey, type WishStore } from "../../wishlist";
 import { candidatesFor } from "../suggestions/suggestions";
 import type { SuggestionsDependencies } from "../suggestions";
 import type { PostponementStore } from "../postponement";
-import { suggestedCard, wishValuesOf } from "./wish-of";
+import { cardLookup, wishValuesOf } from "./wish-of";
 
 export interface DecideDependencies extends Omit<SuggestionsDependencies, "wishes"> {
   readonly wishes: Pick<WishStore, "open" | "bought" | "discarded" | "create">;
@@ -63,7 +63,7 @@ export const discoverDecide = (deps: DecideDependencies) =>
     run: async ({ userId }, input) => {
       const account = await candidatesFor(deps, userId, input.timeZone);
       const key = wishNameKey(input.species);
-      const found = suggestedCard(account, input.species);
+      const found = cardLookup(account)(input.species);
       if (found === "already_wished")
         return ok<DecideResult>({ decision: input.decision, saved: false });
       if (found === "not_suggested") return failed(appError("discover.not_suggested"));

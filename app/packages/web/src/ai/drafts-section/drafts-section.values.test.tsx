@@ -194,7 +194,7 @@ describe("US-KI-09 KI-R3 issue 3410 values that only adopting adds are announced
       [],
     ],
   ])("US-KI-09 names %s", (_what, over, lines) => {
-    expect(details(row(over))).toEqual(lines);
+    expect(plain(details(row(over)))).toEqual(lines);
   });
 });
 

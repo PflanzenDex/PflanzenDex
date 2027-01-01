@@ -35,15 +35,22 @@ export function wishValuesOf(found: Suggestion, stock: readonly ZoneStock[]) {
 }
 
 /**
- * The card a decision for `species` is about, or why there is none: the species has a wish of any status already
- * (FR-WUN-06), or it is not among the account's suggestions.
+ * For one account, the card a decision for a species is about, or why there is none: the species has a wish of any status
+ * already (FR-WUN-06), or it is not among the account's suggestions. The name keys are built once, so a preview of many
+ * drafts does not read every suggestion again for each of them (NFR-12, issue 3450).
  */
-export function suggestedCard(
-  { candidates, names }: { candidates: readonly Suggestion[]; names: readonly string[] },
-  species: string,
-): Suggestion | "already_wished" | "not_suggested" {
-  const key = wishNameKey(species);
-  const found = candidates.find((c) => wishNameKey(c.species) === key);
-  if (found) return found;
-  return names.some((n) => wishNameKey(n) === key) ? "already_wished" : "not_suggested";
+export function cardLookup({
+  candidates,
+  names,
+}: {
+  candidates: readonly Suggestion[];
+  names: readonly string[];
+}) {
+  // Reversed, so the first card of a key wins.
+  const cards = new Map([...candidates].reverse().map((c) => [wishNameKey(c.species), c]));
+  const wished = new Set(names.map(wishNameKey));
+  return (species: string): Suggestion | "already_wished" | "not_suggested" => {
+    const key = wishNameKey(species);
+    return cards.get(key) ?? (wished.has(key) ? "already_wished" : "not_suggested");
+  };
 }

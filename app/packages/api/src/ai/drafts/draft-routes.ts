@@ -43,7 +43,8 @@ export function draftRoutes(
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.get("/ai/log", async (c) => c.json({ log: await aiLog({ log }, c.get("account").id) }));
-  const inbox = { ...deps, plants: stores.plants, discover: stores.discover };
+  // The previews are for the keeper only: the AI client's list of drafts goes without them.
+  const inbox = { ...deps, plants: stores.plants, decisionPreviews: stores.discover };
   // One read scope: a read that several drafts need is sent once (NFR-12, issue 3450).
   routes.get(
     "/ai/drafts",

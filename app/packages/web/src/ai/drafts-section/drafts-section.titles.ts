@@ -7,7 +7,13 @@ import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
 import { careText } from "./drafts-section.care";
-import { cleanRow, clientMarks, quoted, unquoted } from "./drafts-section.client-text";
+import {
+  cleanRow,
+  clientMarks,
+  isolatedName,
+  quoted,
+  unquoted,
+} from "./drafts-section.client-text";
 import { KIND_TEXT, placeTitle } from "./drafts-section.places";
 import { withPlantValues } from "./drafts-section.plants";
 
@@ -49,7 +55,7 @@ const DECISION_TEXT: Record<string, string> = {
 };
 
 /** The plant a draft changes, as the API names it; `null` = not in the account (P-04, P-08). */
-const plantText = (d: AiDraftRow) => d.plantName ?? ui("drafts.plant.unknown");
+const plantText = (d: AiDraftRow) => isolatedName(d.plantName, ui("drafts.plant.unknown"));
 
 /** A marker draft names the plant and the new marker, or says that the marker is removed (US-KI-09, issue 3208). */
 const markerTitle = (d: AiDraftRow) => {
@@ -81,7 +87,7 @@ const wateringTitle = (d: AiDraftRow) => {
 
 /** A drafted new plant has no name of its own: the title names its species, or that it is unknown (US-KI-14). */
 const newPlantTitle = (d: AiDraftRow) =>
-  `${TYPE_TEXT[d.type]}: ${withPlantValues(d.speciesName ?? ui("drafts.species.unknown"), d)}`;
+  `${TYPE_TEXT[d.type]}: ${withPlantValues(isolatedName(d.speciesName, ui("drafts.species.unknown")), d)}`;
 
 /** A change names its plant or plants and then every value the draft sets (US-KI-09, issue 3407). */
 const changeTitle = (d: AiDraftRow) =>

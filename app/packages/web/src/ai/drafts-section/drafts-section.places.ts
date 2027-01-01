@@ -5,7 +5,7 @@ import { numberText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
-import { quoted, unquoted } from "./drafts-section.client-text";
+import { isolated, isolatedName, quoted, unquoted } from "./drafts-section.client-text";
 
 const ui = texts(table);
 
@@ -18,7 +18,7 @@ const amount = (value: unknown) => (typeof value === "number" ? numberText(value
 /** The light zone a location gets, by the name the app gives it; not in the account = unknown (P-04, P-08). */
 export const zoneText = (d: AiDraftRow) =>
   d.lightZoneName
-    ? ui("drafts.place.zone", { zone: zoneNameAfterZone(d.lightZoneName) })
+    ? ui("drafts.place.zone", { zone: isolated(zoneNameAfterZone(d.lightZoneName)) })
     : ui("drafts.lightZone.unknown");
 
 /** The light a zone gives: its lux ceiling and its PPFD. */
@@ -44,8 +44,9 @@ const VALUE_TEXT: Record<string, (value: unknown, d: AiDraftRow) => string | nul
 
 /** The changed entry as the app names it; `null` = not in the account (P-04, P-08). */
 const changedPlace = (d: AiDraftRow) => {
-  if (d.type === LOCATION_CHANGE_WRITE) return d.placeName ?? ui("drafts.location.unknown");
-  return d.placeName ? zoneLabel(d.placeName) : ui("drafts.lightZone.unknown");
+  if (d.type === LOCATION_CHANGE_WRITE)
+    return isolatedName(d.placeName, ui("drafts.location.unknown"));
+  return d.placeName ? isolated(zoneLabel(d.placeName)) : ui("drafts.lightZone.unknown");
 };
 
 /** A new entry by its own name; a changed one by its current name and, when it differs, the new one. */

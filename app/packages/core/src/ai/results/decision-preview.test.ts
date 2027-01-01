@@ -21,7 +21,7 @@ async function world(contents: readonly { type: string; content: unknown }[]) {
       return species.map((name) => (name === "Aloe vera" ? WISHED : GONE));
     },
   };
-  return { drafts, discover, asked };
+  return { drafts, decisionPreviews: discover, asked };
 }
 const decision = (species: unknown, answer = "yes") => ({
   type: "discover_decision",

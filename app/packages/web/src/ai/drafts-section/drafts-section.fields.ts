@@ -5,7 +5,7 @@ import { numberText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
-import { quoted } from "./drafts-section.client-text";
+import { isolated, quoted } from "./drafts-section.client-text";
 
 const ui = texts(table);
 
@@ -14,7 +14,7 @@ type Field = readonly [key: string, label: string, text: Text];
 
 const client: Text = (value) => quoted(String(value));
 const zone: Text = (_value, d) =>
-  d.lightZoneName ? zoneLabel(d.lightZoneName) : ui("drafts.lightZone.unknown");
+  d.lightZoneName ? isolated(zoneLabel(d.lightZoneName)) : ui("drafts.lightZone.unknown");
 /** `MM-DD` as "15.11.". */
 const monthDay: Text = (value) => `${String(value).slice(3)}.${String(value).slice(0, 2)}.`;
 
@@ -98,7 +98,8 @@ export const speciesLines = linesOf(SPECIES);
 
 /**
  * What adopting a Discover draft writes (issue 3450), under the same labels as a drafted wish. The values are the app's
- * own, so they stand without quotation marks, and every field is named, an unknown one too (P-08).
+ * own, so they stand without quotation marks, each in its own direction, and every field is named, an unknown one too
+ * (P-08).
  */
 export const previewLines = (values: WishPreview): readonly string[] => {
   const shown: Readonly<Record<string, string | null>> = {
@@ -110,7 +111,8 @@ export const previewLines = (values: WishPreview): readonly string[] => {
     imageSource: values.imageSource,
     license: values.license,
   };
-  return WISH.map(([key, label]) =>
-    ui("drafts.field.line", { label, value: shown[key] || ui("drafts.value.unknown") }),
-  );
+  return WISH.map(([key, label]) => {
+    const value = shown[key] ? isolated(shown[key]) : ui("drafts.value.unknown");
+    return ui("drafts.field.line", { label, value });
+  });
 };
