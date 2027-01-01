@@ -50,6 +50,7 @@ test("US-QG-02: the gate check ignores case, and refuses the repository's config
     ".lfsconfig",
     ".npmrc",
     ".pnpmfile.cjs",
+    ".pnpmfile.mjs",
     ".mcp.json",
   ]) {
     assert.equal(refusalFor(`app/packages/web/${name}`), "forbidden-path", name);
@@ -72,6 +73,19 @@ test("US-QG-02: the whole fixer workflow folder and the root package manifests a
   );
   assert.equal(refusalFor("app/package.json"), "forbidden-path");
   assert.equal(refusalFor("app/pnpm-workspace.yaml"), "forbidden-path");
+});
+
+test("US-QG-02 (round 6): every package manifest, the lock file and the build and e2e configs are forbidden paths", () => {
+  assert.equal(refusalFor("app/packages/web/package.json"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/core/package.json"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/api/package.json"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/e2e/package.json"), "forbidden-path");
+  assert.equal(refusalFor("App/Packages/Web/Package.json"), "forbidden-path");
+  assert.equal(refusalFor("app/pnpm-lock.yaml"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/web/vite.config.ts"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/e2e/playwright.config.ts"), "forbidden-path");
+  assert.equal(refusalFor("app/.pnpmfile.mjs"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/web/src/features/lists/object-row.tsx"), null);
 });
 
 test("US-QG-02: the agent's settings and instruction files are held at any depth, the docs stay open", () => {

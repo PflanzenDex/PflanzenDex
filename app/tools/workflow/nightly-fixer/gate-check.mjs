@@ -8,9 +8,15 @@ const FORBIDDEN = [
   // The workflows, and every tool of the workflow folder: the fixer's own code, the claim and issue tools, the CI reuse.
   /^\.github\//,
   /^app\/tools\/workflow\//,
-  // Dependency manifests: a bump changes what runs in every job. Per-package manifests are not held (open point).
+  // Dependency manifests and the lock file: a bump changes what runs in every job. Every package's manifest is held,
+  // not only the root one.
   /^app\/package\.json$/,
   /^app\/pnpm-workspace\.yaml$/,
+  /^app\/pnpm-lock\.yaml$/,
+  /^app\/packages\/[^/]+\/package\.json$/,
+  // Build and e2e configs: a fix there can make a red job report green, or change what is installed.
+  /^app\/packages\/web\/vite\.config\.ts$/,
+  /^app\/packages\/e2e\/playwright\.config\.ts$/,
   // The agent's settings, skills and instruction files at any depth. A nested CLAUDE.md or AGENTS.md is no gate file,
   // but the agent reads it as instructions, so the fixer may not change it either.
   /(^|\/)\.claude\//,
@@ -25,6 +31,7 @@ const CONFIG_NAMES = new Set([
   ".lfsconfig",
   ".npmrc",
   ".pnpmfile.cjs",
+  ".pnpmfile.mjs",
   ".mcp.json",
 ]);
 // Root gate files whose names have capital letters; the check compares them in lower case.
