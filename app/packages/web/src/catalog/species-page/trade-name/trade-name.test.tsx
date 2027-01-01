@@ -123,7 +123,7 @@ afterEach(() => {
 });
 
 const opener = () => screen.findByRole("button", { name: "Handelsnamen vorschlagen" });
-const layer = () => screen.findByRole("dialog", { name: "Handelsnamen vorschlagen" });
+const layer = () => screen.findByRole("dialog", { name: "Neuer Name" });
 const send = async () =>
   userEvent.click(within(await layer()).getByRole("button", { name: "Vorschlag sichern" }));
 const name = async () => within(await layer()).getByRole("textbox", { name: "Handelsname" });

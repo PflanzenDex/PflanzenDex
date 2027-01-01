@@ -1,6 +1,6 @@
 {
   "action": "Handelsnamen vorschlagen",
-  "layer": "Handelsnamen vorschlagen",
+  "layer": "Neuer Name",
   "form.label": "Handelsnamen vorschlagen",
   "name": "Handelsname",
   "name.required": "Gib den Handelsnamen ein.",

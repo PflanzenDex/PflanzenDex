@@ -123,8 +123,8 @@ function TradeNameForm(props: { send: Send; onSent: () => void }) {
 }
 
 /**
- * The layer "Handelsnamen vorschlagen" of an approved cultivar entry (US-VAR-01). A sent proposal closes it and is said
- * aloud; the entry keeps its names until a reviewer approves.
+ * The layer "Neuer Name" of an approved cultivar entry (US-VAR-01), opened by "Handelsnamen vorschlagen". A sent
+ * proposal closes it and is said aloud; the entry keeps its names until a reviewer approves.
  */
 export function TradeNameLayer(props: {
   api: string;

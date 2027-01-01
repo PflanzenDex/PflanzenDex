@@ -1894,7 +1894,7 @@
     },
     "route": "/discover/species/:id",
     "layerFile": "catalog/species-page/trade-name/trade-name.layer.tsx",
-    "title": "Handelsnamen vorschlagen"
+    "title": "Neuer Name"
   },
   {
     "id": "collection-plants-care-profile",
