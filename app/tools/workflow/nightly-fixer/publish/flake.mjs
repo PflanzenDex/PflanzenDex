@@ -2,32 +2,34 @@
 // on the open nightly issue or, when there is none, one flake issue. Neither opens a pull request and nothing reruns.
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasLine } from "../jobs.mjs";
-import { neutralise } from "../markdown.mjs";
-import { commentsOf, createIssue, gh, rollingIssue } from "./github.mjs";
+import { endsWithLine, endsWithLines } from "../jobs.mjs";
+import { commentsOf, createIssue, gh, isBot, rollingIssue } from "./github.mjs";
 import { flakeComment, flakeIssueBody } from "./texts.mjs";
 
 /** The flake rows of one run: a comment on the open nightly issue, or a flake issue when there is none. */
 export async function publishFlakes(ctx, flakes, issues) {
-  const list = flakes.map((item) => `- \`${item.job}\`: ${neutralise(item.cause)}`).join("\n");
   const rolling = await rollingIssue(ctx);
-  if (rolling) return commentOnRolling(ctx, { flakes, list, rolling });
-  const known = issues.some(
-    (issue) =>
-      hasLine(issue.body, "Nightly-fixer-kind: flake") &&
-      hasLine(issue.body, `Nightly-fixer-run: ${ctx.runId}`),
+  if (rolling) return commentOnRolling(ctx, { flakes, rolling });
+  const known = issues.some((issue) =>
+    endsWithLines(issue.body, "Nightly-fixer-kind: flake", `Nightly-fixer-run: ${ctx.runId}`),
   );
   if (known) return flakes.map((item) => ({ job: item.job, outcome: "flake", action: "skipped" }));
-  return createFlakeIssue(ctx, { flakes, list });
+  return createFlakeIssue(ctx, { flakes });
 }
 
-/** One comment per run on the open nightly issue; a second publish of the same run adds none. */
-async function commentOnRolling(ctx, { flakes, list, rolling }) {
+/**
+ * One comment per run on the open nightly issue; a second publish of the same run adds none. Only a comment the bot
+ * wrote and that ends with the run line counts as this run's.
+ */
+async function commentOnRolling(ctx, { flakes, rolling }) {
+  const runLine = `Nightly-fixer-run: ${ctx.runId}`;
   const comments = await commentsOf(ctx, rolling.number);
-  const seen = comments.some((comment) => hasLine(comment.body, `Nightly-fixer-run: ${ctx.runId}`));
+  const seen = comments.some(
+    (comment) => isBot(ctx, comment.author) && endsWithLine(comment.body, runLine),
+  );
   if (!seen) {
     const file = join(ctx.scratch, "flake-comment.md");
-    await writeFile(file, flakeComment(ctx, list));
+    await writeFile(file, flakeComment(ctx, flakes));
     await gh(ctx, "comment", [
       "issue",
       "comment",
@@ -46,11 +48,11 @@ async function commentOnRolling(ctx, { flakes, list, rolling }) {
   }));
 }
 
-async function createFlakeIssue(ctx, { flakes, list }) {
+async function createFlakeIssue(ctx, { flakes }) {
   const issue = await createIssue(ctx, {
     name: "flake",
     title: `Nightly fixer: flaky jobs on run ${ctx.runId}`,
-    body: flakeIssueBody(ctx, list),
+    body: flakeIssueBody(ctx, flakes),
   });
   return flakes.map((item) => ({ job: item.job, outcome: "flake", action: "issue", issue }));
 }

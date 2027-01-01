@@ -30,6 +30,20 @@ index 4444444..0000000
 -d
 `;
 
+test("US-QG-02: text before the first diff, a second ---/+++ pair and a mode other than 100644 or 100755 refuse the patch", () => {
+  assert.equal(parsePatch(MODIFY).ok, true);
+  assert.equal(parsePatch(`junk\n${MODIFY}`).ok, false, "text before the first diff");
+  const second = MODIFY.replace("@@ -1 +1 @@", "--- a/other\n+++ b/other\n@@ -1 +1 @@");
+  assert.equal(parsePatch(second).ok, false, "a second ---/+++ pair in the header");
+  assert.equal(parsePatch(ADD.replace("100644", "100755")).ok, true, "an executable file");
+  for (const mode of ["120000 ", "0120000", "120000\r", "100644 "]) {
+    const text = ADD.replace("new file mode 100644", `new file mode ${mode}`);
+    assert.equal(parsePatch(text).ok, false, `mode "${mode}"`);
+  }
+  const symlink = ADD.replace("new file mode 100644", "new file mode 120000");
+  assert.equal(parsePatch(symlink).files[0].kind, "symlink");
+});
+
 const SYMLINK = `diff --git a/app/link b/app/link
 new file mode 120000
 index 0000000..5555555

@@ -8,12 +8,14 @@ import {
   checkRun,
   classifyJobName,
   markerLines,
+  markerOf,
   normaliseLogin,
   planFixes,
   selectFailures,
 } from "./jobs.mjs";
 
 const BOT = "pflanzendex-agent[bot]";
+const PAIR = (job, run) => markerLines(job, run).join("\n");
 
 test("US-QG-02: a matrix job name maps to the job id of nightly.yml", () => {
   assert.deepEqual(classifyJobName("suite (base)"), { kind: "fixable", id: "suite" });
@@ -60,8 +62,8 @@ test("US-QG-02: nightly-a11y is derived from the a11y shards and the conformance
   assert.deepEqual(applyDerivedRules(["nightly-a11y"]), ["nightly-a11y"]);
 });
 
-test("US-QG-02: a job with an open issue of the fixer carrying its marker line is skipped", () => {
-  const issues = [{ number: 10, author: BOT, body: `text\n${markerLines("e2e", 77)[0]}\n` }];
+test("US-QG-02: a job with an open issue of the fixer carrying its two marker lines at the end is skipped", () => {
+  const issues = [{ number: 10, author: BOT, body: `text\n${PAIR("e2e", 77)}\n` }];
   const plan = planFixes({ failed: ["e2e", "perf"], issues, author: BOT });
   assert.deepEqual(plan.fix, ["perf"]);
   assert.deepEqual(plan.skipped, [{ job: "e2e", issue: 10 }]);
@@ -83,6 +85,26 @@ test("US-QG-02: the marker must be a whole line, a mention inside prose does not
   });
 });
 
+test("US-QG-02: only the last two non-empty lines of an issue carry its marker", () => {
+  assert.deepEqual(markerOf(`text\n${PAIR("e2e", 77)}\n\n`), { job: "e2e", run: "77" });
+  assert.equal(markerOf(`${PAIR("e2e", 77)}\nmore text`), null, "a line after the marker");
+  assert.equal(
+    markerOf("Nightly-fixer-job: e2e\ntext\nNightly-fixer-run: 77"),
+    null,
+    "not adjacent",
+  );
+  assert.equal(
+    markerOf("Nightly-fixer-job: e2e\nNightly-fixer-run: 77 and more"),
+    null,
+    "run line",
+  );
+  const issues = [{ number: 15, author: BOT, body: `${PAIR("e2e", 77)}\nmore text` }];
+  assert.deepEqual(planFixes({ failed: ["e2e"], issues, author: BOT }), {
+    fix: ["e2e"],
+    skipped: [],
+  });
+});
+
 test("US-QG-02: the bot login matches with the app prefix or the bot suffix, in either form", () => {
   assert.equal(normaliseLogin("app/pflanzendex-agent"), "pflanzendex-agent");
   assert.equal(normaliseLogin("pflanzendex-agent[bot]"), "pflanzendex-agent");
@@ -90,9 +112,7 @@ test("US-QG-02: the bot login matches with the app prefix or the bot suffix, in 
 });
 
 test("US-QG-02: an issue author given as gh's object matches the bot like a plain login does", () => {
-  const issues = [
-    { number: 13, author: { login: BOT }, state: "OPEN", body: markerLines("perf", 70)[0] },
-  ];
+  const issues = [{ number: 13, author: { login: BOT }, state: "OPEN", body: PAIR("perf", 70) }];
   assert.deepEqual(planFixes({ failed: ["perf"], issues, author: BOT }), {
     fix: [],
     skipped: [{ job: "perf", issue: 13 }],
@@ -100,7 +120,7 @@ test("US-QG-02: an issue author given as gh's object matches the bot like a plai
 });
 
 test("US-QG-02: a closed issue of the fixer does not block the next fix", () => {
-  const issues = [{ number: 14, author: BOT, state: "CLOSED", body: markerLines("perf", 70)[0] }];
+  const issues = [{ number: 14, author: BOT, state: "CLOSED", body: PAIR("perf", 70) }];
   assert.deepEqual(planFixes({ failed: ["perf"], issues, author: BOT }), {
     fix: ["perf"],
     skipped: [],
@@ -135,7 +155,7 @@ test("US-QG-02: the plan lists the failed fixable jobs and skips the ones with a
     { id: 2, name: "e2e shard 1", conclusion: "success" },
     { id: 3, name: "perf", conclusion: "cancelled" },
   ];
-  const issues = [{ number: 20, author: BOT, state: "OPEN", body: markerLines("suite", 60)[0] }];
+  const issues = [{ number: 20, author: BOT, state: "OPEN", body: PAIR("suite", 60) }];
   const plan = buildPlan({
     run: NIGHTLY,
     jobs,

@@ -3,13 +3,19 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { normaliseLogin } from "../jobs.mjs";
+import { loginOf } from "../jobs.mjs";
 
 // The issue CLI of the checkout this script runs from (head_sha, a dev commit). It is never read from a fixer worktree
 // or from the patch, because the app token is in the environment of that process.
 const ISSUE_CLI = fileURLToPath(new URL("../../actions/issue/issue-cli.mjs", import.meta.url));
 const ROLLING_LABEL = "nightly";
 export const BOT_EMAIL = "pflanzendex-agent[bot]@users.noreply.github.com";
+// Local git (worktree, apply, add, commit, diff) gets an empty GH_TOKEN, so nothing local can read the app token.
+// Only gh, the issue CLI and the push get it.
+export const LOCAL_ENV = Object.freeze({ GH_TOKEN: "" });
+
+/** True when the author is the fixer's bot, with or without the "app/" and "[bot]" forms. */
+export const isBot = (ctx, author) => loginOf(author) === loginOf(ctx.author);
 
 /** A publish step that failed; the job goes red and names the step (P-10). */
 export class PublishError extends Error {
@@ -47,8 +53,14 @@ async function must(ctx, { step, file, args, options = {} }) {
 export const gh = (ctx, step, args) =>
   must(ctx, { step, file: "gh", args, options: ghOptions(ctx) });
 
-/** One git command; the caller passes its environment when the command needs the token. */
-export const git = (ctx, step, args, options) => must(ctx, { step, file: "git", args, options });
+/** One git command with the empty token of LOCAL_ENV; only the push passes its own environment (with the token). */
+export const git = (ctx, step, args, options = {}) =>
+  must(ctx, {
+    step,
+    file: "git",
+    args,
+    options: { ...options, env: { ...LOCAL_ENV, ...options.env } },
+  });
 
 export async function listFixerIssues(ctx) {
   const result = await gh(ctx, "issue list", [
@@ -63,9 +75,7 @@ export async function listFixerIssues(ctx) {
     "--json",
     "number,title,body,author,state",
   ]);
-  return JSON.parse(result.stdout).filter(
-    (issue) => normaliseLogin(issue.author?.login) === normaliseLogin(ctx.author),
-  );
+  return JSON.parse(result.stdout).filter((issue) => isBot(ctx, issue.author));
 }
 
 export async function rollingIssue(ctx) {
@@ -99,6 +109,7 @@ export async function commentsOf(ctx, number) {
   return JSON.parse(result.stdout).comments ?? [];
 }
 
+/** True when a pull request of this repository, opened by the fixer's bot, exists for the branch (a fork's does not). */
 export async function branchHasPr(ctx, branch) {
   const result = await gh(ctx, "pr list", [
     "pr",
@@ -110,9 +121,25 @@ export async function branchHasPr(ctx, branch) {
     "--state",
     "all",
     "--json",
-    "number",
+    "number,isCrossRepository,author",
   ]);
-  return JSON.parse(result.stdout).length > 0;
+  return JSON.parse(result.stdout).some((pr) => !pr.isCrossRepository && isBot(ctx, pr.author));
+}
+
+/**
+ * True when the branch already exists on the remote. A 404 means no; any other failure stops the publish, because a
+ * missing branch taken for an absent one would be pushed over.
+ */
+export async function remoteBranchExists(ctx, branch) {
+  const result = await ctx.run(
+    "gh",
+    ["api", `repos/${ctx.repo}/git/ref/heads/${branch}`],
+    ghOptions(ctx),
+  );
+  if (result.code === 0) return true;
+  const stderr = String(result.stderr ?? "");
+  if (/Not Found|HTTP 404/.test(stderr)) return false;
+  throw new PublishError(`branch check failed (exit ${result.code}): ${stderr.trim()}`);
 }
 
 /** Creates one bug issue through the issue CLI of this checkout and returns its number. */

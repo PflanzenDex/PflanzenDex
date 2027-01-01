@@ -37,3 +37,22 @@ test("US-QG-02: checkPaths names every refused path with its reason", () => {
     { path: ".github/x.md", reason: "forbidden-path" },
   ]);
 });
+
+test("US-QG-02: the gate check ignores case, and refuses the repository's config files anywhere", () => {
+  assert.equal(refusalFor("MAKEFILE"), "gate-file");
+  assert.equal(refusalFor("claude.md"), "gate-file");
+  assert.equal(refusalFor(".GitHub/workflows/nightly.yml"), "gate-file");
+  assert.equal(refusalFor(".GitHub/nightly-fixer/prompt.md"), "forbidden-path");
+  assert.equal(refusalFor("app/.ENV"), "secret-path");
+  for (const name of [
+    ".gitattributes",
+    ".gitmodules",
+    ".lfsconfig",
+    ".npmrc",
+    ".pnpmfile.cjs",
+    ".mcp.json",
+  ]) {
+    assert.equal(refusalFor(`app/packages/web/${name}`), "forbidden-path", name);
+    assert.equal(refusalFor(name.toUpperCase()), "forbidden-path", name);
+  }
+});

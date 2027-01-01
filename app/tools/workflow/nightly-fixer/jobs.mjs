@@ -74,11 +74,32 @@ export function markerLines(job, runId) {
   return [`Nightly-fixer-job: ${job}`, `Nightly-fixer-run: ${runId}`];
 }
 
-/** True when one line of the body equals the given line (surrounding blanks ignored). */
-export function hasLine(body, line) {
+/** The last two non-empty lines of a body, trimmed. Markers count only there, so prose cannot fake one (US-QG-02). */
+function closingLines(body) {
   return String(body ?? "")
     .split(/\r?\n/)
-    .some((text) => text.trim() === line);
+    .map((text) => text.trim())
+    .filter((text) => text !== "")
+    .slice(-2);
+}
+
+/** The job and run a fixer issue carries in its last two lines, or null when the pair is not there. */
+export function markerOf(body) {
+  const [jobLine, runLine] = closingLines(body);
+  const job = /^Nightly-fixer-job: ([a-z0-9-]+)$/.exec(jobLine ?? "");
+  const run = /^Nightly-fixer-run: (\d+)$/.exec(runLine ?? "");
+  return job && run ? { job: job[1], run: run[1] } : null;
+}
+
+/** True when the last two non-empty lines of a body are the given two lines, in that order. */
+export function endsWithLines(body, first, second) {
+  const [a, b] = closingLines(body);
+  return a === first && b === second;
+}
+
+/** True when the last non-empty line of a body is the given line (a comment ends with its run marker). */
+export function endsWithLine(body, line) {
+  return closingLines(body).at(-1) === line;
 }
 
 /** The login of an issue author: gh gives an object with a login, a test may give the login itself. */
@@ -96,7 +117,7 @@ export function planFixes({ failed, issues, author = DEFAULT_AUTHOR }) {
   const fix = [];
   const skipped = [];
   for (const job of failed) {
-    const blocking = mine.find((issue) => hasLine(issue.body, `Nightly-fixer-job: ${job}`));
+    const blocking = mine.find((issue) => markerOf(issue.body)?.job === job);
     if (blocking) skipped.push({ job, issue: blocking.number });
     else fix.push(job);
   }
