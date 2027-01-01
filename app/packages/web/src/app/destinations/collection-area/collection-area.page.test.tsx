@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { VIEW_KEY } from "../../sammlung-view";
@@ -37,6 +38,21 @@ const renderAt = (path: string, page: boolean) =>
       </AnnouncerProvider>
     </MemoryRouter>,
   );
+
+// US-QS-34: the area wraps its mode in a section swipe, and the page of a topic has its own switch inside the mode. Only one
+// of them may answer a touch.
+describe("US-QS-34 SG-TOUCH-07 one meaning for a touch on a page of the equipment", () => {
+  it("US-QS-34 the page of the equipment wishes has no switch of the Sammlung, so the swipe of the area takes no step", async () => {
+    setViewportWidth(360);
+    renderAt("/collection/equipment-wishes", false);
+    const mode = await screen.findByTestId("mode");
+    expect(document.querySelector("[data-segmented-control]")).toBeNull();
+    swipeSideways(mode);
+    swipeSideways(mode, "right");
+    expect(screen.getByTestId("address").textContent).toBe("/collection/equipment-wishes");
+    expect(screen.getByTestId("mode").textContent).toBe("equipment");
+  });
+});
 
 describe("US-QS-32 · DS-59 Sammlung with a pushed species page beside its list", () => {
   it("US-QS-32 from 1024 px the page stands in the pane and the list stays in the content column", async () => {

@@ -9,6 +9,7 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { Button } from "@/shared/ui/button";
@@ -69,6 +70,13 @@ function History({ children }: { children: ReactNode }) {
   );
 }
 
+/** The items of the bar: the steps to the neighbours, if any, then "Mehr", if any. */
+function barItems(steps: ReactNode, more: ReactNode): PageActions | undefined {
+  if (steps && more) return [steps, more];
+  if (steps) return [steps];
+  return more ? [more] : undefined;
+}
+
 /**
  * The page of an archived plant (US-QS-32, F-0128, SG-NAV-04, owner answer Q-85): the row of the Archiv layer opens it at
  * `/collection/plant/<id>`. It is read-only except for what an archived plant can still do. The own name is its one heading
@@ -94,8 +102,20 @@ export function ArchivedPlantPage(props: {
   access?: PhotoAccess | undefined;
   /** The history of the plant, read-only (the section "Verlauf"); without it the page has no such section. */
   history?: ReactNode;
+  /** The steps to the neighbour plants (US-QS-34), before "Mehr" in the bar. */
+  steps?: ReactNode;
 }) {
   const { entry, onBack, refusal, onCatchDate, onReason } = props;
+  const actions = barItems(
+    props.steps,
+    onCatchDate ? (
+      <Menu
+        key="more"
+        label={t("menu")}
+        items={[{ label: t("catchDate"), onSelect: onCatchDate }]}
+      />
+    ) : null,
+  );
   const running = useRef(false);
   const restore = async () => {
     // A second tap while the write runs sends no second write (P-03).
@@ -111,17 +131,7 @@ export function ArchivedPlantPage(props: {
     <FullView
       title={plantNameText(titleOf(entry), entry.speciesLatinName)}
       back={{ label: t("back"), onBack }}
-      {...(onCatchDate
-        ? {
-            actions: [
-              <Menu
-                key="more"
-                label={t("menu")}
-                items={[{ label: t("catchDate"), onSelect: onCatchDate }]}
-              />,
-            ] as const,
-          }
-        : {})}
+      {...(actions ? { actions } : {})}
     >
       <Facts entry={entry} access={props.access} />
       {onReason && <ArchiveReasonSelect value={entry.archivedReason} onChange={onReason} />}

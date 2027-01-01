@@ -47,6 +47,8 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
   const size = usePageSize();
   const held = props.held ?? [];
   const items = placeHeld(props.items, held, (card) => card.id);
+  // An archived plant that stays in its place for the undo is no page of this list (US-QS-34).
+  const order = items.filter((card) => !held.some((h) => h.key === card.id)).map((card) => card.id);
   return (
     <ScrollEntries
       items={items}
@@ -66,7 +68,7 @@ function Tiles(props: Props & { items: readonly SpecimenCard[]; resetKey: string
             refusal={props.refusals?.[card.id]}
           />
         ) : (
-          <PlantTile card={card} access={props.photoAccess} holdsUndo />
+          <PlantTile card={card} access={props.photoAccess} order={order} holdsUndo />
         );
       }}
     />

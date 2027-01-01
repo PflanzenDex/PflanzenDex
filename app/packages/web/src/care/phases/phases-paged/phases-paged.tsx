@@ -57,6 +57,8 @@ export function PhasesPaged(props: {
           }),
     };
   });
+  // The order as the sections show it: the page a row opens walks it (US-QS-34).
+  const order = groups.flatMap((group) => group.items.map((z) => z.specimenId));
   return (
     <section aria-labelledby="care-phases-title" className="flex min-h-0 flex-1 flex-col">
       <GroupSections
@@ -77,6 +79,7 @@ export function PhasesPaged(props: {
               busy={props.busy}
               onConfirm={props.onConfirm}
               access={props.access}
+              order={order}
             />
           ),
         }}

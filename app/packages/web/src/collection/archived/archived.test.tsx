@@ -724,11 +724,20 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
     const view = await openArchivedPage();
     const restore = await restoreButton();
     expect(restore.className).toContain("bg-accent");
-    // Nothing else on the page is a button of its own besides the menu "Mehr".
+    // Nothing else on the page is a button of its own besides the menu "Mehr" and, opened from the list, its two plain
+    // steps to the neighbours (US-QS-34).
     const names = within(view)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names.sort()).toEqual(["Mehr", "Pflanze wiederherstellen", "Zurück zum Archiv"].sort());
+    expect(names.sort()).toEqual(
+      [
+        "Mehr",
+        "Nächste Pflanze",
+        "Pflanze wiederherstellen",
+        "Vorherige Pflanze",
+        "Zurück zum Archiv",
+      ].sort(),
+    );
     expect(within(view).getByRole("combobox", { name: "Grund angeben" })).toBeTruthy();
   });
 

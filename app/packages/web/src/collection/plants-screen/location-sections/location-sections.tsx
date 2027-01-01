@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from "react";
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
 import { Link } from "react-router";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
@@ -42,11 +43,24 @@ function SetLocation() {
  * one of the location itself, so it stands at once and is the same for every plant of the section (US-QS-32, issue 1913,
  * F-0123). The plants without a place carry the one action that sets it, and no zone.
  */
-function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end: number | false }) {
-  const { choice: c, photoAccess } = props;
+function LocationSection(props: {
+  choice: Choice;
+  photoAccess: PhotoAccess;
+  end: number | false;
+  onLoaded: (key: string, ids: readonly string[]) => void;
+}) {
+  const { choice: c, photoAccess, onLoaded } = props;
   const list = useCardPages(photoAccess.api, photoAccess.token, {
     location: c.key === UNPLACED_KEY ? "none" : c.key,
   });
+  useEffect(
+    () =>
+      onLoaded(
+        c.key,
+        list.cards.map((card) => card.id),
+      ),
+    [onLoaded, c.key, list.cards],
+  );
   const group: SectionGroup<SpecimenCard> = {
     key: c.key,
     label: c.label,
@@ -58,6 +72,20 @@ function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end:
     ...(c.key === UNPLACED_KEY ? { action: <SetLocation /> } : {}),
   };
   return <GroupSection group={group} end={props.end} />;
+}
+
+const sameIds = (a: readonly string[] | undefined, b: readonly string[]): boolean =>
+  a?.length === b.length && a.every((id, i) => id === b[i]);
+
+/** The ids of the loaded plants in the order the sections stand (US-QS-34): each section tells its own. */
+function useSectionOrder(keys: readonly string[]) {
+  const [told, setTold] = useState<Readonly<Record<string, readonly string[]>>>({});
+  const tell = useCallback(
+    (key: string, ids: readonly string[]) =>
+      setTold((now) => (sameIds(now[key], ids) ? now : { ...now, [key]: ids })),
+    [],
+  );
+  return { order: keys.flatMap((key) => told[key] ?? []), tell };
 }
 
 /**
@@ -74,6 +102,7 @@ export function LocationSections(props: {
   const choices = locationChoices(props.summary.groups, props.summary.unplaced);
   const total = choices.reduce((n, c) => n + c.count, 0);
   const size = usePageSize();
+  const { order, tell } = useSectionOrder(choices.map((c) => c.key));
   const groups: SectionGroup<SpecimenCard>[] = choices.map((c) => ({
     key: c.key,
     label: c.label,
@@ -90,7 +119,7 @@ export function LocationSections(props: {
         pageSize: size,
         listClassName: OBJECT_GROUP,
         getKey: (card) => card.id,
-        renderItem: (card) => <PlantTile card={card} access={props.photoAccess} />,
+        renderItem: (card) => <PlantTile card={card} access={props.photoAccess} order={order} />,
       }}
     >
       {choices.map((c, i) => (
@@ -99,6 +128,7 @@ export function LocationSections(props: {
           choice={c}
           photoAccess={props.photoAccess}
           end={i === choices.length - 1 ? total : false}
+          onLoaded={tell}
         />
       ))}
     </GroupSections>

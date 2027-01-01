@@ -7,6 +7,8 @@ import {
   PLANT_TAB_PARAM,
   plantAddress,
 } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import table from "../../phases-list.de.json";
 
 const ui = texts(table);
@@ -30,7 +32,12 @@ function useShowLocationTab(): () => void {
  * "Kein Standort". It opens the plant's own location choice (its page on the Standort tab, FR-PHA-03). With `opens` false the row
  * already shows the plant, so the click only switches that page to its Standort tab.
  */
-export function LocateAction(props: { row: PhasesRow; opens: boolean }) {
+export function LocateAction(props: {
+  row: PhasesRow;
+  opens: boolean;
+  /** The order of the list the row stands in, for the page it opens (US-QS-34). */
+  order?: readonly string[] | undefined;
+}) {
   const navigate = useNavigate();
   const showLocation = useShowLocationTab();
   return (
@@ -46,6 +53,7 @@ export function LocateAction(props: { row: PhasesRow; opens: boolean }) {
                 props.row.specimenId,
                 `?${PLANT_TAB_PARAM}=${PLANT_LOCATION_TAB[PLANT_TAB_PARAM]}`,
               ),
+              props.order ? { state: walkState(props.order, pushedState()) } : {},
             )
           : showLocation()
       }
