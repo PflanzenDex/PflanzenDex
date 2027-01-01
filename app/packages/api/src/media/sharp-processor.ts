@@ -2,23 +2,9 @@ import sharp from "sharp";
 import { MEDIA_LIMITS, appError } from "@pflanzendex/core";
 import type { ImageProcessor } from "@pflanzendex/core";
 import { createLane } from "./one-at-a-time";
+import { decodedBytes } from "./decoded-size";
 
 const READABLE = new Set(["jpeg", "png", "webp"]); // what may come in; the stored copy is always WebP
-
-/** Bytes per channel sample of each sharp depth; an unknown depth counts as the widest (8 bytes), the safe side. */
-const BYTES_PER_SAMPLE: Record<string, number> = {
-  uchar: 1,
-  char: 1,
-  ushort: 2,
-  short: 2,
-  uint: 4,
-  int: 4,
-  float: 4,
-  double: 8,
-};
-/** An unknown depth or channel count is taken as the widest case (8 bytes, RGBA), so the check errs on the safe side. */
-const UNKNOWN_SAMPLE_BYTES = 8;
-const UNKNOWN_CHANNELS = 4;
 
 /**
  * Process-wide memory bounds of the decoder (NFR-12, issue 3437): one decode pipeline at a time, one libvips thread,
@@ -47,13 +33,10 @@ export function createSharpProcessor(
 async function processOne(input: Uint8Array, limitInputPixels: number, maxDecodedBytes: number) {
   try {
     const image = sharp(input, { limitInputPixels, failOn: "error" });
-    const { format, width, height, channels, depth } = await image.metadata();
-    if (!format || !READABLE.has(format)) return refuse("media.not_an_image");
+    const meta = await image.metadata();
+    if (!meta.format || !READABLE.has(meta.format)) return refuse("media.not_an_image");
     // Refused from the header, before any decode: the decoded size of the image is known from its metadata.
-    const sample = BYTES_PER_SAMPLE[depth ?? ""] ?? UNKNOWN_SAMPLE_BYTES;
-    if ((width ?? 0) * (height ?? 0) * (channels ?? UNKNOWN_CHANNELS) * sample > maxDecodedBytes) {
-      return refuse("media.too_large");
-    }
+    if (decodedBytes(meta) > maxDecodedBytes) return refuse("media.too_large");
     const { data, info } = await image
       .rotate()
       .resize({

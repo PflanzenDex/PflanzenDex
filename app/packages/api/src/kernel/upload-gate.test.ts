@@ -8,6 +8,7 @@ import {
   bodyWeight,
   isInternalCall,
   uploadGate,
+  type WeightRule,
 } from "./upload-gate";
 import {
   ACCOUNT_SHARE_BYTES,
@@ -139,17 +140,20 @@ describe("NFR-12 the upload gate admits by the byte budget of the process", () =
     expect((await bigOwn).admitted).toBe(true);
   });
 
-  it("NFR-12 a later request that fits passes one that does not, but never an earlier request of its own account", async () => {
+  it("NFR-12 a waiter the budget holds back blocks every later request, even one that fits; its account's later request waits too", async () => {
     const gate = small({ waitMs: 5_000 });
     const holder = await gate.admit("holder", 60);
     const blockedFirst = gate.admit("a", 60);
+    const otherLater = gate.admit("b", 5);
     const sameAccountLater = gate.admit("a", 5);
-    const otherLater = await gate.admit("b", 5);
-    expect(otherLater.admitted).toBe(true);
-    expect(gate.waiting()).toBe(2);
+    expect(gate.waiting()).toBe(3);
+    expect(gate.held()).toBe(60);
     if (isAdmitted(holder)) holder.release();
+    expect(gate.waiting()).toBe(1);
+    expect(gate.held()).toBe(65);
     const first = await blockedFirst;
     expect(first.admitted).toBe(true);
+    expect((await otherLater).admitted).toBe(true);
     if (isAdmitted(first)) first.release();
     expect((await sameAccountLater).admitted).toBe(true);
   });
@@ -268,7 +272,7 @@ describe("NFR-12 the weight of a request is its factor times its body", () => {
   /** The weight the gate would reserve for a request with these headers (no body is sent). */
   const weigh = async (
     headers: Record<string, string>,
-    rule = { factor: 3, largest: 1000, floor: 0 },
+    rule: WeightRule = { factor: 3, largest: 1000, floor: 0 },
   ) => {
     const routes = new Hono();
     let weight: number | undefined = -1;
@@ -294,6 +298,13 @@ describe("NFR-12 the weight of a request is its factor times its body", () => {
     expect(await weigh({ "content-length": "51" }, { factor: 8, largest: 1000, floor: 50 })).toBe(
       408,
     );
+  });
+
+  it("NFR-12 a minimum weight holds at least the whole upload limit of a photo, and a larger declared length weighs above it", async () => {
+    const photo = { factor: 3, largest: 1000, minimum: 400 };
+    expect(await weigh({ "content-length": "10" }, photo)).toBe(400);
+    expect(await weigh({ "content-length": "200" }, photo)).toBe(600);
+    expect(await weigh({ "transfer-encoding": "chunked" }, photo)).toBe(3000);
   });
 
   it("NFR-12 the module gate has the starting values: 120 MiB budget, 45 MiB per account, 20 s, 32 and 4 waiting", () => {

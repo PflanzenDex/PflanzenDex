@@ -17,7 +17,8 @@ export const UPLOAD_QUEUE_PER_ACCOUNT = 4;
 export const UPLOAD_RETRY_AFTER_SECONDS = 10;
 
 export type Admission =
-  { admitted: true; release: () => void } | { admitted: false; retryAfter: number };
+  /** `large`: the reservation is above the account share (its body gets the shorter total deadline). */
+  { admitted: true; large: boolean; release: () => void } | { admitted: false; retryAfter: number };
 
 export interface UploadGate {
   /** Reserves `bytes` for `account`, waiting for room; the signal of the request leaves the queue on abort. */
@@ -35,15 +36,14 @@ export interface GateOptions {
   queuePerAccount?: number;
 }
 
-interface Limits {
-  budget: number;
-  accountShare: number;
-  waitMs: number;
-  queueMax: number;
-  queuePerAccount: number;
-}
+type Limits = Required<GateOptions>;
 
-type Waiter = { account: string; bytes: number; done: (a: Admission) => void };
+interface Waiter {
+  account: string;
+  bytes: number;
+  /** Answers the request and ends its wait (the timer and the abort listener are removed). */
+  done: (a: Admission) => void;
+}
 
 interface State {
   limits: Limits;
@@ -68,13 +68,17 @@ function bytesOf(s: State, account: string): number {
   return s.byAccount.get(account) ?? 0;
 }
 
-/** Fits the budget and the account share; above either limit a request is admitted only when nothing else is held. */
-function fits(s: State, account: string, bytes: number): boolean {
-  const { budget, accountShare } = s.limits;
+/** Fits the budget: above the budget a request is admitted only when nothing else is held. */
+function budgetFits(s: State, bytes: number): boolean {
+  const { budget } = s.limits;
+  return bytes > budget ? s.total === 0 : s.total + bytes <= budget;
+}
+
+/** Fits the account share: above the share a request is admitted only when its account holds nothing. */
+function shareFits(s: State, account: string, bytes: number): boolean {
+  const { accountShare } = s.limits;
   const mine = bytesOf(s, account);
-  const budgetOk = bytes > budget ? s.total === 0 : s.total + bytes <= budget;
-  const shareOk = bytes > accountShare ? mine === 0 : mine + bytes <= accountShare;
-  return budgetOk && shareOk;
+  return bytes > accountShare ? mine === 0 : mine + bytes <= accountShare;
 }
 
 function reserve(s: State, account: string, bytes: number): Admission {
@@ -83,6 +87,7 @@ function reserve(s: State, account: string, bytes: number): Admission {
   let released = false;
   return {
     admitted: true,
+    large: bytes > s.limits.accountShare,
     release: () => {
       if (released) return;
       released = true;
@@ -99,18 +104,24 @@ function unreserve(s: State, account: string, bytes: number): void {
   else s.byAccount.delete(account);
 }
 
-/** Admits every waiter that fits now, in arrival order; a waiter blocks the later waiters of its own account. */
+/**
+ * Admits the waiters in arrival order. A waiter that the budget holds back stops the queue: every later waiter and
+ * every new request waits behind it until it fits, so small requests cannot starve a large one. A waiter that fits
+ * the budget but not its account share holds back only the later waiters of its own account.
+ */
 function pump(s: State): void {
   const blocked = new Set<string>();
   for (let i = 0; i < s.queue.length;) {
     const w = s.queue[i];
     if (w === undefined) break;
-    if (!blocked.has(w.account) && fits(s, w.account, w.bytes)) {
+    if (blocked.has(w.account) || !shareFits(s, w.account, w.bytes)) {
+      blocked.add(w.account);
+      i += 1;
+    } else if (budgetFits(s, w.bytes)) {
       s.queue.splice(i, 1);
       w.done(reserve(s, w.account, w.bytes));
     } else {
-      blocked.add(w.account);
-      i += 1;
+      break;
     }
   }
 }
@@ -120,29 +131,37 @@ function leave(s: State, waiter: Waiter): void {
   if (i >= 0) s.queue.splice(i, 1);
 }
 
-/** Waits with the body unread; the timer or the abort of the request leaves the queue and refuses it. */
-function wait(
+/** Queues a waiter; its timer or the abort of its request leaves the queue and refuses it. */
+function enqueue(
   s: State,
   req: { account: string; bytes: number; signal: AbortSignal | undefined },
   resolve: (a: Admission) => void,
-): void {
+): Waiter {
   const { account, bytes, signal } = req;
-  const finish = (a: Admission) => {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", expire);
-    resolve(a);
+  const waiter: Waiter = {
+    account,
+    bytes,
+    done: (a) => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", expire);
+      resolve(a);
+    },
   };
-  const waiter: Waiter = { account, bytes, done: finish };
   const expire = () => {
     leave(s, waiter);
-    finish(REFUSED);
+    waiter.done(REFUSED);
     pump(s);
   };
   const timer = setTimeout(expire, s.limits.waitMs);
   s.queue.push(waiter);
   signal?.addEventListener("abort", expire, { once: true });
+  return waiter;
 }
 
+/**
+ * Every request enters the queue and the queue is pumped, so a new request never passes a waiter that is ahead of it.
+ * A request the queue has no room for (the queue or its account's share of it is full) is refused at once.
+ */
 function admitOrWait(
   s: State,
   account: string,
@@ -150,20 +169,23 @@ function admitOrWait(
   signal?: AbortSignal,
 ): Promise<Admission> {
   if (signal?.aborted) return Promise.resolve(REFUSED);
-  const own = s.queue.filter((w) => w.account === account).length;
-  // A request never passes an earlier waiter of its own account, so it fits at once only when none waits.
-  if (own === 0 && fits(s, account, bytes)) return Promise.resolve(reserve(s, account, bytes));
-  if (s.queue.length >= s.limits.queueMax || own >= s.limits.queuePerAccount) {
-    return Promise.resolve(REFUSED);
-  }
-  return new Promise<Admission>((resolve) => wait(s, { account, bytes, signal }, resolve));
+  return new Promise<Admission>((resolve) => {
+    const waiter = enqueue(s, { account, bytes, signal }, resolve);
+    pump(s);
+    if (!s.queue.includes(waiter)) return;
+    const own = s.queue.filter((w) => w.account === account).length;
+    if (s.queue.length > s.limits.queueMax || own > s.limits.queuePerAccount) {
+      leave(s, waiter);
+      waiter.done(REFUSED);
+    }
+  });
 }
 
 /**
- * A byte budget with a FIFO queue. A request that fits is admitted at once; one that does not waits
- * with its body unread. A later request that fits may pass a waiter, but never an earlier waiter of its own account.
- * A request above the budget is admitted only when nothing else is held; a request above the account share
- * only when its account holds nothing.
+ * A byte budget with a FIFO queue. A request that fits is admitted at once; one that does not waits with its body
+ * unread. A waiter that the budget holds back blocks every later request until it fits; a waiter that only its own
+ * account's share holds back blocks only the later requests of that account. A request above the budget is admitted
+ * only when nothing else is held; a request above the account share only when its account holds nothing.
  */
 export function createUploadGate(options: GateOptions = {}): UploadGate {
   const s: State = { limits: resolveLimits(options), total: 0, byAccount: new Map(), queue: [] };

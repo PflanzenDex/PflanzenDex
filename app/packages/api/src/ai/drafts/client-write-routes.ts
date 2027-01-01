@@ -1,5 +1,6 @@
 import {
   aiClientWrite,
+  MEDIA_LIMITS,
   PHOTO_WRITE,
   type AiLogStore,
   type CollectionReadSource,
@@ -109,7 +110,11 @@ export function clientWriteRoutes(
     const holds: MiddlewareHandler<AiEnv>[] = photo
       ? [
           uploadGate<AiEnv>((c) =>
-            bodyWeight(c, { factor: AI_MESSAGE_WEIGHT_FACTOR, largest: PHOTO_MESSAGE_MAX }),
+            bodyWeight(c, {
+              factor: AI_MESSAGE_WEIGHT_FACTOR,
+              largest: PHOTO_MESSAGE_MAX,
+              minimum: MEDIA_LIMITS.uploadMaxBytes,
+            }),
           ),
         ]
       : [];

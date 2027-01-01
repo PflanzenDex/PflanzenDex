@@ -139,7 +139,8 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       return media ? send(c, media) : next();
     },
     clientAuthentication(guard, "read"),
-    // Only a message above 1 MiB, or one of unknown length, holds bytes in the upload gate (NFR-12, issue 3437).
+    // Only a message above 1 MiB holds bytes in the upload gate (NFR-12, issue 3437). A message of unknown length
+    // is read up to 1 MiB first: a shorter one reserves nothing.
     uploadGate<AiEnv>(
       (c) =>
         bodyWeight(c, {
@@ -147,7 +148,7 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
           largest: messageMax(c.get("ai").rights),
           floor: MESSAGE_MAX,
         }),
-      { refuse: busy },
+      { refuse: busy, peek: MESSAGE_MAX },
     ),
     (c, next) => bodyLimit({ maxSize: messageMax(c.get("ai").rights), onError: tooLarge })(c, next),
     async (c) => {

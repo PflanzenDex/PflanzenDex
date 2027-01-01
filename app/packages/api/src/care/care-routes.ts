@@ -47,10 +47,15 @@ export const photoBodyLimit = bodyLimit({
 });
 
 /**
- * A raw photo upload holds 3 × its body in the process-wide gate (NFR-12, issue 3437). The gate runs first:
- * the body limit reads a chunked body in full, so the bytes must be reserved before it.
+ * A raw photo upload holds 3 × its body, and at least its whole upload limit, in the process-wide gate (NFR-12,
+ * issue 3437; at most 3 photos per account). The gate runs first: the body limit reads a chunked body in full, so
+ * the bytes must be reserved before it.
  */
-const RAW_PHOTO_WEIGHT = { factor: 3, largest: MEDIA_LIMITS.uploadMaxBytes };
+const RAW_PHOTO_WEIGHT = {
+  factor: 3,
+  largest: MEDIA_LIMITS.uploadMaxBytes,
+  minimum: MEDIA_LIMITS.uploadMaxBytes,
+};
 export const photoGate = uploadGate<AuthEnv>((c) => bodyWeight(c, RAW_PHOTO_WEIGHT));
 
 /** The uploaded file of a photo route: the raw body and its content type without parameters. */
