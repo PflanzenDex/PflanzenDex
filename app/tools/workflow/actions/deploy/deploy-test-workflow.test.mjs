@@ -2,6 +2,7 @@
 // (no YAML parser: the app declares none) and check the rules that the owner decided and that must hold in the workflow
 // itself.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,7 +116,7 @@ test("TE-23 (#3219) AC 4: the migration backup is test only, runs after the pref
   const backup = block(text, "- id: backup");
   assert.match(
     backup,
-    /if: \$\{\{ inputs\.environment == 'test' && steps\.order\.outputs\.migrate == 'yes'/,
+    /if: \$\{\{ inputs\.environment == 'test' && \(steps\.order\.outputs\.migrate == 'yes' \|\| inputs\.task == 'reset-db'\) && steps\.order\.outputs\.skip != 'yes' \}\}/,
   );
   assert.match(backup, /scripts\/migration-backup\.sh/);
   assert.ok(
@@ -133,6 +134,69 @@ test("TE-23 (#3219) AC 4: the migration backup is test only, runs after the pref
   const rollback = block(text, "- id: rollback");
   assert.match(rollback, /steps\.backup\.outcome != 'failure'/);
   assert.match(text, /the backup failed before any change to the app: the app is unchanged/);
+});
+
+// Runs the first checks of the step `target` (up to the host secret) as the workflow has them, with the given inputs.
+function runTargetGuard(env) {
+  const body = runBodies(code(deploy)).find((text) => text.includes("CONFIRM_RESET"));
+  assert.ok(body, "the target step checks CONFIRM_RESET");
+  const guard = body.replace(/^ *\|/, "").split('if [ -z "$DEPLOY_HOST" ]')[0];
+  return spawnSync("bash", ["-c", `${guard}\necho passed`], {
+    encoding: "utf8",
+    env: { PATH: process.env.PATH, ...env },
+  });
+}
+
+test("TE-21 (#3489): reset-db runs only when the environment's name is typed; every other task ignores the field", () => {
+  const target = block(code(deploy), "- id: target");
+  assert.match(target, /CONFIRM_RESET: \$\{\{ inputs\.confirm_reset \}\}/);
+  assert.match(target, /TASK: \$\{\{ inputs\.task \}\}/);
+
+  for (const typed of [undefined, "", "prod", "Test", "test ", "yes", "reset-db"]) {
+    const env = { TARGET_ENV: "test", TASK: "reset-db" };
+    if (typed !== undefined) env.CONFIRM_RESET = typed;
+    const refused = runTargetGuard(env);
+    assert.equal(refused.status, 1, `"${typed}" is refused`);
+    assert.match(refused.stdout, /::error::reset-db deletes all app data .*Nothing was changed\./);
+  }
+  const confirmed = { TARGET_ENV: "test", TASK: "reset-db", CONFIRM_RESET: "test" };
+  assert.equal(runTargetGuard(confirmed).stdout, "passed\n");
+  const prod = { TARGET_ENV: "prod", TASK: "reset-db", CONFIRM_RESET: "prod" };
+  assert.equal(runTargetGuard(prod).status, 1, "prod stays refused when its name is typed");
+  for (const task of ["deploy", "keycloak-mcp", ""])
+    assert.equal(
+      runTargetGuard({ TARGET_ENV: "test", TASK: task }).stdout,
+      "passed\n",
+      `task "${task}" needs no name`,
+    );
+});
+
+test("TE-23 (#3489): a reset needs a backup that succeeded in the same run, with or without a migration", () => {
+  // Evaluates a step condition of deploy.yml with the given context; `&&`, `||`, `==` and `!=` mean the same in both languages.
+  const condition = (step) => {
+    const expr = /if: \$\{\{ (.*) \}\}/.exec(block(code(deploy), `- id: ${step}`))[1];
+    return (inputs, order, backup) =>
+      Boolean(
+        new Function("inputs", "steps", `return ${expr};`)(inputs, {
+          order: { outputs: order },
+          backup: { outcome: backup },
+        }),
+      );
+  };
+  const reset = { environment: "test", task: "reset-db" };
+  const backs = condition("backup");
+  const resets = condition("reset");
+  for (const migrate of ["yes", "no"]) {
+    assert.equal(backs(reset, { migrate, skip: "no" }), true, `backup with migrate=${migrate}`);
+    for (const outcome of ["failure", "skipped", "cancelled", undefined])
+      assert.equal(resets(reset, { migrate, skip: "no" }, outcome), false, `backup ${outcome}`);
+    assert.equal(resets(reset, { migrate, skip: "no" }, "success"), true);
+  }
+  // A normal deploy is unchanged: a backup for a migration only, never a reset.
+  const normal = { environment: "test", task: "deploy" };
+  assert.equal(backs(normal, { migrate: "no", skip: "no" }), false);
+  assert.equal(backs(normal, { migrate: "yes", skip: "no" }), true);
+  assert.equal(resets(normal, { migrate: "yes", skip: "no" }, "success"), false);
 });
 
 test("TE-23 (#3219) AC 6 and 7: the order check runs before any host change, and the record is written after a green smoke test only", () => {
