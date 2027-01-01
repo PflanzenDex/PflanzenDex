@@ -407,7 +407,7 @@ test("TE-21 #2855: reset-db resets the database after preflight, the rollback st
   const reset = deployStep("id: reset");
   assert.ok(
     reset.includes(
-      "\n        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}\n",
+      "\n        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' && steps.backup.outcome == 'success' }}\n",
     ),
   );
   assert.ok(reset.includes("\n        run: scripts/remote-deploy.sh reset\n"));
