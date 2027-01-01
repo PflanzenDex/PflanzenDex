@@ -2,7 +2,7 @@
 // target state is in target-state.mjs, the steps in steps.mjs; this file signs in, runs them and checks the discovery.
 //
 // Runs inside the compose network as the one-shot service `keycloak-mcp` (docker-compose.yml, profile `setup`):
-// deploy.sh starts it after Keycloak is healthy, an operator with `docker compose run --rm keycloak-mcp`. It signs in to
+// remote-deploy.sh starts it in the jobs phase, an operator with the deploy task `keycloak-mcp`. It signs in to
 // the master realm with the credentials the service gets from `.env` (never from the command line) and prints names and
 // counts only, never a password, token or client secret. Exit 0 = ready, 1 = failed (P-10).
 //

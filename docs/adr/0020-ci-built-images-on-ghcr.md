@@ -1,9 +1,9 @@
 # 0020 · CI-built arm64 images on GHCR, compose over the host's daemon
 
-- **Status:** proposed, for the project owner's review in PR #2833 (not yet accepted).
-- **Story:** `TE-21` (the deploy path of TE-03 and TE-19), E-14 (manual deploys only), QG-S1 (no secrets in the repository), FR-QG-14
+- **Status:** accepted: the project owner merged it with PR #2837 on 2026-12-12. Amended by TE-22 (content tags, see below) and TE-23 (ADR 0022).
+- **Story:** `TE-21` (the deploy path of TE-03 and TE-19), E-14 (manual deploys; TE-23 changed this for the test environment), QG-S1 (no secrets in the repository), FR-QG-14
 - **Amends:** the deploy design of TE-03 and TE-19 as written in `docs/guides/operations/staging-deploy-and-backup.md`: the host no longer builds, keeps no checkout and holds no `.env`.
-- **Tracking:** issue #2832, PR #2833
+- **Tracking:** issue #2832, PR #2837
 
 ## Context
 
@@ -47,5 +47,5 @@ The test host is an arm64 machine with a 7.4 GB SD card. GitHub provides an arm6
 - **Images are arm64 only.** A local amd64 build checks the Dockerfiles and the compose files, not the arm64 runtime. The first real arm64 run is the test host's deploy.
 - **The docker group is root on the host.** The deploy user can start containers with any mount. The host holds no data outside the volumes, and the single SSH rule for `tag:ci` stays the only way in.
 - **Secrets reach the runner.** The runner holds the settings of the run for the length of the job. The trust model is the one of the test environment: a writer of an accepted branch can read the environment's secrets.
-- **The test host keeps no backup from the deploy.** The deploy takes no database backup. The test host holds no production data; the production backup is a decision for the prod host.
-- **Dependabot tracks the base digests** of the Dockerfiles under `app/config/deploy/docker/`. The gate file `.github/dependabot.yml` needs the paths of the new layout (a gate change, owner review).
+- **The test host keeps no backup from the deploy.** The deploy takes no database backup (changed by TE-23: the test deploy backs up the databases before a migration). The test host holds no production data; the production backup is a decision for the prod host.
+- **Dependabot tracks the base digests** of the Dockerfiles under `app/config/deploy/docker/`. The gate file `.github/dependabot.yml` names the paths of the new layout.
