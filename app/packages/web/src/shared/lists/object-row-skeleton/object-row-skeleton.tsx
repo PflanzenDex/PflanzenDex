@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/shared/lib/utils";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { OBJECT_GROUP } from "../grouped-list/group-classes";
@@ -20,7 +21,7 @@ function Row({ frame }: { frame: Frame | undefined }) {
     </>
   );
   if (!frame) return <li className={ROW_TEXT}>{parts}</li>;
-  return <li>{frame(<div className={`flex-1 ${ROW_TEXT}`}>{parts}</div>)}</li>;
+  return <li>{frame(<div className={cn("flex-1", ROW_TEXT)}>{parts}</div>)}</li>;
 }
 
 /**
