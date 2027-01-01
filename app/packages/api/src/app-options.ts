@@ -15,6 +15,7 @@ import type {
 import type { TokenVerifier } from "./account";
 import type { AiAccessOptions } from "./ai";
 import type { WishImageSources } from "./wishlist";
+import type { ExportOptions } from "./privacy";
 import type { RedeemLimit, WriteLimit } from "./kernel";
 import type { DemoOptions } from "./demo";
 
@@ -49,6 +50,8 @@ export type AppOptions = {
   media?: { store: ObjectStore; processor: ImageProcessor };
   /** Source client and downloader for the local copy of wish images (US-WUN-04); without them storing an image answers 502. */
   wishImage?: WishImageSources;
+  /** Gate and time limits of the account export (US-ACC-04, NFR-12); tests inject a small gate and short limits. */
+  accountExport?: ExportOptions;
   /** Replaces the care profile as source of the location per phase (tests); without it the keeper's own care profile (US-BES-09) answers. */
   phaseLocation?: PhaseLocationSource;
   /** Replaces the light distribution as source of the stock per zone for the wishlist (tests); without it `collection` answers (US-LIC-02). */

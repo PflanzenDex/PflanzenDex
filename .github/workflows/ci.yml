@@ -858,9 +858,10 @@ jobs:
 
   # Issue 1608: a draft run must leave no check named `ci-status` on the head. A skipped required check counts as passing,
   # so on a draft this job reports as `draft-no-ci`, and the required check stays pending until a run of the ready PR reports
-  # it. Every other run (pushes, dispatches and non-draft pull requests) reports as `ci-status`.
+  # it. Issue 1768: a run started by hand also runs e2e, which a PR into dev does not require, so it reports as
+  # `ci-status-dispatched` and neither blocks nor unblocks the PR. Pushes and non-draft pull requests report as `ci-status`.
   ci-status:
-    name: ${{ github.event.pull_request.draft && 'draft-no-ci' || 'ci-status' }}
+    name: ${{ github.event.pull_request.draft && 'draft-no-ci' || github.event_name == 'workflow_dispatch' && 'ci-status-dispatched' || 'ci-status' }}
     needs:
       [
         changes,

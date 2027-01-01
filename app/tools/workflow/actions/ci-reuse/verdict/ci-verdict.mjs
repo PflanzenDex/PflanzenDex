@@ -5,6 +5,7 @@
 // ones that the head's own workflow defines and that its path filter and base branch require (ci.yml, `changes`).
 import { evidenceOf, isActionsCheck, scanRowsOf } from "../ci-reuse.mjs";
 import { jobOf, resultOf, shardsOf } from "./ci-shards.mjs";
+import { splitDispatched } from "./dispatched.mjs";
 import { heldBy, unknownProblems } from "./quarantine.mjs";
 
 export const MAX_FILES = 3000; // the REST list of changed files stops at 3000 entries
@@ -95,9 +96,7 @@ function problemOf(job, result, required) {
   return QUIET.has(result) ? null : `${job}: ${result}`;
 }
 
-/**
- * One row per judged job: its result, its run, the problem (null when none); `excused`: the list entry that quarantines it.
- */
+/** One row per judged job: its result, its run, the problem (null when none); `excused`: the list entry that quarantines it. */
 export function rowsOf(checkRuns, required, defined, quarantine = []) {
   return JOBS.map((job) => {
     const isRequired = required.has(job);
@@ -122,14 +121,15 @@ export function rowsOf(checkRuns, required, defined, quarantine = []) {
  * `settled` with the problems (empty when every required job succeeded and no code-scanning check failed).
  */
 export function assess(snap) {
-  const { pr, head, checkRuns, workflowRuns, files, quarantine = [] } = snap;
+  const { pr, head, files, quarantine = [] } = snap;
+  const { checkRuns, workflowRuns, dispatched } = splitDispatched(snap);
   const defined = snap.defined ?? new Set(JOBS);
   const required = requiredJobs({ files, base: pr.base, draft: pr.draft, defined });
   const rows = [...rowsOf(checkRuns, required, defined, quarantine), ...scanRowsOf(checkRuns)];
   const aggregate = evidenceOf(
     checkRuns.filter((c) => c.name === "ci-status" && isActionsCheck(c)),
   );
-  const base = { pr, head, rows, aggregate };
+  const base = { pr, head, rows, aggregate, dispatched };
   if (pr.merged) return { ...base, status: "merged" };
   if (pr.state !== "open") return { ...base, status: "closed" };
   // A draft has no CI run to wait for, so its jobs are not judged (issue 1608).

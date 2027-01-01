@@ -19,9 +19,7 @@
 /CONTRIBUTING.md              @konradhe14 @MaxNize @NiklasKoch-14
 
 # Lint and repo tooling, with the tests of the lint scripts
-/tools/lint/gitleaks.sh       @konradhe14 @MaxNize @NiklasKoch-14
-/tools/lint/actionlint.sh     @konradhe14 @MaxNize @NiklasKoch-14
-/tools/lint/tool.sh           @konradhe14 @MaxNize @NiklasKoch-14
+/tools/lint/*.sh              @konradhe14 @MaxNize @NiklasKoch-14
 /tools/repo/rulesets-apply.sh @konradhe14 @MaxNize @NiklasKoch-14
 /tools/lint/**/*.test.mjs     @konradhe14 @MaxNize @NiklasKoch-14
 /tools/lint/**/*.test.ts      @konradhe14 @MaxNize @NiklasKoch-14

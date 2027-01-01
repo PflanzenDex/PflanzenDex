@@ -21,7 +21,15 @@ import {
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { body, errorBody, statusFor, write, type AuthEnv } from "../kernel";
+import {
+  body,
+  errorBody,
+  jsonBodyGate,
+  statusFor,
+  write,
+  type AuthEnv,
+  type UploadGate,
+} from "../kernel";
 import { sharedTreeCache } from "./cards-cache";
 
 const zoneOf = (c: Context<AuthEnv>) => {
@@ -61,7 +69,10 @@ const SEEN_BODY_LIMIT =
  * visit), `POST /pokedex/seen` marks species as seen and runs through `pokedex.mark_seen` (P-03, with `Idempotency-Key`);
  * "new" is derived by the client as caught minus seen. Both only touch the own account (P-04).
  */
-export function pokedexRoutes(pool: Pool): Hono<AuthEnv> {
+export function pokedexRoutes(
+  pool: Pool,
+  opt: { readonly gate?: UploadGate | undefined } = {},
+): Hono<AuthEnv> {
   const deps = { specimens: new SpecimenPostgres(pool), species: new SpeciesPostgres(pool) };
   const states = new PokedexStatePostgres(pool);
   const markSeen = pokedexMarkSeen({ seen: states, ownership: deps });
@@ -75,8 +86,10 @@ export function pokedexRoutes(pool: Pool): Hono<AuthEnv> {
   routes.get("/pokedex/seen", async (c) =>
     c.json({ seen: await states.find(c.get("account").id) }),
   );
+  // The gate sits before the body limit, as on the import routes (NFR-12, issue 3459).
   routes.post(
     "/pokedex/seen",
+    jsonBodyGate<AuthEnv>(SEEN_BODY_LIMIT, opt.gate),
     bodyLimit({
       maxSize: SEEN_BODY_LIMIT,
       onError: (c) => {

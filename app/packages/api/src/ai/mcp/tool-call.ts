@@ -2,7 +2,16 @@
 // token; the route's answer becomes the tool result (KI-R1, KI-R8). Nothing here touches data itself.
 import { appError, rankOf, type NotReleasedCall } from "@pflanzendex/core";
 import type { Context, Hono } from "hono";
-import { errorBody, holdsUpload, INTERNAL_CALL_ENV } from "../../kernel";
+import {
+  errorBody,
+  handOverReads,
+  holdsUpload,
+  INTERNAL_CALL_ENV,
+  inReadScope,
+  READ_GATE,
+  READ_MCP_FACTOR,
+  readScope,
+} from "../../kernel";
 import type { AiEnv } from "../guard/client-auth";
 import { RPC } from "./protocol";
 import { checkArguments, MCP_TOOLS, NOT_RELEASED_TOOLS, toolRight, type McpTool } from "./tools";
@@ -64,14 +73,27 @@ async function runTool(
   if (body !== undefined) headers["content-length"] = String(Buffer.byteLength(body));
   // The route skips its gate only for a call whose outer request really holds its bytes (NFR-12, issue 3437).
   const env = holdsUpload(c) ? INTERNAL_CALL_ENV : {};
-  const res = await opt.routes.request(
-    req.path,
-    { method: req.method, headers, ...(body === undefined ? {} : { body }) },
-    env,
-  );
-  const keeperAllows = rankOf(c.get("ai").connection.rights) >= rankOf(toolRight(tool));
-  if (res.status === 403 && keeperAllows && res.headers.has("www-authenticate")) return res;
-  return toolResult(res);
+  // The call is a separate scope of the photo reads: the app's scope does not reach the client routes it calls. The
+  // weight is the answer's base64 size (7.5 times the photo, NFR-12, issue 3459); the answer is read before the scope ends.
+  const scope = readScope(READ_MCP_FACTOR, req.method === "GET", READ_GATE, {
+    requester: () => c.get("account")?.id,
+    signal: c.req.raw.signal,
+  });
+  try {
+    const res = await inReadScope(scope, () =>
+      opt.routes.request(
+        req.path,
+        { method: req.method, headers, ...(body === undefined ? {} : { body }) },
+        env,
+      ),
+    );
+    const keeperAllows = rankOf(c.get("ai").connection.rights) >= rankOf(toolRight(tool));
+    if (res.status === 403 && keeperAllows && res.headers.has("www-authenticate")) return res;
+    return await toolResult(res);
+  } finally {
+    // The reads end when the /mcp answer has been sent, not here: the answer carries the photo (review round 3).
+    handOverReads(scope);
+  }
 }
 
 /** A call for data or a function that is never released (FR-KI-10, FR-KI-22): its route answers `ai.not_released`, logged. */
