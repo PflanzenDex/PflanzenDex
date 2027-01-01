@@ -11,6 +11,8 @@ import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { plantNameText } from "@/shared/species-name/species-name";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
@@ -68,6 +70,16 @@ export function tileLines(card: SpecimenCard): {
 const ATTENTION =
   "rounded-sm border-b-2 border-warning-border bg-warning px-1 font-semibold text-warning-foreground";
 
+/** What the row hands the page it opens: the way back to a list that holds an undo, and the order of the list. */
+function rowState(
+  order: readonly string[] | undefined,
+  holdsUndo: boolean,
+): { linkState?: Record<string, unknown> } {
+  const back = holdsUndo ? fromListState() : undefined;
+  if (order) return { linkState: walkState(order, back ?? pushedState()) };
+  return back ? { linkState: back } : {};
+}
+
 /**
  * A plant in the list "Alle" (US-PHA-01, US-QS-19, US-QS-32): one `ObjectRow` with the photo's thumbnail (the drawn
  * placeholder while there is none), the title of `tileLines`, and the meta line led by the state that needs attention
@@ -79,17 +91,21 @@ export function PlantTile({
   card,
   access,
   holdsUndo = false,
+  order,
 }: {
   card: SpecimenCard;
   access: PhotoAccess;
   /** The list of this row shows the undo of an archive in place: the page it opens returns to the list with one step back. */
   holdsUndo?: boolean;
+  /** The ids of the list as it shows them (US-QS-34): the page walks them to its neighbours. Without one it has none. */
+  order?: readonly string[] | undefined;
 }) {
   const [ref, src] = useObjectPhoto(access, card.photo?.url);
   const { title, species, zone } = tileLines(card);
   const state = tileState(card);
   return (
     <ObjectRow
+      id={walkRowId(card.id)}
       rootRef={ref}
       src={src}
       title={title}
@@ -103,7 +119,7 @@ export function PlantTile({
         </>
       }
       to={plantAddress(card.id)}
-      {...(holdsUndo ? { linkState: fromListState() } : {})}
+      {...rowState(order, holdsUndo)}
     />
   );
 }

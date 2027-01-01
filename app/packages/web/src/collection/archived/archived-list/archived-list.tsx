@@ -5,6 +5,7 @@ import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { refusalText } from "@/shared/lib/error-text";
 import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
@@ -76,17 +77,23 @@ function RestoredRow(props: { entry: ArchivedEntry; result: string; onUndo: () =
  * thumbnail size once the row is near the viewport, and the drawn placeholder otherwise (US-QS-32, issue 1912, P-08). The page
  * holds what the plant can still do (owner answer Q-85).
  */
-function ArchivedRow(props: { entry: ArchivedEntry; access?: PhotoAccess | undefined }) {
+function ArchivedRow(props: {
+  entry: ArchivedEntry;
+  access?: PhotoAccess | undefined;
+  /** The ids of the archive as it shows them (US-QS-34): the page walks them. */
+  order: readonly string[];
+}) {
   const e = props.entry;
   const [ref, src] = useObjectPhoto(props.access, e.photo?.url);
   return (
     <ObjectRow
+      id={walkRowId(e.id)}
       rootRef={ref}
       src={src}
       title={plantNameText(titleOf(e), e.speciesLatinName)}
       meta={metaOf(e)}
       to={plantAddress(e.id)}
-      linkState={fromArchiveState()}
+      linkState={walkState(props.order, fromArchiveState())}
     />
   );
 }
@@ -112,6 +119,8 @@ export function ArchivedList(props: {
   const held = props.held ?? [];
   const rows = placeHeld(props.entries, held, (e) => e.id);
   if (rows.length === 0) return null;
+  // A restored plant that stays in its place for the undo is no page of the archive (US-QS-34).
+  const order = rows.filter((e) => !held.some((h) => h.key === e.id)).map((e) => e.id);
   return (
     <GroupedList footer={t("intro")}>
       {rows.map((e) => {
@@ -122,7 +131,7 @@ export function ArchivedList(props: {
             {hold ? (
               <RestoredRow entry={e} result={hold.result} onUndo={() => props.onUndo?.(e)} />
             ) : (
-              <ArchivedRow entry={e} access={props.access} />
+              <ArchivedRow entry={e} access={props.access} order={order} />
             )}
             {refusal && hold && <RowAlert error={refusal} />}
           </li>

@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useState } from "react";
 import type { SpecimenCard, SpecimenSummary } from "@pflanzendex/core";
 import { Link } from "react-router";
 import { GroupSections } from "@/shared/lists/grouped-list/grouped-sections/grouped-sections";
@@ -42,11 +43,21 @@ function SetLocation() {
  * one of the location itself, so it stands at once and is the same for every plant of the section (US-QS-32, issue 1913,
  * F-0123). The plants without a place carry the one action that sets it, and no zone.
  */
-function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end: number | false }) {
-  const { choice: c, photoAccess } = props;
+function LocationSection(props: {
+  choice: Choice;
+  photoAccess: PhotoAccess;
+  end: number | false;
+  onLoaded: (key: string, part: Part) => void;
+}) {
+  const { choice: c, photoAccess, onLoaded } = props;
   const list = useCardPages(photoAccess.api, photoAccess.token, {
     location: c.key === UNPLACED_KEY ? "none" : c.key,
   });
+  const whole = list.status === "ready" && !list.hasMore;
+  useEffect(
+    () => onLoaded(c.key, { ids: list.cards.map((card) => card.id), whole }),
+    [onLoaded, c.key, list.cards, whole],
+  );
   const group: SectionGroup<SpecimenCard> = {
     key: c.key,
     label: c.label,
@@ -58,6 +69,43 @@ function LocationSection(props: { choice: Choice; photoAccess: PhotoAccess; end:
     ...(c.key === UNPLACED_KEY ? { action: <SetLocation /> } : {}),
   };
   return <GroupSection group={group} end={props.end} />;
+}
+
+/** What a section has loaded: its ids in order, and whether they are all of its plants. */
+type Part = { ids: readonly string[]; whole: boolean };
+type Told = Readonly<Record<string, Part>>;
+
+const samePart = (a: Part | undefined, b: Part): boolean =>
+  a?.whole === b.whole && a.ids.length === b.ids.length && a.ids.every((id, i) => id === b.ids[i]);
+
+/**
+ * The order the sections stand, cut into runs without a gap (US-QS-34): a step never goes past a plant that is not loaded,
+ * so a section with more to load, or none there yet, ends its run with its last loaded plant.
+ */
+function runsOf(keys: readonly string[], told: Told): readonly (readonly string[])[] {
+  const runs: string[][] = [];
+  let run: string[] = [];
+  for (const key of keys) {
+    run.push(...(told[key]?.ids ?? []));
+    if (told[key]?.whole !== true) {
+      runs.push(run);
+      run = [];
+    }
+  }
+  return [...runs, run];
+}
+
+/** Each section tells what it has; a row gets the run that holds it, which is the order its page walks. */
+function useSectionOrder(keys: readonly string[]) {
+  const [told, setTold] = useState<Told>({});
+  const tell = useCallback(
+    (key: string, part: Part) =>
+      setTold((now) => (samePart(now[key], part) ? now : { ...now, [key]: part })),
+    [],
+  );
+  const runs = runsOf(keys, told);
+  const orderOf = new Map(runs.flatMap((run) => run.map((id) => [id, run] as const)));
+  return { orderOf, tell };
 }
 
 /**
@@ -74,6 +122,7 @@ export function LocationSections(props: {
   const choices = locationChoices(props.summary.groups, props.summary.unplaced);
   const total = choices.reduce((n, c) => n + c.count, 0);
   const size = usePageSize();
+  const { orderOf, tell } = useSectionOrder(choices.map((c) => c.key));
   const groups: SectionGroup<SpecimenCard>[] = choices.map((c) => ({
     key: c.key,
     label: c.label,
@@ -90,7 +139,9 @@ export function LocationSections(props: {
         pageSize: size,
         listClassName: OBJECT_GROUP,
         getKey: (card) => card.id,
-        renderItem: (card) => <PlantTile card={card} access={props.photoAccess} />,
+        renderItem: (card) => (
+          <PlantTile card={card} access={props.photoAccess} order={orderOf.get(card.id) ?? []} />
+        ),
       }}
     >
       {choices.map((c, i) => (
@@ -99,6 +150,7 @@ export function LocationSections(props: {
           choice={c}
           photoAccess={props.photoAccess}
           end={i === choices.length - 1 ? total : false}
+          onLoaded={tell}
         />
       ))}
     </GroupSections>

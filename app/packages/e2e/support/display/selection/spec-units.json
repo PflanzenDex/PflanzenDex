@@ -99,6 +99,9 @@
   "tests/measure.spec.ts": {
     "units": ["care", "app/destinations/collection-area"]
   },
+  "tests/plant-walk.spec.ts": {
+    "units": ["collection", "app/destinations/collection-area"]
+  },
   "tests/plants-sticky-heading.spec.ts": {
     "units": ["collection", "app/destinations/collection-area"]
   },

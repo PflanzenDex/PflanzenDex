@@ -5,6 +5,7 @@ import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { layerOpenerId } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../equipment.de.json";
@@ -78,21 +79,23 @@ export function WishesView(props: { wishes: EquipmentWishList; actions: WishActi
           value={group}
           onChange={setGroup}
         />
-        {items.length === 0 ? (
-          <NoWishes group={group} />
-        ) : (
-          <ScrollEntries
-            items={items}
-            pageSize={PAGE_SIZE}
-            listClassName={OBJECT_GROUP}
-            label={t(`wishes.list.${group}`)}
-            resetKey={group}
-            getKey={(w) => w.id}
-            renderItem={(w) => (
-              <WishRow wish={w} actions={group === "open" ? actions : undefined} />
-            )}
-          />
-        )}
+        <SectionSwipe>
+          {items.length === 0 ? (
+            <NoWishes group={group} />
+          ) : (
+            <ScrollEntries
+              items={items}
+              pageSize={PAGE_SIZE}
+              listClassName={OBJECT_GROUP}
+              label={t(`wishes.list.${group}`)}
+              resetKey={group}
+              getKey={(w) => w.id}
+              renderItem={(w) => (
+                <WishRow wish={w} actions={group === "open" ? actions : undefined} />
+              )}
+            />
+          )}
+        </SectionSwipe>
       </Stack>
     </div>
   );
