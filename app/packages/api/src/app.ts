@@ -43,10 +43,10 @@ import {
 import { wishZoneUsageFor } from "./wishlist";
 import { equipmentLocationUsageFor, equipmentZoneUsageFor } from "./equipment";
 import { bindFriends } from "./friends-bindings";
-import { readLaneScope } from "./media/read-lane";
 import {
   accountEtag,
   featureAccess,
+  readLaneScope,
   redeemGate,
   requestBodyLimit,
   writeLimit,

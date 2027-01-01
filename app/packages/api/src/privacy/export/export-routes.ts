@@ -10,13 +10,13 @@ import { Hono, type Context } from "hono";
 import type { Pool } from "pg";
 import {
   errorBody,
+  exemptFromReadLane,
   rateLimited,
   statusFor,
   UPLOAD_GATE,
   type AuthEnv,
   type UploadGate,
 } from "../../kernel";
-import { exemptFromReadLane } from "../../media/read-lane";
 import { NO_STORE } from "../unavailable-store";
 import {
   EXPORT_LIMITS,

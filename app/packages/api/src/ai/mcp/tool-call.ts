@@ -2,8 +2,14 @@
 // token; the route's answer becomes the tool result (KI-R1, KI-R8). Nothing here touches data itself.
 import { appError, rankOf, type NotReleasedCall } from "@pflanzendex/core";
 import type { Context, Hono } from "hono";
-import { errorBody, holdsUpload, INTERNAL_CALL_ENV } from "../../kernel";
-import { inReadScope, READ_MCP_FACTOR, readScope } from "../../media/read-lane";
+import {
+  errorBody,
+  holdsUpload,
+  INTERNAL_CALL_ENV,
+  inReadScope,
+  READ_MCP_FACTOR,
+  readScope,
+} from "../../kernel";
 import type { AiEnv } from "../guard/client-auth";
 import { RPC } from "./protocol";
 import { checkArguments, MCP_TOOLS, NOT_RELEASED_TOOLS, toolRight, type McpTool } from "./tools";

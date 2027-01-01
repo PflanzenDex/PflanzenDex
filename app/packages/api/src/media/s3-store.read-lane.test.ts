@@ -1,9 +1,15 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, describe, expect, it } from "vitest";
-import { createS3Client, createS3ObjectStore, type S3Config, type S3Timeouts } from "../index";
-import { createUploadGate } from "../../kernel/upload-queue";
-import { READ_GATE, READ_RAW_FACTOR, holdRead, inReadScope, readScope } from "./read-lane";
+import { createS3Client, createS3ObjectStore, type S3Config, type S3Timeouts } from "./index";
+import {
+  createUploadGate,
+  holdRead,
+  inReadScope,
+  READ_GATE,
+  READ_RAW_FACTOR,
+  readScope,
+} from "../kernel";
 
 // NFR-12 (issue 3459): a stored photo read through the object store holds its bytes in the read lane of the request.
 // The servers are real local HTTP servers, as in s3-store.timeouts.test.ts.

@@ -1,13 +1,13 @@
 import { appError } from "@pflanzendex/core";
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { imageBody, imageFailure } from "../../kernel/route-helpers";
+import { imageBody, imageFailure } from "../route-helpers";
 import {
   READ_ACCOUNT_SHARE_BYTES,
   READ_BUDGET_BYTES,
   READ_RETRY_AFTER_SECONDS,
-} from "../../kernel/upload-limits";
-import { createUploadGate, type UploadGate } from "../../kernel/upload-queue";
+} from "../upload-limits";
+import { createUploadGate, type UploadGate } from "../upload-queue";
 import {
   READ_GATE,
   READ_MCP_FACTOR,

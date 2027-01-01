@@ -10,7 +10,7 @@ import {
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { appError, failed, objectKey, ok, putKey } from "@pflanzendex/core";
 import type { ObjectStore, Result } from "@pflanzendex/core";
-import { READ_REFUSED, readHeld } from "./read-lane";
+import { READ_REFUSED, readHeld } from "./held-read";
 import { S3_TIMEOUTS, timedRequest, type S3Timeouts } from "./s3-timeouts";
 
 /** Connection to any S3-compatible host (MinIO in development, an EU provider later). Provider-neutral (TE-03 open). */

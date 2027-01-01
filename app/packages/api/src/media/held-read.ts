@@ -1,7 +1,7 @@
 // One read of a stored photo from the object store, held in the read lane of its request (NFR-12, issue 3459).
 import { MEDIA_LIMITS } from "@pflanzendex/core";
-import { readBody, type ObjectBody } from "../s3-timeouts";
-import { holdRead } from "./read-lane";
+import { holdRead } from "../kernel";
+import { readBody, type ObjectBody } from "./s3-timeouts";
 
 /** What a refused read resolves to instead of the bytes: the read lane was full, the body was never read. */
 export const READ_REFUSED = Symbol("read refused");
@@ -15,7 +15,7 @@ export interface ObjectAnswer {
 
 /**
  * The bytes of a stored photo, read only after the read lane admits them: the lane weighs the declared length, so a
- * refused read never reads the body. The lease stays until the answer has been sent (read-lane.ts); a body read that
+ * refused read never reads the body. The lease stays until the answer has been sent (kernel/read-lane); a body read that
  * fails ends it at once. Outside a request scope nothing is held.
  */
 export async function readHeld(

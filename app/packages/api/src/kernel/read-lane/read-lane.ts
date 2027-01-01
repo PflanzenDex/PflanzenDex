@@ -8,8 +8,8 @@ import {
   READ_BUDGET_BYTES,
   READ_QUEUE_MAX,
   READ_QUEUE_PER_ACCOUNT,
-} from "../../kernel/upload-limits";
-import { createUploadGate, type UploadGate } from "../../kernel/upload-queue";
+} from "../upload-limits";
+import { createUploadGate, type UploadGate } from "../upload-queue";
 import { releaseWhenSent } from "./read-stream";
 
 /**
