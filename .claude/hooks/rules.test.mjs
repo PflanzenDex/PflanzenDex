@@ -490,6 +490,25 @@ test("US-QG-07: the gate tests are the tests of gate and check code; app tests a
   }
 });
 
+test("US-QG-02 (issue 2670): the nightly fixer's tools, their tests and its agent prompt are gate files that ask; other fixer paths are not", () => {
+  for (const f of [
+    "app/tools/workflow/nightly-fixer/publish.mjs",
+    "app/tools/workflow/nightly-fixer/publish.test.mjs",
+    ".github/nightly-fixer/prompt.md",
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+    assert.equal(asksBeforeEdit(f), true, f);
+  }
+  for (const f of [
+    "app/tools/workflow/nightly-fixers/publish.mjs",
+    ".github/nightly-fixer/notes.md",
+    ".github/nightly-fixer/prompt.md.bak",
+    "docs/guides/operations/nightly-fixer.md",
+  ]) {
+    assert.equal(isGateFile(f), false, f);
+  }
+});
+
 test("US-QG-07: a gate test stays a gate file for make merge but asks no question in the hook; the code it tests still asks", () => {
   for (const f of GATE_TESTS) {
     assert.equal(isGateFile(f), true, f);

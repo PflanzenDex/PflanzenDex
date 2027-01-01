@@ -35,7 +35,7 @@ AUTH_DIR := $(dir $(abspath $(shell git rev-parse --git-common-dir)))$(APP)/conf
 AUTH_COMPOSE := docker compose -f $(AUTH_DIR)/compose.yaml --env-file $(AUTH_DIR)/.env
 
 .DEFAULT_GOAL := help
-.PHONY: device-check device-check-filters help setup dev lint format typecheck test test-changed coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree worktree-clean claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-state auth-down start stop backup restore-test upgrade-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run missing-release news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
+.PHONY: device-check device-check-filters ci-pnpm nightly-fixer-plan nightly-fixer-publish help setup dev lint format typecheck test test-changed coverage gates ci ci-gates ci-docs ci-tests ci-tests-base ci-tests-db ci-tests-core ci-tests-tools ci-tests-web ci-tests-web-merge ci-coverage ci-ui worktree worktree-clean claim board issue issue-check issue-sync status-check retro ci-reuse ci-wait merge auto-merge gate-review migration clean clean-ports auth-up-background repo-stats pr db-up ci-db-up ci-db-tune db-down db-prune db-reset db-seed pokedex-build migrate auth-up auth-state auth-down start stop backup restore-test upgrade-test hooks commitlint secrets workflows image-scan docker-check audit release release-dry-run missing-release news-release skills-check reference-check components-check principles-review spec-check docs-check release-tags-check changelog-check lighthouse lighthouse-signed perf-nightly browsers browsers-webkit gate-browser-image gate-browser-image-background conformance e2e e2e-origin one-screen one-screen-report a11y-routes a11y-routes-report crap duplicates dup layout layout-baseline layout-fix db-indexes squawk unused-report storybook build-storybook sb-docs sb-test ds-snapshots ds-snapshots-check bundle-report health-report playwright-version one-screen-merge a11y-routes-merge ui-gates ui-gates-seed ui-weights pr-state issue-read pr-text issue-comment owner-merge-label gate-plan gate-log gate-allow project-status project-status-close deploy-test-decide deploy-test-order deploy-test-comment run-jobs conflicts test-files format-check board-item heavy-lock heavy quarantine ci-quarantine ci-quarantine-ui nightly-a11y-check touched-screens touched-specs e2e-compare a11y-warning-report sheet-register
 
 # Pull request and issue reads and writes over REST (US-DEV-13): plain targets, so the permission rules can allow them without
 # `gh api`, which stays out of the allow list. Code: app/tools/workflow/actions/issue/rest-cli.mjs.
@@ -650,6 +650,21 @@ auto-merge: ## Wait for the CI of a PR (PR=<n>), then merge it with every make m
 
 gate-review: ## Open PRs into dev that change a gate file: CI as it stands, conflicts, age, whether a limit, baseline or allowlist moved looser (read-only, US-QG-07)
 	cd $(APP) && node tools/workflow/actions/ci-reuse/gate-review/gate-review.mjs
+
+# The nightly fixer (US-QG-02, issue 2670). CI only: nightly-fixer.yml passes every value through the environment, and the
+# recipes read it there as a quoted shell variable, so no value is expanded by make. No dependencies are installed for plan
+# and publish: both scripts import Node built-ins only.
+ci-pnpm: ## CI only: install pnpm in the version of the packageManager field of app/package.json, for a job that uses no cache (US-QG-02)
+	@test -n "$$CI" || { echo "ci-pnpm only runs in CI" >&2; exit 2; }
+	npm install -g "pnpm@$$(node -p "require('./app/package.json').packageManager.slice(5)")"
+
+nightly-fixer-plan: ## CI only: which failed jobs of a Nightly run get a fix (environment RUN_ID, REPO; writes the step outputs; US-QG-02)
+	@test -n "$$CI" || { echo "nightly-fixer-plan only runs in CI" >&2; exit 2; }
+	@node app/tools/workflow/nightly-fixer/plan-cli.mjs --run-id "$$RUN_ID" --repo "$$REPO"
+
+nightly-fixer-publish: ## CI only: check the fixer's report and patches, then write pull requests and issues (environment RUN_ID, REPO, HEAD_SHA, JOBS, REPORT_DIR, SCRATCH, WORKDIR, GH_TOKEN; US-QG-02)
+	@test -n "$$CI" || { echo "nightly-fixer-publish only runs in CI" >&2; exit 2; }
+	@node app/tools/workflow/nightly-fixer/publish-cli.mjs --run-id "$$RUN_ID" --repo "$$REPO" --head-sha "$$HEAD_SHA" --jobs "$$RAW_JOBS" --report-dir "$$REPORT_DIR" --scratch "$$SCRATCH" --workdir "$$WORKDIR"
 
 repo-stats: ## Regenerate the statistics block in README.md (once per release PR, see release-checklist; US-DEV-10)
 	tools/repo/repo-stats.sh

@@ -69,6 +69,10 @@ const GATE_FILES = [
   /^app\/packages\/e2e\/support\/display\/a11y\/axe-findings\.ts$/,
   // check-changelog.mjs imports its logic from this file (US-QG-07).
   /^app\/packages\/web\/src\/app\/destinations\/account-area\/whats-new\/news-lines\.mjs$/,
+  // The nightly fixer (US-QG-02, issue 2670, owner decision 2027-01-01): its tools decide what a fix may publish, and its
+  // agent prompt tells the agent what to do. Agents change them only after the owner answers the hook prompt.
+  /^app\/tools\/workflow\/nightly-fixer\//,
+  /^\.github\/nightly-fixer\/prompt\.md$/,
 ];
 
 // A test file: `*.test.mjs`, `*.test.ts`, `*.test.js` or `*.selftest.mjs`.
