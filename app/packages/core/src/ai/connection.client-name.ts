@@ -16,16 +16,20 @@ const UUID_SHAPED = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 export const firstCodePoints = (text: string, n: number): string =>
   Array.from(text).slice(0, n).join("");
 
+/** Only the first 512 UTF-16 units of an offered name are read (issue 3397): NFC is quadratic on long runs of marks. */
+const RAW_LIMIT = 512;
+
 /**
- * Turns an offered name into the name a connection keeps, or `null` when nothing usable is left. Strings only; Unicode
- * NFC; newline, tab and the other whitespace controls count as a space; control, format, line and paragraph separator
- * characters, default-ignorable characters (such as the Hangul filler) and lone surrogates are removed; a run of
- * combining marks keeps three marks; whitespace collapses and the text is trimmed; at most 100 code points. `null` for an
- * empty text, a text without a letter or a digit, and a UUID.
+ * Turns an offered name into the name a connection keeps, or `null` when nothing usable is left. Strings only; the cut to
+ * `RAW_LIMIT` comes first, so no later step sees the rest; Unicode NFC; newline, tab and the other whitespace controls
+ * count as a space; control, format, line and paragraph separator characters, default-ignorable characters (such as the
+ * Hangul filler) and lone surrogates are removed; a run of combining marks keeps three marks; whitespace collapses and the
+ * text is trimmed; at most 100 code points. `null` for an empty text, a text without a letter or a digit, and a UUID.
  */
 export function safeClientName(offered: unknown): string | null {
   if (typeof offered !== "string") return null;
   const text = offered
+    .slice(0, RAW_LIMIT)
     .normalize("NFC")
     .replace(/[\t\n\v\f\r\u0085]/gu, " ")
     .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu, "")
@@ -62,9 +66,9 @@ export interface StatedClientInfo {
 }
 
 /**
- * Keeps the name an AI client states about itself (US-KI-07, issue 3397): the first of title and name that `offeredName`
- * keeps. Nothing is written when no usable name is stated or when the stored name already is that name; the fallback is
- * never written here.
+ * Keeps the name an AI client states about itself (US-KI-07, issue 3397): the title when it keeps a usable name, else the
+ * name. The name is read only when the title gives nothing usable. Nothing is written when no usable name is stated or
+ * when the stored name already is that name; the fallback is never written here.
  */
 export async function nameByStatedClient(
   deps: ConnectionDependencies,
@@ -72,9 +76,9 @@ export async function nameByStatedClient(
   connection: AiConnection,
   clientInfo: StatedClientInfo | undefined,
 ): Promise<void> {
-  const name = [clientInfo?.title, clientInfo?.name]
-    .map((offered) => offeredName(offered, connection.clientId))
-    .find((kept): kept is string => kept !== null);
-  if (name === undefined || name === connection.clientName) return;
+  const name =
+    offeredName(clientInfo?.title, connection.clientId) ??
+    offeredName(clientInfo?.name, connection.clientId);
+  if (name === null || name === connection.clientName) return;
   await deps.connections.rename(userId, connection.id, name);
 }

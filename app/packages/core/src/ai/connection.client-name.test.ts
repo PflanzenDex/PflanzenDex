@@ -99,6 +99,14 @@ describe("US-KI-07 the offered name is safe text", () => {
     expect(UNNAMED_AI_CLIENT).toBe("Unbenannter KI-Client");
     expect(safeClientName(UNNAMED_AI_CLIENT)).toBe(UNNAMED_AI_CLIENT);
   });
+
+  it("US-KI-07 reads at most 512 UTF-16 units: a megabyte of combining marks is cut before NFC and stays fast", () => {
+    const marks = "\u0315\u0300".repeat(512 * 1024);
+    const started = Date.now();
+    expect(safeClientName(marks)).toBeNull();
+    expect(safeClientName(`${marks}Claude`)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe("US-KI-07 a new connection is unnamed until the client states its name", () => {
@@ -229,6 +237,15 @@ describe("US-KI-07 the name a client states over MCP (clientInfo, issue 3397)", 
     const other = await connected(UNNAMED_AI_CLIENT, UUID_CLIENT);
     await stated(other.connections, other.connection, { title: UUID_NAME, name: "Claude Desktop" });
     expect(await storedName(other.connections)).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a megabyte title of combining marks gives nothing; the name is read and stays fast", async () => {
+    const { connections, connection } = await connected();
+    const marks = "\u0315\u0300".repeat(512 * 1024);
+    const started = Date.now();
+    await stated(connections, connection, { title: marks, name: "Claude" });
+    expect(Date.now() - started).toBeLessThan(1000);
+    expect(await storedName(connections)).toBe("Claude");
   });
 
   it("US-KI-07 nothing stated, or nothing usable, writes nothing and the known name stays", async () => {

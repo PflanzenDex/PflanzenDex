@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { AREA_NAMES, CLIENT_WRITES, InMemoryObjectStore, NO_FEATURES } from "@pflanzendex/core";
-import { migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
+import { ConnectionsPostgres, migrate, openFixturePool, openOwnerPool } from "@pflanzendex/db";
 import type { Pool } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp, type AppOptions } from "../../app";
 
 type TokenVerifier = NonNullable<AppOptions["reviewer"]>;
@@ -423,6 +423,28 @@ describe("US-KI-07 the name a client states over MCP (clientInfo, issue 3397)", 
     expect(await shownName(subH)).toBe("evil Claude");
     await initialize(ai(subH, "pflanzen:draft"), { title: "ä".repeat(120), version: "1" });
     expect(Array.from((await shownName(subH)) as string)).toHaveLength(100);
+  });
+
+  it("US-KI-07 a failed rename is logged without the client text or the token, and the call still runs", async () => {
+    const token = ai(subN, "pflanzen:draft");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const rename = vi
+      .spyOn(ConnectionsPostgres.prototype, "rename")
+      .mockRejectedValueOnce(Object.assign(new Error("Connection terminated"), { code: "08006" }));
+    try {
+      const r = await modernSession(token, { title: "Claude Code (pflanzendex)" });
+      expect(r.status).toBe(200);
+      expect(r.body["result"]["isError"]).toBe(false);
+      expect(rename).toHaveBeenCalledTimes(1);
+      expect(await shownName(subN)).toBe("Claude Desktop");
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining("08006"));
+      const logged = warn.mock.calls.flat().join(" ");
+      expect(logged).not.toContain("Claude Code");
+      expect(logged).not.toContain(token);
+    } finally {
+      rename.mockRestore();
+      warn.mockRestore();
+    }
   });
 });
 

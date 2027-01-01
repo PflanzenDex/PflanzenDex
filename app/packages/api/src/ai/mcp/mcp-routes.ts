@@ -1,4 +1,4 @@
-import { nameByStatedClient, productTitle } from "@pflanzendex/core";
+import { productTitle } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { uploadGate, bodyWeight } from "../../kernel";
@@ -19,11 +19,11 @@ import {
   RPC,
   rpcError,
   rpcResult,
-  statedClientInfo,
   SUPPORTED_VERSIONS,
   type Call,
   type Reply,
 } from "./protocol";
+import { keepStatedName } from "./stated-name";
 import { available, callTool, type Answer, type McpOptions } from "./tool-call";
 import { describeTool } from "./tools";
 
@@ -110,16 +110,6 @@ async function answer(c: Context<AiEnv>, opt: McpOptions, call: Call): Promise<A
 
 function originAllowed(origin: string | undefined, allowed: readonly string[]) {
   return origin === undefined || allowed.includes(origin);
-}
-
-/** The name the client states is kept before the call runs (US-KI-07, issue 3397); nothing usable changes nothing. */
-function keepStatedName(c: Context<AiEnv>, guard: ClientGuardOptions, call: Call): Promise<void> {
-  return nameByStatedClient(
-    { connections: guard.connections },
-    c.get("account").id,
-    c.get("ai").connection,
-    statedClientInfo(call),
-  );
 }
 
 /**
