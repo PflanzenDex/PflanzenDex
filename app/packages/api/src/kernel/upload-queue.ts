@@ -1,20 +1,12 @@
-const MIB = 1024 * 1024;
+import { createLargeLedger, type LargeLedger } from "./upload-large";
+import {
+  resolveLimits,
+  UPLOAD_RETRY_AFTER_SECONDS,
+  type GateOptions,
+  type Limits,
+} from "./upload-limits";
 
-/**
- * Bytes that requests holding a photo may hold together in this process (NFR-12, issue 3437).
- * The API container has 512 MiB: 512 − 180 (loaded API process) − 180 (one image decode) − 32 (headroom) = 120.
- */
-export const UPLOAD_BUDGET_BYTES = 120 * MIB;
-/** One account may hold 45 MiB (3 × the 15 MiB upload limit), so one account cannot take the whole budget. */
-export const ACCOUNT_SHARE_BYTES = 45 * MIB;
-/** A waiting request gives up after this time and answers 429. */
-export const UPLOAD_WAIT_MS = 20_000;
-/** At most this many requests wait in total; the next one is refused at once. */
-export const UPLOAD_QUEUE_MAX = 32;
-/** At most this many requests of one account wait; a flood from one account cannot fill the queue. */
-export const UPLOAD_QUEUE_PER_ACCOUNT = 4;
-/** Retry-After of a refused request, in seconds. */
-export const UPLOAD_RETRY_AFTER_SECONDS = 10;
+export * from "./upload-limits";
 
 export type Admission =
   /** `large`: the reservation is above the account share (its body gets the shorter total deadline). */
@@ -28,16 +20,6 @@ export interface UploadGate {
   waiting(): number;
 }
 
-export interface GateOptions {
-  budget?: number;
-  accountShare?: number;
-  waitMs?: number;
-  queueMax?: number;
-  queuePerAccount?: number;
-}
-
-type Limits = Required<GateOptions>;
-
 interface Waiter {
   account: string;
   bytes: number;
@@ -50,19 +32,10 @@ interface State {
   total: number;
   byAccount: Map<string, number>;
   queue: Waiter[];
+  large: LargeLedger;
 }
 
 const REFUSED: Admission = { admitted: false, retryAfter: UPLOAD_RETRY_AFTER_SECONDS };
-
-function resolveLimits(options: GateOptions): Limits {
-  return {
-    budget: options.budget ?? UPLOAD_BUDGET_BYTES,
-    accountShare: options.accountShare ?? ACCOUNT_SHARE_BYTES,
-    waitMs: options.waitMs ?? UPLOAD_WAIT_MS,
-    queueMax: options.queueMax ?? UPLOAD_QUEUE_MAX,
-    queuePerAccount: options.queuePerAccount ?? UPLOAD_QUEUE_PER_ACCOUNT,
-  };
-}
 
 function bytesOf(s: State, account: string): number {
   return s.byAccount.get(account) ?? 0;
@@ -84,14 +57,20 @@ function shareFits(s: State, account: string, bytes: number): boolean {
 function reserve(s: State, account: string, bytes: number): Admission {
   s.total += bytes;
   s.byAccount.set(account, bytesOf(s, account) + bytes);
+  const large = bytes > s.limits.accountShare;
+  const since = s.limits.now();
   let released = false;
   return {
     admitted: true,
-    large: bytes > s.limits.accountShare,
+    large,
     release: () => {
       if (released) return;
       released = true;
       unreserve(s, account, bytes);
+      if (large) {
+        const now = s.limits.now();
+        s.large.ended(account, now, now - since);
+      }
       pump(s);
     },
   };
@@ -144,6 +123,7 @@ function enqueue(
     done: (a) => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", expire);
+      if (!a.admitted && bytes > s.limits.accountShare) s.large.unclaim(account);
       resolve(a);
     },
   };
@@ -160,7 +140,8 @@ function enqueue(
 
 /**
  * Every request enters the queue and the queue is pumped, so a new request never passes a waiter that is ahead of it.
- * A request the queue has no room for (the queue or its account's share of it is full) is refused at once.
+ * A request the queue has no room for (the queue or its account's share of it is full) is refused at once. A large
+ * request is refused at once too when its account has a large one held or waiting, or is in its cool-down.
  */
 function admitOrWait(
   s: State,
@@ -169,6 +150,10 @@ function admitOrWait(
   signal?: AbortSignal,
 ): Promise<Admission> {
   if (signal?.aborted) return Promise.resolve(REFUSED);
+  if (bytes > s.limits.accountShare) {
+    const wait = s.large.claim(account, s.limits.now());
+    if (wait !== undefined) return Promise.resolve({ admitted: false, retryAfter: wait });
+  }
   return new Promise<Admission>((resolve) => {
     const waiter = enqueue(s, { account, bytes, signal }, resolve);
     pump(s);
@@ -185,10 +170,17 @@ function admitOrWait(
  * A byte budget with a FIFO queue. A request that fits is admitted at once; one that does not waits with its body
  * unread. A waiter that the budget holds back blocks every later request until it fits; a waiter that only its own
  * account's share holds back blocks only the later requests of that account. A request above the budget is admitted
- * only when nothing else is held; a request above the account share only when its account holds nothing.
+ * only when nothing else is held; a request above the account share only when its account holds nothing. Per account,
+ * one large request (above the share) may be held or waiting, and after it ends the next one waits for the cool-down.
  */
 export function createUploadGate(options: GateOptions = {}): UploadGate {
-  const s: State = { limits: resolveLimits(options), total: 0, byAccount: new Map(), queue: [] };
+  const s: State = {
+    limits: resolveLimits(options),
+    total: 0,
+    byAccount: new Map(),
+    queue: [],
+    large: createLargeLedger(UPLOAD_RETRY_AFTER_SECONDS),
+  };
   return {
     admit: (account, bytes, signal) => admitOrWait(s, account, bytes, signal),
     held: () => s.total,

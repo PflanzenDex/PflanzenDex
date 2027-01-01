@@ -68,7 +68,7 @@ export interface GateOptions<E extends AuthEnv = AuthEnv> {
   gate?: UploadGate;
   /** The answer of a refused request; the default is the JSON error `request.rate_limited` with Retry-After. */
   refuse?: (c: Context<E>, retryAfter: number) => Response;
-  /** A body of unknown length is read up to this many bytes before anything is reserved (MCP, NFR-12). */
+  /** A body of unknown length is read up to this many bytes, within the head's limit, before anything is reserved (MCP, NFR-12). */
   peek?: number;
   /** The receive deadlines of a held body; tests inject small ones. */
   deadline?: Partial<DeadlineLimits>;
@@ -139,7 +139,12 @@ export function uploadGate<E extends AuthEnv = AuthEnv>(
         ? next()
         : holdRequest(c, next, { account, bytes, source: body }, h);
     }
-    const head = await peekBody(body, options.peek, h.limits);
+    const head = await peekBody(
+      body,
+      options.peek,
+      { idleMs: h.limits.idleMs, totalMs: h.limits.headTotalMs },
+      account,
+    );
     if (head.state === "ended") {
       withBody(c, head.bytes);
       return next();

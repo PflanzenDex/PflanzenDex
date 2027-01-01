@@ -9,6 +9,8 @@ export const BODY_IDLE_MS = 10_000;
 export const BODY_TOTAL_MS = 180_000;
 /** The same for a reservation above the account share, in ms. */
 export const BODY_LARGE_TOTAL_MS = 30_000;
+/** Longest time for the head of a body of unknown length, read before anything is reserved, in ms. */
+export const BODY_HEAD_TOTAL_MS = 30_000;
 
 export interface BodyDeadline {
   idleMs: number;
@@ -17,12 +19,14 @@ export interface BodyDeadline {
 
 export interface DeadlineLimits extends BodyDeadline {
   largeTotalMs: number;
+  headTotalMs: number;
 }
 
 export const BODY_DEADLINE: DeadlineLimits = {
   idleMs: BODY_IDLE_MS,
   totalMs: BODY_TOTAL_MS,
   largeTotalMs: BODY_LARGE_TOTAL_MS,
+  headTotalMs: BODY_HEAD_TOTAL_MS,
 };
 
 export interface GuardedBody {

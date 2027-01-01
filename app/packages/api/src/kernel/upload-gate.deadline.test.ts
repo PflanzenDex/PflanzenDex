@@ -33,7 +33,12 @@ const post = (path: string, body: ReadableStream<Uint8Array>) =>
   new Request(`http://test${path}`, { method: "POST", body, duplex: "half" } as RequestInit);
 
 /** An app whose photo-like routes hold `weight` bytes with the given deadlines; `seen` records the held bytes. */
-function app(g: UploadGate, weight: number, deadline: DeadlineLimits, seen: number[] = []) {
+function app(
+  g: UploadGate,
+  weight: number,
+  deadline: Partial<DeadlineLimits>,
+  seen: number[] = [],
+) {
   const routes = new Hono<AuthEnv>();
   routes.use("*", async (c, next) => {
     c.set("account", { id: "a", data: {} as AccountData });
@@ -126,5 +131,17 @@ describe("NFR-12 a held body that stalls or trickles gives its bytes back and is
     const res = await app(g, 30, stalled, seen).request(post("/stall", silent()));
     expect(seen).toEqual([0]);
     expect(res.status).toBe(429);
+  });
+
+  it("NFR-12 after a large reservation of an account expires, its next large request waits out twice the time held and is refused 429 with the rest as Retry-After", async () => {
+    const g = gate();
+    const slow = { idleMs: 300, totalMs: 10_000, largeTotalMs: 10_000 };
+    const first = await app(g, 60, slow).request(post("/up", silent()));
+    expect(first.status).toBe(429);
+    expect(g.held()).toBe(0);
+    const second = await app(g, 60, slow).request(post("/up", silent()));
+    expect(second.status).toBe(429);
+    expect(second.headers.get("retry-after")).toBe("1");
+    expect(g.held()).toBe(0);
   });
 });

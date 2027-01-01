@@ -5,6 +5,8 @@ import { guardBody, type BodyDeadline } from "./body-deadline";
  * without any reservation, so the number of reads in progress is capped too.
  */
 export const PEEK_SLOTS = 16;
+/** At most this many heads of one account are read at once, so one account cannot take every slot. */
+export const PEEK_SLOTS_PER_ACCOUNT = 4;
 
 export type Peek =
   | { state: "ended"; bytes: Uint8Array }
@@ -13,23 +15,30 @@ export type Peek =
   | { state: "busy" };
 
 let open = 0;
+const openBy = new Map<string, number>();
 
 /**
  * Reads the head of a body of unknown length before anything is reserved: `ended` when the body is complete within
  * `limit` bytes, `longer` with the head and the rest of the body otherwise. A stalled head expires at the deadline;
- * when every slot is in use the answer is `busy`.
+ * when every slot is in use, or the account has its share of them, the answer is `busy`.
  */
 export async function peekBody(
   source: ReadableStream<Uint8Array>,
   limit: number,
   deadline: BodyDeadline,
+  account: string,
 ): Promise<Peek> {
-  if (open >= PEEK_SLOTS) return { state: "busy" };
+  const mine = openBy.get(account) ?? 0;
+  if (open >= PEEK_SLOTS || mine >= PEEK_SLOTS_PER_ACCOUNT) return { state: "busy" };
   open += 1;
+  openBy.set(account, mine + 1);
   try {
     return await readHead(source, limit, deadline);
   } finally {
     open -= 1;
+    const left = (openBy.get(account) ?? 1) - 1;
+    if (left > 0) openBy.set(account, left);
+    else openBy.delete(account);
   }
 }
 

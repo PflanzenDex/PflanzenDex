@@ -20,10 +20,11 @@ export const MEDIA_LIMITS = {
   inputMaxPixels: 50_000_000,
   /**
    * Decoded size guard in bytes, checked from the header before any decode (NFR-12, issue 3437): width × height ×
-   * channels × bytes per sample; a progressive JPEG keeps its coefficients at 2 bytes per sample (3 samples per pixel
-   * for 4:4:4, 1.5 for 4:2:0). 150 MB holds the 50 MP limit of 8-bit RGB. Refused above it: 8-bit RGBA and CMYK above
-   * about 37.5 MP, 16-bit RGB above about 25 MP, 16-bit RGBA above about 18.75 MP, progressive 4:4:4 JPEG above about
-   * 25 MP, progressive 4:2:0 JPEG above 50 MP. The cap stays at 150 MB.
+   * channels × bytes per sample. A progressive colour JPEG keeps its coefficients at 2 bytes for each of 3 samples
+   * whatever its subsampling (libvips reports only 4:2:0 or 4:4:4); grey counts 1 sample, CMYK 4. A WebP counts at
+   * least 4 channels. 150 MB holds the 50 MP limit of 8-bit RGB. Refused above it: 8-bit RGBA and CMYK above about
+   * 37.5 MP, 16-bit RGB above about 25 MP, 16-bit RGBA above about 18.75 MP, progressive colour JPEG above about 25 MP,
+   * progressive CMYK above about 18.75 MP, WebP above about 37.5 MP. The cap stays at 150 MB.
    */
   inputMaxDecodedBytes: 150_000_000,
   /** Upload types the processor reads; everything stored is WebP (issue 1289). */
