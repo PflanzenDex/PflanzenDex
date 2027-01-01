@@ -213,9 +213,11 @@ describe("US-WUN-05 the species is preselected from the catalog", { timeout: 200
     server();
     await open();
     const sheet = await createSheet();
-    expect(await within(sheet).findByText(/Dracaena trifasciata/, { selector: "i" })).toBeTruthy();
+    // The form's own line: the wish note and the name preview carry the same name, and the form comes in later (#3485).
+    const species = await within(sheet).findByText(byTextContent(`Art: ${SPECIES.latinName}`));
+    expect(within(species).getByText(SPECIES.latinName).tagName).toBe("I");
     // The line of the page is behind the modal sheet, so the sheet names the wish itself (P-10).
-    const note = within(sheet).getByText(byTextContent(/Wunsch „Dracaena trifasciata“/));
+    const note = await within(sheet).findByText(byTextContent(/Wunsch „Dracaena trifasciata“/));
     expect(within(note).getByText(WISH.name).tagName).toBe("I");
     expect(within(sheet).getByRole("button", { name: "Verknüpfung abbrechen" })).toBeTruthy();
   });
