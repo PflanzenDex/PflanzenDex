@@ -109,4 +109,14 @@ describe("US-ACC-04 AccountDataSource: export of all own data", () => {
     expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows)).not.toContain(other);
   });
+
+  it("US-KI-07 the export carries the client name column of the log entries and drafts, and none of another account", async () => {
+    const snapshot = await new AccountDataPostgres(pool).read(mine);
+    for (const table of ["ai_log", "ai_draft"]) {
+      const rows = snapshot?.tables[table] ?? [];
+      expect(rows.length, table).toBeGreaterThan(0);
+      expect(Object.keys(rows[0] ?? {}), table).toContain("client_name");
+      expect(JSON.stringify(rows)).not.toContain(other);
+    }
+  });
 });

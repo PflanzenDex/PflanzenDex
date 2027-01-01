@@ -20,9 +20,8 @@ const ISO = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
  * An open draft older than 14 days counts as expired (DM-KI-03, assumption); nothing is deleted. The status is stored only
  * when the same content is drafted again (`create`).
  */
-const COLUMNS = (
-  now: string,
-) => `d.id, d.connection_id as "connectionId", k.client_name as "clientName", d.type,
+const COLUMNS = (now: string) => `d.id, d.connection_id as "connectionId",
+  coalesce(d.client_name, k.client_name) as "clientName", d.type,
   d.reference, d.content, d.source,
   case when d.status = 'open' and d.created_at < ${now}::timestamptz - interval '14 days' then 'expired' else d.status end as status,
   to_char(d.created_at at time zone 'UTC', ${ISO}) as "createdAt",
@@ -53,9 +52,11 @@ export class DraftsPostgres {
             and created_at < $3::timestamptz - interval '14 days'`,
         [d.type, d.contentKey, now],
       );
+      // The draft keeps the connection's name as it is now (US-KI-07, DM-KI-03); a scalar subquery, see `log.record`.
       const ins = await c.query<{ id: string }>(
-        `insert into ai_draft (account_id, connection_id, type, reference, content, content_key, source, created_at)
-         values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)
+        `insert into ai_draft (account_id, connection_id, type, reference, content, content_key, source, created_at, client_name)
+         values ($1, $2, $3, $4, $5::jsonb, $6, $7, $8,
+                 (select client_name from ai_connection where id = $2 and account_id = $1))
          on conflict (account_id, type, md5(content_key)) where status = 'open' do nothing returning id`,
         [
           userId,

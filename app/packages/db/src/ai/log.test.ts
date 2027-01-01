@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAccountWithTimeZone } from "../fixtures.ts";
-import { migrate, openFixturePool, openOwnerPool } from "../kernel/index.ts";
+import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { AiLogPostgres, ConnectionsPostgres } from "./index.ts";
 
 // US-KI-02: the log of AI actions against real PostgreSQL (`make db-up`).
@@ -114,5 +114,71 @@ describe("NFR-12 count for the daily limit with the index ai_log_connection_day"
       await log.record(a, { connectionId: second.id, operation: "status", effect: "x" }, at(s));
     expect(await log.countSince(a, first.id, day)).toBe(3);
     expect(await log.countSince(a, second.id, day)).toBe(5);
+  });
+});
+
+describe("US-KI-07 a rename keeps the client name of past log entries (DM-KI-04)", () => {
+  it("US-KI-07 an entry keeps the name the client had at the call; an entry after the rename has the new name", async () => {
+    const anna = await newAccount();
+    const connections = new ConnectionsPostgres(pool);
+    const log = new AiLogPostgres(pool);
+    const c = await connections.create(
+      anna,
+      { clientId: "rename-log", clientName: "Unbenannter KI-Client", rights: "write" },
+      now,
+    );
+    await log.record(anna, { connectionId: c.id, operation: "status", effect: "before" }, now);
+    await connections.rename(anna, c.id, "Claude Code (pflanzendex)");
+    await log.record(
+      anna,
+      { connectionId: c.id, operation: "status", effect: "after" },
+      new Date(now.getTime() + 1000),
+    );
+    const rows = await log.list(anna, 10);
+    expect(rows.map((r) => [r.effect, r.clientName])).toEqual([
+      ["after", "Claude Code (pflanzendex)"],
+      ["before", "Unbenannter KI-Client"],
+    ]);
+  });
+
+  it("US-KI-07 an entry without a stored name (written before the column) shows the connection's current name", async () => {
+    const anna = await newAccount();
+    const connections = new ConnectionsPostgres(pool);
+    const log = new AiLogPostgres(pool);
+    const c = await connections.create(
+      anna,
+      { clientId: "rename-null", clientName: "Claude", rights: "read" },
+      now,
+    );
+    // The previous app version inserts without `client_name`, so the row keeps no name of its own.
+    await withAccount(pool, anna, (q) =>
+      q.query(
+        "insert into ai_log (account_id, connection_id, operation, effect, created_at) values ($1, $2, 'status', 'old', $3)",
+        [anna, c.id, now],
+      ),
+    );
+    expect(await log.list(anna, 10)).toMatchObject([{ effect: "old", clientName: "Claude" }]);
+    await connections.rename(anna, c.id, "Claude Desktop");
+    expect(await log.list(anna, 10)).toMatchObject([
+      { effect: "old", clientName: "Claude Desktop" },
+    ]);
+  });
+
+  it("US-KI-07 KI-R6 a foreign connection's name never reaches an entry: the insert is refused and a stranger's rename changes nothing", async () => {
+    const [anna, ben] = [await newAccount(), await newAccount()];
+    const connections = new ConnectionsPostgres(pool);
+    const log = new AiLogPostgres(pool);
+    const c = await connections.create(
+      anna,
+      { clientId: "rename-foreign", clientName: "Claude", rights: "write" },
+      now,
+    );
+    await log.record(anna, { connectionId: c.id, operation: "status", effect: "mine" }, now);
+    await expect(
+      log.record(ben, { connectionId: c.id, operation: "status", effect: "theirs" }, now),
+    ).rejects.toThrow();
+    await connections.rename(ben, c.id, "Fremd");
+    expect(await log.list(ben, 10)).toEqual([]);
+    expect(await log.list(anna, 10)).toMatchObject([{ effect: "mine", clientName: "Claude" }]);
   });
 });
