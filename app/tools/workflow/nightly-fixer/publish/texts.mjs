@@ -28,12 +28,9 @@ function renderIssue(ctx, item, { note, reasons, diff, kind, truncated }) {
     fence(neutralise(item.logExcerpt || "(no log lines)")),
   ];
   if (reasons.length > 0) {
-    parts.push(
-      "",
-      "## Why no pull request",
-      "",
-      ...reasons.map((reason) => `- ${neutralise(capped(reason, REASON_LIMIT))}`),
-    );
+    // The reasons hold paths and the agent's words: one fence keeps a link, a mention or a closing keyword inert.
+    const lines = reasons.map((reason) => neutralise(capped(reason, REASON_LIMIT)));
+    parts.push("", "## Why no pull request", "", fence(lines.join("\n")));
   }
   if (diff !== null) {
     parts.push("", "## Proposed change (not applied)", "");
@@ -95,7 +92,7 @@ export function pullRequestBody(ctx, item, issue) {
     "",
     "## What and why",
     "",
-    `The nightly run ${ctx.runId} on dev failed the job \`${item.job}\`. The nightly fixer (${FIX_MODEL}) proposed this change from the failed log. The gates of this pull request check it; a human reviews and merges it. [skip-changelog]`,
+    `The nightly run ${ctx.runId} on dev failed the job \`${item.job}\`. The nightly fixer (${FIX_MODEL}) proposed this change without supervision, from the text of the failed log. Whoever merges it reviews the diff first. The gates of this pull request check it. [skip-changelog]`,
     "",
     "Cause, from the fixer:",
     "",

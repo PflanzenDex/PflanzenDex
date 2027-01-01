@@ -1,13 +1,21 @@
 // US-QG-02 (issue 2670): which paths a nightly fix may change. Gate files come from the same list the Claude Code
-// hooks use (isGateFile); the fixer also never touches the workflows, the agent settings, its own code or secrets.
-// The comparison ignores case, because a case-insensitive checkout (macOS, Windows) would map MAKEFILE onto Makefile.
+// hooks use (isGateFile); the fixer also never touches the workflows, the agent settings, the CI and publish tools,
+// the package manifests or secrets. The comparison ignores case, because a case-insensitive checkout (macOS, Windows)
+// would map MAKEFILE onto Makefile.
 import { isGateFile } from "../../../../.claude/hooks/rules.mjs";
 
 const FORBIDDEN = [
+  // The workflows, and every tool of the workflow folder: the fixer's own code, the claim and issue tools, the CI reuse.
   /^\.github\//,
-  /^\.claude\//,
-  /^\.agents\//,
-  /^app\/tools\/workflow\/nightly-fixer\//,
+  /^app\/tools\/workflow\//,
+  // Dependency manifests: a bump changes what runs in every job. Per-package manifests are not held (open point).
+  /^app\/package\.json$/,
+  /^app\/pnpm-workspace\.yaml$/,
+  // The agent's settings, skills and instruction files at any depth. A nested CLAUDE.md or AGENTS.md is no gate file,
+  // but the agent reads it as instructions, so the fixer may not change it either.
+  /(^|\/)\.claude\//,
+  /(^|\/)\.agents\//,
+  /(^|\/)(claude|agents)(\.local)?\.md$/,
 ];
 const SECRET = /(^|\/)\.env(\.|$)/;
 // Config files that change how git, pnpm or the agent behave: refused in every folder.

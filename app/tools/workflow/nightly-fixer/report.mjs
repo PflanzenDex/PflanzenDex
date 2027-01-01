@@ -8,18 +8,27 @@ export const LIMITS = Object.freeze({ bytes: 60_000, cause: 2_000, excerpt: 8_00
 const TOP_KEYS = ["entries", "run_id", "schema"];
 const ENTRY_KEYS = ["cause", "job", "log_excerpt", "outcome", "patch"];
 const PATCH_PATH = /^patches\/[a-z0-9-]+\.diff$/;
+// The credential shapes of GitHub (server, personal, OAuth, user-to-server, refresh) and Anthropic, and a private key.
 const TOKENS = [
   /sk-ant-/,
   /\bghs_[A-Za-z0-9]/,
   /\bghp_[A-Za-z0-9]/,
+  /\bgho_[A-Za-z0-9]/,
+  /\bghu_[A-Za-z0-9]/,
+  /\bghr_[A-Za-z0-9]/,
   /github_pat_/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ];
 
+/** One line, whatever the agent wrote: a line break would start a new line of the log, where a workflow command can sit. */
+function oneLine(text) {
+  return String(text).replace(/\r/g, "\\r").replace(/\n/g, "\\n");
+}
+
 /** A report that is refused; the code names the rule that failed. */
 export class ReportError extends Error {
   constructor(code, message) {
-    super(message);
+    super(oneLine(message));
     this.name = "ReportError";
     this.code = code;
   }

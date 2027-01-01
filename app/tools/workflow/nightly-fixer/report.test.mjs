@@ -138,3 +138,42 @@ test("US-QG-02: a token in the report is refused, so no secret reaches an issue 
   assert.equal(findToken("ghs_abcdefghijklmnop"), true);
   assert.equal(findToken("plain log text"), false);
 });
+
+test("US-QG-02: every GitHub token prefix and a private key header count as a credential", () => {
+  for (const token of [
+    "ghs_abcdefghijklmnop",
+    "gho_abcdefghijklmnop",
+    "ghu_abcdefghijklmnop",
+    "ghr_abcdefghijklmnop",
+    "ghp_abcdefghijklmnop",
+    "github_pat_11ABCDEFG",
+    "sk-ant-api03-abc",
+  ]) {
+    assert.equal(findToken(token), true, token);
+  }
+  assert.equal(findToken("-----BEGIN OPENSSH PRIVATE KEY-----"), true);
+  assert.equal(findToken("-----BEGIN PRIVATE KEY-----"), true);
+  assert.equal(findToken("ghx_abcdefghijklmnop"), false);
+});
+
+test("US-QG-02: a refused report's message is one line, so agent text cannot start a new log line", () => {
+  const bad = {
+    job: "e2e",
+    outcome: "merge\n::warning::injected",
+    cause: "c",
+    log_excerpt: "",
+    patch: null,
+  };
+  const perf = { job: "perf", outcome: "flake", cause: "c", log_excerpt: "", patch: null };
+  let error = null;
+  try {
+    parseReport(reportText({ entries: [bad, perf] }), { runId: "77", jobs: JOBS });
+  } catch (caught) {
+    error = caught;
+  }
+  assert.ok(error instanceof ReportError);
+  assert.equal(error.code, "bad-outcome");
+  assert.equal(/[\r\n]/.test(error.message), false);
+  assert.match(error.message, /merge\\n::warning::injected/);
+  assert.equal(/[\r\n]/.test(new ReportError("x", "a\r\nb").message), false);
+});

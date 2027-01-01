@@ -56,3 +56,30 @@ test("US-QG-02: the gate check ignores case, and refuses the repository's config
     assert.equal(refusalFor(name.toUpperCase()), "forbidden-path", name);
   }
 });
+
+test("US-QG-02: the whole fixer workflow folder and the root package manifests are forbidden paths", () => {
+  assert.equal(refusalFor("app/tools/workflow/actions/issue/issue.mjs"), "forbidden-path");
+  assert.equal(refusalFor("app/tools/workflow/claim/lib/claim-lib.mjs"), "forbidden-path");
+  assert.equal(refusalFor("app/tools/workflow/nightly-fixer/publish/texts.mjs"), "forbidden-path");
+  assert.equal(refusalFor("App/Tools/Workflow/claim/lib/claim-lib.mjs"), "forbidden-path");
+  assert.equal(
+    refusalFor("app/tools/workflow/actions/ci-reuse/verdict/quarantine-cli.mjs"),
+    "forbidden-path",
+  );
+  assert.equal(
+    refusalFor("app/tools/workflow/actions/ci-reuse/verdict/quarantine.test.mjs"),
+    "gate-file",
+  );
+  assert.equal(refusalFor("app/package.json"), "forbidden-path");
+  assert.equal(refusalFor("app/pnpm-workspace.yaml"), "forbidden-path");
+});
+
+test("US-QG-02: the agent's settings and instruction files are held at any depth, the docs stay open", () => {
+  assert.equal(refusalFor("app/packages/web/.claude/settings.json"), "forbidden-path");
+  assert.equal(refusalFor("docs/.agents/skills/x/SKILL.md"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/web/CLAUDE.md"), "forbidden-path");
+  assert.equal(refusalFor("app/packages/web/AGENTS.md"), "forbidden-path");
+  assert.equal(refusalFor("CLAUDE.local.md"), "forbidden-path");
+  assert.equal(refusalFor("app/claude.local.md"), "forbidden-path");
+  assert.equal(refusalFor("docs/guides/operations/nightly-fixer.md"), null);
+});
