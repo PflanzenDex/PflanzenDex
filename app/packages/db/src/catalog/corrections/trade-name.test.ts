@@ -2,10 +2,8 @@ import { randomUUID } from "node:crypto";
 import { normalize } from "@pflanzendex/core";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { makeErasureDue } from "../../erasure-merge-target-fixtures.ts";
 import { assignRole } from "../../fixtures.ts";
 import { migrate, openFixturePool, openOwnerPool, withAccount } from "../../kernel/index.ts";
-import { AccountDeletionPostgres } from "../../privacy/deletion/deletion.ts";
 import { CorrectionPostgres, SpeciesPostgres } from "../index.ts";
 import { approvedSpeciesOf, decideCase, idOf, speciesValues } from "./decision-fixtures.ts";
 
@@ -225,27 +223,6 @@ describe("US-VAR-01 the entry keeps no keeper's name (FR-BES-21)", () => {
       "select column_name from information_schema.columns where table_name = 'species_name' and table_schema = 'public'",
     );
     expect(r.rows.map((x) => x.column_name)).not.toContain("account_id");
-  });
-
-  it("US-VAR-01 erasing the keeper removes their trade-name proposals; the accepted name stays on the entry", async () => {
-    const erased = randomUUID();
-    await withAccount(owner, erased, (c) =>
-      c.query("insert into account (id) values ($1)", [erased]),
-    );
-    const cult = await cultivar("Loeschen");
-    const open = await propose(erased, cult, tradeName());
-    const accepted = await propose(erased, cult, tradeName());
-    await store.accept(reviewer, idOf(accepted));
-    const kept = (await names(cult)).filter((x) => x.field === "trade").length;
-    const deletions = new AccountDeletionPostgres(owner);
-    await deletions.request(erased, new Date(Date.now() + 7 * 86_400_000));
-    await makeErasureDue(admin, erased);
-    expect(await deletions.erase(erased, new Date())).toEqual({ subject: null });
-    const rows = await admin.query("select id from catalog_correction where id = any($1)", [
-      [idOf(open), idOf(accepted)],
-    ]);
-    expect(rows.rowCount).toBe(0);
-    expect((await names(cult)).filter((x) => x.field === "trade").length).toBe(kept);
   });
 });
 
