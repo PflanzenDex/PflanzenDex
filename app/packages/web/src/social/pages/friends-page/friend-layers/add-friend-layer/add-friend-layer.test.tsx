@@ -12,6 +12,10 @@ import {
   keptFriendCode,
   startFriendLink,
 } from "@/shared/platform/browser/friend-link";
+import {
+  discardInput,
+  question,
+} from "@/shared/patterns/responsive/unsaved-input-dialog/unsaved-input-dialog.test-helpers";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { filledIn } from "@/shared/ui/button.roles";
 import { AddFriendLayer } from "./add-friend-layer";
@@ -571,5 +575,63 @@ describe("US-QS-30 SG-BTN-05 an invitation needs a connection: its link shows on
     expect(waiting()).toEqual([]);
     await network(true);
     expect(button.getAttribute("aria-disabled")).toBeNull();
+  });
+});
+
+describe("US-SOZ-01 · SG-FORM-06 another tab does not drop a typed code without a question", () => {
+  const tab = (name: "Einladen" | "Code eingeben") => screen.getByRole("tab", { name });
+  const typeCode = async () => {
+    await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
+    const field = screen.getByLabelText<HTMLInputElement>("Freundescode");
+    await userEvent.type(field, "MEIN-CODE");
+    return field;
+  };
+
+  it("US-SOZ-01 · SG-FORM-06 'Einladen' asks first, and 'Weiter bearbeiten' keeps the tab and the code", async () => {
+    fakeServer();
+    show();
+    const field = await typeCode();
+    await userEvent.click(tab("Einladen"));
+    const asked = await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.click(within(asked).getByRole("button", { name: "Weiter bearbeiten" }));
+    await waitFor(() => expect(question()).toBeNull());
+    expect(field.isConnected).toBe(true);
+    expect(field.value).toBe("MEIN-CODE");
+    expect(tab("Code eingeben").getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it("US-SOZ-01 · SG-FORM-06 'Eingabe verwerfen' opens 'Einladen', and its tab holds the focus", async () => {
+    fakeServer();
+    show();
+    await typeCode();
+    await userEvent.click(tab("Einladen"));
+    await discardInput();
+    expect(tab("Einladen").getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => expect(document.activeElement).toBe(tab("Einladen")));
+  });
+
+  it("US-SOZ-01 · SG-FORM-06 an arrow key asks as a tap does", async () => {
+    fakeServer();
+    show();
+    const field = await typeCode();
+    tab("Code eingeben").focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await screen.findByRole("dialog", { name: "Eingabe verwerfen?" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(question()).toBeNull());
+    expect(field.value).toBe("MEIN-CODE");
+    expect(tab("Code eingeben").getAttribute("aria-selected")).toBe("true");
+    // The focus was on the tab, so it goes back there.
+    await waitFor(() => expect(document.activeElement).toBe(tab("Code eingeben")));
+  });
+
+  it("US-SOZ-01 · SG-FORM-06 an empty field changes the tab at once", async () => {
+    fakeServer();
+    show();
+    await userEvent.click(await screen.findByRole("tab", { name: "Code eingeben" }));
+    await userEvent.click(tab("Einladen"));
+    expect(question()).toBeNull();
+    expect(tab("Einladen").getAttribute("aria-selected")).toBe("true");
   });
 });
