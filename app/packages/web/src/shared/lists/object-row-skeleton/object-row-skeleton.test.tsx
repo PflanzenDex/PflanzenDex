@@ -1,42 +1,28 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ObjectRow } from "../object-row/object-row";
 import { ObjectRowsSkeleton } from "./object-row-skeleton";
 
 afterEach(cleanup);
 
-/** The boxes of a row: the row itself and the text part and the action beside it. */
-function boxes(root: Element) {
-  const [text, action] = [...root.children];
-  return [root.className, text?.className, action?.className];
-}
-
 describe("US-QS-14 Skelett der Objektzeilen", () => {
-  it("US-QS-14 · DS-52 a row with an action has the text part and the action box of the loaded row", () => {
-    const loaded = render(
-      <MemoryRouter>
-        <ObjectRow title="Bogenhanf" action={<button>Gießen eintragen</button>} />
-      </MemoryRouter>,
-    ).container.querySelector("[data-object-row]");
-    const skeleton = render(<ObjectRowsSkeleton rows={1} action />).container.querySelector("li");
-
-    expect(loaded).toBeTruthy();
-    const row = skeleton?.firstElementChild;
-    expect(row).toBeTruthy();
-    const [rowClass, textClass, actionClass] = boxes(loaded as Element);
-    const [skeletonRow, skeletonText, skeletonAction] = boxes(row as Element);
-    expect(skeletonRow).toBe(rowClass);
-    expect(skeletonText).toBe(textClass);
-    expect(skeletonAction).toBe(actionClass);
-    // A button of the size of the row action (44 px high, DS-52).
-    expect(row?.querySelector('[aria-hidden="true"].h-11.w-36')).toBeTruthy();
+  it("US-QS-14 · DS-52 a list that frames its rows gets the thumbnail and the lines of each row into its own boxes", () => {
+    const { container } = render(
+      <ObjectRowsSkeleton rows={2} frame={(text) => <div data-testid="frame">{text}</div>} />,
+    );
+    const frames = screen.getAllByTestId("frame");
+    expect(frames).toHaveLength(2);
+    expect(frames[0]?.parentElement).toBe(container.querySelector("li"));
+    // The thumbnail and the two lines stand inside the frame.
+    expect(frames[0]?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
   });
 
-  it("US-QS-14 · a row without an action keeps one box", () => {
+  it("US-QS-14 · a row without a frame keeps one box", () => {
     const { container } = render(<ObjectRowsSkeleton rows={2} />);
-    expect(container.querySelectorAll("li")).toHaveLength(2);
-    expect(container.querySelector(".h-11.w-36")).toBeNull();
+    const rows = container.querySelectorAll("li");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    // The thumbnail stands in the row itself, with no box in between.
+    expect(rows[0]?.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
   });
 });

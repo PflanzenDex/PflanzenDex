@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
@@ -8,16 +9,6 @@ function TextLines({ count }: { count: number }) {
   return Array.from({ length: count }, (_, n) => (
     <SkeletonLine key={n} className={n === 0 ? "w-1/4" : "w-1/2"} />
   ));
-}
-
-/** The thin line of a share under a name, the box of the loaded bar (P-08: no value in a placeholder). */
-function Bar({ thinnest }: { thinnest: boolean }) {
-  return (
-    <>
-      {thinnest ? <SkeletonLine className="w-1/4 text-sm" /> : null}
-      <Skeleton data-skeleton="bar" className="h-1 w-full rounded-full" />
-    </>
-  );
 }
 
 /**
@@ -33,9 +24,8 @@ function Bar({ thinnest }: { thinnest: boolean }) {
  * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
  * `GroupedRow` has them. `roomForMeta` is for a first row whose meta line may or may not come (the rank row of the species):
  * it draws the title only, in the height of two lines, as that row is loaded. `lines` is for the rows of text without a
- * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697). `bar` is for the
- * rows of a share (the light zones): a thin line under the name in place of the meta line, and on the last row the line of
- * the words of the thinnest zone above it.
+ * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697). `meta` draws what
+ * stands under the name in place of the meta line, and gets whether the row is the last (the share bar of the light zones).
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
@@ -46,10 +36,10 @@ export function GroupedRowSkeleton(props: {
   dense?: boolean;
   roomForMeta?: boolean;
   lines?: number;
-  bar?: boolean;
+  meta?: (last: boolean) => ReactNode;
 }) {
   const { rows = 1, loadingLine = false, body = false, bare = false } = props;
-  const { plain = false, dense = false, roomForMeta = false, lines, bar = false } = props;
+  const { plain = false, dense = false, roomForMeta = false, lines, meta } = props;
   const Row = bare ? "div" : "li";
   const list = Array.from({ length: rows }, (_, i) => (
     <Row key={i} className={HAIRLINE}>
@@ -70,8 +60,8 @@ export function GroupedRowSkeleton(props: {
             <>
               <SkeletonLine loadingLine={loadingLine && i === 0} className="w-1/4" />
               {body ? <SkeletonLine className="w-3/4" /> : null}
-              {plain ? null : bar ? (
-                <Bar thinnest={i === rows - 1} />
+              {plain ? null : meta ? (
+                meta(i === rows - 1)
               ) : (
                 <SkeletonLine className="w-1/2 text-sm" />
               )}
