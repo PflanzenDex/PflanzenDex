@@ -2,8 +2,8 @@ import { SEED_SPECIES } from "../../../catalog-seed/species-list.ts";
 import type { Ctx, Id } from "../../accounts/common/shared.ts";
 import { must, zonesOf } from "../helpers.ts";
 
-// Wishlist history and hints (US-WUN-02, US-WUN-03, US-WUN-05, FR-WUN-03) and the long list for the pager. Clara is
-// the keeper with the wishes; the base seed already made six of them.
+// Wishlist history and hints (US-WUN-02, US-WUN-03, US-WUN-05, FR-WUN-03) and a long list. Clara is the keeper with
+// the wishes; the base seed already made six of them.
 
 type Wish = { id: Id; name: string };
 
