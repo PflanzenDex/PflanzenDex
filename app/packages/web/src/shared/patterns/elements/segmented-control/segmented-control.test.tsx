@@ -209,6 +209,20 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
     }
   });
 
+  it("US-QS-07 · SG-BTN-05 a locked group is not faded, and the chosen segment keeps its fill and its border (issue 3466)", () => {
+    locked(() => undefined);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.className.split(/\s+/)).toContain("aria-disabled:text-muted-foreground");
+      expect(choice.className).not.toContain("opacity-");
+    }
+    const chosen = screen.getByRole("button", { name: "Vorhanden" }).className.split(/\s+/);
+    // The ghost look of a held button clears its hover fill and greys its border in forced colors; the choice stays marked.
+    expect(chosen).toContain("aria-disabled:hover:bg-card");
+    expect(chosen).not.toContain("aria-disabled:hover:bg-transparent");
+    expect(chosen).toContain("forced-colors:aria-disabled:border-[color:Highlight]");
+    expect(chosen).not.toContain("forced-colors:aria-disabled:border-[color:GrayText]");
+  });
+
   it("US-QS-15 · F-0094 a locked segment stays focusable, not disabled, and Enter or Space chooses nothing (issue 3130)", async () => {
     const onChange = vi.fn();
     locked(onChange);
