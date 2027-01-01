@@ -15,14 +15,16 @@ import type { ReviewStore } from "../types";
 import {
   CORRECTION_FIELDS,
   CORRECTION_LIMITS,
+  PROPOSAL_FIELDS,
   REASON_MAX,
   SOURCE_MAX,
   type CorrectionStore,
 } from "./types";
+import { proposeTradeName } from "./trade-name";
 
 const proposeSchema = shape({
   speciesId: idField("speciesId"),
-  field: choiceField("field", CORRECTION_FIELDS),
+  field: choiceField("field", PROPOSAL_FIELDS),
   value: orNull(textField("value", { min: 1, max: 1000 })),
   reason: textField("reason", { min: 1, max: REASON_MAX }),
   source: orNull(textField("source", { min: 1, max: SOURCE_MAX })),
@@ -40,6 +42,9 @@ export const catalogCorrect = (store: CorrectionStore) =>
     name: "catalog.correct",
     schema: proposeSchema,
     run: async (context, input) => {
+      if (input.field === "tradeName") {
+        return proposeTradeName(store, context.userId, input);
+      }
       if (input.value !== null && input.value.length > CORRECTION_LIMITS[input.field]) {
         return failed(
           appError("input.invalid", { details: [{ field: "value", code: "input.invalid" }] }),
@@ -55,6 +60,7 @@ export const catalogCorrect = (store: CorrectionStore) =>
         proposedValue: input.value,
         reason: input.reason,
         source: input.source,
+        norm: null,
       });
       if ("duplicate" in created) {
         return failed(appError("correction.duplicate_open", { data: { id: created.duplicate } }));
@@ -68,7 +74,8 @@ const idSchema = shape({ id: idField("id") });
 /**
  * Accept: the field takes the proposed value, the species gets a new catalog version and the provenance records
  * origin `community`, the citation and the reviewer (US-BES-16). Reviewers only; an AI connection never has the role
- * (FR-BES-06, FR-KI-09). The old value stays in the history (P-10).
+ * (FR-BES-06, FR-KI-09). The old value stays in the history (P-10). A trade name becomes a name of the entry with no
+ * version; a name another entry holds is refused with `correction.name_taken` (US-VAR-01).
  */
 export const catalogCorrectionAccept = (store: CorrectionStore, review: ReviewStore) =>
   defineOperation({
@@ -80,6 +87,8 @@ export const catalogCorrectionAccept = (store: CorrectionStore, review: ReviewSt
       if (r === "not_found") return failed(appError("correction.not_found"));
       if (r === "decided") return failed(appError("correction.decided"));
       if (r === "no_value") return failed(appError("correction.no_value"));
+      if (r === "no_change") return failed(appError("correction.no_change"));
+      if (r === "name_taken") return failed(appError("correction.name_taken"));
       return ok({ id: input.id, status: "accepted" as const, version: r.version });
     },
   });

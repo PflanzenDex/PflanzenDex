@@ -9,6 +9,11 @@ export const CORRECTION_LIMITS = {
 } as const;
 export type CorrectionField = keyof typeof CORRECTION_LIMITS;
 export const CORRECTION_FIELDS = Object.keys(CORRECTION_LIMITS) as readonly CorrectionField[];
+/** A trade name of an approved cultivar, in characters (US-VAR-01; the database check uses the same limit). */
+export const TRADE_NAME_MAX = 160;
+/** What a keeper can propose: the catalog fields and the trade name of a cultivar (US-VAR-01). History and revert keep to `CorrectionField`. */
+export type ProposalField = CorrectionField | "tradeName";
+export const PROPOSAL_FIELDS = [...CORRECTION_FIELDS, "tradeName"] as readonly ProposalField[];
 export const REASON_MAX = 500;
 export const SOURCE_MAX = 500;
 
@@ -20,8 +25,8 @@ export interface Correction {
   readonly id: string;
   readonly speciesId: string;
   readonly latinName: string;
-  readonly field: CorrectionField;
-  /** The catalog value when the correction was made; `null` = it was unknown (P-08). */
+  readonly field: ProposalField;
+  /** The catalog value when the correction was made; `null` = it was unknown (P-08); always `null` for a trade name. */
   readonly oldValue: string | null;
   /** `null` = a report "Stimmt nicht" without a proposed value (US-BES-14); it can only be rejected, never accepted. */
   readonly proposedValue: string | null;
@@ -35,9 +40,24 @@ export interface Correction {
   readonly decisionReason: string | null;
 }
 
+/** Another approved entry that already holds the name of a trade-name proposal (the duplicate hint, US-VAR-01). */
+export interface TradeNameHolder {
+  readonly speciesId: string;
+  readonly latinName: string;
+}
+
+/** The entry a trade-name proposal names, as the keeper may see it: `holds` = the entry has the name already. */
+export interface TradeNameTarget {
+  readonly latinName: string;
+  readonly cultivar: string | null;
+  readonly holds: boolean;
+}
+
 /** An entry of the review list: the correction with the value the catalog holds now (it may have changed since). */
 export interface CorrectionEntry extends Correction, VoteCounts {
   readonly currentValue: string | null;
+  /** Other approved entries holding a trade-name proposal's name; always empty for the catalog fields (US-VAR-01). */
+  readonly duplicates: readonly TradeNameHolder[];
 }
 
 /** How many accounts confirmed ("Stimmt") or disputed ("Stimmt nicht"); never who (US-BES-15, P-05). */
@@ -51,7 +71,7 @@ export const VOTES_PER_HOUR = 50;
 /** An open correction of a species as every keeper sees it: no creator, the own vote and whether it is the own proposal. */
 export interface OpenCorrection extends VoteCounts {
   readonly id: string;
-  readonly field: CorrectionField;
+  readonly field: ProposalField;
   readonly proposedValue: string | null;
   readonly reason: string;
   readonly source: string | null;
@@ -91,15 +111,21 @@ export interface CorrectionStore {
     speciesId: string,
     field: CorrectionField,
   ): Promise<{ latinName: string; value: string | null } | null>;
-  /** `duplicate` carries the open correction with the same field and value. */
+  /** The trade-name target of an approved species visible to the caller; `null` otherwise (US-VAR-01). */
+  tradeNameTarget(userId: string, speciesId: string, norm: string): Promise<TradeNameTarget | null>;
+  /**
+   * `duplicate` carries the open correction with the same field and value; for a trade name, the same folded name
+   * (`norm`) on the same entry. `norm` is the folded trade name and `null` for the catalog fields.
+   */
   create(
     userId: string,
     v: {
       speciesId: string;
-      field: CorrectionField;
+      field: ProposalField;
       proposedValue: string | null;
       reason: string;
       source: string | null;
+      norm?: string | null;
     },
   ): Promise<Correction | { duplicate: string }>;
   /** Sets, changes or (`null`) withdraws the caller's vote; one vote per account and correction (US-BES-15). */
@@ -110,7 +136,16 @@ export interface CorrectionStore {
   listOpen(userId: string): Promise<readonly CorrectionEntry[]>;
   /** The caller's own corrections of any status, newest first. */
   listMine(userId: string): Promise<readonly Correction[]>;
-  accept(userId: string, id: string): Promise<{ version: number } | DecisionOutcome | "no_value">;
+  /**
+   * A catalog field gets a new version; a trade name becomes a name of the entry and has no version (`version: null`).
+   * `no_change`: the entry holds the name already; `name_taken`: another entry holds it (US-VAR-01).
+   */
+  accept(
+    userId: string,
+    id: string,
+  ): Promise<
+    { version: number | null } | DecisionOutcome | "no_value" | "no_change" | "name_taken"
+  >;
   /** The creator withdraws their own open correction; somebody else's answers `not_found` (P-04). */
   withdraw(userId: string, id: string): Promise<"withdrawn" | DecisionOutcome>;
   reject(userId: string, id: string, reason: string): Promise<"rejected" | DecisionOutcome>;

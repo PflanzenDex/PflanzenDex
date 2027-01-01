@@ -21,6 +21,7 @@ import type {
   CorrectionStore,
   FieldVersion,
   OpenCorrection,
+  ProposalField,
   Vote,
   VoteOutcome,
 } from "./types";
@@ -33,7 +34,7 @@ class FakeStore implements CorrectionStore {
   version = 1;
   rows: Correction[] = [];
   creators = new Map<string, string>();
-  versions: (FieldVersion & { field: CorrectionField })[] = [
+  versions: (FieldVersion & { field: ProposalField })[] = [
     {
       field: "germanName",
       version: 1,
@@ -53,6 +54,9 @@ class FakeStore implements CorrectionStore {
   ];
   async speciesValue(_u: string, id: string) {
     return id === SPECIES ? { latinName: "Aloe vera", value: this.value } : null;
+  }
+  async tradeNameTarget() {
+    return null;
   }
   async create(userId: string, v: Parameters<CorrectionStore["create"]>[1]) {
     const dup = this.rows.find(
@@ -116,7 +120,7 @@ class FakeStore implements CorrectionStore {
   async listOpen(): Promise<CorrectionEntry[]> {
     return this.rows
       .filter((r) => r.status === "open")
-      .map((r) => ({ ...r, currentValue: this.value, ...this.counts(r.id) }));
+      .map((r) => ({ ...r, currentValue: this.value, ...this.counts(r.id), duplicates: [] }));
   }
   async listMine(userId: string) {
     return this.rows.filter((r) => this.creators.get(r.id) === userId);
