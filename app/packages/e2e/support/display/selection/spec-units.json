@@ -136,6 +136,9 @@
   "tests/species-page-split.spec.ts": {
     "units": ["catalog"]
   },
+  "tests/species-walk.spec.ts": {
+    "units": ["catalog", "wishlist", "app/destinations/discover-area"]
+  },
   "tests/tab-resume.spec.ts": {
     "units": ["app/destinations/collection-area", "app/destinations/today-area", "catalog"],
     "core": true

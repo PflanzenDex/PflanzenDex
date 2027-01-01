@@ -79,6 +79,8 @@
   "wish.gone.description": "Er ist gekauft, verworfen oder gelöscht. Die Wunschliste zeigt, was offen ist.",
   "wish.gone.action": "Zur Wunschliste",
   "wish.duplicate": "Doppelter Name",
+  "walk.previous": "Vorheriger Wunsch",
+  "walk.next": "Nächster Wunsch",
   "row.duplicate": "doppelter Name",
   "image.stored.text": "Das Bild von „{title}“ ist bei dir gesichert. Quelle und Lizenz stehen am Bild.",
   "image.stored.next": "Entscheide jetzt: Gekauft oder Wunsch verwerfen.",

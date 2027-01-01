@@ -6,6 +6,7 @@ import {
 } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { walkRowId } from "@/shared/patterns/navigation/walk/walk-order";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
@@ -60,7 +61,8 @@ function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
     familyOf(t.familyGerman, t.familyLatin),
     ...facts(t),
   );
-  return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
+  // The id of the row: a Back from a walk through the species gives the last shown one the focus (US-QS-34).
+  return <ObjectRow id={walkRowId(t.id)} title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
 /**

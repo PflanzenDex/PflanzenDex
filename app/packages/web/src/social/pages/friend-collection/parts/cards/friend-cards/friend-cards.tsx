@@ -13,7 +13,7 @@ import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/spe
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
-import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
+import { FriendSpeciesRow, speciesWalk } from "../friend-species-row/friend-species-row";
 import { sharedFieldsText } from "../../../../../parts/shared-fields/shared-fields";
 import table from "../../../../../social.de.json";
 
@@ -52,10 +52,20 @@ function cardKeys(cards: readonly Card[]): Map<Card, string> {
  */
 function useShownCards(cards: readonly Card[], filter: Filter) {
   const keys = useMemo(() => cardKeys(cards), [cards]);
-  return {
-    shown: visible(cards, filter),
-    cardKey: (card: Card) => keys.get(card) ?? baseKey(card),
-  };
+  const shown = visible(cards, filter);
+  return { shown, ...speciesWalk(shown), cardKey: (card: Card) => keys.get(card) ?? baseKey(card) };
+}
+
+/**
+ * One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None while
+ * nothing is shared.
+ */
+function SharedLine(props: { name: string; total: number }) {
+  return props.total > 0 ? (
+    <p className="text-sm text-muted-foreground">
+      {tx("friendCollection.sharedLine", { name: props.name, fields: sharedFieldsText() })}
+    </p>
+  ) : null;
 }
 
 /** What to do next in every state (P-09). */
@@ -126,21 +136,12 @@ export function FriendCards(props: {
 }) {
   const wish = useWriteAction(props.token, () => undefined);
   const [filter, setFilter] = useState<Filter>("all");
-  const { shown, cardKey } = useShownCards(props.cards, filter);
+  const { shown, order, rowIds, cardKey } = useShownCards(props.cards, filter);
   const size = useRowPageSize();
   const access = { api: props.api, token: props.token };
   return (
     <Stack>
-      {/* One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None
-          while nothing is shared. */}
-      {props.cards.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tx("friendCollection.sharedLine", {
-            name: props.name,
-            fields: sharedFieldsText(),
-          })}
-        </p>
-      ) : null}
+      <SharedLine name={props.name} total={props.cards.length} />
       <SegmentedControl
         label={tx("friendCollection.filterLabel")}
         options={FILTERS}
@@ -160,6 +161,8 @@ export function FriendCards(props: {
           renderItem={(c) => (
             <FriendSpeciesRow
               card={c}
+              order={order}
+              rowId={rowIds.get(c)}
               friendId={props.friendId}
               access={access}
               busy={wish.running}
