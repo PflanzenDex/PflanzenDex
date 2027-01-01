@@ -18,7 +18,8 @@ export const firstCodePoints = (text: string, n: number): string =>
 /**
  * Turns an offered name into the name a connection keeps, or `null` when nothing usable is left. Strings only; Unicode
  * NFC; newline, tab and the other whitespace controls count as a space; control, format, line and paragraph separator
- * characters and lone surrogates are removed; a run of combining marks keeps three marks; whitespace collapses and the
+ * characters, default-ignorable characters (such as the Hangul filler) and lone surrogates are removed; a run of
+ * combining marks keeps three marks; whitespace collapses and the
  * text is trimmed; at most 100 code points. `null` for an empty text, a text without a letter or a digit, and a UUID.
  */
 export function safeClientName(offered: unknown): string | null {
@@ -26,7 +27,7 @@ export function safeClientName(offered: unknown): string | null {
   const text = offered
     .normalize("NFC")
     .replace(/[\t\n\v\f\r\u0085]/gu, " ")
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}]/gu, "")
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu, "")
     .replace(/\p{M}+/gu, (marks) => firstCodePoints(marks, MAX_MARKS))
     .replace(/\s+/gu, " ")
     .trim();

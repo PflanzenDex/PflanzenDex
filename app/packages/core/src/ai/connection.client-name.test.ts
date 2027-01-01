@@ -48,6 +48,12 @@ describe("US-KI-07 the offered name is safe text", () => {
     expect(safeClientName("\uFEFFClaude")).toBe("Claude");
   });
 
+  it("US-KI-07 removes default-ignorable characters such as the Hangul filler; filler only is no name", () => {
+    expect(safeClientName("Anna\u3164 Pflanze")).toBe("Anna Pflanze");
+    expect(safeClientName("Anna\uFE0F")).toBe("Anna");
+    expect(safeClientName("\u3164\u115F")).toBeNull();
+  });
+
   it("US-KI-07 removes control characters and turns newline and tab into a space", () => {
     expect(safeClientName("Claude\u0000\u0007\n\tCode")).toBe("Claude Code");
     expect(safeClientName("a\u0085b")).toBe("a b");
