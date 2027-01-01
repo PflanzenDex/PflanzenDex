@@ -164,12 +164,6 @@ export function exactQuery(norm: string): { text: string; values: unknown[] } {
   return { text: withSelection(page), values: [norm] };
 }
 
-/** The species a merged proposal of the account went into (`$1`: the proposal; US-BES-10). */
-export const MERGED_INTO = `select t.id, t.latin_name as "latinName" from review_case v
-     join species t on t.id = v.merged_into
-    where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
-      and v.account_id = current_account()`;
-
 /** The species with `id` if the caller can see it (`where` is `VISIBLE` or `NOT_MERGED`); `null` otherwise. */
 export async function load(
   c: PoolClient,

@@ -66,7 +66,7 @@ Acceptance criteria:
 - Given a cultivar entry whose species is a synonym in the seed, then the link points to the accepted species.
 - Given a cultivar entry whose seed cites a patent, a register, a garden, a university extension, a society or a trade listing (ADR 0026 item 7, issue 3439), then each trade name is stored with the source that states it, its link and its day; a trade listing proves only that the name is in use.
 
-### US-VAR-02 · Catch a cultivar and see its species as caught · 🟨 new
+### US-VAR-02 · Catch a cultivar and see its species as caught · ✅ new
 
 Issue #1344. As a **plant keeper** I want a variegated cultivar I own to count as its species and to have its own card, so that the Pokédex shows both.
 
@@ -78,18 +78,50 @@ Acceptance criteria:
 - Given a specimen of the species carries the cultivar only as a chip (no cultivar entry yet), then it counts for the species as today (US-POK-06) and the chip stays.
 - Assumption: the cultivar card does not change the species count of the Pokédex; the owner decided the card, not the counting.
 
-**Open:** the card and the caught status after a merge (US-VAR-03).
-
-### US-VAR-03 · Merge two entries of one line · ⬜ new
+### US-VAR-03 · Merge two entries of one line · 🟨 new
 
 Issue #1344. As a **reviewer** I want to merge two entries of the same line, so that specimens, wishes and names point to one entry.
 
 Acceptance criteria:
 
-- Given two entries for the same line, when a reviewer merges them, then specimens, wishes and trade names of both point to the remaining entry (US-BES-10).
-- Given a merge, then the name of the merged entry becomes an alias of the remaining entry, so that searches for it still find the line (P-10).
-- Given the two entries hold facts or prices, then all of them are kept with their sources and dates. A conflicting fact becomes a correction for the review and is not overwritten (FR-BES-19).
-- Given a merge is refused or undone, then nothing has been moved (all or nothing).
+- Given two approved cultivar entries for the same line, when a reviewer merges them, then specimens, wishes and trade names of both point to the remaining entry (US-BES-10).
+- Given I chose both entries, when the preview shows, then it names both entries and the kinds that move: all plants, care profiles and wishes of the merged entry. It shows no account, plant, marker or text of a wish, and no count (P-05). The answer of the merge holds no count either. I confirm in a second step. The merge is final: there is no undo.
+- Given an account without the reviewer or operator role, or an AI connection, when it asks for a preview or a merge, then it is refused (FR-VAR-04).
+- Given the two entries link to different species, then the merge is refused. Given only the merged entry links to a species, then the merge is refused and the text says to merge the other way round. These merges are allowed: the same species, no species on both, or a species on the remaining entry only.
+- Given one keeper has plants of both entries, then all plants stay, and the plants of the remaining entry are not renamed. A moved plant whose marker is taken gets a distinct marker (US-BES-03): `1` becomes `1 2`. A moved plant without a marker keeps none, unless the keeper has another active plant of the remaining entry. Then it gets the marker "Klammer".
+- Given a wish carries the Latin or German name of the merged entry, then it takes the name of the remaining entry. Given the keeper has an open wish for the remaining entry already, then both wishes stay as they are and nothing is deleted. Given the new name is longer than a wish may hold, then the wish stays as it is and the merge still happens.
+- Given a merge, then the name of the merged entry and its trade names become aliases of the remaining entry. A search for any of them finds it (P-10). A later merge of the remaining entry takes all former names with it.
+- Given a merge, then the page of the cultivar and the page of the plant say "Früher als <old name> geführt". No push is sent and nothing shows on "Heute".
+- Given anyone opens the address of the merged entry, then the app shows the remaining entry (P-10).
+- Given the two entries hold facts or prices, then all of them are kept with their sources and dates. A conflicting fact becomes a correction for the review and is not overwritten (FR-BES-19). This criterion waits for US-VAR-04 to US-VAR-06: no entry holds a fact or a price yet.
+- Given a merge is refused or fails, then nothing has been moved (all or nothing).
+- Given a reviewer merges a proposal into an entry that another reviewer merges away at the same moment, then the merge of the proposal is refused and moves nothing (US-BES-10).
+- Given the remaining entry was taken back and its proposer deleted the account, when the proposer of the merged entry deletes the account too, then the erasure succeeds and no other keeper loses a row (US-ACC-04).
+- Given approved cultivar entries link to a species, when the operator withdraws the approval of that species, then the withdrawal is refused and the text names their number (US-BES-10).
+
+**Decided** (owner decisions 2026-12-31):
+
+1. There is no undo. The reviewer sees both entries and what moves, then confirms.
+2. A keeper with colliding markers is no reason to stop. The moved plant gets a distinct marker and all plants stay.
+3. A wish with the name of the merged entry takes the name of the remaining entry. A keeper who has both wishes keeps both.
+4. Entries of different species cannot be merged. A merged entry with a species cannot move into an entry without one.
+5. The pages of the cultivar and of the plant name the former entry for good. There is no push and no item on "Heute".
+6. A species approval cannot be withdrawn while approved cultivar entries link to it.
+7. Only cultivar entries merge here. The merge of two approved species is issue 1583 and can build on the same ports.
+
+**Changed on 2027-01-01** (security review of the merge): the preview shows no counts, because a count can point at one keeper. The owner decision of 2026-12-31 allows counts at most, so showing none stays inside it.
+
+Assumptions (to be confirmed by the owner):
+
+- The remaining entry keeps its own catalog values.
+- An open correction of the merged entry moves to the remaining entry. It is rejected with a reason when the same correction is open there already.
+- A draft of the AI client that names the merged entry leads to the remaining entry.
+- A keeper with a care profile for both entries keeps the one of the remaining entry. The other one stays stored and the page of the plant says so.
+- A wish is matched by the Latin name and the German name only. A wish written with a trade name keeps its text, and the search still finds the entry.
+- Records of the source of an entry stay on the merged entry, which stays stored.
+- A plant of the merged entry moves to the remaining one, so its Pokédex card and caught state follow it.
+
+State of implementation (issue 1344): the operations `catalog.merge_entries` and the preview run for reviewers and operators only, and the database checks the role again. The merge is one transaction (migrations `0048` to `0054`). The entry of the merged cultivar stays stored with the status `merged` and a pointer to the remaining one. The reviewer page "Sorten zusammenführen" searches both entries, shows the preview and asks for a confirmation. The status is 🟨: the criterion about facts and prices waits for US-VAR-04 to US-VAR-06.
 
 ### US-VAR-04 · See the variegation facts with source and date · ⬜ new
 
@@ -190,7 +222,7 @@ State of implementation (issue 1349): one pure function in `core` (`variegationW
 
 ### DM-VAR-01 Cultivar entry (extension of DM-BES-01)
 
-Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference to an approved species entry of the catalog; the entry shows its family and uses its GBIF accepted key), `Cultivar_Name` (without quotes, shown in quotes), `Name key` (the normalized whole Latin name, cultivar included, FR-BES-29), `Status` (`proposed | reviewed`, as DM-BES-01), `Aliases` (trade names, each with origin and date: source, reviewer or keeper proposal), `Merged_Into?` (reference of a merged entry; the entry is kept for search). Shared catalog data, not tenant data; no keeper's name is stored on it.
+Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference to an approved species entry of the catalog; the entry shows its family and uses its GBIF accepted key), `Cultivar_Name` (without quotes, shown in quotes), `Name key` (the normalized whole Latin name, cultivar included, FR-BES-29), `Status` (`proposed | reviewed`, as DM-BES-01), `Aliases` (trade names, each with origin and date: source, reviewer or keeper proposal), `Merged_Into?` (reference of a merged entry; the entry is kept for search). A merge also records the former Latin and German name with its time (US-VAR-03). Shared catalog data, not tenant data; no keeper's name is stored on it.
 
 ### DM-VAR-02 Variegation fact (versioned, per cultivar)
 
@@ -211,7 +243,7 @@ Entry kind `cultivar` in the catalog (DM-BES-01). `Species` (required, reference
 | FR-VAR-01 | Name matching, duplicate merge, alias folding and the species link are pure domain logic without I/O, with tests (P-02, P-06).                                                                                                                      | 🟨              |
 | FR-VAR-02 | Every fact and every price carries its source link and retrieval date (local date, NFR-08), or it shows "unbekannt" (P-08, FR-BES-16).                                                                                                              | ⬜              |
 | FR-VAR-03 | No averages, no ranking and no "the price" across shops, keepers or cultivars. A price is a dated example (FR-BES-17, P-08).                                                                                                                        | ⬜              |
-| FR-VAR-04 | AI output is stored only with a source (facts, prices) or labelled "AI assessment" (photo share). No AI connection approves a fact, a merge or a correction (FR-BES-06, FR-BES-19, FR-KI-09).                                                       | ⬜              |
+| FR-VAR-04 | AI output is stored only with a source (facts, prices) or labelled "AI assessment" (photo share). No AI connection approves a fact, a merge or a correction (FR-BES-06, FR-BES-19, FR-KI-09).                                                       | 🟨              |
 | FR-VAR-05 | Research runs only on a keeper's request, only for keepers with their own AI key, and never on a schedule. The mechanism is decided with E-19 (open).                                                                                               | ⬜              |
 | FR-VAR-06 | Events, photos and notes are the account's data (P-04, P-05). Friends see them only through the sharing setting (US-SOZ-04). Catalog facts and prices carry no keeper's name (FR-BES-21).                                                           | 🟨              |
 | FR-VAR-07 | Out of scope: community purchase averages, rating or ranking of cultivars or shops, selling, affiliate parameters in shop links (E-07, FR-EQU-03 to FR-EQU-05), a genus or family fallback for facts (P-08), a forecast of the variegation by code. | ⬜ (deliberate) |

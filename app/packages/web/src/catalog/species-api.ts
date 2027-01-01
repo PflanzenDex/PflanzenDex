@@ -9,6 +9,8 @@ type FetchFn = typeof fetch;
  * carry neither.
  */
 export type SpeciesView = Species & {
+  /** Set when the address named a cultivar entry that was merged into this one (US-VAR-03). */
+  readonly mergedFrom?: string;
   readonly reproposeAvailable?: boolean;
   readonly fieldSources?: readonly FieldSource[];
 };

@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage, OperatorSectionPage } from "@/account";
-import { ReviewCasePage, ReviewPage } from "@/catalog";
+import { MergeEntriesPage, ReviewCasePage, ReviewPage } from "@/catalog";
 import {
   FriendCollectionPage,
   FriendEquipmentPage,
@@ -48,7 +48,8 @@ export function todaySectionRoutes(today: ReactElement) {
 
 /**
  * The role-bound pages: they redirect without the role (P-10). The review list has its cases as pages below it (US-BES-10):
- * `/review/<id>`; only the operator may take an approval back there. "Betreiber" has its figures, its introduction and its
+ * `/review/<id>`; only the operator may take an approval back there; `/review/merge-entries` merges two cultivar entries
+ * (US-VAR-03). "Betreiber" has its figures, its introduction and its
  * deadlines as pages below it (US-ACC-05): `/operator/<section>`.
  */
 export function simpleRoutes(api: string, token: Token, roles: Partial<Record<View, boolean>>) {
@@ -61,6 +62,10 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
   return [
     <Route key="review" path={PATHS.review}>
       <Route index element={gated("review", <ReviewPage api={api} token={token} />)} />
+      <Route
+        path="merge-entries"
+        element={gated("review", <MergeEntriesPage api={api} token={token} />)}
+      />
       <Route
         path=":caseId"
         element={gated(

@@ -19,6 +19,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   catalog_field_provenance: "Shared origin of the catalog values, no account",
   catalog_seed_history:
     "Applied catalog seed files of the installation, no account (written by the seed runner)",
+  catalog_merge: "Which shared catalog entry went into which (US-VAR-03), no account",
   account_role: "Role assignment of the installation operator, not the keeper's data",
   account_feature: "Opening of function groups by the installation operator, not the keeper's data",
   invitation: "Invitation codes of the installation (hashes only), not the keeper's data",

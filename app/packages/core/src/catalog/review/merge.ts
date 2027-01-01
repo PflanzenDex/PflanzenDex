@@ -42,6 +42,8 @@ export const catalogMerge = (store: ReviewStore, species: SpeciesStore) =>
       const merged = await store.merge(context.userId, proposal.id, input.targetSpeciesId);
       if (merged === "conflict") return failed(appError("review.merge_conflict"));
       if (merged === "lock_failed") return failed(appError("review.merge_lock_failed"));
+      // Checked again after the lock: a merge of two entries may have closed the target meanwhile (US-VAR-03).
+      if (merged === "target_invalid") return failed(appError("review.merge_target_invalid"));
       return merged ? ok(merged) : failed(appError("review.status_invalid"));
     },
   });

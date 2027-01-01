@@ -8,7 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { approvalUse } from "../../review-api";
+import { approvalUse, linkedCultivars } from "../../review-api";
 import type { CaseActions } from "../use-case-actions";
 import table from "./take-back.de.json";
 
@@ -25,19 +25,31 @@ export function inUseText(use: ApprovalUse | null): string {
   return t("inUse.counted", { parts: use.specimens > 0 ? specimens : careProfiles });
 }
 
+/** How many approved cultivars still belong to the species: its approval stays while there are any (US-VAR-03). */
+export function linkedText(cultivars: number | null): string {
+  return cultivars === null ? t("linked.unknown") : plural.counted("linked", cultivars);
+}
+
 /**
  * Takes an approval back (US-BES-10, Q-165): the reason the operator types, then one plain button. When other keepers use
- * the species the server refuses with their count; the form then gives way to that count and to the line that nothing was
- * changed, because a second try would end the same way. Any other refusal shows its text at the button (P-10).
+ * the species, or approved cultivars belong to it (US-VAR-03), the server refuses with their count; the form then gives
+ * way to that count and to the line that nothing was changed, because a second try would end the same way. Any other
+ * refusal shows its text at the button (P-10).
  */
 function TakeBack(props: { caseId: string; actions: CaseActions }) {
   const { caseId, actions } = props;
   const [reason, setReason] = useState("");
   const field = useId();
   const { error } = actions;
-  if (error?.code === "review.approval_in_use")
+  const refused =
+    error?.code === "review.approval_in_use"
+      ? inUseText(approvalUse(error))
+      : error?.code === "review.approval_linked"
+        ? linkedText(linkedCultivars(error))
+        : null;
+  if (refused !== null)
     return (
-      <Banner variant="error" title={inUseText(approvalUse(error))}>
+      <Banner variant="error" title={refused}>
         {t("inUse.kept")}
       </Banner>
     );
