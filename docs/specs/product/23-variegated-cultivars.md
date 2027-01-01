@@ -61,8 +61,9 @@ Acceptance criteria for a trade name proposed for an existing cultivar entry (is
 - Given the entry already holds the name, as its name or as a trade name, then the proposal is refused as no change and nothing is stored.
 - Given an open proposal of the same entry for the same name (folded as in US-WUN-01), when another keeper proposes it, then the keeper is pointed to the open proposal and nothing is stored twice.
 - Given a reviewer opens the review of the proposal, then it names the other approved entries that hold the name, with their Latin names (duplicate hint, US-BES-10).
-- Given a reviewer accepts the proposal and no other entry holds the name, then the name becomes a trade name of the entry, with no catalog version and no account or keeper name stored with it (FR-BES-21).
-- Given another entry holds the name when the reviewer accepts, also when it was added in the meantime, then the accept is refused, the proposal stays open and nothing changes.
+- Given a reviewer accepts the proposal and no other approved entry holds the name, then the name becomes a trade name of the entry, with no catalog version and no account or keeper name stored with it (FR-BES-21).
+- Given another approved entry holds the name when the reviewer accepts, also when it was added in the meantime, then the accept is refused, the proposal stays open and nothing changes.
+- Given only a pending or a rejected entry holds the name when the reviewer accepts, then the accept goes through: a pending or rejected entry holds no name (US-VAR-01, security review of issue 3440).
 - Given a reviewer rejects the proposal with a reason, then the entry stays unchanged and the keeper sees the reason (P-10).
 - Given the entry is merged into another entry (US-VAR-03), then an open trade-name proposal moves to the remaining entry. A duplicate open proposal, or a name the remaining entry already holds, is refused with the merge's reason.
 - Given a keeper erases the account or exports its data, then the keeper's trade-name proposals are erased or exported with the rest of the account, and an accepted trade name stays on the entry without a link to the keeper (P-04, P-05).

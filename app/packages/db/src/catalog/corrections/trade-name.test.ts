@@ -217,6 +217,40 @@ describe("US-VAR-01 the reviewer sees the duplicate hint and decides", () => {
   });
 });
 
+/** A proposal of `creator` whose German name is the given name; pending until it is decided. */
+async function holder(creator: string, name: string): Promise<string> {
+  const latin = `Genus ${tag()}`;
+  const r = await new SpeciesPostgres(owner).create(
+    creator,
+    { ...speciesValues(latin), germanName: name },
+    [
+      { field: "latin", display: latin, norm: normalize(latin) },
+      { field: "german", display: name, norm: normalize(name) },
+    ],
+  );
+  if (r.kind !== "fresh") throw new Error("duplicate");
+  return r.value.id;
+}
+
+describe("US-VAR-01 a pending or rejected entry does not hold a trade name", () => {
+  it("US-VAR-01 accepts a name that only a pending and a rejected proposal carry", async () => {
+    const cult = await cultivar("Frei");
+    const name = tradeName();
+    await holder(reviewer, name); // pending, the reviewer's own
+    const rejected = await holder(bert, name);
+    await decideCase(owner, {
+      decider: operator,
+      viewer: operator,
+      speciesId: rejected,
+      status: "rejected",
+      reason: "Doppelt",
+    });
+    const c = await propose(anna, cult, name);
+    expect((await store.listOpen(reviewer)).find((x) => x.id === idOf(c))?.duplicates).toEqual([]);
+    expect(await store.accept(reviewer, idOf(c))).toEqual({ version: null });
+  });
+});
+
 describe("US-VAR-01 the entry keeps no keeper's name (FR-BES-21)", () => {
   it("US-VAR-01 the names of an entry carry no account column", async () => {
     const r = await admin.query<{ column_name: string }>(
