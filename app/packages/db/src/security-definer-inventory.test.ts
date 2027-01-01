@@ -127,6 +127,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   reject_catalog_correction: ["gated", "reviewer"],
   revert_catalog_field: ["gated", "reviewer"],
   open_correction_id: ["gated", "open corrections of a published species, id only"],
+  open_trade_correction_id: ["gated", "open trade-name proposal of a published species, id only"],
+  open_trade_name_duplicates: [
+    "gated",
+    "reviewer check in the function; ids and Latin names of other approved entries that hold the name of an open trade-name proposal (migration 0058)",
+  ],
   open_catalog_corrections: ["gated", "reviewer"],
   catalog_correction_vote_guard: ["scoped", "votes of new.account_id"],
   vote_catalog_correction: ["scoped", "own vote"],

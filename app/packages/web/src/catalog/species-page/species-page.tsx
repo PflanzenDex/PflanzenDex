@@ -26,6 +26,7 @@ import { careSheetSearch, isCarePage } from "./care-page/care-address";
 import { CareOpener, CarePage } from "./care-page/care-page";
 import { useSpeciesTab } from "./use-species-tab";
 import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
+import { useTradeNamePage } from "./trade-name/trade-name";
 import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
 
@@ -116,14 +117,15 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
   const [again, setAgain] = useState<"sent" | "left" | null>(null);
   const shownTab = useSpeciesTab();
-  const { species } = shown;
   const pane = props.embedded === true;
+  const trade = useTradeNamePage(props, shown, pane);
+  const { species } = trade;
   const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
   if (species?.mergedFrom) return <MovedSpecies tab={props.tab ?? "discover"} id={species.id} />;
   return (
     <Stack fill>
       {!pane && notes}
-      {shown.waiting && (
+      {trade.waiting && (
         <ProfileSkeleton
           pane={pane}
           picture={props.profilePicture !== undefined}
@@ -146,7 +148,9 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
             {...(pane ? { notice: notes } : {})}
             edit={props.profileSection && <CareOpener />}
             tab={props.tab}
+            tradeNames={trade.slot}
           />
+          {trade.layer}
           <ReproposeLayer
             api={props.api}
             token={props.token}

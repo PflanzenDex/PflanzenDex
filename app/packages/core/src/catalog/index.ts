@@ -104,6 +104,8 @@ export type {
 export {
   CORRECTION_FIELDS,
   CORRECTION_LIMITS,
+  PROPOSAL_FIELDS,
+  TRADE_NAME_MAX,
   catalogCorrect,
   catalogCorrectionAccept,
   catalogCorrectionReject,
@@ -126,6 +128,9 @@ export type {
   FieldVersion,
   OpenCorrection,
   Origin,
+  ProposalField,
+  TradeNameHolder,
+  TradeNameTarget,
   Vote,
   VoteCounts,
   VoteOutcome,

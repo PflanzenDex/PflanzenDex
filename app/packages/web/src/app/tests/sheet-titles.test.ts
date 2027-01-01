@@ -49,6 +49,9 @@ const BARS: Record<string, readonly (readonly [table: string, ...keys: string[]]
     ["catalog/species-page/species-page", "propose.layer"],
     ["catalog/species-page/repropose/repropose", "layer"],
   ],
+  "catalog/species-page/trade-name/trade-name.layer.tsx": [
+    ["catalog/species-page/trade-name/trade-name", "layer"],
+  ],
   "collection/care-profile/sections/care-profile-card/care-profile-card.tsx": [],
   "collection/markers/catch-date/catch-date-field/catch-date-field.tsx": [
     ["collection/markers/catch-date/catch-date-field/catch-date-field", "title"],

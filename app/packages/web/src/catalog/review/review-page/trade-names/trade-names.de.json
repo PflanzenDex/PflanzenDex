@@ -1,0 +1,12 @@
+{
+  "section": "Vorschläge für Handelsnamen",
+  "reason": "Woher der Name bekannt ist",
+  "source": "Quelle",
+  "duplicates": "Diesen Namen führt schon: {names}. Freigeben geht erst, wenn kein anderer Eintrag ihn führt.",
+  "approve": "Freigeben",
+  "reject": "Zurückweisen",
+  "done.approved": "„{name}“ ist freigegeben.",
+  "done.rejected": "„{name}“ ist zurückgewiesen.",
+  "failed": "Die Vorschläge für Handelsnamen konnten nicht geladen werden.",
+  "retry": "Erneut laden"
+}
