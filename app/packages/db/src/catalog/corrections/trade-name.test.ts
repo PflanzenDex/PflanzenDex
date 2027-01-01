@@ -5,7 +5,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { assignRole } from "../../fixtures.ts";
 import { migrate, openFixturePool, openOwnerPool, withAccount } from "../../kernel/index.ts";
 import { CorrectionPostgres, SpeciesPostgres } from "../index.ts";
-import { approvedSpeciesOf, decideCase, idOf, speciesValues } from "./decision-fixtures.ts";
+import {
+  approvedSpeciesOf,
+  createSpecies,
+  decideCase,
+  idOf,
+  speciesValues,
+} from "./decision-fixtures.ts";
 
 // US-VAR-01 (issue 3440): a keeper proposes a trade name for an approved cultivar; a reviewer accepts or rejects it. Real
 // PostgreSQL (`make db-up`). The tests write no catalog SQL except the account rows (AB-9).
@@ -248,6 +254,51 @@ describe("US-VAR-01 a pending or rejected entry does not hold a trade name", () 
     const c = await propose(anna, cult, name);
     expect((await store.listOpen(reviewer)).find((x) => x.id === idOf(c))?.duplicates).toEqual([]);
     expect(await store.accept(reviewer, idOf(c))).toEqual({ version: null });
+  });
+});
+
+describe("US-VAR-01 the trade-name target is an approved entry the caller sees", () => {
+  it("US-VAR-01 reads an approved entry with its latin name and cultivar, and whether it holds the name yet", async () => {
+    const cult = await cultivar("Target");
+    const name = tradeName();
+    expect(await store.tradeNameTarget(anna, cult, normalize(name))).toEqual({
+      latinName: expect.stringContaining("'Target'"),
+      cultivar: "Target",
+      holds: false,
+    });
+    const c = await propose(anna, cult, name);
+    await store.accept(reviewer, idOf(c));
+    expect(await store.tradeNameTarget(anna, cult, normalize(name))).toMatchObject({ holds: true });
+    expect(await store.tradeNameTarget(anna, cult, normalize(tradeName()))).toMatchObject({
+      holds: false,
+    });
+  });
+
+  it("US-VAR-01 has no trade-name target for a pending or a rejected entry, nor for an unknown id", async () => {
+    const pending = await createSpecies(owner, anna, `Genus ${tag()}`);
+    const rejected = await createSpecies(owner, anna, `Genus ${tag()}`);
+    await decideCase(owner, {
+      decider: operator,
+      viewer: operator,
+      speciesId: rejected,
+      status: "rejected",
+      reason: "Falsch",
+    });
+    const norm = normalize(tradeName());
+    expect(await store.tradeNameTarget(anna, pending, norm)).toBeNull();
+    expect(await store.tradeNameTarget(anna, rejected, norm)).toBeNull();
+    expect(await store.tradeNameTarget(anna, randomUUID(), norm)).toBeNull();
+  });
+
+  it("US-VAR-01 another account gets no target for a pending entry of someone else, and still sees an approved one", async () => {
+    const pending = await createSpecies(owner, anna, `Genus ${tag()}`);
+    const norm = normalize(tradeName());
+    expect(await store.tradeNameTarget(bert, pending, norm)).toBeNull();
+    const approved = await cultivar("Visible");
+    expect(await store.tradeNameTarget(bert, approved, norm)).toMatchObject({
+      cultivar: "Visible",
+      holds: false,
+    });
   });
 });
 
