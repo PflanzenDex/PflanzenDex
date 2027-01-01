@@ -19,7 +19,13 @@ export { featureAccess, featureGate } from "./feature-gate";
 export { readOnly, sharedFindMany, sharedReads } from "./read-scope";
 export { accountEtag } from "./account-etag";
 export { requestBodyLimit, type OwnBodyLimit } from "./body-limit";
-export { INTERNAL_CALL_ENV, bodyWeight, holdsUpload, uploadGate } from "./upload-gate";
+export {
+  INTERNAL_CALL_ENV,
+  bodyWeight,
+  holdsUpload,
+  jsonBodyGate,
+  uploadGate,
+} from "./upload-gate";
 export { createUploadGate, type UploadGate } from "./upload-queue";
 export { REDEEM_LIMIT, WRITE_LIMIT, rateLimited, redeemGate, writeLimit } from "./write-limit";
 export type { RedeemLimit, WriteLimit } from "./write-limit";

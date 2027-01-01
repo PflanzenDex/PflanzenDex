@@ -20,7 +20,15 @@ import {
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { body, errorBody, statusFor, write, type AuthEnv } from "../../kernel";
+import {
+  body,
+  errorBody,
+  jsonBodyGate,
+  statusFor,
+  write,
+  type AuthEnv,
+  type UploadGate,
+} from "../../kernel";
 import { collectionReadSourceFor } from "../ai-port/read-source";
 
 /** The body of the preview: the file as JSON. JSON escaping at most doubles the characters of a file (quotes, backslashes and line breaks), so a file of the largest allowed size fits; the margin is for the other fields (assumption). */
@@ -33,6 +41,8 @@ export interface ImportOptions {
   readonly clock?: (() => Date) | undefined;
   /** The target location per species and day, the same source as the creation of a specimen (US-BES-02). */
   readonly targetLocation?: TargetLocationSource | undefined;
+  /** The upload gate of the process; tests inject their own (default: the shared gate). */
+  readonly gate?: UploadGate | undefined;
 }
 
 /**
@@ -94,8 +104,10 @@ export function importRoutes(pool: Pool, opt: ImportOptions = {}): Hono<AuthEnv>
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
 
+  // The gate sits before the body limit: a body above the limit is refused with its weight never reserved (NFR-12).
   routes.post(
     "/specimens/import/preview",
+    jsonBodyGate<AuthEnv>(PREVIEW_BODY_LIMIT, opt.gate),
     bodyLimit({
       maxSize: PREVIEW_BODY_LIMIT,
       onError: (c) => {
@@ -113,6 +125,7 @@ export function importRoutes(pool: Pool, opt: ImportOptions = {}): Hono<AuthEnv>
 
   routes.post(
     "/specimens/import",
+    jsonBodyGate<AuthEnv>(CONFIRM_BODY_LIMIT, opt.gate),
     bodyLimit({
       maxSize: CONFIRM_BODY_LIMIT,
       // A confirmation that large is not one the client sends: it is refused as an invalid input.
