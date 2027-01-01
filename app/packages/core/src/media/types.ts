@@ -18,6 +18,11 @@ export const MEDIA_LIMITS = {
   storedMaxBytes: 5 * 1024 * 1024,
   /** Decoder guard against decompression bombs, in pixels (assumption: above any phone camera of today). */
   inputMaxPixels: 50_000_000,
+  /**
+   * Decoded size guard in bytes, checked from the header before any decode (NFR-12, issue 3437): width × height ×
+   * channels × bytes per sample. 150 MB holds the 50 MP limit of 8-bit RGB (150 MB); a 16-bit image above it is refused.
+   */
+  inputMaxDecodedBytes: 150_000_000,
   /** Upload types the processor reads; everything stored is WebP (issue 1289). */
   uploadTypes: ["image/jpeg", "image/png", "image/webp"],
   storedType: "image/webp",

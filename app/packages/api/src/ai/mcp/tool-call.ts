@@ -2,7 +2,7 @@
 // token; the route's answer becomes the tool result (KI-R1, KI-R8). Nothing here touches data itself.
 import { appError, rankOf, type NotReleasedCall } from "@pflanzendex/core";
 import type { Context, Hono } from "hono";
-import { errorBody } from "../../kernel";
+import { errorBody, INTERNAL_CALL_ENV } from "../../kernel";
 import type { AiEnv } from "../guard/client-auth";
 import { RPC } from "./protocol";
 import { checkArguments, MCP_TOOLS, NOT_RELEASED_TOOLS, toolRight, type McpTool } from "./tools";
@@ -60,11 +60,15 @@ async function runTool(
   const headers: Record<string, string> = { authorization: c.req.header("authorization") ?? "" };
   if (req.body !== undefined) headers["content-type"] = "application/json";
   if (req.idempotencyKey) headers["idempotency-key"] = req.idempotencyKey;
-  const res = await opt.routes.request(req.path, {
-    method: req.method,
-    headers,
-    ...(req.body === undefined ? {} : { body: JSON.stringify(req.body) }),
-  });
+  const res = await opt.routes.request(
+    req.path,
+    {
+      method: req.method,
+      headers,
+      ...(req.body === undefined ? {} : { body: JSON.stringify(req.body) }),
+    },
+    INTERNAL_CALL_ENV,
+  );
   const keeperAllows = rankOf(c.get("ai").connection.rights) >= rankOf(toolRight(tool));
   if (res.status === 403 && keeperAllows && res.headers.has("www-authenticate")) return res;
   return toolResult(res);
