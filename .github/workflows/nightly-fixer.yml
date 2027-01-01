@@ -65,7 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.event.workflow_run.id }}
-        run: node app/tools/workflow/nightly-fixer/plan-cli.mjs --run-id "$RUN_ID" --repo "$REPO"
+        run: make nightly-fixer-plan
 
   fix:
     name: fix
@@ -96,7 +96,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - name: Install pnpm
-        run: npm install -g "pnpm@$(node -p "require('./app/package.json').packageManager.slice(5)")"
+        run: make ci-pnpm
       - name: Install the app dependencies
         run: make setup
         env:
@@ -239,4 +239,4 @@ jobs:
           RUN_ID: ${{ needs.plan.outputs.run_id }}
           SCRATCH: ${{ runner.temp }}/nightly-fixer/scratch
           WORKDIR: ${{ github.workspace }}
-        run: node app/tools/workflow/nightly-fixer/publish-cli.mjs --run-id "$RUN_ID" --repo "$REPO" --head-sha "$HEAD_SHA" --jobs "$JOBS" --report-dir "$REPORT_DIR" --scratch "$SCRATCH" --workdir "$WORKDIR"
+        run: make nightly-fixer-publish
