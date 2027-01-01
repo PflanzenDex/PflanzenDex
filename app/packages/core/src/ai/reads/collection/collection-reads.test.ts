@@ -158,7 +158,11 @@ describe("US-KI-11 read the catalog by name", () => {
     expect(profile.dataFields).toContain("species.familyGerman");
     // US-VAR-01: the other names of a cultivar entry and the name of its species can be a keeper's words.
     expect(profile.dataFields).toEqual(
-      expect.arrayContaining(["species.tradeNames", "species.parentSpecies.latinName"]),
+      expect.arrayContaining([
+        "species.tradeNames",
+        "species.tradeNameSources",
+        "species.parentSpecies.latinName",
+      ]),
     );
   });
 

@@ -152,6 +152,52 @@ describe("US-VAR-01 the approved cultivar and its species", () => {
     ]);
     expect(await species.find(ben, s.id)).toMatchObject({ parentSpecies: null, tradeNames: [] });
   });
+
+  it("US-VAR-01 the read lists the source of each trade name that has one, ordered by name; a name without a source is not listed; a species that is no cultivar lists none", async () => {
+    const s = await cultivar("Sorte");
+    await approve(s, parent.id);
+    const sourced = (name: string, source: string) =>
+      admin.query(
+        `insert into species_name (species_id, field, display, norm, source, link, license, retrieved_on)
+         values ($1, 'trade', $2, $3, $4, $5, 'CC0-1.0', '2026-12-01')`,
+        [s.id, name, name.toLowerCase(), source, `https://example.org/${source}`],
+      );
+    await sourced(`Beta ${run}`, "garden");
+    await sourced(`Alfa ${run}`, "shop");
+    await admin.query(
+      "insert into species_name (species_id, field, display, norm) values ($1, 'trade', $2, $3)",
+      [s.id, `Gamma ${run}`, `gamma ${run}`],
+    );
+    expect(await species.find(ben, s.id)).toMatchObject({
+      tradeNames: [`Alfa ${run}`, `Beta ${run}`, `Gamma ${run}`],
+      tradeNameSources: [
+        {
+          name: `Alfa ${run}`,
+          source: "shop",
+          link: "https://example.org/shop",
+          license: "CC0-1.0",
+          retrievedOn: "2026-12-01",
+        },
+        {
+          name: `Beta ${run}`,
+          source: "garden",
+          link: "https://example.org/garden",
+          license: "CC0-1.0",
+          retrievedOn: "2026-12-01",
+        },
+      ],
+    });
+    const plain = await create(values(`${genus} tristis`));
+    await admin.query(
+      `insert into species_name (species_id, field, display, norm, source, link, license, retrieved_on)
+       values ($1, 'trade', $2, $3, 'shop', 'https://example.org/shop', 'CC0-1.0', '2026-12-01')`,
+      [plain.id, `Delta ${run}`, `delta ${run}`],
+    );
+    expect(await species.find(anna, plain.id)).toMatchObject({
+      tradeNames: [],
+      tradeNameSources: [],
+    });
+  });
 });
 
 describe("US-VAR-02 a specimen of a cultivar counts for its species", () => {

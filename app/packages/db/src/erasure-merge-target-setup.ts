@@ -137,6 +137,23 @@ export async function standInForEntryMerges(admin: Pool): Promise<() => Promise<
   };
 }
 
+/**
+ * The citation columns of a species name (migration 0045, US-VAR-01) that the species read selects. A test that seeds an
+ * older schema through the current adapters stands them in, as `standInForEntryMerges` does, and drops them before the
+ * later migrations add them.
+ */
+export async function standInForCitations(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `alter table species_name add column source text, add column link text, add column license text,
+       add column retrieved_on date`,
+  );
+  return async () => {
+    await admin.query(
+      "alter table species_name drop column source, drop column link, drop column license, drop column retrieved_on",
+    );
+  };
+}
+
 /** The keeper requests the deletion, its deadline has passed, and the erasure runs (the job's order: erase). */
 export async function eraseDueAccount(
   ports: MergeTargetPorts,
