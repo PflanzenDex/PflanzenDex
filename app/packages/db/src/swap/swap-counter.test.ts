@@ -24,8 +24,8 @@ let friends: FriendsPostgres;
 let roster: SwapNoticeRosterPostgres;
 let notices: SwapNoticePostgres;
 const accounts: string[] = [];
-/** The fixed text for a species that is not approved (`unknown_species_name()` in SQL). */
-const UNKNOWN_SPECIES = "unbekannte Art";
+/** The name of the approved example species of the fixtures (`createFixtureReviewedSpeciesAt`). */
+const APPROVED_SPECIES = "Fixtureus approbatus";
 const CODE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const newCode = () =>
   Array.from(
@@ -145,11 +145,11 @@ describe("US-SOZ-10 changing the counter-offer of an open request", () => {
       await swaps.changeCounter(p.requester, r.swapId, { specimenId: mine, text: "Tausch?" }),
     ).toEqual({ outcome: "ok", changed: true });
     expect(await row(p.requester, r.swapId)).toMatchObject({
-      counterName: UNKNOWN_SPECIES,
+      counterName: APPROVED_SPECIES,
       counterText: "Tausch?",
     });
     expect(await row(p.giver, r.swapId)).toMatchObject({
-      counterName: UNKNOWN_SPECIES,
+      counterName: APPROVED_SPECIES,
       counterText: "Tausch?",
     });
     const s = await stored(r.swapId);

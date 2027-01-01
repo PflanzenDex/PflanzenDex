@@ -14,6 +14,9 @@ import { FIXTURES_MONITORING } from "./monitoring/index.ts";
 import { FIXTURES_ACHIEVEMENTS } from "./achievements/index.ts";
 import { FIXTURES_AI_ACCESS } from "./ai/index.ts";
 import { FIXTURES_PRIVACY } from "./privacy/index.ts";
+import { createFixtureReviewedSpeciesAt } from "./fixtures-reviewed-species.ts";
+
+export { createFixtureReviewedSpeciesAt };
 
 // One example per table with an account id for the remaining columns (without the id, the test sets it).
 // The entries live in their respective module; they are collected here. A new table without an entry
@@ -120,14 +123,15 @@ export async function createFixtureSpecimenOf(
   return r.id;
 }
 
-/** A specimen of the fixture species for the account (AB-9: tests of foreign modules write no SQL on `specimen`). */
+/** A specimen of the approved example species for the account (AB-9; a keeper writes only on a species it sees, FR-BES-11). */
 export async function createFixtureSpecimen(
   pool: Pool,
   account: string,
   name: string,
   speciesOn?: Pool,
 ): Promise<string> {
-  return createFixtureSpecimenOf(pool, account, await createFixtureSpeciesAt(speciesOn), name);
+  const species = await createFixtureReviewedSpeciesAt(speciesOn);
+  return createFixtureSpecimenOf(pool, account, species, name);
 }
 
 /** The ids of the specimens the application role sees as `account`, optionally after running `prelude` in the same transaction. */

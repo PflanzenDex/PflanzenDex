@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
 import {
   speciesExists,
-  createFixtureSpeciesAt,
+  createFixtureReviewedSpeciesAt,
   deleteSpecies,
   deleteSpeciesAsApplication,
 } from "../fixtures.ts";
@@ -49,7 +49,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   values.speciesId = species;
   specimens = new SpecimenPostgres(pool);
   locations = new LocationPostgres(pool);
@@ -509,7 +509,7 @@ describe("US-BES-11 correct the catch date in the database", () => {
 
 describe("US-SOZ-05 the day of the repot", () => {
   it("is stored with the repot, read back as a calendar date and null while unknown; a plant is not repotted again", async () => {
-    const species = await createFixtureSpeciesAt();
+    const species = await createFixtureReviewedSpeciesAt();
     const make = async (name: string) => {
       const r = await new SpecimenPostgres(pool).create(anna, {
         speciesId: species,
@@ -746,7 +746,7 @@ describe("US-BES-06 · NFR-12 · FR-BES-23 paged card list, summary and treatmen
   it("FR-BES-23 species filter, and both filters together", async () => {
     const a = await fresh();
     const shelf = await location(a, "Regal");
-    const fixture = await createFixtureSpeciesAt();
+    const fixture = await createFixtureReviewedSpeciesAt();
     await plant(a, "Aloe");
     await plant(a, "Basilikum", { locationId: shelf.id });
     expect(await page(a, { species: fixture })).toMatchObject({ total: 2 });

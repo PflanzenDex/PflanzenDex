@@ -7,7 +7,7 @@ import {
   createSuperuserOwnerDatabase,
   type SuperuserOwnerDatabase,
 } from "../fixtures.ts";
-import { FIXTURE_SPECIES_ID } from "../collection/index.ts";
+import { FIXTURE_REVIEWED_SPECIES_ID } from "../fixtures-reviewed-species.ts";
 import { ActiveSpeciesPostgres } from "./index.ts";
 
 // #907, US-POK-14, P-04, P-05, QG-D1: `active_species_of()` with a SUPERUSER as owner of the tables (a scratch database,
@@ -33,7 +33,7 @@ afterAll(async () => {
 describe("US-POK-14 active_species_of() with a superuser as table owner (#907)", () => {
   it("US-POK-14 P-04 only the asked accounts are answered, one row per asked account", async () => {
     expect(await active.activeSpeciesOf([anna])).toEqual([
-      { accountId: anna, speciesId: FIXTURE_SPECIES_ID },
+      { accountId: anna, speciesId: FIXTURE_REVIEWED_SPECIES_ID },
     ]);
     const both = await active.activeSpeciesOf([anna, ben]);
     expect(both.map((r) => r.accountId).sort()).toEqual([anna, ben].sort());
