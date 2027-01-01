@@ -167,6 +167,8 @@ export function RouteFocus({ titleOf }: { titleOf: (pathname: string) => string 
   useInputKind();
 
   useEffect(() => {
+    // Every entry, so the mover can tell a Back from a Forward.
+    void mover.current?.then((m) => m?.see(key, type));
     // The replace inside a walk back over a guard entry is no arrival: the step back after it is (issue 1696).
     if (walking) return;
     // A route that shows a page of its own (the not-found view) has claimed its title: that one counts for the address now.
