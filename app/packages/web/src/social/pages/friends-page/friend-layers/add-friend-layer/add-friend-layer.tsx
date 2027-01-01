@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CreatedFriendCode, FriendRequest } from "@pflanzendex/core";
 import { Tabs } from "@/shared/patterns/display/panels/tabs/tabs";
+import { useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/use-layer.unsaved";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { takeOpenRequest } from "@/shared/platform/browser/friend-link";
@@ -17,6 +18,7 @@ import { createFriendCode, sendFriendRequest } from "../../../../api/friends-api
 import { CodeForm, type SendOutcome } from "../../../../parts/code-form/code-form";
 import { InviteCard } from "../../../../parts/invite-card/invite-card";
 import { Layer } from "../layer/layer";
+import { useTabFocus } from "./add-friend-layer.tab-focus";
 import table from "../../../../social.de.json";
 
 const tx = texts(table);
@@ -127,42 +129,47 @@ function AddFriendBody(props: {
   const say = useSay();
   const invite = useWriteAction(token, props.onWritten, say);
   const request = useSendRequest(api, token, props.onWritten, props.onSent);
+  // The other tab takes the code form down, so a typed code goes through the guard of the layer (SG-FORM-06, issue 3476).
+  const leave = useLayerLeave();
+  const box = useTabFocus(tab);
   return (
-    <Tabs
-      label={tx("add.tabs")}
-      wrap
-      value={tab}
-      onValueChange={(value) => setTab(value as Tab)}
-      tabs={[
-        {
-          value: "invite",
-          label: tx("add.tab.invite"),
-          content: (
-            <InviteCard
-              created={created}
-              running={invite.running}
-              error={invite.error}
-              onCreate={() =>
-                void invite.run(createCode(api, setCreated), tx("invite.created"), CODE_KEY)
-              }
-            />
-          ),
-        },
-        {
-          value: "code",
-          label: tx("add.tab.code"),
-          content: (
-            <CodeForm
-              kept={kept}
-              running={request.write.running}
-              refusal={request.refusal}
-              onDismiss={request.dismiss}
-              onSend={request.send}
-            />
-          ),
-        },
-      ]}
-    />
+    <div ref={box} className="contents">
+      <Tabs
+        label={tx("add.tabs")}
+        wrap
+        value={tab}
+        onValueChange={(value) => leave(() => setTab(value as Tab))}
+        tabs={[
+          {
+            value: "invite",
+            label: tx("add.tab.invite"),
+            content: (
+              <InviteCard
+                created={created}
+                running={invite.running}
+                error={invite.error}
+                onCreate={() =>
+                  void invite.run(createCode(api, setCreated), tx("invite.created"), CODE_KEY)
+                }
+              />
+            ),
+          },
+          {
+            value: "code",
+            label: tx("add.tab.code"),
+            content: (
+              <CodeForm
+                kept={kept}
+                running={request.write.running}
+                refusal={request.refusal}
+                onDismiss={request.dismiss}
+                onSend={request.send}
+              />
+            ),
+          },
+        ]}
+      />
+    </div>
   );
 }
 
