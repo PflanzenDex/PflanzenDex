@@ -3,7 +3,12 @@ import { Navigate, useLocation } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import {
+  pushedPageLink,
+  useOpenPage,
+  useParentBack,
+  type PageTab,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { refusalText } from "@/shared/lib/error-text";
@@ -93,6 +98,12 @@ function CatalogSearch(props: SpeciesPageProps) {
   );
 }
 
+/** The address of a merged cultivar entry moves on to the entry that took it over, so no one lands on nothing (US-VAR-03, P-10). */
+function MovedSpecies({ tab, id }: { tab: PageTab; id: string }) {
+  const { search, state } = useLocation();
+  return <Navigate to={pushedPageLink(tab, "species", id, search).to} state={state} replace />;
+}
+
 /**
  * The species page, pushed in the stack of its tab (US-QS-32, SG-NAV-04): the profile of the species the address names, with
  * the chevron of the tab as its way back. A species that cannot be read shows its error with a link to that tab, never a
@@ -108,6 +119,7 @@ function ProfilePage(props: SpeciesPageProps & { openId: string }) {
   const { species } = shown;
   const pane = props.embedded === true;
   const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
+  if (species?.mergedFrom) return <MovedSpecies tab={props.tab ?? "discover"} id={species.id} />;
   return (
     <Stack fill>
       {!pane && notes}

@@ -3,13 +3,13 @@ import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
 import type { CaughtSpecies } from "./caught-species.ts";
 import { latinCandidates } from "./latin-candidates.ts";
+import { mergedEntry, mergedTarget, type MergedTarget } from "./species-merged.ts";
 import { reproposeSpecies } from "./species-repropose.ts";
 import { readApprovedSynonyms } from "./species-synonyms.ts";
 import {
   APPROVED_FACTS,
   COLUMN,
   FIELDS,
-  MERGED_INTO,
   NOT_MERGED,
   SEARCH_LIMIT,
   SELECTION,
@@ -114,6 +114,11 @@ export class SpeciesPostgres {
     return withAccount(this.pool, userId, (c) => load(c, id, VISIBLE));
   }
 
+  /** The cultivar entry that the merged entry `id` went into (US-VAR-03). */
+  mergedEntry(userId: string, id: string): Promise<string | null> {
+    return mergedEntry(this.pool, userId, id);
+  }
+
   /** `find` for many IDs in ONE statement (NFR-12): same visibility, `null` for unreadable or unknown IDs. */
   async findMany(userId: string, ids: readonly string[]): Promise<readonly (Species | null)[]> {
     if (ids.length === 0) return [];
@@ -141,12 +146,9 @@ export class SpeciesPostgres {
     return r.rows.map((row) => row.latinName);
   }
 
-  /** The species a merged proposal of the account went into (US-BES-10); `null` for everything else. */
-  async mergedInto(userId: string, id: string): Promise<{ id: string; latinName: string } | null> {
-    const r = await withAccount(this.pool, userId, (c) =>
-      c.query<{ id: string; latinName: string }>(MERGED_INTO, [id]),
-    );
-    return r.rows[0] ?? null;
+  /** Where a merged proposal of the account (US-BES-10) or a merged cultivar entry (US-VAR-03) went. */
+  mergedInto(userId: string, id: string): Promise<MergedTarget | null> {
+    return mergedTarget(this.pool, userId, id);
   }
 
   /** Reviewers also get foreign open proposals (row rule `reviewer_reads`); everybody else gets what `find` gets. */

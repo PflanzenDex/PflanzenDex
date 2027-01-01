@@ -84,6 +84,8 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
       role="group"
       aria-label={props.label}
       data-stacked={stacked ? "" : undefined}
+      // `SectionSwipe` finds the switch of its content by this mark (US-QS-34).
+      data-segmented-control=""
       className={cn(
         "relative grid w-full gap-1 bg-muted p-1",
         four ? FOUR_LAYOUT : stacked ? STACK_LAYOUT : ROW_LAYOUT,

@@ -54,6 +54,11 @@ describe("US-KI-07 rights are ascending scopes", () => {
     for (const right of AI_RIGHTS) expect(mayCall(right, "specimen.restore_locations")).toBe(false);
   });
 
+  it("US-VAR-03 FR-VAR-04 no AI connection may merge two catalog entries, whatever its rights", () => {
+    expect(AI_OPERATION_CLASSES["catalog.merge_entries"]).toBeUndefined();
+    for (const right of AI_RIGHTS) expect(mayCall(right, "catalog.merge_entries")).toBe(false);
+  });
+
   it("FR-KI-22 every operation of a human-only call is of class never, so no right reaches it", () => {
     for (const operation of new Set(Object.values(NOT_RELEASED_CALLS))) {
       expect(AI_OPERATION_CLASSES[operation]).toBe("never");

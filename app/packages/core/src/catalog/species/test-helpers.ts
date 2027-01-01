@@ -22,6 +22,8 @@ const latinKeyOf = (z: Row) => z.names.find((n) => n.field === "latin")?.norm ??
 /** In-memory adapter for tests only; the real adapter lives in `db`. Visibility as in FR-BES-11. */
 export class InMemorySpecies implements SpeciesStore {
   readonly rows: Row[] = [];
+  /** Set by a test of a merged entry (US-VAR-03); without it no id was merged. */
+  mergedEntry?: (userId: string, id: string) => Promise<string | null>;
   /** `cap` simulates the visible cap of the search (FR-BES-24); without it the fake shows every match. */
   constructor(private readonly cap = Number.POSITIVE_INFINITY) {}
 

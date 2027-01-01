@@ -11,6 +11,7 @@ import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { TreatmentsPage } from "./treatments-page";
 import { OpenTreatments } from "../open-treatments/open-treatments";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 const response = (status: number, body: unknown) =>
@@ -690,6 +691,23 @@ describe("US-QS-14 · US-BEH-02 the treatments as a section of Heute (host)", ()
     expect(isTinted(plan)).toBe(true);
     expect(hasOwnBorder(plan)).toBe(false);
     expect(filledIn(container)).toEqual([]);
+  });
+
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the switch moves between Offen and Erledigt; a row to tick off keeps its swipe", async () => {
+    doneServer();
+    showHost();
+    const list = await openList();
+    const chosen = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
+    swipeSideways(within(list).getByText("2 Tage überfällig"));
+    expect(chosen("Offen")).toBe(true);
+    swipeSideways(screen.getByRole("button", { name: "Behandlung planen" }));
+    expect(chosen("Erledigt")).toBe(true);
+    swipeSideways(
+      screen.getByRole("heading", { level: 2, name: "Erledigte Behandlungen" }),
+      "right",
+    );
+    expect(chosen("Offen")).toBe(true);
   });
 });
 

@@ -10,6 +10,7 @@ import { PageSections } from "@/shared/patterns/layout/page-sections/page-sectio
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { Button } from "@/shared/ui/button";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import type { EmptyStateAction } from "@/shared/patterns/elements/empty-state/empty-state";
 import { ADD_PLANT_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
@@ -67,11 +68,45 @@ function emptyStep(
   return canPlan ? { label: ui("plan"), onClick: plan } : undefined;
 }
 
+/** The treatments on a page of "Heute": the open and the done ones, one segment each; `plan` is left out without a plant. */
+function HostSections(props: {
+  api: string;
+  token: Token;
+  next: EmptyStateAction | undefined;
+  plan?: () => void;
+}) {
+  const { api, token } = props;
+  const [view, setView] = useState<View>("open");
+  return (
+    <Stack>
+      <SegmentedControl label={ui("viewsLabel")} options={VIEWS} value={view} onChange={setView} />
+      <SectionSwipe>
+        {view === "open" ? (
+          <>
+            <OpenTreatments api={api} token={token} host next={props.next} />
+            {props.plan && (
+              <Button
+                type="button"
+                variant="tinted"
+                className="self-start rounded-full"
+                onClick={props.plan}
+              >
+                {ui("plan")}
+              </Button>
+            )}
+          </>
+        ) : (
+          <TreatmentHistory api={api} token={token} host />
+        )}
+      </SectionSwipe>
+    </Stack>
+  );
+}
+
 function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPlan?: () => void }) {
   const { api, token } = props;
   const host = props.host === true;
   const firstField = useRef<HTMLInputElement | null>(null);
-  const [view, setView] = useState<View>("open");
   const load = useCallback((t: string) => loadTreatableSpecimens(api, t), [api]);
   const request = useRequest({ queryKey: SPECIMENS_KEY, token, load });
   // The list of open treatments loads again after every successful plan (US-BEH-02).
@@ -82,33 +117,7 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
   const plan = host ? () => props.onPlan?.() : () => firstField.current?.focus();
   const next = emptyStep(host, canPlan, plan);
   if (host)
-    return (
-      <Stack>
-        <SegmentedControl
-          label={ui("viewsLabel")}
-          options={VIEWS}
-          value={view}
-          onChange={setView}
-        />
-        {view === "open" ? (
-          <>
-            <OpenTreatments api={api} token={token} host next={next} />
-            {canPlan && (
-              <Button
-                type="button"
-                variant="tinted"
-                className="self-start rounded-full"
-                onClick={plan}
-              >
-                {ui("plan")}
-              </Button>
-            )}
-          </>
-        ) : (
-          <TreatmentHistory api={api} token={token} host />
-        )}
-      </Stack>
-    );
+    return <HostSections api={api} token={token} next={next} {...(canPlan ? { plan } : {})} />;
   return (
     <section aria-labelledby="treatments-title">
       <PageSections>

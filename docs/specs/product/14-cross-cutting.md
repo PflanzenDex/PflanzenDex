@@ -866,6 +866,59 @@ Status 🟨: the choice, its storage, the first frame, the sign-in pages and the
 
 Assumptions, decided by the PO (revisable): the choice is stored per account, like the shortcut mode of US-QS-11, so it follows the keeper to every device; the value set is `system` (default) and `reduced`. The device keeps a copy of the last value only to avoid motion on the first frame; the account value wins once it is loaded.
 
+### US-QS-34 · A sideways swipe moves between related pages · 🟨 new
+
+As a **plant keeper** I want to swipe sideways to the next plant, species or section, so that I can move on with one thumb while I stand next to my plants (P-11).
+
+Context: issue 3449 and the owner decisions of 2026-12-31. A swipe moves to the next or previous item of the list that the keeper came from, or to the next section of a visible switch. The five tabs of the tab bar stay tap only (issue 2763). The style rules are SG-TOUCH-06 to SG-TOUCH-08.
+
+A **neighbour** is the item before or after the shown one in the list that the keeper came from. A **section switch** is a visible control that exchanges the content below it between named parts of one page: a tab strip, or a segmented control that changes the mode. A filter, a grouping, an order, a form value and a setting are no section switch.
+
+Pages with neighbours: the plant page, the archived plant page, the species page, the wish page and the collector card page (built). Devices, friends and review cases are not neighbours: their pages have none (owner decision 2026-12-31).
+
+Pages with a section switch and no neighbours: the Sammlung (four modes), "Entdecken" (two modes), "Standorte und Lichtzonen verwalten" (zones and locations, below 768 px only), "Lichtbedarf und Einstufung", the treatments, the exchange and the review list.
+
+The plant page and the species page have neighbours and also tabs. There a sideways swipe always opens the neighbour, and the tabs are tap only. The same holds for the switch inside "Verlauf" (owner decision 2026-12-31).
+
+Acceptance criteria, both kinds:
+
+- Given a finger or a pen, when a swipe to the left ends past the distance or speed of a card swipe, then the next neighbour or section shows; a swipe to the right shows the previous one. A mouse never swipes. Right-to-left languages mirror the directions (SG-MOTION-10).
+- Given a move that is mostly up or down, then the page scrolls and nothing changes.
+- Given a touch that starts within 24 px of a side edge of the window (starting value, assumption), then the app does nothing: the edge belongs to the system Back gesture (SG-NAV-05).
+- Given two or more fingers, or a page that the keeper has zoomed with a pinch, then a sideways move changes nothing: it pans or zooms (assumption).
+- Given an open sheet, menu, dialog or photo viewer, then a swipe changes nothing behind it.
+- Given a swipe that starts on an element that keeps the sideways swipe for itself (SG-TOUCH-08), then only that element reacts, also at its end.
+- Given a swipe at the first or the last item, then nothing moves and nothing wraps around (assumption).
+- Given any swipe, then a visible control on the same screen does the same step, by touch and by keyboard (SG-TOUCH-03, WCAG 2.5.1).
+- Given a step, then no transition runs (SG-MOTION-10), with and without reduced motion.
+
+Acceptance criteria, neighbours:
+
+- Given I opened a page from a list, then its bar shows the controls "previous" and "next"; the order is the order of that list as it showed, with its grouping, filter and order (assumption: the order does not change while I walk it).
+- Given a step, then the page replaces its history entry (SG-NAV-05): one Back returns to the list, after any number of steps. The list shows the row of the last shown item and Back gives that row the focus.
+- Given a step, then the new page starts at its top, keeps the chosen tab and opens that tab on its first part, and the focus stays on the control that stepped. The live region says what shows (US-QS-10).
+- Given the first or the last item, then the control that leads out of the list is disabled.
+- Given a page that was opened without a list, for example by a link, a pot label, a task on "Heute", a news entry or a notification, then it shows no "previous" and "next". A sideways swipe then does nothing: it moves no neighbour and no tab (owner decision 2026-12-31). The app invents no order (P-08).
+- Given a plant page or a species page that I opened from a list, when I swipe on the content of a tab, then the neighbour shows (owner decision 2026-12-31).
+- Given a plant page or a species page, then a swipe never changes the tab or the switch inside "Verlauf". They change by tap and by keyboard only (owner decision 2026-12-31).
+- Given a reload, then the list of the page stays. Given a copied link, then the page opens without a list.
+- Given unsaved input on the page, when I step, then the app asks first (SG-FORM-06).
+- Given a sub-page (for example the notes of a plant), then it has no neighbours.
+- Given the sub-page "Verlauf" of a plant, then a swipe changes nothing on it (assumption).
+
+Acceptance criteria, sections:
+
+- Given a page with a section switch and no neighbours, when I swipe on the content below the switch, then the neighbouring segment is chosen, exactly as with a tap on it. The address, the focus rule, the announcement and the question about unsaved input (SG-FORM-06) are the same.
+- Given content that is short or empty, then a swipe on the free space below it counts too.
+- Given a touch on the switch or above it, then no swipe starts (assumption).
+- Given a switched-off function, then a swipe goes to the next segment that the switch offers (US-ONB-09).
+- Given a page that stands beside a list (from 1024 px), then a swipe on that page changes no section of the list (assumption).
+- Given a width from which a page shows both of its sections side by side and no switch (the zones and the locations from 768 px), then a swipe changes nothing.
+- Given a change of the section, by tap or by swipe, then it adds no history entry: one Back leaves the page (SG-NAV-05).
+- Given the tab bar, then a swipe never changes the destination (SG-NAV-03, issue 2763).
+
+State of implementation (🟨): built are the shared gesture with the limits of SG-TOUCH-08 (`shared/patterns/elements/side-swipe/`), the neighbours of the collector card page and the section swipe on the seven pages with a section switch and no neighbours (`SectionSwipe`). A change of mode in the Sammlung and in "Entdecken", and of the list in "Standorte und Lichtzonen verwalten", replaces its history entry. Not built: the neighbours of the plant page, the archived plant page, the species page and the wish page.
+
 ## Non-functional requirements
 
 | ID     | Requirement                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Status |

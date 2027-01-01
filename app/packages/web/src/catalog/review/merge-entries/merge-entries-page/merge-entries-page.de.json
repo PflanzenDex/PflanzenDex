@@ -1,0 +1,9 @@
+{
+  "title": "Sorten zusammenführen",
+  "back": "Zurück zur Prüfliste",
+  "intro": "Aus zwei Einträgen derselben Sorte wird einer. Zur Wahl stehen nur freigegebene Sorten.",
+  "from.section": "Dieser Eintrag fällt weg",
+  "from.search": "Sorte suchen, die wegfällt",
+  "into.section": "Dieser Eintrag bleibt",
+  "into.search": "Sorte suchen, die bleibt"
+}
