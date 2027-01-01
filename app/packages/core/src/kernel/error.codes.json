@@ -28,6 +28,7 @@
   "catalog.name_hybrid",
   "correction.decided",
   "correction.duplicate_open",
+  "correction.name_taken",
   "correction.no_change",
   "correction.no_value",
   "correction.not_found",

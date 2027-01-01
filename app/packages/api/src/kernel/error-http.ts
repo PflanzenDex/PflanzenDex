@@ -64,6 +64,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "correction.decided": 409,
   "correction.no_change": 409,
   "correction.duplicate_open": 409,
+  "correction.name_taken": 409,
   "correction.unchanged": 409,
   "correction.own_vote": 409,
   "correction.no_value": 409,
