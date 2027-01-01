@@ -1,0 +1,242 @@
+# Nightly fixer (US-QG-02, issue 2670): when the scheduled `Nightly` run on `dev` fails, an agent reads the failed logs and
+# proposes one patch per failed job, and the publish job turns the proposals into pull requests and issues. Three jobs, three
+# trust levels:
+#   plan     reads the run through the API with a read-only token. It runs the plan script of the dev checkout, skips every
+#            dispatch from another branch and every run that is not a failed Nightly run of dev.
+#   fix      runs the agent. It holds the Anthropic key (environment `nightly-fixer`) and a read-only token, so it cannot push,
+#            comment or open anything. Its only output is one artifact: a report and patch files. Its configuration writes no
+#            cache; a job that the agent compromises could still write one (the runbook, residual risks).
+#   publish  holds the app token (environment `nightly-fixer`). It runs the dev commit of the failed run, never the patch, and
+#            checks the report and the patches before it writes through the issue CLI, git and gh.
+# Values that come from outside (logs, the agent's text, the run id) reach a shell only through `env:`, never through `${{ }}`
+# in `run:`. Every action is pinned by its full commit SHA; the tag is in the comment. Agent instructions:
+# `.github/nightly-fixer/prompt.md`. Runbook: `docs/guides/operations/nightly-fixer.md`.
+name: Nightly fixer
+
+on:
+  workflow_run:
+    workflows: [Nightly]
+    types: [completed]
+    branches: [dev]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The failed Nightly run to fix (digits only; the plan job checks that it is a failed run of dev)
+        required: true
+        type: string
+
+# One run at a time: two fixers on the same failed run would race on branch and issue names.
+concurrency:
+  group: nightly-fixer
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  plan:
+    name: plan
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev') ||
+      (github.event.workflow_run.conclusion == 'failure' &&
+       github.event.workflow_run.head_branch == 'dev' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.run_attempt == 1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+    outputs:
+      run_id: ${{ steps.plan.outputs.run_id }}
+      head_sha: ${{ steps.plan.outputs.head_sha }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      skipped: ${{ steps.plan.outputs.skipped }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.run_id || github.event.workflow_run.id }}
+        run: node app/tools/workflow/nightly-fixer/plan-cli.mjs --run-id "$RUN_ID" --repo "$REPO"
+
+  fix:
+    name: fix
+    needs: plan
+    if: needs.plan.outputs.jobs != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: nightly-fixer
+    env:
+      # The agent's own shell does not inherit the Anthropic key (best effort, see the runbook).
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+      # The pinned images come from the GHCR mirror first, as in nightly.yml.
+      GATE_IMAGE_MIRROR: ghcr.io/pflanzendex
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.plan.outputs.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: make ci-db-up
+      # Node from .nvmrc, pnpm from the `packageManager` field of app/package.json (Node 26 ships no corepack) and the app
+      # dependencies by `make setup`. No cache: the setup of this job writes none, and the artifact is its only output.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install pnpm
+        run: npm install -g "pnpm@$(node -p "require('./app/package.json').packageManager.slice(5)")"
+      - name: Install the app dependencies
+        run: make setup
+        env:
+          TURBO_TELEMETRY_DISABLED: "1"
+      - run: make ci-db-tune
+      - run: make browsers
+      - name: Check that the agent instructions exist at the failed commit
+        run: test -f .github/nightly-fixer/prompt.md || { echo "::error::.github/nightly-fixer/prompt.md is missing at the failed commit"; exit 1; }
+      - name: Write the task file and the failed logs
+        env:
+          DIR: ${{ runner.temp }}/nightly-fixer
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ needs.plan.outputs.head_sha }}
+          JOBS: ${{ needs.plan.outputs.jobs }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ needs.plan.outputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$DIR/logs" "$DIR/raw" "$DIR/out/patches"
+          jq -n --arg run_id "$RUN_ID" --arg head_sha "$HEAD_SHA" --argjson jobs "$JOBS" \
+            '{run_id: $run_id, head_sha: $head_sha, jobs: $jobs}' > "$DIR/task.json"
+          gh run view "$RUN_ID" --repo "$REPO" --log-failed > "$DIR/raw/failed-full.log"
+          head -c 2000000 "$DIR/raw/failed-full.log" > "$DIR/logs/failed.log"
+      # The steps of claude-code-action for its allowed_non_write_users input (action.yml of the pinned commit, the block
+      # "Install subprocess isolation dependencies"), which this job runs itself. The action does not run them for our
+      # inputs, so the agent's subprocesses would have no sandbox. The step fails when bubblewrap does not work.
+      - name: Install the sandbox for the agent's subprocesses
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends bubblewrap socat; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::bubblewrap could not be installed"
+              exit 1
+            fi
+            sleep 5
+          done
+          # Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor; the sysctl is absent on older kernels.
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --ro-bind / / --unshare-user --unshare-pid true
+      - name: Run the fixer agent
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          prompt: Follow .github/nightly-fixer/prompt.md. The task file is ${{ runner.temp }}/nightly-fixer/task.json, the failed log is ${{ runner.temp }}/nightly-fixer/logs/failed.log and the output directory is ${{ runner.temp }}/nightly-fixer/out.
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          # allowed_bots lets a run through whose actor is one of these bots: github-actions[bot] for the Nightly run that starts
+          # this workflow, pflanzendex-agent[bot] for a dispatch by the agent app. Unverified: see the runbook.
+          allowed_bots: github-actions[bot],pflanzendex-agent[bot]
+          # Write and Edit reach only the checkout and the output folder. Claude Code applies an Edit rule to every tool that
+          # edits files, Write included, so the draft names Edit only. A deny rule beats an allow rule: the runner's file-command
+          # folder (under runner.temp) and the dot entries of the home directory are denied first. The checkout lies under
+          # /home/runner/work, so the home deny must not name that folder: a deny on /home/runner/* would cover the checkout
+          # and leave the agent nothing to edit.
+          # Unverified: the rule syntax of claude-code-action and its effect on the runner (see the runbook).
+          claude_args: >-
+            --model claude-sonnet-5-6
+            --max-turns 60
+            --allowedTools "Read,Glob,Grep,Edit(/${{ github.workspace }}/**),Edit(/${{ runner.temp }}/nightly-fixer/out/**),Bash(make:*),Bash(pnpm:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git grep:*),Bash(git add -N:*),Bash(git restore:*)"
+            --disallowedTools "Edit(/${{ runner.temp }}/_runner_file_commands/**),Edit(//home/runner/.*),Edit(//home/runner/.*/**),Bash(git push:*),Bash(git commit:*),Bash(git reset:*),Bash(git checkout:*),Bash(git stash:*),Bash(git clean:*),Bash(gh:*),Bash(make pr:*),Bash(make merge:*),Bash(make claim:*),Bash(make issue:*),Bash(make worktree:*),Bash(make gate-plan:*),Bash(make auth-up:*),Bash(curl:*),Bash(wget:*),Read(//proc/**)"
+      - name: Refuse the upload when the output holds a token or a link
+        # A non-login bash (-p ignores BASH_ENV), with the loader and the node options of the environment cleared. The
+        # patterns are the ones of TOKENS in report.mjs, which the publish job checks as well.
+        shell: /bin/bash --noprofile --norc -p -e -u -o pipefail {0}
+        env:
+          BASH_ENV: ""
+          LD_PRELOAD: ""
+          NODE_OPTIONS: ""
+          OUT: ${{ runner.temp }}/nightly-fixer/out
+        run: |
+          set -euo pipefail
+          if [ -n "$(find "$OUT" ! -type f ! -type d -print -quit)" ]; then
+            echo "::error::the output folder holds a link or a special file; nothing is uploaded"
+            exit 1
+          fi
+          status=0
+          while IFS= read -r -d '' file; do
+            if grep -q -E -e 'sk-ant-' -e '\bgh[spour]_[A-Za-z0-9]' -e 'github_pat_' -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' "$file"; then
+              echo "::error::a file of the output folder holds a token-like string; nothing is uploaded"
+              status=1
+            fi
+          done < <(find "$OUT" -type f -print0)
+          exit "$status"
+      - name: Upload the report and the patches
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        env:
+          BASH_ENV: ""
+          LD_PRELOAD: ""
+          NODE_OPTIONS: ""
+        with:
+          name: nightly-fixer-${{ needs.plan.outputs.run_id }}
+          path: ${{ runner.temp }}/nightly-fixer/out
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: publish
+    needs: [plan, fix]
+    if: needs.fix.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: nightly-fixer
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - id: app
+        name: App token for the publish step
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.plan.outputs.head_sha }}
+          persist-credentials: false
+      # The publish CLIs import Node built-ins only, so Node alone runs them; no dependencies are installed here.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightly-fixer-${{ needs.plan.outputs.run_id }}
+          path: ${{ runner.temp }}/nightly-fixer/out
+      - name: Publish the fixer's report
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          HEAD_SHA: ${{ needs.plan.outputs.head_sha }}
+          JOBS: ${{ needs.plan.outputs.jobs }}
+          REPO: ${{ github.repository }}
+          REPORT_DIR: ${{ runner.temp }}/nightly-fixer/out
+          RUN_ID: ${{ needs.plan.outputs.run_id }}
+          SCRATCH: ${{ runner.temp }}/nightly-fixer/scratch
+          WORKDIR: ${{ github.workspace }}
+        run: node app/tools/workflow/nightly-fixer/publish-cli.mjs --run-id "$RUN_ID" --repo "$REPO" --head-sha "$HEAD_SHA" --jobs "$JOBS" --report-dir "$REPORT_DIR" --scratch "$SCRATCH" --workdir "$WORKDIR"

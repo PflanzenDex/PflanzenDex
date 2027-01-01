@@ -67,3 +67,7 @@
 /app/packages/e2e/support/display/navigation/judge.sheet.ts  @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/e2e/support/display/navigation/judge.types.ts  @konradhe14 @MaxNize @NiklasKoch-14
 /app/packages/web/src/app/destinations/account-area/whats-new/news-lines.mjs  @konradhe14 @MaxNize @NiklasKoch-14
+
+# Nightly fixer (US-QG-02, issue 2670): its tools and the agent prompt
+/app/tools/workflow/nightly-fixer/            @konradhe14 @MaxNize @NiklasKoch-14
+/.github/nightly-fixer/prompt.md              @konradhe14 @MaxNize @NiklasKoch-14

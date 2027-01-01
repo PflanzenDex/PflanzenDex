@@ -11,9 +11,9 @@ test("US-QG-02: a gate file is refused, whatever the fixer's job", () => {
 });
 
 test("US-QG-02: the workflows folder, the agent settings and the fixer's own code are forbidden paths", () => {
-  assert.equal(refusalFor(".github/nightly-fixer/prompt.md"), "forbidden-path");
+  assert.equal(refusalFor(".github/nightly-fixer/prompt.md"), "gate-file");
   assert.equal(refusalFor(".github/ISSUE_TEMPLATE/bug.yml"), "forbidden-path");
-  assert.equal(refusalFor("app/tools/workflow/nightly-fixer/publish.mjs"), "forbidden-path");
+  assert.equal(refusalFor("app/tools/workflow/nightly-fixer/publish.mjs"), "gate-file");
 });
 
 test("US-QG-02: a secret-named file and a path that leaves the repository are refused", () => {
@@ -42,7 +42,7 @@ test("US-QG-02: the gate check ignores case, and refuses the repository's config
   assert.equal(refusalFor("MAKEFILE"), "gate-file");
   assert.equal(refusalFor("claude.md"), "gate-file");
   assert.equal(refusalFor(".GitHub/workflows/nightly.yml"), "gate-file");
-  assert.equal(refusalFor(".GitHub/nightly-fixer/prompt.md"), "forbidden-path");
+  assert.equal(refusalFor(".GitHub/nightly-fixer/prompt.md"), "gate-file");
   assert.equal(refusalFor("app/.ENV"), "secret-path");
   for (const name of [
     ".gitattributes",
@@ -61,11 +61,12 @@ test("US-QG-02: the gate check ignores case, and refuses the repository's config
 test("US-QG-02: the whole fixer workflow folder and the root package manifests are forbidden paths", () => {
   assert.equal(refusalFor("app/tools/workflow/actions/issue/issue.mjs"), "forbidden-path");
   assert.equal(refusalFor("app/tools/workflow/claim/lib/claim-lib.mjs"), "forbidden-path");
-  assert.equal(refusalFor("app/tools/workflow/nightly-fixer/publish/texts.mjs"), "forbidden-path");
+  assert.equal(refusalFor("app/tools/workflow/nightly-fixer/publish/texts.mjs"), "gate-file");
   assert.equal(refusalFor("App/Tools/Workflow/claim/lib/claim-lib.mjs"), "forbidden-path");
-  assert.equal(
+  // Refused by the folder, and as a gate file once issue 3501 is merged: both orders hold.
+  assert.match(
     refusalFor("app/tools/workflow/actions/ci-reuse/verdict/quarantine-cli.mjs"),
-    "forbidden-path",
+    /^(?:forbidden-path|gate-file)$/,
   );
   assert.equal(
     refusalFor("app/tools/workflow/actions/ci-reuse/verdict/quarantine.test.mjs"),
