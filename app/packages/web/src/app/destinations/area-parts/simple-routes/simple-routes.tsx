@@ -22,6 +22,7 @@ import {
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { speciesParts } from "../../collection-area/hand-over-routes/species-parts/species-parts";
 import { CalmGate } from "../lazy-areas";
 import { exchangeRoutes } from "./exchange-routes/exchange-routes";
 import table from "./simple-routes.de.json";
@@ -70,7 +71,13 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
         path=":caseId"
         element={gated(
           "review",
-          <ReviewCasePage api={api} token={token} operator={roles.operator === true} />,
+          <ReviewCasePage
+            api={api}
+            token={token}
+            operator={roles.operator === true}
+            // The link of the trade-name sources, as on the species page (US-VAR-01): the app wires it (ADR 0003).
+            sourceLink={speciesParts(api, token).sourceLink}
+          />,
         )}
       />
     </Route>,
