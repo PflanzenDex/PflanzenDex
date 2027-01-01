@@ -1,9 +1,12 @@
+import type { ReactNode } from "react";
 import { useLocation } from "react-router";
 import { useInvalidate } from "../../shared/data";
 import { RequestState } from "@/shared/patterns/states/request-state/request-state";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { usePlantPageId } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PlantPageSkeleton } from "../plants-screen/plant-page/plant-page.skeleton";
 import table from "./collection-page.de.json";
 import { CollectionPageSkeleton } from "@/shared/patterns/skeletons/collection-mode-skeletons/collection-mode-skeletons";
 import { PageFrame, Plain } from "../specimens/cards/parts/parts";
@@ -27,6 +30,12 @@ const ui = texts(table);
 function pageStatus(summary: string, first: string): "ready" | "pending" | "error" {
   if (summary === "ready" && first === "ready") return "ready";
   return summary === "pending" || first === "pending" ? "pending" : "error";
+}
+
+/** A plant's address waits in the shape of the plant page, not of the list it was never opened from (US-QS-14, issue 1697). */
+function PlantWaiting({ pending, children }: { pending: boolean; children: ReactNode }) {
+  const onPlant = usePlantPageId() !== null;
+  return onPlant && pending ? <PlantPageSkeleton /> : children;
 }
 
 /**
@@ -81,26 +90,28 @@ export function CollectionPage(props: Props) {
     // so the last row ends above the bar. The list keeps `min-h-24` (rem): at a larger text size what does not fit
     // overflows the frame, which scrolls (issue 1113).
     <Frame className="flex min-h-0 flex-1 flex-col">
-      <RequestState
-        status={status}
-        {...(requestFailed ? { errorText: requestFailed.text } : {})}
-        onRetry={() => {
-          request.retry();
-          plants.retry();
-        }}
-        {...(props.host ? {} : { heading: ui("heading") })}
-        skeleton={<CollectionPageSkeleton label={ui("loading")} />}
-      >
-        {request.value && (
-          <Views
-            data={request.value}
-            plants={plants}
-            actions={{ ...hooks, archived, say, open: form.open }}
-            form={form}
-            props={props}
-          />
-        )}
-      </RequestState>
+      <PlantWaiting pending={status === "pending"}>
+        <RequestState
+          status={status}
+          {...(requestFailed ? { errorText: requestFailed.text } : {})}
+          onRetry={() => {
+            request.retry();
+            plants.retry();
+          }}
+          {...(props.host ? {} : { heading: ui("heading") })}
+          skeleton={<CollectionPageSkeleton label={ui("loading")} />}
+        >
+          {request.value && (
+            <Views
+              data={request.value}
+              plants={plants}
+              actions={{ ...hooks, archived, say, open: form.open }}
+              form={form}
+              props={props}
+            />
+          )}
+        </RequestState>
+      </PlantWaiting>
     </Frame>
   );
 }

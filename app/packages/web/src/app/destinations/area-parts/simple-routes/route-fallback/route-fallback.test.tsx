@@ -194,6 +194,80 @@ describe("routeFallbackOf: the species page beside its list from 1024 px (US-QS-
   });
 });
 
+describe("routeFallbackOf: the page of a plant (US-QS-14, DS-52, DS-55, issue 1697)", () => {
+  const plant = (path: string) => (
+    <MemoryRouter initialEntries={[path]}>{routeFallbackOf(path, "", state)}</MemoryRouter>
+  );
+
+  it.each(["/collection/plant/p1", "/collection/plant/p1?page=notes"])(
+    "US-QS-14 issue 1697 · %s has the page's h1 and way back at once, and one status after the delay",
+    async (path) => {
+      setViewportWidth(360);
+      await expectOneLoadingStatus(plant(path), "Pflanze wird geladen …");
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading.textContent).toBe("Pflanze");
+      expect(heading.hasAttribute("data-route-fallback")).toBe(true);
+      expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    },
+  );
+
+  it("US-QS-14 issue 1697 · the shape is the plant page's, the quick actions first, not the generic blocks", async () => {
+    await expectOneLoadingStatus(plant("/collection/plant/p1"), "Pflanze wird geladen …");
+    const status = screen.getByRole("status");
+    expect(status.querySelectorAll(".rounded-pill.flex-1")).toHaveLength(3);
+  });
+});
+
+describe("routeFallbackOf: the sections of 'Heute' that are pages (US-QS-14, US-QS-18, DS-52, issue 1697)", () => {
+  /** Each section with a list of its own: the page's h1 and its loading text. */
+  const SECTIONS: [string, string, string][] = [
+    ["/today/treatments", "Behandlungen", "Behandlungen werden geladen …"],
+    ["/today/watering", "Gießen", "Gießliste wird geladen …"],
+    ["/today/hints", "Fehlt noch", "Hinweise werden geladen …"],
+  ];
+  const section = (path: string) => (
+    <MemoryRouter initialEntries={[path]}>{routeFallbackOf(path, "", state)}</MemoryRouter>
+  );
+
+  it.each(SECTIONS)(
+    "US-QS-14 issue 1697 · below 1024 px %s shows the page of its list: its title, the way back to Heute, one status",
+    async (path, title, label) => {
+      setViewportWidth(360);
+      await expectOneLoadingStatus(section(path), label);
+      const headings = screen.getAllByRole("heading", { level: 1 });
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.textContent).toBe(title);
+      expect(headings[0]?.hasAttribute("data-route-fallback")).toBe(true);
+      expect(screen.getByRole("button", { name: "Zurück zu Heute" })).toBeTruthy();
+      expect(document.querySelector("[data-page-pane]")).toBeNull();
+    },
+  );
+
+  it.each(SECTIONS)(
+    "US-QS-14 issue 1697 · from 1024 px %s stands in the pane and Heute's overview stays beside it, as the loaded page does",
+    async (path, title) => {
+      setViewportWidth(1280);
+      render(section(path));
+      const pane = document.querySelector("[data-page-pane]");
+      expect(pane?.textContent).toContain(title);
+      expect(screen.getByRole("heading", { level: 1, name: "Heute" })).toBeTruthy();
+    },
+  );
+
+  it("US-QS-14 issue 1697 · the shape of Behandlungen starts with the switch of open and done, as the loaded page does", async () => {
+    setViewportWidth(360);
+    await expectOneLoadingStatus(section("/today/treatments"), "Behandlungen werden geladen …");
+    const blocks = screen.getByRole("status").querySelectorAll("[aria-hidden]");
+    expect(blocks).toHaveLength(2);
+    expect(blocks[0]?.className).toContain("rounded-full");
+  });
+
+  it("US-QS-14 issue 1697 · a section whose page the app wires keeps the generic skeleton", () => {
+    for (const name of ["anniversaries", "news", "locked"])
+      expect(routeFallbackOf(`/today/${name}`, "", state)).toBeUndefined();
+  });
+});
+
 describe("routeFallbackOf: the loading shape of 'Sammlung' keeps no pane room for a layer (US-QS-32, DS-52)", () => {
   it("US-QS-32 from 1024 px a layer in the address reserves no pane column in the shape: the layer is a centred dialog, so nothing moves when the page replaces the shape", async () => {
     setViewportWidth(1280);
