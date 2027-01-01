@@ -15,7 +15,11 @@ const ui = texts(table);
 const DOUBLE_QUOTES =
   /["„“”‟«»\u02BA\u02DD\u02EE\u02F5\u02F6\u05F2\u05F4\u1CD3\u1FCD-\u1FCF\u1FDD-\u1FDF\u2033\u2034\u2036\u2037\u2057\u275D\u275E\u2760\u2E42\u3003\u301D-\u301F\uFF02🙶🙷🙸]/gu;
 /** The combining double accents on no letter look like a double quote; on a letter they are part of it (Erdős). */
-const LOOSE_ACCENTS = /(?<!\p{L}\p{M}*)[\u030B\u030E]/gu;
+const DOUBLE_ACCENTS = /[\u030B\u030E]/g;
+/** A run of combining marks, with its letter if it has one: read as one piece, so a long run costs no more than text. */
+const MARK_RUN = /\p{L}?\p{M}+/gu;
+const looseAccents = (run: string) =>
+  /^\p{L}/u.test(run) ? run : run.replace(DOUBLE_ACCENTS, "'");
 /**
  * The apostrophe and the raised marks that look like one: two of them in a row look like a closing quote. A run also
  * takes what has no visible room between two marks: characters that are not shown, hair, thin and other narrow spaces.
@@ -38,7 +42,7 @@ const oneMark = (run: string) => {
 export const clientMarks = (text: string) =>
   readableText(text)
     .replace(DOUBLE_QUOTES, "'")
-    .replace(LOOSE_ACCENTS, "'")
+    .replace(MARK_RUN, looseAccents)
     .replace(RAISED, oneMark)
     .replace(LOW, oneMark);
 

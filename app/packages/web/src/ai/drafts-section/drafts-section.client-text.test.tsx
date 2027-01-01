@@ -343,4 +343,10 @@ describe("US-KI-09 issue 3450 text of the client cannot pass for a quotation mar
     const name = "Hooker's \u2018Pink\u2019, 5\u2032 hoch, O\u02bbahu ' '";
     expect(shown(name)).toBe(expected(name));
   });
+
+  it("US-KI-09 a long run of combining marks from the client does not stall the inbox", () => {
+    const start = performance.now();
+    expect(shown("\u030b".repeat(5000))).toBe(expected("'"));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
 });
