@@ -2,6 +2,9 @@ import type { ReactNode } from "react";
 import type { Candidate, ZoneStock } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
+import { walkActions } from "@/shared/patterns/navigation/walk/walk-step/walk-step";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { germanNameOf, SCIENTIFIC } from "@/shared/species-name/species-name";
@@ -70,11 +73,55 @@ function Illustration(props: {
   return <Picture c={c} onStoreImage={props.onStoreImage} busy={props.busy} />;
 }
 
+/** "Vorheriger Wunsch" and "Nächster Wunsch" (US-QS-34) in the bar of the page of a wish. */
+export const wishSteps = (walk: Walk | undefined): PageActions | undefined =>
+  walkActions(undefined, walk, { previous: t("walk.previous"), next: t("walk.next") });
+
+/**
+ * The ways off the page of a wish: back, and for the list once a write worked. Both ask first while a typed name would be
+ * dropped (SG-FORM-06).
+ */
+function wishWays(back: { label: string; onBack: () => void }, walk: Walk | undefined) {
+  const guarded = (step: () => void) => (walk ? walk.beforeLeaving(step) : step());
+  return {
+    back: { label: back.label, onBack: () => guarded(back.onBack) },
+    leaveAfter: (write: () => Promise<boolean>) =>
+      guarded(() => void write().then((done) => (done ? back.onBack() : walk?.keepGuarding()))),
+  };
+}
+
+/** "Gekauft" (tinted, US-WUN-03) and "Wunsch verwerfen" (plain, red, US-WUN-05). */
+function WishButtons(props: { busy: boolean; onBuy: () => void; onDiscard: () => void }) {
+  return (
+    <ControlRow>
+      <Button
+        type="button"
+        variant="tinted"
+        size="touch"
+        disabled={props.busy}
+        onClick={props.onBuy}
+      >
+        {t("card.buy")}
+      </Button>
+      <Button
+        type="button"
+        variant="destructive-plain"
+        size="touch"
+        disabled={props.busy}
+        onClick={props.onDiscard}
+      >
+        {t("wish.discard")}
+      </Button>
+    </ControlRow>
+  );
+}
+
 /**
  * The page of one open wish (F-0163, FX-58): a pushed page with its way back. A flat group of facts, the one line that says
  * why the wish stands where it stands, the switch for friends (F-0166) and the two actions: "Gekauft" (tinted, US-WUN-03)
  * and "Wunsch verwerfen" (plain, red, US-WUN-05). Neither asks: the discard stays in its row of the list with an undo
- * (SG-FEED-03), and the purchase has "Wieder offen". The page leaves for the list once a write worked.
+ * (SG-FEED-03), and the purchase has "Wieder offen". The page leaves for the list once a write worked. Opened from the
+ * list, its bar steps to the wishes before and after it (US-QS-34).
  */
 export function WishPage(props: {
   c: Candidate;
@@ -93,14 +140,20 @@ export function WishPage(props: {
   outcome: ReactNode;
   /** The line and the repair of a duplicate name, where the wish has one (FR-WUN-06). */
   duplicate: ReactNode;
+  /** The neighbours of the wish, in the order the list showed (US-QS-34). */
+  walk?: Walk;
 }) {
-  const { c, back } = props;
+  const { c, walk } = props;
   const german = germanNameOf(c.name, c.german);
-  const leaveAfter = async (write: Promise<boolean>) => {
-    if (await write) back.onBack();
-  };
+  const { back, leaveAfter } = wishWays(props.back, walk);
+  const actions = wishSteps(walk);
+  useShownInWalk(walk, german ?? c.name);
   return (
-    <FullView title={german ?? <i className={SCIENTIFIC}>{c.name}</i>} back={back}>
+    <FullView
+      title={german ?? <i className={SCIENTIFIC}>{c.name}</i>}
+      back={back}
+      {...(actions ? { actions } : {})}
+    >
       {props.outcome}
       {german && (
         <p className="m-0 text-base">
@@ -117,26 +170,11 @@ export function WishPage(props: {
       <p className="m-0 text-sm text-muted-foreground">{c.priority.text}</p>
       {props.duplicate}
       <LazyFriendsSwitch {...props.access} wishId={c.id} title={c.title} />
-      <ControlRow>
-        <Button
-          type="button"
-          variant="tinted"
-          size="touch"
-          disabled={props.busy}
-          onClick={() => void leaveAfter(props.onBuy(c))}
-        >
-          {t("card.buy")}
-        </Button>
-        <Button
-          type="button"
-          variant="destructive-plain"
-          size="touch"
-          disabled={props.busy}
-          onClick={() => void leaveAfter(props.onDiscard(c))}
-        >
-          {t("wish.discard")}
-        </Button>
-      </ControlRow>
+      <WishButtons
+        busy={props.busy}
+        onBuy={() => leaveAfter(() => props.onBuy(c))}
+        onDiscard={() => leaveAfter(() => props.onDiscard(c))}
+      />
     </FullView>
   );
 }

@@ -20,12 +20,15 @@ export function ByDifficulty(props: {
   const known = props.species.filter((c) => (c.difficulty ?? null) !== null);
   const unknown = props.species.filter((c) => (c.difficulty ?? null) === null);
   const count = unknown.length;
+  // One walk over both lists, in the order they are shown (US-QS-34).
+  const order = [...known, ...unknown].map((c) => c.speciesId);
   return (
     <Stack>
       {known.length > 0 && (
         <SpeciesList
           label={ui("browse.label")}
           species={known}
+          order={order}
           resetKey={props.resetKey}
           showDifficulty
           {...(count > 0 ? { end: false } : {})}
@@ -40,6 +43,7 @@ export function ByDifficulty(props: {
           <SpeciesList
             label={ui("browse.label")}
             species={unknown}
+            order={order}
             resetKey={props.resetKey}
             end={props.species.length}
           />

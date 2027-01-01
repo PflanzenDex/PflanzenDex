@@ -1,5 +1,6 @@
 import { appError, failed, ok, type Result } from "../../kernel";
 import { checkApprovalReadiness, type ApprovalIssue } from "./approval";
+import { tradeNamesOf, type ReviewTradeName } from "./trade-names";
 import { normalize, withExactBeyondCap, type Species, type SpeciesStore } from "../species";
 import { editDistanceWithin, NEAR_SPELLING_MAX_DISTANCE } from "../species/naming/distance";
 import {
@@ -42,6 +43,8 @@ export interface ReviewEntry {
   readonly nearSpelling: readonly NearSpelling[];
   /** Earlier rejections of this case that the creator proposed again, oldest first (US-BES-10, Q-166). */
   readonly history: readonly Reproposal[];
+  /** The trade names of the proposal with their sources; empty without species content (US-VAR-01). */
+  readonly tradeNames: readonly ReviewTradeName[];
 }
 
 export interface ReviewList {
@@ -119,6 +122,10 @@ export async function catalogList(
     userId,
     cases.map((c) => c.id),
   );
+  const names = await store.tradeNames(
+    userId,
+    cases.filter((c) => c.objectKind === "species").map((c) => c.objectId),
+  );
   const entries = await Promise.all(
     cases.map(async (reviewCase): Promise<ReviewEntry> => {
       const content =
@@ -139,6 +146,7 @@ export async function catalogList(
         similar,
         nearSpelling,
         history: history.filter((h) => h.caseId === reviewCase.id),
+        tradeNames: tradeNamesOf(reviewCase, content, names, history),
       };
     }),
   );

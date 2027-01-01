@@ -41,6 +41,9 @@ const GATE_FILES = [
   // Every non-test file under app/tools/check/ defines a gate: the check scripts and their libraries (rules, thresholds).
   /^app\/tools\/check\/(?:.+\/)?(?!.*\.(?:test|selftest)\.mjs$)[^/]+\.mjs$/,
   /^app\/tools\/workflow\/merge-pr\.mjs$/,
+  // CI reuse: whether a CI job runs, what the CI verdict is, which jobs are in quarantine and how a gate pull request is read
+  // (owner decision 2027-01-01, issue 3501). The scripts and the fixtures of their tests; the tests are gate tests (below).
+  /^app\/tools\/workflow\/actions\/ci-reuse\/(?:.+\/)?(?!.*\.(?:test|selftest)\.mjs$)[^/]+\.(?:mjs|fixtures\.json)$/,
   /^app\/config\/lint\/layout\.config\.mjs$/,
   // Thresholds and exception lists (US-QG-07, FR-QG-18): every JSON file directly in app/config/gates/ (coverage,
   // code limits, audit and conformance allowlists). The baselines in app/config/gates/baselines/ stay out of this list:
@@ -74,8 +77,7 @@ const GATE_TEST = /\.(?:test\.(?:mjs|ts|js)|selftest\.mjs)$/;
 // The gate tests are the tests of gate and check code, and only those (US-QG-07, owner decision 2026-11-16, issue 2222): a
 // test file in one of these places. Loosening such a test lets a weaker gate pass, so a human reviews it at the merge. The
 // places: the hooks; the check scripts (each non-test file there is a gate file); the gate shell scripts in tools/lint/;
-// make merge (merge-pr); and ci-reuse, which decides whether a CI job runs, what the CI verdict is (quarantine) and how a
-// gate pull request is read (gate-review). The tests of the product (app/packages/**) and of product and process tooling
+// make merge (merge-pr); and ci-reuse (its scripts are gate files too). The tests of the product (app/packages/**) and of product and process tooling
 // (app/tools/keycloak, app/tools/dev, app/tools/layout-fix, the claim, board, worktree, issue, deploy, project-status and
 // retro tools, tools/repo and the other folders of tools/) are no gate tests: agents merge them.
 const GATE_TEST_PLACES = [

@@ -7,12 +7,14 @@ import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
+import type { SpeciesParts } from "../../profile-view/species-parts";
 import { loadReviewList } from "../review-api";
 import { isBatch } from "../review-text";
 import { CaseDecide } from "./case-decide/case-decide";
 import { CaseHistory } from "./case-history/case-history";
 import { DecidedCase } from "./case-decided/case-decided";
 import { CaseName, CaseNotes, CaseSections } from "./case-sections/case-sections";
+import { CaseTradeNames } from "./case-sections/case-trade-names/case-trade-names";
 import { CaseSkeleton } from "./case-skeleton/case-skeleton";
 import { TakeBackSection } from "./take-back/take-back";
 import { REVIEW_KEY, useCaseActions, type CaseActions } from "./use-case-actions";
@@ -33,8 +35,9 @@ function CaseNotFound() {
 }
 
 /**
- * An open case or an operator batch on one page (US-BES-10): the name, the kind and age, the facts, the texts, the earlier
- * versions of a proposal that was proposed again (Q-166), then the decision. A proposal ends in "Entscheiden" with its three buttons; a batch is approved already, so only an operator has a
+ * An open case or an operator batch on one page (US-BES-10): the name, the kind and age, the facts, the texts, the trade
+ * names with their sources (US-VAR-01), the earlier versions of a proposal that was proposed again (Q-166), then the
+ * decision. A proposal ends in "Entscheiden" with its three buttons; a batch is approved already, so only an operator has a
  * decision left, the take-back.
  */
 function OpenCase(props: {
@@ -42,6 +45,7 @@ function OpenCase(props: {
   operator: boolean;
   actions: CaseActions;
   now: number;
+  sourceLink: SpeciesParts["sourceLink"];
 }) {
   const { entry, operator, actions, now } = props;
   return (
@@ -49,6 +53,7 @@ function OpenCase(props: {
       <CaseName name={entry.species?.latinName} />
       <CaseNotes entry={entry} now={now} />
       <CaseSections species={entry.species} />
+      <CaseTradeNames entry={entry} link={props.sourceLink} />
       <CaseHistory history={entry.history} />
       {!isBatch(entry) && <CaseDecide entry={entry} actions={actions} />}
       {isBatch(entry) && operator && (
@@ -70,6 +75,8 @@ export function ReviewCasePage(props: {
   /** The operator role: only an operator takes an approval back. */
   operator?: boolean;
   now?: () => number;
+  /** The link to an outside source, as on the species page (F-0045); without it the source stands as text. */
+  sourceLink?: SpeciesParts["sourceLink"];
 }) {
   const { api, token } = props;
   const { caseId = "" } = useParams();
@@ -100,7 +107,13 @@ export function ReviewCasePage(props: {
                 missing={<CaseNotFound />}
               />
             ) : (
-              <OpenCase entry={entry} operator={operator} actions={actions} now={now} />
+              <OpenCase
+                entry={entry}
+                operator={operator}
+                actions={actions}
+                now={now}
+                sourceLink={props.sourceLink}
+              />
             );
           }}
         </LoadFrame>

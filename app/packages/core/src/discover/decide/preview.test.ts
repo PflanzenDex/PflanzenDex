@@ -34,8 +34,18 @@ const STOCK = [
   { zoneId: "z3", name: "Lampe 3", count: 0 },
 ];
 
-/** One account with two suggested species: one with catalog facts, one without any; `reads` counts the catalog reads. */
-function world() {
+/** A picture credit of the catalog (US-POK-03): the Commons file page, a free license and the author. */
+const CREDIT = {
+  fileUrl: "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+  license: "CC-BY-SA-4.0",
+  author: "Anna Beispiel",
+} as const;
+
+/**
+ * One account with two suggested species: one with catalog facts, one without any; `credit` is the picture credit of the
+ * first one. `reads` counts the catalog reads.
+ */
+function world(credit: TaxonCardRow["imageCredit"] = null) {
   const wishes = new InMemoryWishes({ anna: ["z2", "z3"] });
   let reads = 0;
   const deps = {
@@ -46,7 +56,10 @@ function world() {
     tree: {
       tree: async () => {
         reads += 1;
-        return [row("Aloe vera", "https://upload.example/x.jpg"), row("Haworthia fasciata", null)];
+        return [
+          { ...row("Aloe vera", "https://upload.example/x.jpg"), imageCredit: credit },
+          row("Haworthia fasciata", null),
+        ];
       },
       facts: async () => FACTS,
       appRarity: async () => ({ participants: 0, owners: new Map() }),
@@ -92,6 +105,21 @@ describe("US-KI-09 KI-R3 the preview of a Discover draft is what adopting writes
       expect(preview).toMatchObject({
         values: { german: "Echte Aloe", zoneName: "Lampe 3", difficulty: 2 },
       });
+    },
+  );
+
+  it.each(["yes", "no"] as const)(
+    "US-KI-09 a preview lists the real license of the card's picture, as a %s writes it",
+    async (decision) => {
+      const w = world(CREDIT);
+      const [preview] = await discoverPreview(w.deps, "anna", ["aloe VERA"]);
+      await w.adopt("aloe VERA", decision);
+      expect(w.wishes.rows[0]?.license).toBe("CC-BY-SA-4.0");
+      expect(preview).toMatchObject({
+        outcome: "writes",
+        values: { imageUrl: "https://upload.example/x.jpg", license: "CC-BY-SA-4.0" },
+      });
+      expect(preview).toMatchObject({ values: { license: w.wishes.rows[0]?.license } });
     },
   );
 

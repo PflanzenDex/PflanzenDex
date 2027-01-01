@@ -10,6 +10,7 @@ import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
 import table from "../../wishlist.de.json";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 
 const t = texts(table);
 
@@ -17,7 +18,12 @@ type Token = () => Promise<string | undefined>;
 type Hint = { text: string; nextAction: string };
 
 /** Rename and delete of the duplicates (FR-WUN-06, issue 303): the answer says what happened and what comes next (P-09, P-10). */
-export function useRepair(api: string, token: Token, onWritten: () => void, onRun: () => void) {
+export function useRepair(
+  api: string,
+  token: Token,
+  onWritten: () => void,
+  onRun: (id: string) => void,
+) {
   const write = useWriteAction(token, onWritten);
   const [done, setDone] = useState<Hint | null>(null);
   const finish = (r: Response<{ hint: Hint }>) => {
@@ -26,7 +32,7 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
   };
   return {
     rename: (w: DuplicateWish, name: string) => {
-      onRun();
+      onRun(w.id);
       void write.run(
         async (tok, opts) => {
           const label = t("queued.rename", { name });
@@ -38,7 +44,7 @@ export function useRepair(api: string, token: Token, onWritten: () => void, onRu
       );
     },
     remove: (w: DuplicateWish) => {
-      onRun();
+      onRun(w.id);
       void write.run(
         async (tok, opts) => {
           const label = t("queued.remove", { name: w.title });
@@ -86,6 +92,8 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
   const [name, setName] = useState(w.name);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // A typed name that is not sent yet: a step to a neighbour or another way out asks before it is dropped (SG-FORM-06).
+  useUnsavedInput(name.trim() !== w.name);
   const send = () => {
     if (name.trim() === "") return setProblem(t("dup.problem"));
     setProblem(null);

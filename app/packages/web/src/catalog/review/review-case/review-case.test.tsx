@@ -575,6 +575,7 @@ describe("US-BES-10 · Q-166 the history of a proposal that was proposed again",
       source: null,
       etiolationSigns: "Alte Rosette streckt sich.",
     }),
+    previousTradeNames: [],
   } as unknown as ReviewEntry["history"][number];
   const again = (content: Record<string, unknown> = {}) =>
     entry({ history: [rejected] }, "proposal", "c1", {

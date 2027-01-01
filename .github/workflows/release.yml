@@ -40,8 +40,11 @@ jobs:
           persist-credentials: false
       # semantic-release itself checks that this commit is still the tip of `main`; otherwise it stops without releasing.
       - run: git checkout -B main
-      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json). No cache (issue 3500): any job
+      # on dev can write to the Actions cache, and this job holds a token that writes.
       - uses: ./.github/actions/setup-app
+        with:
+          cache: "false"
       # US-QG-02 (issue 2666): `make release` refuses unless the last nightly-a11y status of the dev head is green; GH_TOKEN reads it.
       # Issue 3292: a `workflow_run` carries the ref of the default branch (`dev`), and semantic-release takes its branch from
       # GITHUB_REF, not from the checkout. GitHub ignores GITHUB_* names under `env:`, so the command sets it.
@@ -63,6 +66,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup-app
+        with:
+          cache: "false" # see the release job
       - run: make missing-release
         env:
           RELEASE_TAG: ${{ inputs.tag }}

@@ -1,5 +1,6 @@
 // Roles and review status of the shared catalog (TE-08, FR-BES-02, FR-BES-06, FR-BES-14, E-02).
-import type { SpeciesValues } from "./species/types";
+import type { TradeNameRecord } from "./species/link-types";
+import type { Reproposal } from "./review/reproposal";
 
 /** Roles of an account. The operator is initially the only reviewer; further reviewers are a separate role. */
 export type Role = "operator" | "reviewer";
@@ -62,19 +63,7 @@ export interface ReviewDecision {
   readonly decidedAt: string;
 }
 
-/**
- * An earlier rejection of a proposal that the creator proposed again (US-BES-10, Q-166): the rejected values and the
- * reason, kept as history (P-10). The decider is never part of it (P-05).
- */
-export interface Reproposal {
-  readonly caseId: string;
-  /** The reason the reviewer gave for the rejection. */
-  readonly reason: string;
-  /** ISO timestamp (UTC) of the repropose that took the proposal back to the queue. */
-  readonly decidedAt: string;
-  /** The values as they were when they were rejected. */
-  readonly previous: SpeciesValues;
-}
+export type { Reproposal } from "./review/reproposal";
 
 /** What a merge did to the references of one kind (P-10: nothing is lost silently). */
 export interface MergeMoved {
@@ -195,4 +184,6 @@ export interface ReviewStore {
    * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.
    */
   reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]>;
+  /** The trade names of the given species with their sources (US-VAR-01), as the caller's row rules allow. */
+  tradeNames(userId: string, speciesIds: readonly string[]): Promise<readonly TradeNameRecord[]>;
 }

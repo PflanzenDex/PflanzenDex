@@ -24,7 +24,7 @@ export function useCandidateWrite(
   api: string,
   token: Token,
   onWritten: () => void,
-  onRun: () => void,
+  onRun: (id: string) => void,
 ) {
   const { write, done, setDone, run } = useWishRun(token, onWritten, onRun);
   const undo = useUndo<Candidate>();
@@ -67,7 +67,7 @@ export function useCandidateWrite(
         },
       ),
     storeImage: (c: Candidate) => {
-      onRun();
+      onRun(c.id);
       const send: Parameters<typeof write.run>[0] = async (tok, o) => {
         const label = t("queued.image", { name: shortName(c) });
         const r = await storeWishImage(api, tok, c.id, { ...o, label });

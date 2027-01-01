@@ -14,6 +14,7 @@ import {
   proposeSpecies,
   standInForCitations,
   standInForEntryMerges,
+  standInForTradeNameMove,
 } from "../../erasure-merge-target-setup.ts";
 import type { Proposal } from "../../erasure-merge-target-setup.ts";
 import { assignRole, createAccountWithName } from "../../fixtures.ts";
@@ -77,6 +78,7 @@ beforeAll(async () => {
   ports = mergeTargetPorts(owner);
   const endStandIn = await standInForEntryMerges(admin);
   const endCitations = await standInForCitations(admin);
+  const endMove = await standInForTradeNameMove(admin);
   for (const id of [keeperA, keeperB, keeperC, operator])
     await createAccountWithName(owner, id, `Account ${run} ${id.slice(0, 4)}`);
   await assignRole(owner, operator, "operator");
@@ -103,6 +105,7 @@ beforeAll(async () => {
   expect(await takeBack(cultivarTarget.caseId)).toBe(true);
   await endStandIn();
   await endCitations();
+  await endMove();
 }, 120_000);
 
 afterAll(async () => {

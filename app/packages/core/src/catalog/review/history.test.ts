@@ -22,18 +22,21 @@ describe("US-BES-10 review list history of a proposed-again case (Q-166)", () =>
         reason: "Erste Runde",
         decidedAt: "2026-12-01T10:00:00Z",
         previous: { ...before, germanName: "Früher" },
+        previousTradeNames: [],
       },
       {
         caseId: p.caseId,
         reason: "Zweite Runde",
         decidedAt: "2026-12-02T10:00:00Z",
         previous: before,
+        previousTradeNames: [],
       },
       {
         caseId: other.caseId,
         reason: "Anderer Fall",
         decidedAt: "2026-12-01T09:00:00Z",
         previous: before,
+        previousTradeNames: [],
       },
     );
     const r = await catalogList(w.reviews, w.species, "reviewer");

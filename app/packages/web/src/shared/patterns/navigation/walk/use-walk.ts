@@ -1,12 +1,13 @@
 import * as React from "react";
 import { useLocation, useNavigate } from "react-router";
+import { listParts } from "@/shared/patterns/navigation/pushed-page/pushed-page.ids";
+import { isBesideList } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { PARAM as SHEET_PARAM } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 import { focusOnBack } from "@/shared/platform/routing/route-focus/view-start";
 import { useWalkGuard } from "./use-walk-guard";
-import { walkOrderOf, walkRowId } from "./walk-order";
-import type { WalkWay } from "./walk-step/walk-step";
+import { walkOrderOf, walkRowId, type WalkWay } from "./walk-order";
 
 export type WalkOptions = {
   /** The id the page shows. */
@@ -20,7 +21,10 @@ export type WalkOptions = {
    * a visible control (SG-TOUCH-03), no swipe. The page stays a walked one (`listed`).
    */
   held?: boolean;
-  /** The query parameters a neighbour keeps, such as the chosen tab; every other part of the address is dropped. */
+  /**
+   * The query parameters of the page that a neighbour keeps, such as the chosen tab. Beside its list the parts of that list
+   * stay too (search, filters, view); every other part of the address is dropped.
+   */
   keep?: readonly string[];
   /** The address of the list under the page, for a direct link with typed input (SG-NAV-05). */
   below: string;
@@ -40,20 +44,22 @@ function useWalkOrder(): readonly string[] {
   return above && kept.at.pathname === location.pathname ? kept.order : stated;
 }
 
-/** The address parts of the page that stay for the neighbour. */
-function keptSearch(search: string, keep: readonly string[]): string {
+/** The address parts that stay for the neighbour: those of the list beside the page, and those of the page it `keep`s. */
+function keptSearch(search: string, state: unknown, keep: readonly string[]): string {
+  const query = new URLSearchParams(isBesideList(state) ? listParts(search) : "");
   const from = new URLSearchParams(search);
-  const kept = keep.flatMap((name) => {
+  for (const name of keep) {
     const value = from.get(name);
-    return value === null ? [] : [[name, value]];
-  });
-  const query = new URLSearchParams(kept).toString();
-  return query ? `?${query}` : "";
+    if (value !== null) query.set(name, value);
+  }
+  const text = query.toString();
+  return text ? `?${text}` : "";
 }
 
 /** A neighbour starts at its top: a page in a pane scrolls in its own box, a page of its own with the window. */
 function toTop(box: Element | null): void {
-  const pane = box?.closest<HTMLElement>("[data-pane-body]");
+  // Never the window for a page beside its list: the window scrolls the list.
+  const pane = box?.closest<HTMLElement>("[data-pane-body], [data-page-pane]");
   if (pane) pane.scrollTop = 0;
   else window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -125,10 +131,8 @@ export function useWalk(options: WalkOptions) {
       setWish(fromControl ? way : null);
       toTop(box.current);
       quietFrom(location.key);
-      void navigate(
-        { pathname: address(to), search: keptSearch(location.search, keep) },
-        { replace: true, state: location.state },
-      );
+      const search = keptSearch(location.search, location.state, keep);
+      void navigate({ pathname: address(to), search }, { replace: true, state: location.state });
     });
   };
 
@@ -154,3 +158,11 @@ export function useWalk(options: WalkOptions) {
 }
 
 export type Walk = ReturnType<typeof useWalk>;
+
+/** The live region says which neighbour shows after a step, once the page knows its name. */
+export function useShownInWalk(walk: Walk | undefined, name: string | undefined): void {
+  const shown = walk?.shown;
+  React.useEffect(() => {
+    if (name !== undefined) shown?.(name);
+  }, [shown, name]);
+}
