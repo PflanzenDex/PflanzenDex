@@ -9,7 +9,7 @@ import {
 import {
   AchievementSettingsPostgres,
   ChannelsPostgres,
-  FIXTURE_SPECIES_ID,
+  FIXTURE_REVIEWED_SPECIES_ID,
   FriendsPostgres,
   OffersPostgres,
   RemindersPostgres,
@@ -19,6 +19,7 @@ import {
   SwapNoticeRosterPostgres,
   SwapPushDaysPostgres,
   SwapsPostgres,
+  createFixtureReviewedSpeciesAt,
   findOrCreateAccount,
   migrate,
   openFixturePool,
@@ -38,8 +39,6 @@ import { SwapNoticeSwitchesPostgres } from "./swap-notice-switches";
 let owner: Pool;
 let admin: Pool; // superuser fixture pool: reads the giver's rows and deletes the accounts of the test
 const subjects: string[] = [];
-// The account that owns the fixture species (`FIXTURE_SPECIES_ACCOUNT` in db/src/fixtures.ts, not exported).
-const FIXTURE_SPECIES_ACCOUNT = "00000000-0000-4000-8000-00000000fa02";
 const TZ = "Europe/Berlin";
 const SUB = { endpoint: "https://push.example/abc", p256dh: "k", auth: "a" };
 const UNTIL_FAR = "2999-12-31";
@@ -103,32 +102,17 @@ async function befriend(a: string, b: string): Promise<void> {
 }
 
 /**
- * The species every test specimen uses: the fixture species of the db suite, inserted here if it is not there yet. The
- * catalog is written by the superuser fixture pool only (the species table is not writable for the application role).
+ * The species every test specimen uses: the approved fixture species of the db suite (a keeper writes only on a species it
+ * sees, FR-BES-11), inserted here if it is not there yet. The catalog is written by the superuser fixture pool only.
  */
 async function ensureSpecies(): Promise<void> {
-  // The same three statements as `createFixtureSpeciesAt` (db/src/fixtures.ts), each repeatable on its own.
-  await admin.query("insert into account (id) values ($1) on conflict do nothing", [
-    FIXTURE_SPECIES_ACCOUNT,
-  ]);
-  await admin.query(
-    `insert into review_case (account_id, object_kind, object_id, status)
-     values ($1, 'species', $2, 'proposal') on conflict do nothing`,
-    [FIXTURE_SPECIES_ACCOUNT, FIXTURE_SPECIES_ID],
-  );
-  await admin.query(
-    `insert into species (id, genus, latin_name, difficulty, standard_level, light_demand_lux,
-       growth_measure, etiolation_signs, success_criteria, created_by)
-     values ($1, 'Fixtureus', 'Fixtureus tenant_test', 1, 2, 100, 'height', 'v', 'e', 'user')
-     on conflict do nothing`,
-    [FIXTURE_SPECIES_ID],
-  );
+  await createFixtureReviewedSpeciesAt(admin);
 }
 
 /** An open offer of the giver, shared with friends (the precondition of a request, US-SOZ-08). */
 async function offer(p: Pair, name: string, type: OfferType = "cutting"): Promise<string> {
   const specimen = await new SpecimenPostgres(owner).create(p.giver, {
-    speciesId: FIXTURE_SPECIES_ID,
+    speciesId: FIXTURE_REVIEWED_SPECIES_ID,
     name,
     marker: null,
     locationId: null,
