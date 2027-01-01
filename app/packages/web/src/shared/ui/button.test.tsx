@@ -106,10 +106,77 @@ describe("Button (US-QS-07, DS-15, DS-34, DS-36)", () => {
     );
     const button = screen.getByRole("button", { name: "Gesperrt" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(button.className).toContain("disabled:opacity-50");
     expect(button.className).toContain("disabled:pointer-events-none");
     await userEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+
+  // jsdom computes no colours: the rule is read from the classes; the drawn contrast is measured in the PR (SG-COLOR-06).
+  const classesOf = (name: string) => screen.getByRole("button", { name }).className.split(/\s+/);
+
+  /** Renders the variant once disabled and once blocked and gives the classes of both. */
+  const offButtons = (variant: NonNullable<ButtonProps["variant"]>) => {
+    render(
+      <>
+        <Button variant={variant} disabled>
+          Aus
+        </Button>
+        <Button variant={variant} blocked>
+          Gesperrt
+        </Button>
+      </>,
+    );
+    return [classesOf("Aus"), classesOf("Gesperrt")];
+  };
+
+  it.each(["default", "secondary", "tinted", "destructive"] as const)(
+    "US-QS-07 · SG-BTN-05 a disabled or blocked %s button is a neutral fill with neutral text, not a faded colour (issue 3466)",
+    (variant) => {
+      for (const classes of offButtons(variant)) {
+        expect(classes).toEqual(
+          expect.arrayContaining([
+            "disabled:bg-muted",
+            "disabled:text-muted-foreground",
+            "aria-disabled:bg-muted",
+            "aria-disabled:text-muted-foreground",
+            // `aria-disabled` still gets the pointer: hover must not bring the variant colour back.
+            "aria-disabled:hover:bg-muted",
+            "aria-disabled:hover:text-muted-foreground",
+          ]),
+        );
+        expect(classes.filter((c) => c.includes("opacity-"))).toEqual([]);
+      }
+    },
+  );
+
+  it.each(["plain", "destructive-plain", "ghost", "link"] as const)(
+    "US-QS-07 · SG-BTN-05 a disabled or blocked %s button has neutral text and gains no fill (issue 3466)",
+    (variant) => {
+      for (const classes of offButtons(variant)) {
+        expect(classes).toEqual(
+          expect.arrayContaining([
+            "disabled:text-muted-foreground",
+            "aria-disabled:text-muted-foreground",
+            "aria-disabled:hover:text-muted-foreground",
+            "aria-disabled:hover:bg-transparent",
+            "aria-disabled:hover:no-underline",
+          ]),
+        );
+        expect(classes.filter((c) => /disabled:.*bg-muted|opacity-/.test(c))).toEqual([]);
+      }
+    },
+  );
+
+  it("US-QS-07 · SG-BTN-05 in forced colors GrayText marks a disabled or blocked button (issue 3466)", () => {
+    render(<Button blocked>Gesperrt</Button>);
+    expect(classesOf("Gesperrt")).toEqual(
+      expect.arrayContaining([
+        "forced-colors:disabled:text-[color:GrayText]",
+        "forced-colors:disabled:border-[color:GrayText]",
+        "forced-colors:aria-disabled:text-[color:GrayText]",
+        "forced-colors:aria-disabled:border-[color:GrayText]",
+      ]),
+    );
   });
 
   it("US-QS-07 · DS-15 · US-QS-15 a pending button is busy, keeps the focus, takes no press and announces the German default text", async () => {

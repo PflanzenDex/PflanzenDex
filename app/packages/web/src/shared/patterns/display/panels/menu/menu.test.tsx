@@ -549,7 +549,7 @@ describe("US-QS-30 a menu entry that writes at once", () => {
     expect(entry.contains(reason ?? null)).toBe(true);
   });
 
-  it("US-QS-30 · offline a choice keeps its check mark beside the dimmed label", async () => {
+  it("US-QS-30 · SG-BTN-05 offline a choice keeps its check mark beside a neutral label, not a faded one (issue 3466)", async () => {
     vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
     render(
       <Menu
@@ -560,7 +560,12 @@ describe("US-QS-30 a menu entry that writes at once", () => {
     await userEvent.click(screen.getByRole("button", { name: "Weitere Aktionen" }));
     const entry = screen.getByRole("menuitemradio", { name: "Nach Art" });
     expect(entry.getAttribute("aria-checked")).toBe("true");
-    expect(entry.querySelector("svg")?.getAttribute("class")).toContain("opacity-100");
+    const mark = entry.querySelector("svg")?.getAttribute("class") ?? "";
+    expect(mark).toContain("opacity-100");
+    expect(mark).not.toContain("text-primary");
+    expect(entry.className.split(/\s+/)).toContain("aria-disabled:text-muted-foreground");
+    expect(entry.className).not.toContain("opacity-");
+    expect(entry.querySelector(".opacity-50")).toBeNull();
   });
 
   it("US-QS-30 · online the entry runs and has no reason", async () => {

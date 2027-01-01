@@ -67,7 +67,10 @@ export function Pagination(props: PaginationProps) {
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
-            <ChevronLeft aria-hidden="true" className="size-5 forced-colors:[stroke:ButtonText]" />
+            <ChevronLeft
+              aria-hidden="true"
+              className={cn("size-5", page > 1 && "forced-colors:[stroke:ButtonText]")}
+            />
           </Button>
         </li>
         <li className="min-w-[8.5rem] text-center text-sm font-semibold sm:hidden">
@@ -93,7 +96,10 @@ export function Pagination(props: PaginationProps) {
             disabled={page >= pageCount}
             onClick={() => onPageChange(page + 1)}
           >
-            <ChevronRight aria-hidden="true" className="size-5 forced-colors:[stroke:ButtonText]" />
+            <ChevronRight
+              aria-hidden="true"
+              className={cn("size-5", page < pageCount && "forced-colors:[stroke:ButtonText]")}
+            />
           </Button>
         </li>
       </ul>

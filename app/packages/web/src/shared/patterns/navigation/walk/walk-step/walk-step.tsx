@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 
 const ICONS = { previous: ChevronUp, next: ChevronDown } as const;
@@ -38,7 +39,11 @@ export function WalkStep<T>(props: {
         if (to !== undefined) props.onStep(to);
       }}
     >
-      <Icon aria-hidden="true" className="size-5 forced-colors:[stroke:ButtonText]" />
+      {/* A step at the end keeps the button's own colour, which is GrayText in forced colors (SG-BTN-05). */}
+      <Icon
+        aria-hidden="true"
+        className={cn("size-5", to !== undefined && "forced-colors:[stroke:ButtonText]")}
+      />
     </Button>
   );
 }
