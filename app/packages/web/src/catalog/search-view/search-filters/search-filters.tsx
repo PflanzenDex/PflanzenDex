@@ -1,8 +1,13 @@
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { Button } from "@/shared/ui/button";
 import { Select } from "@/shared/ui/select";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import {
+  BESIDE_LIST,
+  isBesideList,
+  keptFocus,
+} from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { dropPageParts, PAGE_PARAM } from "@/shared/patterns/responsive/entry-list/paging/address";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -36,6 +41,7 @@ function difficultyOf(raw: string | null): Filters["difficulty"] {
  */
 export function useCatalogFilters(canUncaught: boolean) {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const chosen: Filters = {
     difficulty: difficultyOf(params.get(DIFFICULTY_PARAM)),
     own: params.get(OWN_PARAM) === "1",
@@ -54,7 +60,9 @@ export function useCatalogFilters(canUncaught: boolean) {
     // A changed filter starts the list at the first entry (US-QS-15).
     dropPageParts(next, PAGE_PARAM);
     // The state is the flag alone, never the old one: with `layerFromApp` kept, "Fertig" would go back and undo the choice.
-    setParams(next, { replace: true, state: options?.keepFocus ? { keepFocus: true } : undefined });
+    // A page beside its list keeps its mark on either write (`besideList`); only the focus is asked for.
+    const beside = isBesideList(state) ? { [BESIDE_LIST]: true } : undefined;
+    setParams(next, { replace: true, state: options?.keepFocus ? keptFocus(state) : beside });
   };
   return {
     filters,

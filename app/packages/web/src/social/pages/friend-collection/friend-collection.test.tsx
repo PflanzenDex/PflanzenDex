@@ -505,6 +505,63 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   });
 });
 
+describe("US-SOZ-07 two plants of one unknown species caught on one day keep apart (issue 3444)", () => {
+  // A spied console must not leak into the next test, even when this one fails.
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Two plants without a scientific name, the same German name and the same day: the counts and "Hast du" tell them apart. */
+  const TWINS = [
+    card({
+      speciesId: null,
+      speciesLatin: null,
+      speciesGerman: "Sämling",
+      specimens: 1,
+      cuttings: 0,
+      firstCaught: "2026-05-01",
+      iHave: true,
+    }),
+    card({
+      speciesId: null,
+      speciesLatin: null,
+      speciesGerman: "Sämling",
+      specimens: 3,
+      cuttings: 1,
+      firstCaught: "2026-05-01",
+      iHave: false,
+    }),
+  ];
+
+  it("US-SOZ-07 both plants show with their own counts; a filter change keeps each row with its plant and logs no duplicate key", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // React reports two children with one key on the console; the list must never do that (US-SOZ-07).
+    const keyErrors = () =>
+      error.mock.calls.filter(([message]) => String(message).includes("same key"));
+    show({ friend: { name: "Anna" }, cards: TWINS });
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const [have, lack] = within(list).getAllByRole("row");
+    expect(plain(have)).toContain("Hast du");
+    expect(plain(have)).toContain("1 Pflanze · seit 01.05.2026");
+    expect(plain(lack)).toContain("2 Pflanzen, 1 Steckling · seit 01.05.2026");
+    expect(keyErrors()).toEqual([]);
+    // Fehlen dir: the plant I lack stays, as the same row element, with its own counts.
+    await userEvent.click(screen.getByRole("button", { name: "Fehlen dir" }));
+    const lackOnly = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole(
+      "row",
+    );
+    expect(lackOnly).toHaveLength(1);
+    expect(lackOnly[0]).toBe(lack);
+    expect(plain(lackOnly[0])).toContain("2 Pflanzen, 1 Steckling");
+    // Alle: both rows again, in list order, each with its own counts and the element it had.
+    await userEvent.click(screen.getByRole("button", { name: "Alle" }));
+    const all = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole("row");
+    expect(all).toHaveLength(2);
+    expect(plain(all[0])).toContain("1 Pflanze · seit 01.05.2026");
+    expect(all[1]).toBe(lack);
+    expect(plain(all[1])).toContain("2 Pflanzen, 1 Steckling");
+    expect(keyErrors()).toEqual([]);
+  });
+});
+
 describe("US-QS-14 · US-QS-15 a friend's collection is a sub-page with one page header", () => {
   it("US-QS-14 has exactly one h1 while the collection loads, and its back control is the page header's", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });

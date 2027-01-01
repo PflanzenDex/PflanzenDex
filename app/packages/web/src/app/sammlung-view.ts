@@ -1,5 +1,6 @@
 import { useLocation, useSearchParams } from "react-router";
 import { modeChangeState } from "@/shared/platform/routing/tab-stack/tab-stack";
+import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { readStored, writeStored } from "@/shared/platform/browser/storage";
 import { useAnnounce } from "@/shared/platform/announcer/context";
 import { leaveShownPage } from "@/shared/platform/routing/leave-gate/leave-gate";
@@ -112,6 +113,7 @@ export function useSammlungView(): { view: SammlungView; choose: (v: SammlungVie
  */
 export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) => void } {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const announce = useAnnounce();
   const sort = speciesSortOf(params);
   const choose = (next: SpeciesSort) => {
@@ -123,7 +125,7 @@ export function useSpeciesSort(): { sort: SpeciesSort; choose: (s: SpeciesSort) 
     if (next !== sort && next === DEFAULT_SORT) query.delete(SORT_PARAM);
     else if (next !== sort) query.set(SORT_PARAM, next);
     // A change of the order replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
-    setParams(query, { replace: true, state: { keepFocus: true } });
+    setParams(query, { replace: true, state: keptFocus(state) });
     if (next !== sort) announce?.announce(SPECIES_SORTS.find((o) => o.value === next)?.label ?? "");
   };
   return { sort, choose };
@@ -144,13 +146,14 @@ export const PLANT_GROUPS: readonly { value: PlantGroup; label: string }[] = [
  */
 export function usePlantGroup(): { group: PlantGroup; choose: (g: PlantGroup) => void } {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const announce = useAnnounce();
   const group = plantGroupOf(params);
   const choose = (next: PlantGroup) => {
     const query: Record<string, string> = { [VIEW_PARAM]: "plants" };
     if (next !== "all") query[GROUP_PARAM] = next;
     // A change of the grouping replaces the history entry (SG-NAV-05); the chosen one tapped again only closes the layer.
-    setParams(query, { replace: true, state: { keepFocus: true } });
+    setParams(query, { replace: true, state: keptFocus(state) });
     if (next !== group) announce?.announce(PLANT_GROUPS.find((o) => o.value === next)?.label ?? "");
   };
   return { group, choose };

@@ -1,6 +1,7 @@
 // The view transition of a route change (US-QS-14), loaded after the shell is painted (DS-08).
 import { motionReduced } from "@/shared/platform/device/motion/motion-setting";
 import { RESUME_PLACE } from "@/shared/platform/routing/scroll-memory/tab-places";
+import { isBesideList } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { photoChange, sharedPhoto } from "./photo-transition";
 import { isBackToTabStart, routeDirection, type How } from "./route-direction";
 
@@ -21,13 +22,19 @@ const keepsFocus = (where: Where) =>
 const broughtBack = (to: Where, how: How) =>
   how.action === "PUSH" && (to.state as Record<string, unknown> | null)?.[RESUME_PLACE] === true;
 /**
- * A switch inside a view keeps its place (`keepFocus`), so it is not a view change either. The Back out of a page that was
- * opened beside its list (from 1024 px, with `keepFocus`) moves nothing either.
+ * A page beside its list (from 1024 px) has the mark `besideList`; only the mark makes it cut. `keepFocus` alone also says
+ * that the focus stays (a walked card, a changed filter, a closed notice), and such a page slides back as any other.
+ */
+const besideList = (where: Where) => isBesideList(where.state);
+/**
+ * A switch inside a view keeps its place: a push onto an entry with `keepFocus` (a search shortcut) is no view change. Neither
+ * is a change onto or off a page beside its list: its Back moves nothing, and so does a tap on its tab.
  */
 const isViewChange = (from: Where, to: Where, how: How) =>
   from.pathname !== to.pathname &&
-  !keepsFocus(to) &&
-  !(how.action === "POP" && (how.delta ?? -1) < 0 && keepsFocus(from));
+  !besideList(to) &&
+  !(how.action === "PUSH" && keepsFocus(to)) &&
+  !(how.action === "POP" && (how.delta ?? -1) < 0 && besideList(from));
 
 /**
  * `run` wraps `apply` (which renders the new view) in a view transition and returns true; it returns false when nothing is
@@ -72,9 +79,9 @@ export function createTransitions() {
     run(from: Where, to: Where, apply: () => void, how: How = PUSH): boolean {
       if (!document.startViewTransition || !calm()) return false;
       // A tab switch cuts, except back to the start page of the selected tab. From a page beside its list it cuts too, as
-      // the Back of that page does.
+      // the Back of that page does; a page that only kept its focus slides back as a tap on its tab.
       if (how.tabSwitch) {
-        if (keepsFocus(from) || !isBackToTabStart(from, to)) return false;
+        if (besideList(from) || !isBackToTabStart(from, to)) return false;
         start("pop", () => rendered(apply));
         return true;
       }

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { useEffect, useRef } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { BESIDE_LIST } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { walkOverGuard } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { RouteFocus } from "./route-focus";
@@ -88,10 +89,11 @@ function App() {
 }
 
 // The plant's page as it is opened: a step of its own (below 1024 px), or beside its list, where the row keeps the focus
-// and the entry carries `keepFocus` for good (US-QS-32, SG-NAV-05).
+// and the entry carries `keepFocus` and the mark `besideList` for good (US-QS-32, US-QS-14, SG-NAV-05). The focus walk reads
+// `keepFocus` alone; the mark is for the route transition.
 const PAGES = [
   ["a page of its own", undefined],
-  ["a page beside its list", { keepFocus: true }],
+  ["a page beside its list", { keepFocus: true, [BESIDE_LIST]: true }],
 ] as const;
 
 async function openForm(state: object | undefined) {
