@@ -96,7 +96,8 @@ function watchWindows(rule: ReceiveWindow, expire: () => void): WindowWatch {
  * Wraps a request body so that reading it stops at the deadline: the source is cancelled, `onExpire` runs once (it
  * gives the reservation back) and the stream errors. The idle timer runs while a read waits for bytes; the total
  * timer runs until the body is complete or stopped. A guard with a receive window also counts the bytes read in each
- * window, from the start until the body is complete or stopped (NFR-12, issue 3482).
+ * window, from the start until the body is complete or stopped (NFR-12, issue 3482). The window runs whether or not a
+ * read is pending, so a gated handler must read its body at once; the four gated routes of the repo do.
  */
 export function guardBody(
   source: ReadableStream<Uint8Array>,
