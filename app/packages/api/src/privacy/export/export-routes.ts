@@ -96,6 +96,8 @@ async function exportArchive(c: Context<AuthEnv>, deps: ExportDeps): Promise<Res
       lease.end();
       return c.json(errorBody(plan.error), statusFor(plan.error));
     }
+    // The planning is done: the reader's idle limit starts now, not while the photos were checked (NFR-12, issue 3459).
+    lease.touch();
     const archive = zipStream(entriesOf(plan.value), {
       signal: lease.signal,
       onPull: () => lease.touch(),

@@ -40,6 +40,17 @@ export async function timedRequest<T>(
 export interface ObjectBody {
   transformToByteArray(): Promise<Uint8Array>;
   destroy?(error: Error): unknown;
+  on?(event: "error", listener: () => void): unknown;
+}
+
+/**
+ * Frees the socket of a body that is not read (or not read in time). The error of the destroy gets a listener: the SDK
+ * wraps a body that carries a response checksum in a stream of its own, and an 'error' that nobody listens to ends the
+ * process (NFR-12, issue 3459).
+ */
+export function discardBody(body: ObjectBody, reason: Error): void {
+  body.on?.("error", () => undefined);
+  body.destroy?.(reason);
 }
 
 /**
@@ -47,7 +58,7 @@ export interface ObjectBody {
  * and the read rejects (NFR-12).
  */
 export async function readBody(body: ObjectBody, ms: number): Promise<Uint8Array> {
-  const timer = setTimeout(() => body.destroy?.(new Error("object body timeout")), ms);
+  const timer = setTimeout(() => discardBody(body, new Error("object body timeout")), ms);
   try {
     return await body.transformToByteArray();
   } finally {

@@ -50,8 +50,23 @@ const stalling = await listen((_req, res) => {
   res.once("close", () => bodyGone());
 });
 
+/** Like `stalling`, with a response checksum: the SDK then wraps the body in a checksum stream of its own (review round 3). */
+let checksumBodyGone: () => void = () => undefined;
+const checksumGone = new Promise<void>((resolve) => {
+  checksumBodyGone = resolve;
+});
+const checksummed = await listen((_req, res) => {
+  res.writeHead(200, {
+    "content-type": "image/webp",
+    "content-length": "100",
+    "x-amz-checksum-crc32": "AAAAAA==",
+  });
+  res.write(Buffer.alloc(10));
+  res.once("close", () => checksumBodyGone());
+});
+
 afterAll(() => {
-  for (const { server } of [answering, stalling]) {
+  for (const { server } of [answering, stalling, checksummed]) {
     server.closeAllConnections();
     server.close();
   }
@@ -87,6 +102,22 @@ describe("NFR-12 a stored photo read is held in the read lane of its request", (
     expect(!got.ok && got.error.code).toBe("request.rate_limited");
     await gone;
     expect(gate.held()).toBe(20);
+    holder.release();
+  });
+
+  it("NFR-12 a refused read of a body with a response checksum ends no process and closes the socket", async () => {
+    const gate = createUploadGate({ budget: 20, accountShare: 20, waitMs: 20 });
+    const holder = readScope(1, true, gate);
+    await inReadScope(holder, () => holdRead("other", 20));
+    const store = createS3ObjectStore(
+      configFor(checksummed.port),
+      createS3Client(configFor(checksummed.port), fast),
+      fast,
+    );
+    const scope = readScope(READ_RAW_FACTOR, true, gate);
+    const got = await inReadScope(scope, () => store.get(A, "x.webp"));
+    expect(!got.ok && got.error.code).toBe("request.rate_limited");
+    await checksumGone;
     holder.release();
   });
 

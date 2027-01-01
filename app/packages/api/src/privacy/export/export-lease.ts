@@ -24,7 +24,8 @@ export interface ExportLease {
 
 /**
  * Opens the lease of one export. `release` runs once, when the lease ends. The lease ends by itself when the reader is
- * idle for `idleMs` or the archive has run for `totalMs`, and then aborts the archive's stream.
+ * idle for `idleMs` or the archive has run for `totalMs`, and then aborts the archive's stream. The idle limit starts with
+ * the first `touch` (the planning of the archive is not idle time; the total limit covers it).
  */
 export function openExportLease(limits: ExportLimits, release: () => void): ExportLease {
   const abort = new AbortController();
@@ -47,6 +48,5 @@ export function openExportLease(limits: ExportLimits, release: () => void): Expo
     clearTimeout(idle);
     idle = setTimeout(expire, limits.idleMs);
   };
-  touch();
   return { signal: abort.signal, touch, end };
 }

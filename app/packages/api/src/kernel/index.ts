@@ -31,6 +31,7 @@ export {
 export { createUploadGate, type UploadGate } from "./upload-queue";
 export {
   exemptFromReadLane,
+  handOverReads,
   holdRead,
   inReadScope,
   READ_GATE,

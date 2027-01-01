@@ -31,29 +31,49 @@ export const READ_GATE: UploadGate = createUploadGate({
   queuePerAccount: READ_QUEUE_PER_ACCOUNT,
 });
 
+/** Who the reads of a scope are charged to, and the request that may leave the queue (review round 3). */
+export interface ReadWho {
+  /** The signed-in account, read when a read is held: a friend's read of a shared photo is not charged to its owner. */
+  readonly requester?: () => string | undefined;
+  /** Aborted with the request: a read still queued for the lane leaves the queue. */
+  readonly signal?: AbortSignal | undefined;
+}
+
 /** The reads of one request: the lane they are held in, the memory factor of the answer and the leases not yet ended. */
 export interface ReadScope {
   readonly gate: UploadGate;
   readonly factor: number;
-  /** False when the reads are not held: the export, and any request but GET. */
+  readonly who: ReadWho;
+  /** False when the reads are not held: the export, and any request but GET or HEAD. */
   lane: boolean;
   readonly leases: Set<() => void>;
+  /** True once `release` has run: a read held later ends at once. */
+  released: boolean;
   /** Ends every lease of the scope; a lease ends once. */
   release(): void;
 }
 
-export function readScope(factor: number, lane: boolean, gate: UploadGate = READ_GATE): ReadScope {
+export function readScope(
+  factor: number,
+  lane: boolean,
+  gate: UploadGate = READ_GATE,
+  who: ReadWho = {},
+): ReadScope {
   const leases = new Set<() => void>();
-  return {
+  const scope: ReadScope = {
     gate,
     factor,
+    who,
     lane,
     leases,
+    released: false,
     release() {
+      scope.released = true;
       for (const end of leases) end();
       leases.clear();
     },
   };
+  return scope;
 }
 
 const scopes = new AsyncLocalStorage<ReadScope>();
@@ -75,7 +95,7 @@ export function readWeight(length: number, factor: number): number {
 /**
  * Holds one stored read of `length` bytes in the scope's lane and returns the end of its lease. Resolves to `undefined`
  * when the lane refuses the read (the caller answers `request.rate_limited`). Outside a scope, or in a scope without lane,
- * the read holds nothing.
+ * the read holds nothing. The read is charged to the signed-in requester of the scope, or to `accountId` without one.
  */
 export async function holdRead(
   accountId: string,
@@ -83,7 +103,8 @@ export async function holdRead(
 ): Promise<(() => void) | undefined> {
   const scope = scopes.getStore();
   if (!scope || !scope.lane) return () => undefined;
-  const admission = await scope.gate.admit(accountId, readWeight(length, scope.factor));
+  const who = scope.who.requester?.() ?? accountId;
+  const admission = await scope.gate.admit(who, readWeight(length, scope.factor), scope.who.signal);
   if (!admission.admitted) return undefined;
   let ended = false;
   const end = () => {
@@ -91,7 +112,9 @@ export async function holdRead(
     ended = true;
     admission.release();
   };
-  scope.leases.add(end);
+  // A read held after its scope has ended (its answer was sent) would never be ended by the scope: it ends at once.
+  if (scope.released) end();
+  else scope.leases.add(end);
   return end;
 }
 
@@ -102,13 +125,41 @@ export function exemptFromReadLane(): void {
 }
 
 /**
+ * Hands the reads of a finished inner scope (an MCP tool call) to the enclosing scope: they end when the enclosing answer
+ * has been sent, so the answer that carries the photo stays held (NFR-12, issue 3459). One POST carries one message (the
+ * protocol refuses batches), so a request never waits for a lease of its own. Without an enclosing scope the reads end now.
+ */
+export function handOverReads(inner: ReadScope): void {
+  const outer = scopes.getStore();
+  if (!outer || outer === inner) {
+    inner.release();
+    return;
+  }
+  for (const end of inner.leases) {
+    if (outer.released) end();
+    else outer.leases.add(end);
+  }
+  inner.leases.clear();
+  inner.released = true;
+}
+
+/**
  * The scope of every request of the app, registered before the ETag middleware: the ETag reads the answer, and the scope
- * ends its leases only after that, when the answer has been sent (a GET's reads are held; the body is wrapped).
+ * ends its leases only after that, when the answer has been sent (a GET's reads are held; the body is wrapped). Hono runs
+ * the GET handler for a HEAD request, so a HEAD read is held too, and its lease ends when the answer is built.
  */
 export function readLaneScope(gate: UploadGate = READ_GATE) {
   return async (c: Context, next: Next) => {
-    const scope = readScope(READ_RAW_FACTOR, c.req.method === "GET", gate);
+    const head = c.req.method === "HEAD";
+    const scope = readScope(READ_RAW_FACTOR, c.req.method === "GET" || head, gate, {
+      requester: () => c.get("account")?.id,
+      signal: c.req.raw.signal,
+    });
     await inReadScope(scope, next);
+    if (head) {
+      scope.release();
+      return;
+    }
     if (scope.leases.size === 0) return;
     const res = c.res;
     if (!res.body) {

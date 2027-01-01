@@ -4,9 +4,11 @@ import { appError, rankOf, type NotReleasedCall } from "@pflanzendex/core";
 import type { Context, Hono } from "hono";
 import {
   errorBody,
+  handOverReads,
   holdsUpload,
   INTERNAL_CALL_ENV,
   inReadScope,
+  READ_GATE,
   READ_MCP_FACTOR,
   readScope,
 } from "../../kernel";
@@ -73,7 +75,10 @@ async function runTool(
   const env = holdsUpload(c) ? INTERNAL_CALL_ENV : {};
   // The call is a separate scope of the photo reads: the app's scope does not reach the client routes it calls. The
   // weight is the answer's base64 size (7.5 times the photo, NFR-12, issue 3459); the answer is read before the scope ends.
-  const scope = readScope(READ_MCP_FACTOR, req.method === "GET");
+  const scope = readScope(READ_MCP_FACTOR, req.method === "GET", READ_GATE, {
+    requester: () => c.get("account")?.id,
+    signal: c.req.raw.signal,
+  });
   try {
     const res = await inReadScope(scope, () =>
       opt.routes.request(
@@ -86,7 +91,8 @@ async function runTool(
     if (res.status === 403 && keeperAllows && res.headers.has("www-authenticate")) return res;
     return await toolResult(res);
   } finally {
-    scope.release();
+    // The reads end when the /mcp answer has been sent, not here: the answer carries the photo (review round 3).
+    handOverReads(scope);
   }
 }
 

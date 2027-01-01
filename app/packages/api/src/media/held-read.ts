@@ -1,7 +1,7 @@
 // One read of a stored photo from the object store, held in the read lane of its request (NFR-12, issue 3459).
 import { MEDIA_LIMITS } from "@pflanzendex/core";
 import { holdRead } from "../kernel";
-import { readBody, type ObjectBody } from "./s3-timeouts";
+import { discardBody, readBody, type ObjectBody } from "./s3-timeouts";
 
 /** What a refused read resolves to instead of the bytes: the read lane was full, the body was never read. */
 export const READ_REFUSED = Symbol("read refused");
@@ -27,7 +27,7 @@ export async function readHeld(
   if (!body) throw new Error("empty body");
   const end = await holdRead(accountId, answer.ContentLength ?? MEDIA_LIMITS.storedMaxBytes);
   if (!end) {
-    body.destroy?.(new Error("read lane refused"));
+    discardBody(body, new Error("read lane refused"));
     return READ_REFUSED;
   }
   try {
