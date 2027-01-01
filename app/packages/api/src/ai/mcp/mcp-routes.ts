@@ -1,4 +1,4 @@
-import { productTitle } from "@pflanzendex/core";
+import { nameByStatedClient, productTitle } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { uploadGate, bodyWeight } from "../../kernel";
@@ -19,6 +19,7 @@ import {
   RPC,
   rpcError,
   rpcResult,
+  statedClientInfo,
   SUPPORTED_VERSIONS,
   type Call,
   type Reply,
@@ -111,6 +112,16 @@ function originAllowed(origin: string | undefined, allowed: readonly string[]) {
   return origin === undefined || allowed.includes(origin);
 }
 
+/** The name the client states is kept before the call runs (US-KI-07, issue 3397); nothing usable changes nothing. */
+function keepStatedName(c: Context<AiEnv>, guard: ClientGuardOptions, call: Call): Promise<void> {
+  return nameByStatedClient(
+    { connections: guard.connections },
+    c.get("account").id,
+    c.get("ai").connection,
+    statedClientInfo(call),
+  );
+}
+
 /**
  * The MCP endpoint (E-04, ADR 0013): `POST /mcp` speaks JSON-RPC 2.0 over Streamable HTTP, stateless, one JSON answer
  * per request. Order of checks: method (GET/DELETE 405), Origin (403, DNS rebinding), media type, then the guard of the
@@ -165,6 +176,7 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       // Only a call of the photo tool may be larger than any other message (US-KI-14).
       const tool = call.method === "tools/call" ? call.params["name"] : undefined;
       if (!fitsTool(text, tool)) return tooLarge(c);
+      await keepStatedName(c, guard, call);
       const a = await answer(c, opt, call);
       if (a instanceof Response) return a;
       if ("error" in a)

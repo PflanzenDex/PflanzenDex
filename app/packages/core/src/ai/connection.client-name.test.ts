@@ -1,27 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 import { execute } from "../kernel";
 import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
-import { aiAllowAgain, authorizeClient } from "./connection";
-import { safeClientName, UNNAMED_AI_CLIENT } from "./connection.client-name";
+import { aiAllowAgain, authorizeClient, type AiConnection } from "./connection";
+import { nameByStatedClient, safeClientName, UNNAMED_AI_CLIENT } from "./connection.client-name";
 import { InMemoryConnections } from "./test-helpers";
 
-// US-KI-07 (issue 3397): the name of an AI client is self-declared, so it is untrusted text. A client that declares no usable
-// name is shown as UNNAMED_AI_CLIENT, never by its client id (a UUID for a dynamically registered client).
+// US-KI-07 (issue 3397): the name of an AI client is the one the client states over MCP (`clientInfo`), so it is untrusted
+// text. A client that states no usable name is shown as UNNAMED_AI_CLIENT, never by its client id (a UUID for a
+// dynamically registered client). The sign-in token carries no name.
 const now = new Date("2026-10-10T08:00:00Z");
 const later = new Date("2026-10-10T09:00:00Z");
 const UUID_CLIENT = "6f1c2b8e-7d4a-4b3e-9c1f-0a2b3c4d5e6f";
 const WEB_CLIENT = "https://claude.ai/oauth/client";
 const UUID_NAME = "0b9f7e3a-4c2d-4e8f-9a1b-2c3d4e5f6a7b";
 
-const attempt = (
-  connections: InMemoryConnections,
-  clientName: unknown,
-  clientId = UUID_CLIENT,
-  at = now,
-) =>
+const attempt = (connections: InMemoryConnections, clientId = UUID_CLIENT, at = now) =>
   authorizeClient(
     { connections },
-    { userId: "anna", clientId, clientName, scope: "pflanzen:draft", needs: "read", now: at },
+    { userId: "anna", clientId, scope: "pflanzen:draft", needs: "read", now: at },
   );
 const storedName = async (connections: InMemoryConnections, clientId = UUID_CLIENT) =>
   (await connections.latest("anna", clientId))?.clientName;
@@ -105,46 +101,23 @@ describe("US-KI-07 the offered name is safe text", () => {
   });
 });
 
-describe("US-KI-07 the name of a connection follows the client", () => {
-  it("US-KI-07 a token without client_name connects as 'Unbenannter KI-Client', never as the client id", async () => {
+describe("US-KI-07 a new connection is unnamed until the client states its name", () => {
+  it("US-KI-07 a new connection starts as 'Unbenannter KI-Client', never as the client id", async () => {
     const connections = new InMemoryConnections();
-    const r = await attempt(connections, undefined);
+    const r = await attempt(connections);
     expect(r.ok && r.value.connection.clientName).toBe(UNNAMED_AI_CLIENT);
     expect(await storedName(connections)).toBe(UNNAMED_AI_CLIENT);
   });
 
-  it("US-KI-07 a UUID offered as the name is not stored", async () => {
-    const connections = new InMemoryConnections();
-    await attempt(connections, UUID_NAME);
-    expect(await storedName(connections)).toBe(UNNAMED_AI_CLIENT);
-  });
-
-  it("US-KI-07 the client id offered as the name is no name", async () => {
-    const connections = new InMemoryConnections();
-    await attempt(connections, WEB_CLIENT, WEB_CLIENT);
-    expect(await storedName(connections, WEB_CLIENT)).toBe(UNNAMED_AI_CLIENT);
-  });
-
-  it("US-KI-07 a stored client id is replaced by the declared name on the next call", async () => {
+  it("US-KI-07 a stored client id is replaced by the unnamed text on the next call", async () => {
     const connections = new InMemoryConnections();
     await connections.create(
       "anna",
       { clientId: UUID_CLIENT, clientName: UUID_CLIENT, rights: "drafts" },
       now,
     );
-    const r = await attempt(connections, "Claude Code (pflanzendex)", UUID_CLIENT, later);
-    expect(r.ok && r.value.connection.clientName).toBe("Claude Code (pflanzendex)");
-    expect(await storedName(connections)).toBe("Claude Code (pflanzendex)");
-  });
-
-  it("US-KI-07 a stored client id is replaced by the unnamed text when the call offers no name", async () => {
-    const connections = new InMemoryConnections();
-    await connections.create(
-      "anna",
-      { clientId: UUID_CLIENT, clientName: UUID_CLIENT, rights: "drafts" },
-      now,
-    );
-    await attempt(connections, undefined, UUID_CLIENT, later);
+    const r = await attempt(connections, UUID_CLIENT, later);
+    expect(r.ok && r.value.connection.clientName).toBe(UNNAMED_AI_CLIENT);
     expect(await storedName(connections)).toBe(UNNAMED_AI_CLIENT);
   });
 
@@ -156,31 +129,21 @@ describe("US-KI-07 the name of a connection follows the client", () => {
       { clientId: longId, clientName: "c".repeat(100), rights: "drafts" },
       now,
     );
-    await attempt(connections, undefined, longId, later);
+    await attempt(connections, longId, later);
     expect(await storedName(connections, longId)).toBe(UNNAMED_AI_CLIENT);
   });
 
-  it("US-KI-07 a stored real name is replaced by a new real name", async () => {
+  it("US-KI-07 a stored real name is kept by a call, and the call passes no name to the store", async () => {
     const connections = new InMemoryConnections();
-    await attempt(connections, "Claude");
-    const r = await attempt(connections, "Claude Code (pflanzendex)", UUID_CLIENT, later);
-    expect(r.ok && r.value.connection.clientName).toBe("Claude Code (pflanzendex)");
-    expect(await storedName(connections)).toBe("Claude Code (pflanzendex)");
-  });
-
-  it("US-KI-07 a stored real name is kept when the call offers none", async () => {
-    const connections = new InMemoryConnections();
-    await attempt(connections, "Claude");
-    const r = await attempt(connections, undefined, UUID_CLIENT, later);
+    await connections.create(
+      "anna",
+      { clientId: UUID_CLIENT, clientName: "Claude", rights: "drafts" },
+      now,
+    );
+    const touch = vi.spyOn(connections, "touch");
+    const r = await attempt(connections, UUID_CLIENT, later);
     expect(r.ok && r.value.connection.clientName).toBe("Claude");
     expect(await storedName(connections)).toBe("Claude");
-  });
-
-  it("US-KI-07 a call that changes no name passes no name to the store", async () => {
-    const connections = new InMemoryConnections();
-    await attempt(connections, "Claude");
-    const touch = vi.spyOn(connections, "touch");
-    await attempt(connections, "Claude", UUID_CLIENT, later);
     expect(touch).toHaveBeenCalledTimes(1);
     expect(touch.mock.calls[0]?.[3]?.clientName).toBeUndefined();
   });
@@ -225,5 +188,108 @@ describe("US-KI-07 the name of a connection follows the client", () => {
       },
     );
     expect(r.ok && r.value.clientName).toBe("Claude");
+  });
+});
+
+describe("US-KI-07 the name a client states over MCP (clientInfo, issue 3397)", () => {
+  const connected = async (name = UNNAMED_AI_CLIENT, clientId = UUID_CLIENT) => {
+    const connections = new InMemoryConnections();
+    const connection: AiConnection = await connections.create(
+      "anna",
+      { clientId, clientName: name, rights: "drafts" },
+      now,
+    );
+    return { connections, connection };
+  };
+  const stated = (
+    connections: InMemoryConnections,
+    connection: AiConnection,
+    clientInfo: { title?: unknown; name?: unknown } | undefined,
+  ) => nameByStatedClient({ connections }, "anna", connection, clientInfo);
+
+  it("US-KI-07 a stated name names the fallback connection", async () => {
+    const { connections, connection } = await connected();
+    await stated(connections, connection, { name: "Claude Code" });
+    expect(await storedName(connections)).toBe("Claude Code");
+  });
+
+  it("US-KI-07 the title wins over the name", async () => {
+    const { connections, connection } = await connected();
+    await stated(connections, connection, {
+      title: "Claude Code (pflanzendex)",
+      name: "claude-code",
+    });
+    expect(await storedName(connections)).toBe("Claude Code (pflanzendex)");
+  });
+
+  it("US-KI-07 without a usable title the name is taken; the client id stated as title is no name", async () => {
+    const { connections, connection } = await connected(UNNAMED_AI_CLIENT, WEB_CLIENT);
+    await stated(connections, connection, { title: WEB_CLIENT, name: "Claude" });
+    expect(await storedName(connections, WEB_CLIENT)).toBe("Claude");
+    const other = await connected(UNNAMED_AI_CLIENT, UUID_CLIENT);
+    await stated(other.connections, other.connection, { title: UUID_NAME, name: "Claude Desktop" });
+    expect(await storedName(other.connections)).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 nothing stated, or nothing usable, writes nothing and the known name stays", async () => {
+    const { connections, connection } = await connected();
+    const rename = vi.spyOn(connections, "rename");
+    for (const clientInfo of [
+      undefined,
+      {},
+      { title: 42, name: null },
+      { title: "", name: "  " },
+      { name: UUID_NAME },
+      { name: "—" },
+      { name: UUID_CLIENT },
+    ])
+      await stated(connections, connection, clientInfo);
+    expect(rename).not.toHaveBeenCalled();
+    expect(await storedName(connections)).toBe(UNNAMED_AI_CLIENT);
+  });
+
+  it("US-KI-07 a stored real name is kept when nothing is stated, the fallback is never written", async () => {
+    const { connections, connection } = await connected("Claude");
+    await stated(connections, connection, undefined);
+    expect(await storedName(connections)).toBe("Claude");
+  });
+
+  it("US-KI-07 an unchanged name causes no rename call (core fake counts)", async () => {
+    const { connections, connection } = await connected("Claude");
+    const rename = vi.spyOn(connections, "rename");
+    await stated(connections, connection, { name: "Claude" });
+    expect(rename).not.toHaveBeenCalled();
+  });
+
+  it("US-KI-07 a changed name is written once through rename for this account and connection", async () => {
+    const { connections, connection } = await connected("Claude");
+    const rename = vi.spyOn(connections, "rename");
+    await stated(connections, connection, { name: "Claude Code" });
+    expect(rename).toHaveBeenCalledTimes(1);
+    expect(rename).toHaveBeenCalledWith("anna", connection.id, "Claude Code");
+  });
+
+  it("US-KI-07 hostile stated values are sanitized before they are stored", async () => {
+    const cases: [unknown, string][] = [
+      ["Cl\u202Eaude\u202C", "Claude"],
+      ["Claude\n\tCode\u0000", "Claude Code"],
+      ["x".repeat(150), "x".repeat(100)],
+    ];
+    for (const [title, expected] of cases) {
+      const { connections, connection } = await connected();
+      await stated(connections, connection, { title });
+      expect(await storedName(connections)).toBe(expected);
+    }
+  });
+
+  it("US-KI-07 the store renames only an active connection of its own account, a revoked one keeps its name", async () => {
+    const { connections, connection } = await connected();
+    await connections.rename("ben", connection.id, "Fremd");
+    expect(await storedName(connections)).toBe(UNNAMED_AI_CLIENT);
+    await connections.rename("anna", connection.id, "Claude Code");
+    expect(await storedName(connections)).toBe("Claude Code");
+    await connections.revoke("anna", connection.id, later);
+    await connections.rename("anna", connection.id, "Claude Desktop");
+    expect(await storedName(connections)).toBe("Claude Code");
   });
 });

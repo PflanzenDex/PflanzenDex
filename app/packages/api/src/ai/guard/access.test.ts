@@ -13,11 +13,12 @@ let admin: Pool;
 const subA = `ki-${randomUUID()}`;
 const subB = `ki-${randomUUID()}`;
 const subC = `ki-${randomUUID()}`; // never connects a client (US-KI-08)
-const subD = `ki-${randomUUID()}`; // connects with declared client names (US-KI-07, issue 3397)
+const subD = `ki-${randomUUID()}`; // a token's client_name claim names nothing (US-KI-07, issue 3397)
 const RESOURCE = "https://pflanzendex.example/mcp";
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
 const UNNAMED = "Unbenannter KI-Client"; // US-KI-07 (issue 3397): the name of a client that declares none
-// Web tokens: `valid:<sub>`. AI tokens: `ai|<sub>|<client>|<scope with + for space>|<client_name with + for space, optional>`.
+// Web tokens: `valid:<sub>`. AI tokens: `ai|<sub>|<client>|<scope with + for space>|<client_name with + for space, optional>`;
+// the client_name claim names nothing (US-KI-07, issue 3397).
 const reviewer: TokenVerifier = async (token) => {
   const [kind, sub] = token.split(":");
   return kind === "valid"
@@ -34,7 +35,7 @@ const aiVerifier: TokenVerifier = async (token) => {
         email_verified: true,
         azp: client,
         scope: scope?.replace(/\+/g, " "),
-        // The optional fifth segment is the `client_name` claim; without it the token has no such claim (US-KI-07).
+        // The optional fifth segment is a `client_name` claim: no token names a connection (US-KI-07, issue 3397).
         client_name: declared?.replace(/\+/g, " "),
       }
     : null;
@@ -192,13 +193,13 @@ describe("US-KI-07 connect and manage", () => {
   });
 });
 
-describe("US-KI-07 the declared client name (issue 3397)", () => {
-  const session = (name?: string, scope = "pflanzen:read") =>
-    call(ai(subD, scope, CLIENT, name), "GET", "/mcp/session");
+describe("US-KI-07 the name of a connection is the one the client states (issue 3397)", () => {
+  const session = (claim?: string, scope = "pflanzen:read") =>
+    call(ai(subD, scope, CLIENT, claim), "GET", "/mcp/session");
   const shownName = async () => (await list(subD))[0].clientName;
-  // Writes the row as a connection made before issue 3397 holds it: the client id as its name. The owner role is
-  // under the tenant rule, so the write runs in the account's context.
-  const legacyName = async (sub: string, name: string) => {
+  // Writes the name a connection holds: a client id (as connections made before issue 3397 hold it) or a name the client
+  // stated. The owner role is under the tenant rule, so the write runs in the account's context.
+  const storeName = async (sub: string, name: string) => {
     const id = (await admin.query("select id from account where subject = $1", [sub])).rows[0][
       "id"
     ];
@@ -207,42 +208,25 @@ describe("US-KI-07 the declared client name (issue 3397)", () => {
     );
   };
 
-  it("US-KI-07 a client that declares a name is listed and greeted by that name", async () => {
+  it("US-KI-07 a token's client_name claim names nothing: the connection stays unnamed", async () => {
     const r = await session("Claude Code");
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ client: "Claude Code", rights: "read" });
-    expect((await list(subD))[0]).toMatchObject({ clientId: CLIENT, clientName: "Claude Code" });
+    expect(r.body).toMatchObject({ client: UNNAMED, rights: "read" });
+    expect((await list(subD))[0]).toMatchObject({ clientId: CLIENT, clientName: UNNAMED });
   });
 
-  it("US-KI-07 a later call with another declared name renames the connection and keeps its rights", async () => {
+  it("US-KI-07 a stored name is kept, and no token claim renames it", async () => {
+    await storeName(subD, "Claude Code");
     const r = await session("Claude Desktop");
-    expect(r.body).toMatchObject({ client: "Claude Desktop", rights: "read" });
+    expect(r.body).toMatchObject({ client: "Claude Code", rights: "read" });
     expect(await list(subD)).toHaveLength(1);
-    expect(await shownName()).toBe("Claude Desktop");
-  });
-
-  it("US-KI-07 a later call that declares no name keeps the name it has", async () => {
-    expect((await session()).body).toMatchObject({ client: "Claude Desktop" });
-    expect(await shownName()).toBe("Claude Desktop");
-  });
-
-  it("US-KI-07 a UUID offered as the name never replaces a real name", async () => {
-    const r = await session("6f1c2b8e-7d4a-4b3e-9c1f-0a2b3c4d5e6f");
-    expect(r.body).toMatchObject({ client: "Claude Desktop" });
-    expect(await shownName()).toBe("Claude Desktop");
-  });
-
-  it("US-KI-07 a connection that still holds the client id shows the unnamed text, and the next declared name renames it", async () => {
-    await legacyName(subD, CLIENT);
-    expect((await session()).body).toMatchObject({ client: UNNAMED });
-    expect(await shownName()).toBe(UNNAMED);
-    expect((await session("Claude Code")).body).toMatchObject({ client: "Claude Code" });
     expect(await shownName()).toBe("Claude Code");
   });
 
-  it("US-KI-07 a declared name is cut to 100 characters", async () => {
-    const r = await session("ä".repeat(120));
-    expect(Array.from(r.body["client"] as string)).toHaveLength(100);
+  it("US-KI-07 a connection that still holds the client id shows the unnamed text, never the id", async () => {
+    await storeName(subD, CLIENT);
+    expect((await session()).body).toMatchObject({ client: UNNAMED });
+    expect(await shownName()).toBe(UNNAMED);
   });
 });
 

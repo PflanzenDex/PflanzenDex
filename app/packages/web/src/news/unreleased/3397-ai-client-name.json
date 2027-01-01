@@ -1,6 +1,6 @@
 {
   "title": "KI-Clients mit Namen",
-  "line": "Verbundene KI-Clients zeigen ihren Namen; ohne Namen heißen sie „Unbenannter KI-Client“.",
+  "line": "Verbundene KI-Clients zeigen den Namen, den sie selbst nennen; bis dahin heißen sie „Unbenannter KI-Client“.",
   "area": "Konto",
   "kind": "fix"
 }

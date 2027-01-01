@@ -15,6 +15,9 @@ let admin: Pool;
 const subA = `mcp-${randomUUID()}`;
 const subB = `mcp-${randomUUID()}`;
 const subU = `mcp-unknown-${randomUUID()}`;
+const subN = `mcp-name-${randomUUID()}`; // states its name by a legacy initialize (US-KI-07, issue 3397)
+const subM = `mcp-modern-${randomUUID()}`; // states its name in _meta of a modern call (US-KI-07, issue 3397)
+const subH = `mcp-hostile-${randomUUID()}`; // states hostile names (US-KI-07, issue 3397)
 const RESOURCE = "https://pflanzendex.example/api/mcp";
 const METADATA = "https://pflanzendex.example/api/.well-known/oauth-protected-resource";
 const CLIENT = "https://claude.ai/oauth/mcp-oauth-client-metadata";
@@ -110,7 +113,7 @@ beforeAll(async () => {
   await rest(ai(subU, "pflanzen:read"), "GET", "/mcp/session");
 });
 afterAll(async () => {
-  const subs = [[subA, subB, subU]];
+  const subs = [[subA, subB, subU, subN, subM, subH]];
   await admin.query(
     "delete from specimen where account_id in (select id from account where subject = any($1))",
     subs,
@@ -190,7 +193,6 @@ describe("US-KI-07 FR-KI-06 the protocol", () => {
     const r = await rpc(ai(subA, "pflanzen:draft"), "initialize", {
       protocolVersion: "2025-06-18",
       capabilities: {},
-      clientInfo: { name: "test", version: "1" },
     });
     expect(r.status).toBe(200);
     expect(r.body["result"]).toMatchObject({
@@ -327,6 +329,100 @@ describe("US-KI-07 FR-KI-06 the protocol", () => {
       expect(r.body["error"]).toMatchObject({ code: -32602, message: `Unknown tool: ${name}` });
     }
     expect(await logged()).toBe(before);
+  });
+});
+
+describe("US-KI-07 the name a client states over MCP (clientInfo, issue 3397)", () => {
+  const modernMeta = (clientInfo?: unknown) => ({
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {},
+    ...(clientInfo === undefined ? {} : { "io.modelcontextprotocol/clientInfo": clientInfo }),
+  });
+  const modernSession = (token: string, clientInfo?: unknown) =>
+    post(
+      token,
+      {
+        jsonrpc: "2.0",
+        id: nextId++,
+        method: "tools/call",
+        params: { name: "get_session", arguments: {}, _meta: modernMeta(clientInfo) },
+      },
+      {
+        "mcp-protocol-version": "2026-07-28",
+        "mcp-method": "tools/call",
+        "mcp-name": "get_session",
+      },
+    );
+  const initialize = (token: string, clientInfo: Json) =>
+    rpc(token, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo });
+  const shownName = async (sub: string) =>
+    ((await rest(web(sub), "GET", "/ai/connections")).body["connections"] as Json[])[0]?.[
+      "clientName"
+    ];
+
+  beforeAll(async () => {
+    for (const sub of [subN, subM, subH]) await rest(web(sub), "GET", "/account");
+  });
+
+  it("US-KI-07 a legacy initialize states its clientInfo: the connection takes the title, and get_session shows it", async () => {
+    const r = await initialize(ai(subN, "pflanzen:draft"), {
+      name: "claude-code",
+      title: "Claude Code (pflanzendex)",
+      version: "1",
+    });
+    expect(r.status).toBe(200);
+    expect(await shownName(subN)).toBe("Claude Code (pflanzendex)");
+    const session = await tool(ai(subN, "pflanzen:draft"), "get_session");
+    expect(session.result["structuredContent"]).toEqual({
+      client: "Claude Code (pflanzendex)",
+      rights: "drafts",
+    });
+  });
+
+  it("US-KI-07 without a usable title the name is taken; a later legacy call that states no clientInfo keeps it", async () => {
+    await initialize(ai(subN, "pflanzen:draft"), {
+      name: "Claude Desktop",
+      title: 42,
+      version: "1",
+    });
+    expect(await shownName(subN)).toBe("Claude Desktop");
+    await initialize(ai(subN, "pflanzen:draft"), { name: "0b9f7e3a-4c2d-4e8f-9a1b-2c3d4e5f6a7b" });
+    expect(await shownName(subN)).toBe("Claude Desktop");
+    await rpc(ai(subN, "pflanzen:draft"), "ping", { clientInfo: { name: "Ignored" } });
+    expect(await shownName(subN)).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a modern tool call states its clientInfo in _meta and names the connection", async () => {
+    const r = await modernSession(ai(subM, "pflanzen:draft"), {
+      title: "Claude Desktop",
+      name: "claude-desktop",
+    });
+    expect(r.body["result"]).toMatchObject({
+      resultType: "complete",
+      isError: false,
+      structuredContent: { client: "Claude Desktop", rights: "drafts" },
+    });
+    expect(await shownName(subM)).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 a call without clientInfo, or with one that is no usable name, keeps the known name", async () => {
+    await modernSession(ai(subM, "pflanzen:draft"));
+    await modernSession(ai(subM, "pflanzen:draft"), {
+      title: "0b9f7e3a-4c2d-4e8f-9a1b-2c3d4e5f6a7b",
+      name: "   ",
+    });
+    await modernSession(ai(subM, "pflanzen:draft"), "Claude Code");
+    expect(await shownName(subM)).toBe("Claude Desktop");
+  });
+
+  it("US-KI-07 hostile stated names are sanitized: bidi controls and line breaks go, at most 100 characters stay", async () => {
+    await initialize(ai(subH, "pflanzen:draft"), {
+      title: "\u202Eevil\u202C\n\tClaude",
+      version: "1",
+    });
+    expect(await shownName(subH)).toBe("evil Claude");
+    await initialize(ai(subH, "pflanzen:draft"), { title: "ä".repeat(120), version: "1" });
+    expect(Array.from((await shownName(subH)) as string)).toHaveLength(100);
   });
 });
 
