@@ -50,8 +50,6 @@ const readsOnce = () => {
 };
 const click = (name: string) => userEvent.click(button(name));
 const below = () => document.querySelector('[data-level="1"] h2')?.textContent;
-/** The result line: a scientific name stands in italics, so the sentence is read as a whole. */
-const line = () => document.querySelector("[data-decision-line]")?.textContent ?? "";
 /** The answer of a write that failed. */
 const failure = () =>
   new Response(JSON.stringify({ error: { code: "system.unexpected" } }), { status: 500 });
@@ -198,14 +196,12 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     await waitFor(() => expect(server.posts.map((p) => p.species)).toEqual(["Art 01", "Art 02"]));
   });
 
-  it("US-ENT-12 · US-QS-03 'Später' is sent as later with an Idempotency-Key, and offers no 'Rückgängig'", async () => {
+  it("US-ENT-12 · US-QS-03 'Später' is sent as later with an Idempotency-Key", async () => {
     const { server } = await open();
     await click("Später");
     await waitFor(() => expect(server.posts).toHaveLength(1));
     expect(server.posts[0]).toMatchObject({ species: "Art 01", decision: "later" });
     expect(server.posts[0]?.key).toBeTruthy();
-    await waitFor(() => expect(line()).toBe("Art 01 übersprungen"));
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
   });
 
   it("US-ENT-12 a second tap during the flight decides once", async () => {
@@ -217,16 +213,14 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     expect(server.posts[0]?.species).toBe("Art 01");
   });
 
-  it("US-ENT-12 a failed write brings its card back to the front under a refusal card, and ends its result line (P-10)", async () => {
+  it("US-ENT-12 a failed write brings its card back to the front under a refusal card (P-10)", async () => {
     const wait = slow();
     const { server } = await open(4, { decide: () => wait.promise });
     await click("Wünschen");
     await front("Art 02");
-    expect(line()).toContain("Art 01 auf der Wunschliste");
     wait.end(failure());
     expect((await alert()).textContent).toBe(errorText("system.unexpected"));
     expect((await covered("Art 01")).closest("[inert]")).not.toBeNull();
-    expect(line()).not.toContain("Art 01");
     expect(below()).toBe("Art 02");
     // "Weiter" alone: nothing decides about the covered card.
     for (const gone of ["Wünschen", "Kein Interesse", "Später"])
@@ -283,31 +277,7 @@ describe("US-ENT-12 a decision moves on at once and is written behind", () => {
     expect(await screen.findByText(errorText("discover.not_suggested"))).toBeTruthy();
     expect(await covered("Art 02")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Art 01", hidden: true })).toBeNull();
-    expect(line()).not.toContain("Art 01");
     await waitFor(() => expect(server.reads).toHaveLength(2));
-  });
-
-  it("US-ENT-12 'saved: false' offers no 'Rückgängig'", async () => {
-    const { server } = await open(4, {
-      decide: () => response(200, { decision: "yes", saved: false }),
-    });
-    await click("Wünschen");
-    await front("Art 02");
-    await waitFor(() => expect(server.reads).toHaveLength(2));
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
-  });
-
-  it("US-ENT-04 · US-ENT-12 'Rückgängig' goes behind the write it takes back, and the card is on top again", async () => {
-    const wait = slow();
-    const { server } = await open(4, { decide: () => wait.promise });
-    await click("Wünschen");
-    await front("Art 02");
-    await click("Rückgängig");
-    expect(server.undos).toEqual([]);
-    wait.end(new Response(JSON.stringify({ decision: "yes", saved: true })));
-    await waitFor(() => expect(server.undos).toEqual(["Art 01"]));
-    expect(await front("Art 01")).toBeTruthy();
-    expect(below()).toBe("Art 02");
   });
 
   it("US-ENT-12 a write ends although the view is gone, and its refusal is there when the view comes back", async () => {

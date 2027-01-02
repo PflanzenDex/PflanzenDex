@@ -49,7 +49,6 @@ const card = () => screen.getByRole("article");
 const next = (name: string) => screen.findByRole("heading", { name });
 const button = (name: string) => screen.getByRole("button", { name });
 const click = (name: string) => userEvent.click(button(name));
-const back = () => screen.findByRole("button", { name: "Rückgängig" });
 const nothingLeft = () => screen.findByRole("heading", { name: /Keine neuen Vorschläge/ });
 
 /** The address of the router, so a test sees where "Mehr" leads (US-QS-32). */
@@ -114,8 +113,7 @@ describe("US-ENT-01 suggestions as a card", () => {
     ]);
     const c = within(card());
     expect(c.getByText("Deutscher Name unbekannt")).toBeTruthy();
-    expect(c.getByText("Lichtzone unbekannt")).toBeTruthy();
-    expect(c.getByText("Schwierigkeit unbekannt")).toBeTruthy();
+    expect(c.getByText("Lichtzone und Schwierigkeit unbekannt")).toBeTruthy();
     expect(c.queryByRole("link")).toBeNull();
   });
 
@@ -272,60 +270,5 @@ describe("US-ENT-01 the card flies off for a decision, the keyboard decides with
     await userEvent.keyboard("{Enter}");
     expect(await next("Ficus lyrata")).toBeTruthy();
     await waitFor(() => expect(server.posts.map((p) => p.decision)).toEqual(["yes"]));
-  });
-});
-
-describe("US-ENT-04 Rückgängig takes the last decision back", () => {
-  it("US-ENT-04 Rückgängig takes the Wünschen back on the server and the card returns to the front", async () => {
-    const { server } = await open();
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
-    await click("Wünschen");
-    await next("Ficus lyrata");
-    await userEvent.click(await back());
-    expect(await next("Aspidistra elatior")).toBeTruthy();
-    expect(server.undos).toEqual(["Aspidistra elatior"]);
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
-  });
-
-  it("US-ENT-04 with no card left Rückgängig brings the last card back", async () => {
-    await open([suggestion("Aspidistra elatior")]);
-    await click("Wünschen");
-    await nothingLeft();
-    await userEvent.click(await back());
-    expect(await next("Aspidistra elatior")).toBeTruthy();
-    expect(screen.queryByText(/Keine neuen Vorschläge/)).toBeNull();
-  });
-
-  it("US-ENT-04 only the last decision can be taken back: after a Später the button is gone", async () => {
-    await open(three());
-    await click("Wünschen");
-    await next("Ficus lyrata");
-    await click("Später");
-    await next("Aloe vera");
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).toBeNull();
-  });
-
-  it("US-ENT-04 a refused undo keeps the card and the line, and shows the reason with the next step (P-10)", async () => {
-    // A failure a second try can pass; a final refusal ends the line (issue 3248, deck-view.result.test.tsx).
-    const { server } = await open(two(), { undo: () => refusal(500, "system.unexpected") });
-    await click("Wünschen");
-    await next("Ficus lyrata");
-    await userEvent.click(await back());
-    expect((await screen.findByRole("alert")).textContent).toBe(ERROR_TEXTS["system.unexpected"]);
-    expect(screen.getByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
-    // Only a success ends the result line: after a refusal the keeper can try again within the 8 s.
-    expect(screen.queryByRole("button", { name: "Rückgängig" })).not.toBeNull();
-    expect(server.undos).toHaveLength(1);
-  });
-
-  it("US-ENT-04 Rückgängig is reachable by keyboard, and the focus goes to the card it brings back (NFR-13, SC 2.4.3)", async () => {
-    await open();
-    await click("Wünschen");
-    await next("Ficus lyrata");
-    const undo = await back();
-    undo.focus();
-    await userEvent.keyboard("{Enter}");
-    const title = await next("Aspidistra elatior");
-    await waitFor(() => expect(document.activeElement).toBe(title));
   });
 });

@@ -15,6 +15,7 @@ import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
+import { TIGHT_NAME } from "@/shared/patterns/elements/swipe-card/use-fit-screen";
 import { MODE_TEXT, TYPE_TEXT } from "../../../parts/offer-form/health-text";
 import table from "../../../swap.de.json";
 import { cardTitle } from "../match-deck/deck-state";
@@ -34,9 +35,8 @@ function reasonOf(card: Card): string | null {
 /**
  * The catalog picture with its credit directly under it (US-QS-32, SG-PHOTO-01 to SG-PHOTO-03): a link to its Wikipedia
  * page, never a copy (P-05); without a picture the drawn placeholder stands in, never an emoji. The box is the full width of
- * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777). On a short phone window the
- * box is lower (US-QS-15, issue 3072): at 360 x 640 both names, one of them on two lines, the friend, the reason and two facts
- * stand above the decision row.
+ * the card (issue 2421) and keeps its 4:3 shape: the card is as high as its content (issue 2777). On a phone where the page
+ * would scroll, the deck makes the box smaller (US-TAU-01, issue 3316, `useFitScreen`).
  */
 function Picture({ c }: { c: Card }) {
   const shown = c.imageUrl !== null;
@@ -44,7 +44,6 @@ function Picture({ c }: { c: Card }) {
     <CardPicture
       src={c.imageUrl}
       alt={t("card.imageAlt", { species: cardTitle(c) })}
-      shortReserve="34rem"
       credit={
         c.imageSourceUrl !== null || shown ? (
           <PictureSource
@@ -74,12 +73,16 @@ function CardName({ c, title }: { c: Card; title: string }) {
         <h2
           id="match-title"
           tabIndex={-1}
-          className="m-0 hyphens-auto text-base font-semibold focus:outline-none"
+          className={cn("m-0 hyphens-auto text-base font-semibold focus:outline-none", TIGHT_NAME)}
         >
           {c.speciesLatin ? speciesLines(c.speciesLatin, c.speciesGerman).title : title}
         </h2>
-        <ScientificLine scientific={c.speciesLatin} german={c.speciesGerman} />
-        <p className="m-0 text-sm">
+        <ScientificLine
+          scientific={c.speciesLatin}
+          german={c.speciesGerman}
+          className={TIGHT_NAME}
+        />
+        <p className={cn("m-0 text-sm", TIGHT_NAME)}>
           {t("card.byline", { name: c.ownerName ?? t("card.ownerFallback") })}
         </p>
         {reason !== null && (

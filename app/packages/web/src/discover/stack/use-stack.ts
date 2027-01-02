@@ -10,7 +10,7 @@ import {
 } from "@/shared/data";
 import { saveDeckCards } from "@/shared/platform/browser/deck-position";
 import { readDeckCards } from "@/shared/platform/browser/deck-position.cards";
-import { decideSuggestion, loadStack, undoSuggestionDecision } from "../discover-page/discover-api";
+import { decideSuggestion, loadStack } from "../discover-page/discover-api";
 import { forgetElsewhere, stackFor, stackKey } from "./stack-cache";
 import type { StackState } from "./stack-types";
 import { createStackStore, type StackIo, type StackStore } from "./stack-store";
@@ -46,10 +46,6 @@ function stackIo(source: StackSource, client: QueryClient, own: () => StackStore
     write: (species, decision) =>
       runRepeat(entityKey("species", species, `decide:${decision}`), (key) =>
         signedIn(token, (t) => decideSuggestion(api, t, { species, decision }, { key })),
-      ),
-    takeBack: (species) =>
-      runRepeat(entityKey("species", species, "undo"), (key) =>
-        signedIn(token, (t) => undoSuggestionDecision(api, t, species, { key })),
       ),
     alive: () => client.getQueryData(stackKey(account, zone)) === own(),
     ...(kept === null ? {} : { keep: (cards) => saveDeckCards(kept, todayLocal(), cards) }),

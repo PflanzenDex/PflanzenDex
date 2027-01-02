@@ -20,18 +20,12 @@ const GAP = 8;
 
 /** The smallest width of the picture of a card, which stays a 4:3 box (SG-PHOTO-01, the floor of the one-screen gate). */
 const PICTURE_WIDTH = 120;
-/** The first window height that is not short: from here on the picture is the full width of its card (issue 3072). */
-const TALL_WINDOW = 780;
 
 /**
- * The front of a card on a short phone window, at the top of the page (US-QS-15, issue 3072): every name and the facts end above
- * the pinned decision row without a scroll, and the picture is still a 4:3 box at least 120 px wide, never a strip.
+ * The front of a card on a phone, at the top of the page (US-QS-15, US-ENT-01, US-TAU-01): every name and the facts end above
+ * the decision row without a scroll, and the picture is still a 4:3 box at least 120 px wide, never a strip.
  */
 export function judgeCardAboveRow(card: Element, row: Element): void {
-  check(
-    window.innerHeight < TALL_WINDOW,
-    `the story runs in a window lower than ${TALL_WINDOW} px: it is ${window.innerHeight} px high`,
-  );
   const rowTop = boxOf(row).top;
   must(card.querySelector("h2"), "the name of the card");
   for (const part of Array.from(card.querySelectorAll("h2, h2 ~ p, ul"))) {
@@ -61,6 +55,45 @@ export function judgeRowUnderCard(card: Element, row: Element, when: string): vo
   check(
     Math.abs(gap - CARD_GAP) <= TOLERANCE,
     `${CARD_GAP} px lie between the card and the decision row ${when}: ${gap} px do`,
+  );
+}
+
+/** The page does not scroll: nothing of it stands below the window (US-ENT-01, US-TAU-01, issue 3316). */
+export function judgeNoScroll(when: string): void {
+  const over = document.documentElement.scrollHeight - window.innerHeight;
+  check(
+    over <= TOLERANCE,
+    `the page does not scroll ${when}: it is ${over} px higher than the window of ${window.innerHeight} px`,
+  );
+}
+
+/** The top of a card is taken by its own grip for a drag (`SwipeCard`), which is part of the card. */
+const ownGrip = (card: Element, hit: Element) =>
+  hit.matches("[data-grip]") && (hit.parentElement?.contains(card) ?? false);
+
+/** Nothing lies over the card: near its top, at its middle and near its foot the card itself is on top (issue 3316). */
+export function judgeNothingOverCard(card: Element, when: string): void {
+  const box = boxOf(card);
+  const x = (box.left + box.right) / 2;
+  for (const y of [box.top + 8, (box.top + box.bottom) / 2, box.bottom - 8]) {
+    const hit = document.elementFromPoint(x, y);
+    check(
+      hit !== null && (card.contains(hit) || ownGrip(card, hit)),
+      `nothing lies over the card ${when}: at ${x} / ${y} px another element is on top: ${hit?.outerHTML.slice(0, 160) ?? "none"}`,
+    );
+  }
+}
+
+/**
+ * A story that names its width must run at it: the page frame (`data-page-frame`) has the width of the phone, whatever the window
+ * is (the conformance opens every story in a window of 360 px), so a story that forgot its width would pass a measure at the
+ * wrong size.
+ */
+export function judgeFrameWidth(canvas: HTMLElement, width: number): void {
+  const box = boxOf(must(canvas.querySelector("[data-page-frame]"), "the page frame"));
+  check(
+    Math.abs(box.right - box.left - width) <= TOLERANCE,
+    `the story runs at ${width} px wide, the page frame is ${box.right - box.left} px wide`,
   );
 }
 

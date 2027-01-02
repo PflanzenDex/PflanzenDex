@@ -39,8 +39,7 @@ export const MatchDeck: Story = {
 // The deck is writing an answer.
 export const Writing: Story = { args: { disabled: true } };
 
-// A card that decides nothing has one button, and the row keeps its height: the summary card of "Entdecken" (US-ENT-12) and
-// the refusal card of both decks (US-TAU-06).
+// A card that decides nothing has one button, and the row keeps its height: the refusal card of both decks (US-TAU-06).
 export const OneButton: Story = {
   args: { yes: { label: "Weiter", onClick: nothing }, no: undefined, later: undefined },
 };

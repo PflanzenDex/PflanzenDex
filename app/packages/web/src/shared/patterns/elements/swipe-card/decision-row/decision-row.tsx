@@ -45,8 +45,8 @@ function DecisionButton(props: {
  * 17-discover, SG-LIST-02): it sticks on the bar's real height, and its own bottom padding carries the focus ring room, so
  * no card shows in the gap between the row and the bar (issue 2777).
  *
- * A card that decides nothing, the summary card of "Entdecken" (US-ENT-12) and the refusal card of both decks (`RefusalCard`),
- * has one button: `no` and `later` are left out and the row keeps its height.
+ * A card that decides nothing, the refusal card of both decks (`RefusalCard`), has one button: `no` and `later` are left out
+ * and the row keeps its height.
  */
 export function DecisionRow(props: {
   yes: Decide;

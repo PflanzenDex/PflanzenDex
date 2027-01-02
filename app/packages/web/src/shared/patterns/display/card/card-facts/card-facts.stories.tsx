@@ -36,13 +36,13 @@ export const Easy: Story = { args: { lightZone: 3, difficulty: 1 } };
 
 export const Hard: Story = { args: { lightZone: 4, difficulty: 3 } };
 
-// An unknown value says "unbekannt" and shows no star and no number (P-08).
+// An unknown value says "unbekannt" and shows no star and no number (P-08). Both unknown facts are one chip.
 export const Unknown: Story = {
   args: { lightZone: null, difficulty: null },
   play: async ({ canvasElement }) => {
-    const text = canvasElement.textContent ?? "";
-    check(text.includes("Lichtzone unbekannt"), "an unknown light zone says so");
-    check(text.includes("Schwierigkeit unbekannt"), "an unknown difficulty says so");
+    const facts = Array.from(canvasElement.querySelectorAll("li"), (li) => li.textContent);
+    check(facts.length === 1, "both unknown facts are one chip");
+    check(facts[0] === "Lichtzone und Schwierigkeit unbekannt", "the chip names both facts");
     check(
       canvasElement.querySelector("svg.lucide-star") === null,
       "an unknown value shows no star",
@@ -50,7 +50,7 @@ export const Unknown: Story = {
   },
 };
 
-// Both facts wrap inside a narrow card instead of widening it (SG-TYPE-04).
+// The chip wraps inside a narrow card instead of widening it (SG-TYPE-04).
 export const NarrowWraps: Story = {
   args: { lightZone: null, difficulty: null },
   decorators: [

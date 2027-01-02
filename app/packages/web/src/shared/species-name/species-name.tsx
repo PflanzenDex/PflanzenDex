@@ -157,12 +157,17 @@ export function SpeciesName(props: SpeciesNameProps) {
 
 /**
  * The scientific name on a line of its own below a page title that is the German name (SG-TYPE-08, issue 2175): a profile,
- * the page of a card. Nothing where the title is the scientific name already, or where the catalog has none.
+ * the page of a card. Nothing where the title is the scientific name already, or where the catalog has none. `className`
+ * is for a swipe card, where a long name ends with "…" when the page would else scroll.
  */
-export function ScientificLine(props: { scientific: string | null; german: string | null }) {
+export function ScientificLine(props: {
+  scientific: string | null;
+  german: string | null;
+  className?: string;
+}) {
   const { scientific, german } = props;
   if (scientific === null || germanNameOf(scientific, german) === null) return null;
-  return <p className={cn("m-0 text-sm italic", SCIENTIFIC)}>{scientific}</p>;
+  return <p className={cn("m-0 text-sm italic", SCIENTIFIC, props.className)}>{scientific}</p>;
 }
 
 /**

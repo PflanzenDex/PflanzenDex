@@ -9,6 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { TIGHT_CARD, TIGHT_NAME } from "@/shared/patterns/elements/swipe-card/use-fit-screen";
 import { PictureSource } from "@/pokedex";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
 import table from "../discover.de.json";
@@ -19,8 +20,8 @@ const t = texts(table);
 /**
  * The picture with its credit directly under it (US-QS-32, SG-PHOTO-03): the image is a link to its source, not a copy
  * (P-05); without a picture the drawn placeholder of the family stands in (SG-PHOTO-02), never an emoji, and nothing is
- * credited. The credit of the text is on the page of "Mehr". On a short phone window the box is lower (US-QS-15, issue 3072):
- * at 360 x 640 both names, one of them on two lines, and two rows of facts stand above the decision row.
+ * credited. The credit of the text is on the page of "Mehr". Where the stack would not fit a phone window, the box gets
+ * smaller first (US-ENT-01, `useFitScreen`).
  */
 function Picture({ s }: { s: Suggestion }) {
   const shown = s.imageUrl !== null;
@@ -28,7 +29,6 @@ function Picture({ s }: { s: Suggestion }) {
     <CardPicture
       src={s.imageUrl}
       alt={t("card.imageAlt", { species: s.species })}
-      shortReserve="34rem"
       overlay={
         s.exploration ? (
           <Badge className="max-w-full whitespace-normal">{t("card.exploration")}</Badge>
@@ -55,15 +55,16 @@ function Picture({ s }: { s: Suggestion }) {
  * attributes of DM-ENT-01, the sources and the reasons are on the page that "Mehr" pushes (`/discover/card/<species>`, US-QS-32). The gesture and its stamps are the
  * shared `SwipeCard` around it; the buttons stay the way without a gesture (NFR-13). No percentage and no "match"
  * (FR-ENT-06). Its heading id is made per card (`useId`), so the next card can be rendered underneath without a duplicate id
- * on the page. The card never scrolls (US-QS-15) and takes the height its content needs: the page scrolls as one view.
+ * on the page. The card never scrolls (US-QS-15) and takes the height its content needs; in the stack on a phone the fit
+ * shrinks the picture and then cuts long names, so the page does not scroll (US-ENT-01).
  */
 export function SuggestionCard(props: {
   suggestion: Suggestion;
   /** The name heading, so the view can move the focus to this card (SC 2.4.3). */
   titleRef?: Ref<HTMLHeadingElement>;
   /**
-   * The card keeps the least height of its picture and text (`min-h-[15.5rem]`, the default); the page scrolls as one view,
-   * so the card never takes a share of a frame: its chips and its text always lie inside it (US-QS-32, SG-TYPE-04).
+   * The card keeps the least height of its picture and text (`min-h-[15.5rem]`, the default); it never takes a share of a
+   * frame: its chips and its text always lie inside it (US-QS-32, SG-TYPE-04).
    */
   fill?: boolean;
   /**
@@ -84,7 +85,7 @@ export function SuggestionCard(props: {
         "mx-auto w-full min-w-0 max-w-md touch-pan-y break-words",
         "rounded-card border border-border bg-card p-3 text-card-foreground",
         // The content sets the height: no size container, so the chips and the text lie inside the card (issue F2, 360 x 640).
-        fill ? "min-h-[15.5rem] flex-none" : "flex-none",
+        fill ? cn("min-h-[15.5rem] flex-none", TIGHT_CARD) : "flex-none",
       )}
     >
       <Stack dense>
@@ -96,11 +97,13 @@ export function SuggestionCard(props: {
               id={titleId}
               ref={props.titleRef}
               tabIndex={-1}
-              className="m-0 scroll-mb-24 text-base font-semibold"
+              className={cn("m-0 scroll-mb-24 text-base font-semibold", TIGHT_NAME)}
             >
               {names.title}
             </h2>
-            <p className="m-0 text-base">{names.meta ?? t("card.germanNameUnknown")}</p>
+            <p className={cn("m-0 text-base", TIGHT_NAME)}>
+              {names.meta ?? t("card.germanNameUnknown")}
+            </p>
           </div>
           {props.preview ? (
             <MoreButton name={s.species} />

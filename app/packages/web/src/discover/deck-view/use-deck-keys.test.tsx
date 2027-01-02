@@ -9,6 +9,8 @@ import { offlineReason } from "@/shared/ui/button.network-gate";
 import {
   API,
   cardsNamed,
+  refusal,
+  slow,
   stackServer,
   token,
   type ServerOverrides,
@@ -56,7 +58,7 @@ describe("US-ENT-10 the stack hides the cards below the top card", () => {
   });
 });
 
-describe("US-ENT-10 the arrow keys and Backspace decide while the stack has the focus", () => {
+describe("US-ENT-10 the arrow keys decide while the stack has the focus", () => {
   it("US-ENT-10 right is Yes, written through discover.decide, and the next card comes up", async () => {
     const { server } = await open();
     key(front(), "ArrowRight");
@@ -81,36 +83,6 @@ describe("US-ENT-10 the arrow keys and Backspace decide while the stack has the 
     await next("Art 03");
     await waitFor(() => expect(server.posts).toHaveLength(2));
     expect(server.posts.map((p) => p.decision)).toEqual(["later", "later"]);
-  });
-
-  it("US-ENT-10 Backspace is Rückgängig where the button is offered, through discover.undo", async () => {
-    const { server } = await open();
-    key(front(), "Backspace");
-    expect(server.undos).toEqual([]);
-    key(front(), "ArrowRight");
-    await screen.findByRole("button", { name: "Rückgängig" });
-    key(front("Art 02"), "Backspace");
-    await next("Art 01");
-    await waitFor(() => expect(server.undos).toEqual(["Art 01"]));
-  });
-
-  it("US-ENT-10 · US-ENT-12 after a Später there is nothing for Backspace to take back", async () => {
-    const { server } = await open();
-    key(front(), "ArrowUp");
-    await next("Art 02");
-    key(front("Art 02"), "Backspace");
-    await pastTheStamp();
-    expect(server.undos).toEqual([]);
-    expect(front("Art 02")).toBeTruthy();
-  });
-
-  it("US-ENT-10 Backspace takes the last decision back where no card is left too", async () => {
-    const { server } = await open(1);
-    key(front(), "ArrowLeft");
-    const empty = await screen.findByRole("heading", { name: /Keine neuen Vorschläge/ });
-    key(empty, "Backspace");
-    await next("Art 01");
-    await waitFor(() => expect(server.undos).toEqual(["Art 01"]));
   });
 
   it("US-ENT-10 the keys never act in a text field, with a modifier or outside the stack", async () => {
@@ -145,8 +117,9 @@ describe("US-ENT-10 the keys of the stack are listed in the shortcut overview of
     const { rendered } = await open();
     render(<ShortcutOverview open onOpenChange={() => undefined} rows={[]} off={false} />);
     expect(await screen.findByRole("heading", { name: "In dieser Ansicht" })).toBeTruthy();
-    for (const keys of ["Pfeil rechts", "Pfeil links", "Pfeil hoch oder runter", "Rücktaste"])
+    for (const keys of ["Pfeil rechts", "Pfeil links", "Pfeil hoch oder runter"])
       expect(screen.getByText(keys)).toBeTruthy();
+    expect(screen.queryByText("Rücktaste")).toBeNull();
     rendered.unmount();
     await waitFor(() =>
       expect(screen.queryByRole("heading", { name: "In dieser Ansicht" })).toBeNull(),
@@ -154,23 +127,11 @@ describe("US-ENT-10 the keys of the stack are listed in the shortcut overview of
   });
 });
 
-describe("US-ENT-10 a screen reader hears the result of each decision", () => {
-  it("US-ENT-10 Wünschen and Rückgängig are told in the polite live region of the app (US-QS-10)", async () => {
-    stackServer(cardsNamed(3));
-    const { container } = render(<AnnouncerProvider>{view}</AnnouncerProvider>);
-    await screen.findByRole("heading", { name: "Art 01" });
-    const region = () => container.querySelector("[aria-live='polite'].sr-only")?.textContent;
-    key(front(), "ArrowRight");
-    await waitFor(() => expect(region()).toBe("Art 01 auf der Wunschliste"));
-    key(await next("Art 02"), "Backspace");
-    await waitFor(() => expect(region()).toBe("Rückgängig: die Karte liegt wieder oben."));
-  });
-});
-
-describe("US-ENT-10 Rückgängig brings the card back from the side it left", () => {
-  it("US-ENT-10 after a Kein Interesse the card taken back comes in from the left", async () => {
+describe("US-ENT-10 a refused write brings the card back from the side it left", () => {
+  it("US-ENT-10 after a Kein Interesse that is refused the card comes back in from the left", async () => {
     const before = window.matchMedia;
-    await open();
+    const wait = slow();
+    await open(3, { decide: () => wait.promise });
     window.matchMedia = ((query: string) => ({
       matches: false,
       media: query,
@@ -183,9 +144,11 @@ describe("US-ENT-10 Rückgängig brings the card back from the side it left", ()
     })) as unknown as typeof window.matchMedia;
     try {
       key(front(), "ArrowLeft");
-      await screen.findByRole("button", { name: "Rückgängig" });
-      key(front("Art 02"), "Backspace");
-      const back = await next("Art 01");
+      await next("Art 02");
+      await act(async () => wait.end(await refusal(503, "system.unexpected")));
+      // The card is back under the refusal card, which hides it from assistive technology.
+      await screen.findByRole("alert");
+      const back = screen.getByRole("heading", { name: "Art 01", hidden: true });
       const layer = back.closest("article")?.parentElement as HTMLElement;
       expect(parseFloat(layer.style.getPropertyValue("--swipe-x"))).toBeLessThan(0);
     } finally {

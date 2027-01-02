@@ -118,8 +118,7 @@ describe("US-QS-32 the front of the card shows at most two facts: the light zone
 
   it("US-QS-32 · P-08 an unknown light zone and difficulty say 'unbekannt'", () => {
     show(suggestion({ lightZone: null, difficulty: null }));
-    expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
-    expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
+    expect(screen.getByText("Lichtzone und Schwierigkeit unbekannt")).toBeTruthy();
   });
 
   it("US-QS-32 the summary, the attributes, the sources and the reasons are not on the front", () => {
@@ -418,17 +417,15 @@ describe("US-ENT-01 every card has element ids of its own (axe duplicate-id)", (
   });
 });
 
-describe("US-QS-15 · US-ENT-01 on a short phone window the picture of a suggestion is lower (issue 3072)", () => {
-  it("US-QS-15 the box of the picture keeps 4:3 and narrows only on a phone window lower than 780 px", () => {
+describe("US-ENT-01 in a fitted stack the picture shrinks first, then long names end with '…' (issue 3316)", () => {
+  it("US-ENT-01 the picture keeps 4:3 and takes its greatest width from the fit, and both name lines can be cut to one", () => {
     const { container } = render(<SuggestionCard suggestion={suggestion()} />);
     const box = container.querySelector("figure[data-card-picture] > div") as HTMLElement;
     expect(box.className).toContain("aspect-[4/3]");
-    const narrowing = box.className.split(" ").filter((c) => /mx-auto|max-w-/.test(c));
-    expect(narrowing).toHaveLength(2);
-    for (const c of narrowing) {
-      expect(c.startsWith("[@media(max-height:779px)_and_(max-width:639px)]:")).toBe(true);
-    }
-    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
+    expect(box.className).toContain("max-w-(--picture-max)");
+    const heading = screen.getByRole("heading", { level: 2 });
+    for (const line of [heading, heading.nextElementSibling as HTMLElement])
+      expect(line.className).toContain("group-data-[tight]/fit:line-clamp-1");
   });
 });
 

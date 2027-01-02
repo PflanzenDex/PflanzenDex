@@ -5,8 +5,8 @@ import { MemoryRouter } from "react-router";
 import { createQueryClient } from "@/shared/data";
 import { DeckView } from "../deck-view";
 
-// The Entdecken stack in the frame of the page, for the story that judges the result line in the browser (US-ENT-04, US-QS-15,
-// F-0231): the card, the line over it and the row of decision buttons stand in the same frame as in the app.
+// The Entdecken stack in the frame of the page, for the story that judges in the browser that the page does not scroll (US-ENT-01,
+// issue 3316): the card and the row of decision buttons stand in the same frame as in the app.
 
 /** A suggestion of the deck: a short card, as the deck shows it. */
 const suggestion = (species: string, germanName: string | null): Suggestion => ({
@@ -32,6 +32,13 @@ const suggestion = (species: string, germanName: string | null): Suggestion => (
 
 const SPECIES = ["Zamioculcas zamiifolia", "Aloe vera", "Hoya carnosa"] as const;
 
+/** Long scientific names, so that both name lines of a card are long. */
+export const LONG_SPECIES = [
+  "Philodendron hederaceum var. oxycardium",
+  "Euphorbia pulcherrima subsp. pulcherrima",
+  "Dracaena reflexa var. angustifolia",
+] as const;
+
 /** An empty 4:3 drawing as the picture of a card, and the page it is credited to. */
 const PICTURE =
   "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'/%3E";
@@ -44,35 +51,52 @@ const TAB_BAR = "58px";
 type Names = readonly [string, string, string];
 
 /** The three cards of the stack: the names of the story, or the default of a scientific name, a short German one and another scientific name. */
-function pageOf(names?: Names, longest?: boolean): SuggestionPage {
-  const german = names ?? [null, "Echte Aloe", null];
+function pageOf(options: DeckData): SuggestionPage {
+  const german = options.names ?? [null, "Echte Aloe", null];
   // Both facts unknown make two rows of chips, and a picture brings its credit line: the highest card front.
   const highest = { lightZone: null, difficulty: null, imageUrl: PICTURE, sourceUrl: SOURCE };
   return {
     empty: null,
     zoneFilter: null,
     more: true,
-    suggestions: SPECIES.map((species, i) => ({
+    suggestions: (options.species ?? SPECIES).map((species, i) => ({
       ...suggestion(species, german[i] ?? null),
-      ...(longest === true ? highest : {}),
+      ...(options.longest === true ? highest : {}),
     })),
   };
 }
 
-/** The server of the frame: the cards to read, a saved decision and a taken-back one. */
-export function serveDeck(names?: Names, longest?: boolean): () => void {
+export interface DeckData {
+  names?: Names;
+  species?: Names;
+  /** The highest card front (`serveDeck`). */
+  longest?: boolean;
+  /** The server refuses the decision, so the refusal card lies on the card. */
+  refuse?: boolean;
+}
+
+/** The server of the frame: the cards to read, and a decision that is saved or refused. */
+export function serveDeck(options: DeckData): () => void {
   const answers: Record<string, unknown> = {
-    "/discover/suggestions": pageOf(names, longest),
+    "/discover/suggestions": pageOf(options),
     "/discover/decisions": { decision: "yes", saved: true },
-    "/discover/decisions/undo": { undone: true },
   };
   const real = globalThis.fetch;
-  globalThis.fetch = (input) =>
-    Promise.resolve(new Response(JSON.stringify(answers[new URL(String(input)).pathname] ?? {})));
+  globalThis.fetch = (input) => {
+    const { pathname } = new URL(String(input));
+    if (options.refuse === true && pathname === "/discover/decisions")
+      return Promise.resolve(
+        new Response(JSON.stringify({ error: { code: "system.unexpected" } }), { status: 500 }),
+      );
+    return Promise.resolve(new Response(JSON.stringify(answers[pathname] ?? {})));
+  };
   return () => void (globalThis.fetch = real);
 }
 
 const token = () => Promise.resolve("story-token");
+
+/** The room the gesture note of the app takes above the stack: 141 px, 46 px in a window of at most 780 px (US-ONB-07). */
+const NOTE = "h-[141px] [@media(max-height:780px)]:h-[46px]";
 
 /** German names of 33 to 34 characters (issue 2769 item 3); the three have nearly the same length, so the cards wrap alike. */
 export const NAMES_33 = [
@@ -124,23 +148,21 @@ function PageFrame(props: {
 }
 
 /**
- * The stack of three cards in the frame of the page; a decision is saved at once and can be taken back (the server is the one
- * `serveDeck` sets before the story mounts). It stands in a router, because "Mehr" of a card pushes a page (US-QS-32), and has
- * a cache of its own, so no story sees the stack of another. `app` leaves the room of the bars of the app above and below it.
+ * The stack of three cards in the frame of the page (the server is the one `serveDeck` sets before the story mounts). It
+ * stands in a router, because "Mehr" of a card pushes a page (US-QS-32), and has a cache of its own, so no story sees the
+ * stack of another. `app` leaves the room of the bars of the app above and below it, `note` that of the gesture note.
  */
-export function FramedDeck(props: {
-  names?: Names;
-  width?: number;
-  /** The highest card front (`serveDeck`). */
-  longest?: boolean;
-  app?: boolean;
-}) {
+export function FramedDeck(props: DeckData & { width?: number; app?: boolean; note?: boolean }) {
   const [client] = useState(createQueryClient);
   return (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/discover?view=suggestions"]}>
         <PageFrame width={props.width} app={props.app}>
-          <DeckView api="http://fixtures.invalid" token={token} />
+          <DeckView
+            api="http://fixtures.invalid"
+            token={token}
+            note={props.note === true ? <div aria-hidden="true" className={NOTE} /> : undefined}
+          />
         </PageFrame>
       </MemoryRouter>
     </QueryClientProvider>

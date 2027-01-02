@@ -1,11 +1,6 @@
-import type {
-  DecideResult,
-  Suggestion,
-  SuggestionPage,
-  UndoDecisionResult,
-} from "@pflanzendex/core";
+import type { DecideResult, Suggestion, SuggestionPage } from "@pflanzendex/core";
 import type { Response } from "@/shared/data";
-import { decided, filled, forgotten, keptCards, passed } from "./stack-state";
+import { decided, filled, forgotten, keptCards } from "./stack-state";
 import { STACK_SIZE, startState, type Entry, type StackState, type Verdict } from "./stack-types";
 import { createWriter, failed, type Cell } from "./stack-writer";
 
@@ -19,7 +14,6 @@ export interface StackIo {
     limit: number;
   }) => Promise<Response<SuggestionPage>>;
   readonly write: (species: string, verdict: Verdict) => Promise<Response<DecideResult>>;
-  readonly takeBack: (species: string) => Promise<Response<UndoDecisionResult>>;
   /** False once the stack was dropped (sign-out): nothing is read, written or kept any more. */
   readonly alive: () => boolean;
   /** Keeps the cards on the device; an empty list forgets them. */
@@ -40,8 +34,6 @@ export interface StackStore {
   readonly refill: () => void;
   /** The card leaves at once and the write follows. `null`: the card is not held any more. */
   readonly decide: (species: string, verdict: Verdict) => Entry | null;
-  readonly takeBack: () => void;
-  readonly pass: () => void;
   readonly forget: (species: string) => void;
   /** The keeper passed the refusal card; nothing else changes (US-ENT-12). */
   readonly dismissError: () => void;
@@ -101,7 +93,7 @@ function createRefill({ get, set, io }: Cell): () => void {
 export function createStackStore(cards: readonly Suggestion[], io: StackIo): StackStore {
   const cell = createCell(cards, io);
   const refill = createRefill(cell);
-  const writer = createWriter(cell, refill);
+  const write = createWriter(cell, refill);
   let seq = 0;
   return {
     state: cell.get,
@@ -113,15 +105,10 @@ export function createStackStore(cards: readonly Suggestion[], io: StackIo): Sta
       const next = decided(cell.get(), species, verdict, seq);
       if (next === null) return null;
       cell.set(next.state);
-      writer.decide(next.entry);
+      write(next.entry);
       if (next.state.held.length < 2) refill();
       return next.entry;
     },
-    takeBack: () => {
-      const { taken } = cell.get();
-      if (taken !== null) writer.takeBack(taken);
-    },
-    pass: () => cell.set(passed(cell.get())),
     forget: (species) => cell.set(forgotten(cell.get(), species)),
     dismissError: () => cell.set({ ...cell.get(), error: null }),
   };

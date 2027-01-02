@@ -318,14 +318,6 @@ describe("US-QS-32 · SG-BTN-01 the stack: no outline button (FX-39 sweep 4)", (
     expect(isTinted(button("Später"))).toBe(true);
     expect(filledIn(container)).toEqual([button("Wünschen")]);
   });
-
-  it("US-QS-32 · SG-BTN-01 'Rückgängig' is a plain button without a border", async () => {
-    await deck();
-    await userEvent.click(button("Wünschen"));
-    const undo = await screen.findByRole("button", { name: "Rückgängig" });
-    expect(isPlain(undo)).toBe(true);
-    expect(hasOwnBorder(undo)).toBe(false);
-  });
 });
 
 /** The text the request itself gives when it got no answer (`network.not_reachable`, issue 1884). */
@@ -339,14 +331,6 @@ describe("US-QS-32 a decision without an answer shows the text of its request (i
     expect(await screen.findByText(NO_ANSWER)).toBeTruthy();
     expect(screen.queryByText(GENERIC_ERROR_TEXT)).toBeNull();
     expect(await screen.findByRole("heading", { name: "Ficus lyrata", hidden: true })).toBeTruthy();
-  });
-
-  it("US-QS-32 a Rückgängig that gets no answer shows the request's own text too", async () => {
-    await deck(TWO, { undo: dead });
-    await userEvent.click(button("Wünschen"));
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
-    expect(await screen.findByText(NO_ANSWER)).toBeTruthy();
-    expect(screen.queryByText(GENERIC_ERROR_TEXT)).toBeNull();
   });
 });
 

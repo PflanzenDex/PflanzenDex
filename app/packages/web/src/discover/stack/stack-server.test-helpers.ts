@@ -2,8 +2,8 @@ import type { NoSuggestions, Suggestion, ZoneFilter } from "@pflanzendex/core";
 import { fireEvent } from "@testing-library/react";
 import { vi } from "vitest";
 
-// A server of "Entdecken" for the tests (US-ENT-12): it reads new cards besides those in `hold`, keeps the decisions and
-// takes them back, the way the real routes do. A test can override one of the three calls, for a refusal or a slow answer.
+// A server of "Entdecken" for the tests (US-ENT-12): it reads new cards besides those in `hold` and keeps the decisions, the
+// way the real routes do. A test can override one of the two calls, for a refusal or a slow answer.
 
 export const API = "http://api";
 export const token = async () => "tok";
@@ -57,7 +57,6 @@ export interface Posted {
 export interface ServerOverrides {
   readonly read?: (url: URL) => Promise<Response> | undefined;
   readonly decide?: (body: Posted) => Promise<Response> | undefined;
-  readonly undo?: (species: string) => Promise<Response> | undefined;
   readonly empty?: NoSuggestions;
   readonly zoneFilter?: ZoneFilter;
 }
@@ -87,10 +86,8 @@ export function stackServer(cards: readonly Suggestion[], over: ServerOverrides 
     }
     const body = JSON.parse(String(init?.body)) as { species: string; decision: string };
     if (u.pathname === "/discover/decisions/undo") {
+      // The web never calls it any more (US-ENT-04, issue 3316): what arrives here is what a test proves absent.
       undos.push(body.species);
-      const own = over.undo?.(body.species);
-      if (own) return own;
-      decided.delete(body.species);
       return response(200, { undone: true });
     }
     const posted = { ...body, key: new Headers(init?.headers).get("Idempotency-Key") };

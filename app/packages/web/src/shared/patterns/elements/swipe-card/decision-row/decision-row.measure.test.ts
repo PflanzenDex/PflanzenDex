@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
 import { judgeCardAboveRow } from "./decision-row.measure";
 
-// US-QS-15 (issue 3072): the measure of a card front on a short phone window, run against the boxes this test sets. jsdom has no
-// layout; the browser run of the conformance judges the real boxes (`ShortWindowLongestCard` of both decks).
+// US-QS-15 (issue 3072): the measure of a card front on a phone, run against the boxes this test sets. jsdom has no layout; the
+// browser run of the conformance judges the real boxes (the fit stories of both decks).
 
 const ZERO: Box = { top: 0, left: 0, right: 0, bottom: 0 };
 const boxes = new Map<Element, Box>();
@@ -80,13 +80,5 @@ describe("US-QS-15 · the card front on a short phone window: the measure (issue
     const { card, row, picture } = front();
     boxes.set(picture, at(200, 240, 116, 244));
     expect(() => judgeCardAboveRow(card, row)).toThrow("it is 128 x 40 px");
-  });
-
-  it("US-QS-15 the measure is for short windows only: from 780 px on it refuses to judge", () => {
-    const { card, row } = front();
-    vi.stubGlobal("innerHeight", 780);
-    expect(() => judgeCardAboveRow(card, row)).toThrow(
-      "play: the story runs in a window lower than 780 px: it is 780 px high",
-    );
   });
 });

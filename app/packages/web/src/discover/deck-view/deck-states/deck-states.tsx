@@ -34,11 +34,6 @@ export function Actions(props: { onDecide: (verdict: Verdict) => void }) {
   );
 }
 
-/** The one button under the summary card (US-ENT-12): it writes nothing, so it works offline too. */
-export function PassAction(props: { onPass: () => void }) {
-  return <DecisionRow yes={{ label: t("deck.summary.next"), onClick: props.onPass }} />;
-}
-
 /** The name of the zone the stack is filtered to: the account's name for it, else "Zone n" (US-ENT-07, P-08). */
 function zoneName(filter: ZoneFilter): string {
   return filter.name ?? t("deck.zone.fallback", { zone: filter.zone });

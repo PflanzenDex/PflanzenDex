@@ -90,21 +90,35 @@ describe("US-QS-32 · SG-PHOTO-01 the match card shows its catalog picture in a 
     expect(container.textContent).not.toContain("🌱");
   });
 
-  it("US-QS-32 · SG-PHOTO-01 · US-QS-15 the card has its own height: the picture is the full width of the card in its 4:3 box, smaller only on a short phone window, with no size container", () => {
+  it("US-QS-32 · SG-PHOTO-01 · US-TAU-01 the card has its own height: the picture is the full width of the card in its 4:3 box until the deck lowers it, with no size container", () => {
     const { container } = render(<MatchCard card={card()} />);
     const box = boxOf(container);
     expect(box.className).toContain("w-full");
     expect(box.className).toContain("aspect-[4/3]");
-    // Every class that narrows the box stands behind the query of the short phone window (issue 3072).
-    const narrowing = box.className.split(" ").filter((c) => /mx-auto|max-w-/.test(c));
-    expect(narrowing).toHaveLength(2);
-    for (const c of narrowing) {
-      expect(c.startsWith("[@media(max-height:779px)_and_(max-width:639px)]:")).toBe(true);
-    }
-    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
+    // Only a fitted deck sets the variable that narrows the box (issue 3316).
+    expect(box.className).toContain("max-w-(--picture-max)");
+    expect(box.getAttribute("style")).toBeNull();
     // The card is as high as its content: a size container would hide the chips under the frame (issue 2777).
     expect(screen.getByRole("article").className).not.toContain("[container-type:size]");
     expect(screen.getByRole("article").className).not.toContain("flex-1");
+  });
+
+  it("US-TAU-01 in a fitted stack the names end with '…' where only that saves the scroll (issue 3316)", () => {
+    render(
+      <MatchCard
+        card={card({
+          speciesLatin: "Aloe vera",
+          speciesGerman: "Echte Aloe",
+          ownerName: "Anne-Sophie",
+        })}
+      />,
+    );
+    for (const name of [
+      screen.getByRole("heading", { name: "Echte Aloe" }),
+      screen.getByText("Aloe vera"),
+      screen.getByText(/Anne-Sophie/),
+    ])
+      expect(name.className).toContain("group-data-[tight]/fit:line-clamp-1");
   });
 });
 
