@@ -284,14 +284,18 @@ describe("US-SUB-01 the page 'Substrat'", () => {
     expect(sent).toHaveLength(0);
   });
 
-  it("US-SUB-01 · SG-BTN-02 an empty component has one tinted button, the offer of the wish", async () => {
-    server({ stock: [entry({ supply: "empty" })] });
+  it("US-SUB-01 · SG-BTN-02 · SG-BTN-06 the offer of the wish is tinted and 'Bearbeiten' is plain on every card", async () => {
+    const other = { id: "s2", componentId: "c-pumice", name: "Bims", componentName: "Bims" };
+    server({ stock: [entry({ supply: "empty" }), entry(other)] });
     show();
     const item = await openDetails("Perlit");
     const wish = within(item).getByRole("button", { name: "Auf die Wunschliste: Perlit" });
     expect(isTinted(wish)).toBe(true);
-    const edit = within(item).getByRole("button", { name: "Bearbeiten: Perlit" });
-    expect(isTinted(edit)).toBe(false);
+    for (const name of ["Perlit", "Bims"]) {
+      const open = name === "Perlit" ? item : await openDetails(name);
+      const edit = within(open).getByRole("button", { name: `Bearbeiten: ${name}` });
+      expect(isTinted(edit)).toBe(false);
+    }
   });
 
   it("US-SUB-01 an empty component offers 'Auf die Wunschliste'; the wish links the component and the supply stays", async () => {

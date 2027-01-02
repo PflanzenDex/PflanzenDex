@@ -88,8 +88,8 @@ interface CardProps {
 }
 
 /**
- * The properties with their sources, the details the keeper noted, and "Bearbeiten" (US-SUB-01). The card holds one tinted
- * button (SG-BTN-02): while the component is "leer" that is the offer of the wish, and "Bearbeiten" is plain.
+ * The properties with their sources, the details the keeper noted, and "Bearbeiten" (US-SUB-01). "Bearbeiten" is plain on
+ * every card, so the role has one look (SG-BTN-06); the one tinted button of a card is the offer of the wish (SG-BTN-02).
  */
 function Details({ entry, component }: CardProps) {
   const layerId = stockLayerId(entry.id);
@@ -105,7 +105,7 @@ function Details({ entry, component }: CardProps) {
           <Button
             id={layerOpenerId(layerId)}
             size="touch"
-            variant={entry.supply === SUPPLY_LEVEL_EMPTY ? "plain" : "tinted"}
+            variant="plain"
             aria-label={t("edit.actionFor", { name: entry.name })}
             aria-haspopup="dialog"
             aria-expanded={open}
