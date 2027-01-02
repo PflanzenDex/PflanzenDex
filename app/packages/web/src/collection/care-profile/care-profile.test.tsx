@@ -768,6 +768,43 @@ describe("US-BES-10 a care profile kept on a merged proposal is shown, not edita
     expect(screen.getByText("Mein alter Hinweis")).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /Sichern/ })).toHaveLength(1);
   });
+
+  it("US-BES-10 a kept profile whose target is gone is read-only too: the stored name, no target line, no form (P-10)", async () => {
+    const gone: CareProfileEntry = {
+      ...entry(
+        {
+          ownHints: {
+            catalog: null,
+            own: "Mein alter Hinweis",
+            effective: "Mein alter Hinweis",
+            source: "profile",
+          },
+        },
+        true,
+      ),
+      speciesId: "gone",
+      speciesName: "Ficus secreta",
+      speciesLatinName: "Ficus secreta",
+      speciesGermanName: null,
+      activeSpecimens: 0,
+      wateringHint: null,
+      mergedInto: null,
+      notice: { code: "merged_target_gone" },
+    };
+    fakeServer({ entries: [gone] });
+    render(withRouter(<CareProfileSection api="http://api" token={token} speciesId="gone" />, "/"));
+    expect(
+      await screen.findByRole("heading", { name: "Dein zusammengeführter Vorschlag" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/Diese Art ist nicht mehr im Katalog\./)).toBeTruthy();
+    expect(screen.getByText(/Du musst nichts tun\./)).toBeTruthy();
+    expect(screen.getByText("Mein alter Hinweis")).toBeTruthy();
+    expect(screen.queryByText(/Zielart|Zielsorte/)).toBeNull();
+    expect(screen.queryByText(/übernimm von Hand/)).toBeNull();
+    expect(screen.queryAllByRole("button", { name: /Sichern/ })).toHaveLength(0);
+    expect(document.body.textContent).toContain("Ficus secreta");
+    expect(document.body.textContent).not.toContain("Bogenhanf");
+  });
 });
 
 describe("US-QS-15 SG-TYPE-05 the line of a care profile breaks only between its parts (issue 2675)", () => {

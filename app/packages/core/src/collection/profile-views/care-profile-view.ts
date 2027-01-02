@@ -1,17 +1,17 @@
 // The care profile view (US-BES-09): per species with an active specimen, or with a deviation, the catalog value and
 // my deviation side by side. Derived on every request, never stored (P-01).
-import type { Species } from "../../catalog";
-import { lightNeedUnknown, zoneDerive, type LightZone, type ZoneStore } from "../../light";
+import type { LightZone, ZoneStore } from "../../light";
 import type { CareProfile, CareProfileReader } from "../care-profile/care-profile-types";
 import { effectiveProfile, type EffectiveProfile } from "../care-profile/effective-profile";
 import { speciesDisplayName } from "../shared/name";
 import { isActive, type SpeciesSource, type SpecimenStore } from "../shared/types";
+import { profileOf } from "./profile-of";
 
 export interface CareProfileEntry {
   readonly speciesId: string;
   /**
-   * The species' name. For a merged proposal (US-BES-10) it is the name of the species it was merged into, so every
-   * reader gets a name; the merged marker is `mergedInto`.
+   * The species' name. For a merged proposal (US-BES-10) it is the name of the species it was merged into, or the Latin
+   * name the merge stored when that species is gone for me; every reader gets a name, the merged marker is `mergedInto`.
    */
   readonly speciesName: string;
   /** Both names apart, so the card sets the scientific one in italics (SG-TYPE-08); `null` = no German name (P-08). */
@@ -29,7 +29,7 @@ export interface CareProfileEntry {
   /**
    * Set when the species of this profile was a proposal of mine that a reviewer merged into an existing species
    * (US-BES-10), or a cultivar entry that was merged into another one (US-VAR-03): the profile stayed because I already
-   * had one for the target (P-10, nothing disappears silently).
+   * had one for the target (P-10, nothing disappears silently). `null` when the target is gone (`merged_target_gone`).
    */
   readonly mergedInto: {
     readonly speciesId: string;
@@ -39,17 +39,25 @@ export interface CareProfileEntry {
   } | null;
   /**
    * What happened to a kept profile of a merged proposal (US-BES-10) or merged cultivar entry (US-VAR-03); the code is
-   * worded by the web from its message table, so core holds no UI text. `null` for an ordinary entry.
+   * worded by the web from its message table, so core holds no UI text. `merged_target_gone`: the target left the
+   * catalog for me (taken back, or its creator erased), so only my own values and the stored Latin name remain.
+   * `null` for an ordinary entry.
    */
-  readonly notice: { readonly code: "proposal_merged" | "cultivar_merged" } | null;
+  readonly notice: {
+    readonly code: "proposal_merged" | "cultivar_merged" | "merged_target_gone";
+  } | null;
 }
 
 /** Port: where a merged proposal of mine or a merged cultivar entry went. Implemented by the catalog adapter (ADR 0003). */
 export interface MergedSpeciesSource {
+  /**
+   * `id` is `null` when the target is not visible to me any more (taken back or erased, US-BES-10); `latinName` is the
+   * name the merge stored, so the gone target still has a name to show.
+   */
   mergedInto(
     userId: string,
     id: string,
-  ): Promise<{ id: string; latinName: string; cultivar?: boolean } | null>;
+  ): Promise<{ id: string | null; latinName: string; cultivar?: boolean } | null>;
 }
 
 export interface CareProfileViewDependencies {
@@ -61,41 +69,38 @@ export interface CareProfileViewDependencies {
   readonly merged?: MergedSpeciesSource;
 }
 
-/** The profile as the card shows it, and whether the zone needs the next step (US-LIC-01, P-08, P-09). */
-function profileOf(
-  species: Species,
-  profile: CareProfile | null,
-  zones: readonly LightZone[],
-): Pick<CareProfileEntry, "profile" | "lightNeedUnknown"> {
-  const effective = effectiveProfile({
-    species,
-    profile,
-    catalogZoneId: catalogZone(species, zones),
-  });
-  return {
-    profile: effective,
-    lightNeedUnknown: effective.lightZone.own === null && lightNeedUnknown(species),
-  };
-}
-
-/** The zone the catalog implies (FR-BES-10); "soft leaf" is not in the catalog, it is never assumed. */
-function catalogZone(species: Species, zones: readonly LightZone[]): string | null {
-  const d = zoneDerive(
-    {
-      lightDemandLux: species.lightDemandLux,
-      standardLevel: species.standardLevel,
-      softLeaf: species.softLeaf,
-    },
-    zones,
-  );
-  return d.kind === "zone" ? d.zone.id : null;
-}
-
 const deviation = (p: CareProfile | undefined) =>
   p !== undefined &&
   Object.entries(p).some(([field, value]) => field !== "speciesId" && value !== null);
 
-/** A profile on a proposal that was merged: shown with the target species, never dropped silently (P-10). */
+/**
+ * A kept profile whose merge target is gone for me (US-BES-10): the stored Latin name and my own values only. Nothing of
+ * the target leaves core here: no id, German name, catalog value or creator (P-05).
+ */
+function goneEntry(id: string, profile: CareProfile, latinName: string): CareProfileEntry {
+  return {
+    speciesId: id,
+    speciesName: latinName,
+    speciesLatinName: latinName,
+    speciesGermanName: null,
+    activeSpecimens: 0,
+    wateringHint: null,
+    profile: effectiveProfile({
+      species: { dormancyFrom: null, dormancyUntil: null },
+      profile,
+      catalogZoneId: null,
+    }),
+    lightNeedUnknown: false,
+    deviates: deviation(profile),
+    mergedInto: null,
+    notice: { code: "merged_target_gone" },
+  };
+}
+
+/**
+ * A profile on a proposal that was merged: shown with the target species, never dropped silently (P-10). When the
+ * target is gone for me, the profile stays as `goneEntry`; a cultivar merge whose target is gone shows nothing as before.
+ */
 async function mergedEntry(
   deps: CareProfileViewDependencies,
   userId: string,
@@ -105,8 +110,8 @@ async function mergedEntry(
   if (!profile || !deps.merged) return [];
   const target = await deps.merged.mergedInto(userId, id);
   if (!target) return [];
-  const species = await deps.species.find(userId, target.id);
-  if (!species) return [];
+  const species = target.id === null ? null : await deps.species.find(userId, target.id);
+  if (!species) return target.cultivar ? [] : [goneEntry(id, profile, target.latinName)];
   const name = speciesDisplayName(species);
   const names = { speciesLatinName: species.latinName, speciesGermanName: species.germanName };
   return [
@@ -118,7 +123,7 @@ async function mergedEntry(
       wateringHint: null,
       ...profileOf(species, profile, zones),
       deviates: deviation(profile),
-      mergedInto: { speciesId: target.id, speciesName: name, ...names },
+      mergedInto: { speciesId: species.id, speciesName: name, ...names },
       notice: { code: target.cultivar ? "cultivar_merged" : "proposal_merged" },
     },
   ];

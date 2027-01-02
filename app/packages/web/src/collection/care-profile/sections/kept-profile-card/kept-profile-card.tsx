@@ -10,13 +10,23 @@ import table from "./kept-profile-card.de.json";
 
 const ui = texts(table);
 
-/** The text keys of each notice: what was merged decides the wording. */
+/**
+ * The text keys of each notice: what was merged decides the wording. `merged_target_gone` (US-BES-10) has no target line:
+ * the target is not visible to me, so the card names only the Latin name the merge stored.
+ */
 const WORDING = {
-  proposal_merged: { heading: "heading", notice: "notice", target: "target" },
+  proposal_merged: { heading: "heading", notice: "notice", next: "nextAction", target: "target" },
   cultivar_merged: {
     heading: "cultivarHeading",
     notice: "cultivarNotice",
+    next: "nextAction",
     target: "targetCultivar",
+  },
+  merged_target_gone: {
+    heading: "heading",
+    notice: "goneNotice",
+    next: "goneNextAction",
+    target: null,
   },
 } as const;
 
@@ -24,10 +34,10 @@ const nameOf = (list: readonly { id: string; name: string }[], id: string | null
   id === null ? null : (list.find((x) => x.id === id)?.name ?? ui("unknown"));
 
 /**
- * A care profile that stayed on a proposal a reviewer merged (US-BES-10) or on a cultivar entry that was merged into
- * another one (US-VAR-03, P-10): shown read-only with what happened and what to do next, so it neither vanishes nor can
- * be edited on a species that is gone. The entry carries the target species' name and a notice code; the wording is this
- * card's own message table.
+ * A care profile that stayed on a proposal a reviewer merged (US-BES-10), on a cultivar entry that was merged into another
+ * one (US-VAR-03), or whose merge target is gone for me (US-BES-10, issue 3370), P-10: shown read-only with what happened
+ * and what to do next, so it neither vanishes nor can be edited on a species that is gone. The entry carries the target
+ * species' name (or the stored Latin name when it is gone) and a notice code; the wording is this card's own message table.
  */
 export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }) {
   const { entry, lists } = props;
@@ -61,7 +71,7 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
         {notice && (
           <div className="rounded-lg border border-border p-3">
             <p>{nameInText(ui(words.notice, { name: target }), species)}</p>
-            <NextAction>{nameInText(ui("nextAction", { name: target }), species)}</NextAction>
+            <NextAction>{nameInText(ui(words.next, { name: target }), species)}</NextAction>
           </div>
         )}
         <Columns kind="facts" as="dl">
@@ -76,7 +86,7 @@ export function KeptProfileCard(props: { entry: CareProfileEntry; lists: Lists }
                 ],
           )}
         </Columns>
-        {mergedInto && (
+        {mergedInto && words.target && (
           <Quiet>{nameInText(ui(words.target, { name: mergedInto.speciesName }), species)}</Quiet>
         )}
       </Stack>

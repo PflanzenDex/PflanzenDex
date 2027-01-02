@@ -208,9 +208,53 @@ describe("US-BES-10 a care profile kept on a merged proposal does not vanish (FR
     expect(await view()).toEqual([]);
   });
 
-  it("US-BES-10 a merge target that is not visible to the account shows nothing", async () => {
+  it("US-BES-10 a merge target that is gone or not visible leaves the kept profile, named by the stored Latin name only (P-10)", async () => {
     await profiles.update("anna", MERGED, { ownHints: "x" });
-    const lost = { mergedInto: async () => ({ id: GEHEIM, latinName: "Geheim" }) };
+    const lost = { mergedInto: async () => ({ id: null, latinName: "Ficus secreta" }) };
+    const entries = await careProfileView(
+      { specimens, species, profiles, zones: zoneStore({ anna: ZONES }), merged: lost },
+      "anna",
+    );
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      speciesId: MERGED,
+      speciesName: "Ficus secreta",
+      speciesLatinName: "Ficus secreta",
+      speciesGermanName: null,
+      activeSpecimens: 0,
+      wateringHint: null,
+      mergedInto: null,
+      notice: { code: "merged_target_gone" },
+      deviates: true,
+    });
+    expect(entries[0]?.profile.ownHints.own).toBe("x");
+    expect(JSON.stringify(entries)).not.toContain(GEHEIM);
+    expect(JSON.stringify(entries)).not.toContain("Geheim");
+  });
+
+  it("US-BES-10 a gone target's catalog values do not reach the kept profile: its dormancy and light zone stay unknown (P-08)", async () => {
+    await profiles.update("anna", MERGED, { ownHints: "x" });
+    // The stub's target BOGEN has a catalog dormancy (11-01 to 03-15) and a catalog light need; neither may show.
+    const lost = { mergedInto: async () => ({ id: null, latinName: "Dracaena trifasciata" }) };
+    const [entry] = await careProfileView(
+      { specimens, species, profiles, zones: zoneStore({ anna: ZONES }), merged: lost },
+      "anna",
+    );
+    expect(entry?.profile.dormancy).toEqual({
+      catalog: null,
+      own: null,
+      effective: null,
+      source: "unknown",
+    });
+    expect(entry?.profile.lightZone.source).toBe("unknown");
+    expect(entry?.lightNeedUnknown).toBe(false);
+  });
+
+  it("US-VAR-03 a cultivar merge whose target is not visible keeps its earlier behaviour: nothing is shown", async () => {
+    await profiles.update("anna", MERGED, { ownHints: "x" });
+    const lost = {
+      mergedInto: async () => ({ id: null, latinName: "Ficus secreta", cultivar: true }),
+    };
     const entries = await careProfileView(
       { specimens, species, profiles, zones: zoneStore({ anna: ZONES }), merged: lost },
       "anna",

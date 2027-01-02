@@ -53,7 +53,8 @@ export function ProfileList(props: {
         <Columns kind="wideCards" as="ul">
           {data.entries.map((entry) => (
             <li key={entry.speciesId}>
-              {entry.mergedInto ? (
+              {entry.notice ? (
+                // Every kept profile is read-only, also when its target is gone (US-BES-10): no form on a species I cannot see.
                 <KeptProfileCard entry={entry} lists={data} />
               ) : (
                 <CareProfileCard

@@ -6,6 +6,8 @@
   "target": "Zielart: {name}",
   "cultivarNotice": "Diese Sorte wurde mit „{name}“ zusammengeführt. Für „{name}“ hattest du schon ein Pflegeprofil, deshalb gilt jenes; dieses hier bleibt unverändert erhalten.",
   "targetCultivar": "Zielsorte: {name}",
+  "goneNotice": "Dein Vorschlag wurde mit „{name}“ zusammengeführt. Diese Art ist nicht mehr im Katalog. Dein Pflegeprofil bleibt unverändert erhalten.",
+  "goneNextAction": "Du musst nichts tun. Deine Werte bleiben hier zum Nachlesen.",
   "unknown": "unbekannt",
   "range": "{from} bis {until}",
   "row.growthLocation": "Soll-Standort Wachstum",
