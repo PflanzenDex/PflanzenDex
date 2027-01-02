@@ -16,8 +16,8 @@ import { useDueIds } from "../../api/due-count/due-count";
 import table from "../batch-page.de.json";
 import { useBatchChoice } from "../use-batch-choice";
 import { useBatchWrite } from "../use-batch-write";
-import { BatchOutcome } from "./batch-outcome";
-import { PreselectionField } from "./preselection-field";
+import { BatchOutcome } from "../batch-outcome/batch-outcome";
+import { PreselectionField } from "../preselection-field/preselection-field";
 
 const ui = texts(table);
 const plural = plurals(table);

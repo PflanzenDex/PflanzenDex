@@ -38,6 +38,5 @@
   "emptyText": "Lege zuerst eine Pflanze an, dann kannst du ihr Gießen und Düngen eintragen.",
   "addPlant": "Pflanze anlegen",
   "loading": "Pflanzen werden geladen …",
-  "failed": "Die Pflanzen konnten nicht geladen werden.",
   "retry": "Erneut versuchen"
 }
