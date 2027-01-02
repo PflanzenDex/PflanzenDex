@@ -1,7 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import type { ChangeResult, EquipmentRow, MaintenanceData, SupplyLevel } from "@pflanzendex/core";
 import { withAccount } from "../kernel/index.ts";
-import { COLUMNS } from "./columns.ts";
+import { COLUMNS, NOT_MOVED } from "./columns.ts";
 
 // Writes on one record that only apply to a device or a consumable (US-EQU-04, US-EQU-05): an update that finds
 // nothing says whether the record is unknown or of the wrong kind (a record of another account looks unknown, P-04).
@@ -12,7 +12,7 @@ async function missing<R extends string>(
   id: string,
   wrong: R,
 ): Promise<R | "not_found"> {
-  const known = await c.query("select 1 from equipment where id = $1", [id]);
+  const known = await c.query(`select 1 from equipment where id = $1 and ${NOT_MOVED}`, [id]);
   return known.rowCount ? wrong : "not_found";
 }
 
@@ -57,7 +57,7 @@ export const markChecked = (pool: Pool, userId: string, id: string, checkedOn: s
 export const setSupply = (pool: Pool, userId: string, id: string, supply: SupplyLevel) =>
   change(pool, userId, id, {
     wrong: "not_consumable",
-    sql: "update equipment set supply = $2 where id = $1 and status is null",
+    sql: `update equipment set supply = $2 where id = $1 and status is null and ${NOT_MOVED}`,
     params: [supply],
   });
 

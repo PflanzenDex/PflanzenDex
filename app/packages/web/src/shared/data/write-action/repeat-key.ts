@@ -17,7 +17,6 @@ import { isUnanswered, newRepeatKey, type Response } from "../api";
  *   text and whole forms stay out of the action.
  * - Ids that name the targets of a bulk write (the plants of an undo, the species of a share) are fine: they say what the
  *   write is about, they are not its content.
- *
  * Two hooks with the same target and action share their held key (the registry is module level): each distinct write has
  * a distinct action name.
  */
@@ -34,6 +33,7 @@ export type RepeatEntity =
   | "pause"
   | "lamp"
   | "equipment"
+  | "component-stock"
   | "sensor"
   | "zone"
   | "location"

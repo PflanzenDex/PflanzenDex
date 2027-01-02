@@ -11,6 +11,7 @@ import {
   type AreaReadSource,
 } from "@pflanzendex/core";
 import {
+  ComponentStockPostgres,
   DeviationLimitPostgres,
   EquipmentPostgres,
   EquipmentWishesPostgres,
@@ -51,7 +52,13 @@ export function equipmentAreaReadsFor(
   const limits = new DeviationLimitPostgres(pool);
   const locations = new LocationPostgres(pool);
   const specimens = new SpecimenPostgres(pool);
-  const needs = { equipment, zones, stock: opt.zoneStock, wishes: new WishesPostgres(pool) };
+  const needs = {
+    equipment,
+    zones,
+    stock: opt.zoneStock,
+    wishes: new WishesPostgres(pool),
+    componentStock: new ComponentStockPostgres(pool),
+  };
   const wishes = new EquipmentWishesPostgres(pool);
   return {
     list_equipment: async (u) => ok({ equipment: await equipment.list(u) }),

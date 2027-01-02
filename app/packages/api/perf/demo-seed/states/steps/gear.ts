@@ -1,4 +1,5 @@
 import { daysAgo, ensureEquipment, type Ctx, type Id } from "../../accounts/common/shared.ts";
+import { ensureStock } from "../../accounts/common/stock.ts";
 import { must, specimenOf, zonesOf } from "../helpers.ts";
 
 // Equipment states beyond the base seed (US-EQU-01 to US-EQU-09): prices and the cost view, an equipment wish, a sensor
@@ -31,7 +32,10 @@ export async function benGear(ben: Ctx): Promise<void> {
         });
       },
     },
-    { type: "Substrate", name: "Kakteenerde", fields: { priceEur: 8.9, boughtAt: daysAgo(30) } },
+    { type: "Fertilizer", name: "Kakteendünger", fields: { priceEur: 8.9, boughtAt: daysAgo(30) } },
+  ]);
+  await ensureStock(ben, [
+    { component: "Bims", details: { priceEur: 8.9, boughtAt: daysAgo(30) } },
   ]);
 
   const wishes = JSON.stringify(await ben.api.ok(ben.sub, "GET", "/equipment/wishes"));

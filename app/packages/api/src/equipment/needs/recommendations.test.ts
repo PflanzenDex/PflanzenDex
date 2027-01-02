@@ -81,7 +81,7 @@ describe("US-EQU-10 recommendations through the API", () => {
   });
 
   it("US-EQU-10 a low consumable gets a labeled suggestion with source and date; another account sees none (P-04)", async () => {
-    const soil = await create(subA, "Substrate", "Erde-Empfehlung");
+    const soil = await create(subA, "Fertilizer", "Dünger-Empfehlung");
     await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "low" });
     const list = await recs(subA);
     expect(list).toHaveLength(1);

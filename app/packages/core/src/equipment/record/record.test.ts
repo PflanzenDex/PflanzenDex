@@ -91,8 +91,14 @@ describe("US-EQU-01 record equipment (DM-EQU-01, P-08, FR-EQU-03)", () => {
   });
 
   it("US-EQU-01 a consumable has no operating status", async () => {
+    const r = await record({ type: "Fertilizer", name: "Kakteendünger" });
+    expect(r).toMatchObject({ ok: true, value: { type: "Fertilizer", status: null } });
+  });
+
+  it("US-SUB-01 substrate is not recorded as equipment: it belongs to the substrate stock", async () => {
     const r = await record({ type: "Substrate", name: "Kakteenerde" });
-    expect(r).toMatchObject({ ok: true, value: { type: "Substrate", status: null } });
+    expect(r).toMatchObject({ ok: false, error: { code: "equipment.substrate_moved" } });
+    expect(equipment.writes).toBe(0);
   });
 
   it("US-EQU-01 the name is unique per account, case-insensitive, and a distinction makes it free", async () => {
@@ -162,8 +168,8 @@ describe("US-BES-19 a pot has a size, a material and drainage (DM-EQU-05, P-08)"
       ok: false,
       error: { code: "input.invalid", details: [{ field: "diameterCm", code: "input.invalid" }] },
     });
-    const soil = await record({ type: "Substrate", name: "Kakteenerde", material: "Torf" });
-    expect(soil).toMatchObject({ ok: false, error: { code: "input.invalid" } });
+    const feed = await record({ type: "Fertilizer", name: "Kakteendünger", material: "Torf" });
+    expect(feed).toMatchObject({ ok: false, error: { code: "input.invalid" } });
     expect(equipment.writes).toBe(0);
   });
 });

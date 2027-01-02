@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { withAccount } from "../kernel/index.ts";
-import { COLUMNS } from "./columns.ts";
-import { potHeldOn } from "./pot-placement.ts";
+import { COLUMNS, NOT_MOVED } from "./columns.ts";
+import { potHeldOn } from "./pot/index.ts";
 import type {
   ChangeResult,
   EquipmentRow,
@@ -44,7 +44,7 @@ export async function updateEquipment(
         `update equipment set name = $3, manufacturer = $4, model = $5, product_id = $6, price_eur = $7,
                 bought_at = $8::date, note = $9, light_zone_id = $10, diameter_cm = $11, height_cm = $12,
                 material = $13, drainage = $14, status = coalesce($15, status)
-          where id = $1 and type = $2 returning ${COLUMNS}`,
+          where id = $1 and type = $2 and ${NOT_MOVED} returning ${COLUMNS}`,
         [
           id,
           v.type,
@@ -64,7 +64,7 @@ export async function updateEquipment(
         ],
       );
       if (changed.rows[0]) return changed.rows[0];
-      const known = await c.query("select 1 from equipment where id = $1", [id]);
+      const known = await c.query(`select 1 from equipment where id = $1 and ${NOT_MOVED}`, [id]);
       return known.rowCount ? "type_locked" : "not_found";
     });
   } catch (e) {
@@ -82,7 +82,10 @@ export function deleteEquipment(
   id: string,
 ): Promise<"deleted" | "not_found" | "in_use"> {
   return withAccount(pool, userId, async (c) => {
-    const known = await c.query("select 1 from equipment where id = $1 for update", [id]);
+    const known = await c.query(
+      `select 1 from equipment where id = $1 and ${NOT_MOVED} for update`,
+      [id],
+    );
     if (!known.rowCount) return "not_found";
     if (await potHeldOn(c, id)) return "in_use";
     await c.query("delete from lamp_measurement where equipment_id = $1", [id]);

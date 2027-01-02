@@ -49,6 +49,7 @@ export {
   WISH_SOURCES,
   WISH_STATUS,
   WISH_STATUS_BOUGHT,
+  WISH_STATUS_WISHLIST,
 } from "./types";
 export type {
   DecisionStore,

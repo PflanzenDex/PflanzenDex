@@ -181,8 +181,6 @@ export async function seedGear(seat: Seat, n: number): Promise<void> {
   await equipmentOf(seat, "Sensor", `Sensor ${run}`);
   const agent = await equipmentOf(seat, "Plant agent", `Agent ${run}`);
   await api.ok(sub, "POST", `/equipment/${agent}/agent-link`, { agentLink: "Neem oil" });
-  const substrate = await equipmentOf(seat, "Substrate", `Substrate ${run}`);
-  await api.ok(sub, "POST", `/equipment/${substrate}/supply`, { supply: "low" });
 }
 
 /** Wishes by name; the first one is visible to friends (the match deck and the wish lists read them). */

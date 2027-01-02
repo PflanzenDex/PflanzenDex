@@ -2,7 +2,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
 import { migrate, openOwnerPool, WITHOUT_ACCOUNT_ID } from "../../kernel/index.ts";
 import { CONTRIBUTED_TABLES } from "../../catalog/index.ts";
-import { allTableNames, accountTables, NOT_EXPORTED, PHOTO_COLUMNS } from "./tables.ts";
+import {
+  allTableNames,
+  accountTables,
+  NOT_EXPORTED,
+  OWNER_COLUMNS,
+  PHOTO_COLUMNS,
+} from "./tables.ts";
 
 let pool: Pool;
 beforeAll(async () => {
@@ -21,6 +27,7 @@ describe("US-ACC-04 every table is exported or has a reason not to be", () => {
         !exported.has(n) &&
         !(n in NOT_EXPORTED) &&
         !(n in CONTRIBUTED_TABLES) &&
+        !(n in OWNER_COLUMNS) &&
         !(n in WITHOUT_ACCOUNT_ID),
     );
     expect(forgotten).toEqual([]);
@@ -33,6 +40,7 @@ describe("US-ACC-04 every table is exported or has a reason not to be", () => {
       expect(reason.length, name).toBeGreaterThan(10);
     }
     for (const name of Object.keys(CONTRIBUTED_TABLES)) expect(names).toContain(name);
+    for (const name of Object.keys(OWNER_COLUMNS)) expect(names).toContain(name);
   });
 
   it("US-ACC-04 every photo column exists, and no other column looks like a stored photo", async () => {

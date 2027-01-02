@@ -31,7 +31,9 @@ function Nothing(props: { text: string; action: string; fill: Fill; type: Equipm
 }
 
 export function CostsPart({ data, fill }: { data: EquipmentData; fill: Fill }) {
-  if (data.items.length > 0) return <CostsView items={data.items} />;
+  const { items, substrate } = data;
+  if (items.length + substrate.stock.length > 0)
+    return <CostsView items={items} stock={substrate.stock} />;
   return (
     <Nothing
       text={t("costs.none.description")}

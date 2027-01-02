@@ -95,6 +95,14 @@ const zone = (extra: Record<string, unknown> = {}) => ({
 const NO_ZONES = { zones: [], unassigned: [] };
 const NO_SENSORS = { sensors: [], specimens: [], locations: [] };
 const NO_LIGHT = { limit: null, lamps: [] };
+const NO_SUBSTRATE = { components: [], stock: [] };
+/** The reads that answer the same in every test of this file. */
+const ALWAYS: Record<string, unknown> = {
+  "/equipment/sensors": NO_SENSORS,
+  "/equipment/wishes": { open: [], bought: [], discarded: [] },
+  "/equipment/sharing": { shared: [] },
+  "/equipment/substrate": NO_SUBSTRATE,
+};
 const lightOf = (extra: Record<string, unknown> = {}) => ({
   id: "l1",
   name: "Lampe Regal",
@@ -126,12 +134,10 @@ function fakeServer(
     }
     if (path === "/equipment/zones") return response(200, zones);
     if (path === "/equipment/lamps") return response(200, light);
-    if (path === "/equipment/sensors") return response(200, NO_SENSORS);
     if (path === "/equipment/needs")
       return response(200, { needs: [], missingBasis: current.length === 0 ? "device" : null });
     if (path === "/equipment/recommendations") return response(200, { recommendations });
-    if (path === "/equipment/wishes") return response(200, { open: [], bought: [], discarded: [] });
-    if (path === "/equipment/sharing") return response(200, { shared: [] });
+    if (path in ALWAYS) return response(200, ALWAYS[path]);
     if (path === "/equipment") return response(200, { equipment: current });
     return response(404, {});
   });
@@ -275,6 +281,7 @@ describe("US-EQU-01 equipment page", () => {
       if (path === "/equipment/wishes")
         return response(200, { open: [], bought: [], discarded: [] });
       if (path === "/equipment/sharing") return response(200, { shared: [] });
+      if (path === "/equipment/substrate") return response(200, NO_SUBSTRATE);
       return response(200, { equipment: [] });
     });
     view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
@@ -403,6 +410,7 @@ describe("US-EQU-01 equipment page", () => {
         return response(200, { open: [], bought: [], discarded: [] });
       if (path === "/equipment/sharing") return response(200, { shared: [] });
       if (path === "/equipment/zones") return response(200, NO_ZONES);
+      if (path === "/equipment/substrate") return response(200, NO_SUBSTRATE);
       return response(200, { equipment: [] });
     });
     view(<EquipmentPage api="http://api" token={token} />, "/collection/lamps");
@@ -452,6 +460,7 @@ describe("US-EQU-01 equipment page", () => {
         return response(200, { open: [], bought: [], discarded: [] });
       if (path === "/equipment/sharing") return response(200, { shared: [] });
       if (path === "/equipment/zones") return response(200, zones);
+      if (path === "/equipment/substrate") return response(200, NO_SUBSTRATE);
       return response(200, { equipment: [] });
     });
 
@@ -1068,16 +1077,17 @@ describe("US-QS-32 zone names and a missing zone in equipment", () => {
 const reads = (row: HTMLElement) => plain(row.textContent).replace(/\s+/g, " ").trim();
 
 describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, SG-SHAPE-03)", () => {
-  it("US-QS-32 · SG-NAV-04 the six parts are rows of one grouped list in their order, each with its name and info; every row opens its page", async () => {
+  it("US-QS-32 · SG-NAV-04 · US-SUB-01 the seven rows of one grouped list stand in their order, each with its name and info; every row opens its page", async () => {
     fakeServer([item(), item({ id: "e2", name: "Timer A", type: "Timer" })]);
     view(<EquipmentPage api="http://api" token={token} />);
     const first = await screen.findByRole("link", { name: /^Geräte 2/ });
     const list = first.closest("ul") as HTMLElement;
     expect(Array.from(list.children).every((child) => child.tagName === "LI")).toBe(true);
-    expect(list.children).toHaveLength(6);
+    expect(list.children).toHaveLength(7);
     const rows = Array.from(list.querySelectorAll<HTMLElement>("a, button"));
     const names = [
       "Geräte 2 Geräte",
+      "Substrat 0 Komponenten",
       "Kosten unbekannt",
       "Bedarf nichts fehlt",
       "Lampen und Zonen 0 Lampen",
@@ -1087,6 +1097,7 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
     expect(rows.map(reads)).toEqual(names);
     expect(rows.map((row) => row.getAttribute("href"))).toEqual([
       "/collection/devices",
+      "/collection/substrate",
       "/collection/costs",
       "/collection/needs",
       "/collection/lamps",
@@ -1094,7 +1105,7 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
       "/collection/equipment-wishes",
     ]);
     expect(rows.every((row) => row.getAttribute("aria-haspopup") === null)).toBe(true);
-    await userEvent.click(rows[1] as HTMLElement);
+    await userEvent.click(rows[2] as HTMLElement);
     expect(await screen.findByRole("region", { name: "Kosten" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -1135,12 +1146,12 @@ describe("US-QS-32 the equipment rows are flat grouped rows (FX-35, SG-LIST-03, 
 });
 
 describe("US-QS-32 · DS-52 the placeholder of the equipment has the shape of the loaded page", () => {
-  it("US-QS-32 · DS-52 the six parts only: the add action is in the bar, so no block stands above the list", () => {
+  it("US-QS-32 · DS-52 · US-SUB-01 the seven rows only: the add action is in the bar, so no block stands above the list", () => {
     const { container } = render(<EquipmentPageSkeleton label="Geräte werden geladen …" />);
     const status = container.querySelector("[role=status]") as HTMLElement;
     expect(status.querySelector(".h-11.w-full")).toBeNull();
     expect(status.querySelector(".h-10")).toBeNull();
     expect(status.querySelectorAll("ul")).toHaveLength(1);
-    expect(status.querySelectorAll("li")).toHaveLength(6);
+    expect(status.querySelectorAll("li")).toHaveLength(7);
   });
 });

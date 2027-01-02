@@ -80,6 +80,9 @@ const BARS: Record<string, readonly (readonly [table: string, ...keys: string[]]
   "equipment/equipment-form/equipment-form.tsx": [
     ["equipment/equipment", "layers.new", "layers.edit"],
   ],
+  "equipment/overviews/substrate-view/edit-layer/edit-layer.tsx": [
+    ["equipment/overviews/substrate-view/substrate-view", "edit.title"],
+  ],
   "light/shared/ui/form/form.tsx": [
     ["light/light", "lists.newZoneTitle", "lists.newLocation"],
     ["light/light", "zoneLayer.title", "locationLayer.title"],

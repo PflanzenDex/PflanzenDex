@@ -3,6 +3,7 @@ import { contributedRows } from "../../catalog/index.ts";
 import { withLongAccount } from "../../kernel/index.ts";
 import {
   accountTables,
+  OWNER_COLUMNS,
   PHOTO_COLUMNS,
   quoted,
   SECRET_COLUMNS,
@@ -78,7 +79,8 @@ export class AccountDataPostgres {
     return withLongAccount(this.pool, accountId, async (c) => {
       const readable = await readableColumns(c);
       const tables: Record<string, readonly ExportRow[]> = {};
-      for (const t of await accountTables(c))
+      const owned = Object.entries(OWNER_COLUMNS).map(([name, id]) => ({ name, id }));
+      for (const t of [...(await accountTables(c)), ...owned])
         tables[t.name] = await ownRows(c, t, accountId, readable.get(t.name) ?? []);
       if ((tables["account"] ?? []).length === 0) return null;
       Object.assign(tables, await contributedRows(c, accountId));

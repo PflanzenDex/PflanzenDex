@@ -29,6 +29,7 @@ export const CONSUMABLE_TYPES: readonly EquipmentType[] = [
 export const EQUIPMENT_TYPE_LAMP = "Lamp";
 export const EQUIPMENT_TYPE_SENSOR = "Sensor";
 export const EQUIPMENT_TYPE_PLANT_AGENT = "Plant agent";
+export const EQUIPMENT_TYPE_SUBSTRATE = "Substrate";
 
 export const EQUIPMENT_STATUSES = ["active", "defective", "retired"] as const;
 export type EquipmentStatus = (typeof EQUIPMENT_STATUSES)[number];

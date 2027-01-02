@@ -5,6 +5,7 @@ import { equipmentSetSupply } from "../../supply";
 import { equipmentSetStatus } from "../../record";
 import { equipmentRecord } from "../../record";
 import { InMemoryEquipment } from "../../store/test-helpers";
+import { InMemoryComponentStock } from "../../supply/substrate/test-helpers";
 import { equipmentNeedView, equipmentNeeds } from "./index";
 
 const Z2 = "00000000-0000-4000-8000-0000000000a2";
@@ -22,6 +23,7 @@ function setUp(
   } = {},
 ) {
   const equipment = new InMemoryEquipment({ anna: [Z2, Z3] });
+  const componentStock = new InMemoryComponentStock();
   const idem = new InMemoryIdempotencyStore();
   let n = 0;
   const run = <E, A>(op: Parameters<typeof execute<E, A>>[0], input: unknown) =>
@@ -69,9 +71,11 @@ function setUp(
       open: async (u: string) =>
         u === "anna" ? (opts.wishZones ?? []).map((targetZoneId) => ({ targetZoneId })) : [],
     },
+    componentStock,
   } as never;
   return {
     equipment,
+    componentStock,
     run,
     add,
     needs: (u = "anna") => equipmentNeeds(deps, u),
@@ -83,13 +87,13 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
   it("US-EQU-07 nothing is missing for an account with enough lamps and supply", async () => {
     const s = setUp({ stock: { [Z2]: 2 } });
     await s.add("Lamp", "Lampe A", { lightZoneId: Z2 });
-    await s.add("Substrate", "Erde");
+    await s.add("Plant agent", "Neemöl");
     expect(await s.needs()).toEqual([]);
   });
 
   it("US-EQU-07 a consumable that is low or empty is listed with reason, source and next action", async () => {
     const s = setUp();
-    const soil = await s.add("Substrate", "Erde");
+    const soil = await s.add("Plant agent", "Neemöl");
     const feed = await s.add("Fertilizer", "Dünger");
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: soil, supply: "low" });
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: feed, supply: "empty" });
@@ -107,7 +111,7 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
 
   it("US-QS-32 each need names where its step is done: a device record or the form of a new lamp for a zone (F-0153)", async () => {
     const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3] });
-    const soil = await s.add("Substrate", "Erde");
+    const soil = await s.add("Plant agent", "Neemöl");
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: soil, supply: "low" });
     const timer = await s.add("Timer", "Timer A");
     await s.run(equipmentSetStatus({ equipment: s.equipment }), { id: timer, status: "defective" });
@@ -120,7 +124,7 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
 
   it("US-QS-32 F-0153 every need carries the step as its title and the cause as one short line, the source is not part of them", async () => {
     const s = setUp({ stock: { [Z2]: 14 }, wishZones: [Z2, Z2, Z3] });
-    const soil = await s.add("Substrate", "Aroid-Mix");
+    const soil = await s.add("Plant agent", "Aroid-Mix");
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: soil, supply: "low" });
     const feed = await s.add("Fertilizer", "Dünger");
     await s.run(equipmentSetSupply({ equipment: s.equipment }), { id: feed, supply: "empty" });
@@ -259,6 +263,35 @@ describe("US-EQU-07 what is missing, derived from own data", () => {
   it("US-EQU-07 another account sees none of it (P-04)", async () => {
     const s = setUp({ stock: { [Z2]: 4 }, wishZones: [Z3] });
     expect(await s.needs("bert")).toEqual([]);
+  });
+});
+
+describe("US-SUB-01 · US-EQU-07 the substrate stock is part of what is missing", () => {
+  it("US-SUB-01 a low or empty component is listed, its step is the stock entry", async () => {
+    const s = setUp();
+    const perlite = s.componentStock.component("Perlite");
+    const bims = s.componentStock.component("Bims");
+    await s.componentStock.add("anna", perlite, "2026-10-01");
+    await s.componentStock.add("anna", bims, "2026-10-01");
+    const first = s.componentStock.entries[0]?.id ?? "";
+    await s.componentStock.setSupply("anna", first, "empty", "2026-10-02");
+    expect(await s.needs()).toMatchObject([
+      {
+        id: `supply:${first}`,
+        kind: "supply_low",
+        title: "Perlite nachkaufen",
+        cause: "ist leer",
+        source: "Substrat-Vorrat",
+        target: { kind: "stock", id: first },
+      },
+    ]);
+    expect(await s.needs("bert")).toEqual([]);
+  });
+
+  it("US-SUB-01 a stock without a device is enough to go on to the lamps", async () => {
+    const s = setUp();
+    await s.componentStock.add("anna", s.componentStock.component("Perlite"), "2026-10-01");
+    expect(await s.view()).toEqual({ needs: [], missingBasis: "lamp" });
   });
 });
 

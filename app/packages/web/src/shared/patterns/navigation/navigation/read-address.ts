@@ -18,6 +18,7 @@ export const READ_PAGE_PATHS = {
   lamps: `${PATHS.collection}/lamps`,
   sensors: `${PATHS.collection}/sensors`,
   equipmentWishes: `${PATHS.collection}/equipment-wishes`,
+  substrate: `${PATHS.collection}/substrate`,
   lightReference: `${PATHS.collection}/light-reference`,
 } as const;
 export type ReadPage = keyof typeof READ_PAGE_PATHS;

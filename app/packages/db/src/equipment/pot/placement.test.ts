@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
-import { EquipmentPostgres, PotPlacementPostgres, PotRepotPostgres } from "./index.ts";
-import { RepotPostgres, SpecimenPostgres } from "../collection/index.ts";
+import { migrate, openFixturePool, openOwnerPool, withAccount } from "../../kernel/index.ts";
+import { EquipmentPostgres, PotPlacementPostgres, PotRepotPostgres } from "../index.ts";
+import { RepotPostgres, SpecimenPostgres } from "../../collection/index.ts";
 
 // US-BES-19, DM-EQU-06, P-04, P-10: pot placements and the repot with a pot in the database (real PostgreSQL).
 let pool: Pool;
@@ -26,7 +26,7 @@ beforeAll(async () => {
   specimens = new SpecimenPostgres(pool);
   repots = new RepotPostgres(pool);
   units = new PotRepotPostgres(pool);
-  const { createFixtureReviewedSpeciesAt } = await import("../fixtures.ts");
+  const { createFixtureReviewedSpeciesAt } = await import("../../fixtures.ts");
   species = await createFixtureReviewedSpeciesAt();
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));

@@ -1,5 +1,5 @@
 import { appError, defineOperation, failed, ok } from "../../kernel";
-import { CONSUMABLE_TYPES, type EquipmentStore } from "../store/types";
+import { CONSUMABLE_TYPES, EQUIPMENT_TYPE_SUBSTRATE, type EquipmentStore } from "../store/types";
 import { recordSchema } from "./fields";
 import { refusedFields } from "./rules";
 
@@ -18,6 +18,9 @@ export const equipmentRecord = (deps: RecordEquipmentDependencies) =>
     name: "equipment.record",
     schema: recordSchema,
     run: async ({ userId }, input) => {
+      // Substrate is kept in the substrate stock since US-SUB-01; an entry here would not show anywhere.
+      if (input.type === EQUIPMENT_TYPE_SUBSTRATE)
+        return failed(appError("equipment.substrate_moved"));
       const refused = refusedFields(input);
       if (refused.length > 0) return failed(appError("input.invalid", { details: refused }));
       const status = CONSUMABLE_TYPES.includes(input.type) ? null : "active";

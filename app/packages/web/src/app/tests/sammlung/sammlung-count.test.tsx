@@ -137,6 +137,7 @@ function answer(account: ReturnType<typeof accountOf>, url: URL): Response | Pro
     "/equipment/recommendations": { recommendations: [] },
     "/equipment/wishes": { open: [], bought: [], discarded: [] },
     "/equipment/sharing": { shared: [] },
+    "/equipment/substrate": { components: [], stock: [] },
   };
   return response(200, answers[path] ?? {});
 }

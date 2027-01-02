@@ -51,6 +51,7 @@ describe("US-QS-32 · SG-NAV-04 every row of the equipment opens a page of its o
     ["Lampen und Zonen", "/collection/lamps"],
     ["Sensoren", "/collection/sensors"],
     ["Geräte-Wünsche", "/collection/equipment-wishes"],
+    ["Substrat", "/collection/substrate"],
   ])(
     "US-QS-32 · SG-NAV-04 '%s' is a link to %s, a page with one h1 and the chevron; Back returns to the rows and focus to the row",
     async (title, path) => {

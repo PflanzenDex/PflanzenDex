@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
+import { InMemoryComponentStock } from "../supply/substrate/test-helpers";
 import {
   equipmentPrefillOf,
   equipmentWishBuy,
@@ -25,7 +26,11 @@ const run = <E, A>(
 const create = (input: unknown, context = anna) =>
   run(equipmentWishCreate({ wishes }), input, context);
 const buy = (wishId: unknown, context = anna, extra: Record<string, unknown> = {}) =>
-  run(equipmentWishBuy({ wishes }), { wishId, ...extra }, context);
+  run(
+    equipmentWishBuy({ wishes, componentStock: new InMemoryComponentStock() }),
+    { wishId, ...extra },
+    context,
+  );
 const errorOf = (r: { ok: boolean; error?: { code: string } }) => (r.ok ? null : r.error?.code);
 
 beforeEach(() => {

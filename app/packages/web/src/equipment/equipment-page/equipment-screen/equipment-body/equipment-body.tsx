@@ -9,6 +9,7 @@ import {
 } from "@/shared/patterns/navigation/page-header/add-action/add-action";
 import type { EquipmentData } from "../../../equipment-api";
 import table from "../../../equipment.de.json";
+import { SUBSTRATE_ADD_LAYER } from "../../../overviews/substrate-view/add-layer/add-layer";
 import { NEW_WISH_LAYER } from "../../../overviews/wishes-view/wishes-view";
 import type { useRecord } from "../use-record/use-record";
 import { DevicePage } from "../device-page/device-page";
@@ -17,8 +18,8 @@ import type { useDelete } from "../use-change/use-delete";
 import { withoutHidden } from "../use-change/live-data";
 import { useEquipmentWrites } from "./use-equipment-writes/use-equipment-writes";
 import { NewLayer } from "../layers/equipment-layers/equipment-layers";
-import { PartPage, type EquipmentPart } from "../part-page/part-page";
-import { EquipmentTiles } from "../tiles/equipment-tiles/equipment-tiles";
+import { PartPage, SUBSTRATE_PART, type EquipmentPart } from "../part-page/part-page";
+import { EquipmentTiles, SubstrateOnly } from "../tiles/equipment-tiles/equipment-tiles";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useDevicesPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -71,16 +72,38 @@ function Screen(props: {
   const { data, record } = props;
   const { open, bought, discarded } = data.wishes;
   const none = data.items.length === 0;
-  const empty = none && open.length + bought.length + discarded.length === 0;
+  const empty =
+    none &&
+    data.substrate.stock.length === 0 &&
+    open.length + bought.length + discarded.length === 0;
   return (
     <Stack>
       {props.outcome}
       {props.held ? <HeldRows del={props.del} /> : null}
       {none ? <NoDevice host={props.host} onOpen={record.openLayer} /> : null}
-      {empty ? null : <EquipmentTiles data={data} />}
+      {/* Substrate is no device: its page is reached also while nothing else is recorded (US-SUB-01). */}
+      {empty ? <SubstrateOnly data={data} /> : <EquipmentTiles data={data} />}
       <NewLayer data={data} record={record} />
     </Stack>
   );
+}
+
+/** What the "+" of the bar opens: the form of the list that the page shows (SG-HEAD-05). */
+function useBarOpener(
+  ref: Ref<Opener>,
+  part: EquipmentPart | null,
+  newDevice: (from: HTMLElement) => void,
+) {
+  const wishForm = useLayer(NEW_WISH_LAYER);
+  const componentForm = useLayer(SUBSTRATE_ADD_LAYER);
+  useImperativeHandle(ref, () => ({
+    open:
+      part === "equipmentWishes"
+        ? wishForm.openLayer
+        : part === SUBSTRATE_PART
+          ? componentForm.openLayer
+          : newDevice,
+  }));
 }
 
 interface BodyProps {
@@ -108,13 +131,11 @@ interface BodyProps {
  * the way between them.
  */
 export function EquipmentBody(props: BodyProps) {
-  const { record, update, del, sheet, lamps, wishes, outcome } = useEquipmentWrites(props);
+  const { record, update, del, sheet, lamps, wishes, substrate, outcome } =
+    useEquipmentWrites(props);
   const data = withoutHidden(props.data, del.hidden);
   const list = useDevicesPage();
-  const wishForm = useLayer(NEW_WISH_LAYER);
-  useImperativeHandle(props.opener, () => ({
-    open: props.part === "equipmentWishes" ? wishForm.openLayer : record.openLayer,
-  }));
+  useBarOpener(props.opener, props.part, record.openLayer);
   if (props.device !== null)
     return (
       <DevicePage
@@ -136,13 +157,17 @@ export function EquipmentBody(props: BodyProps) {
   if (props.part !== null)
     return (
       <>
-        {/* Only the wishes have an add action among the topics: the count is that of the open ones (SG-LIST-02). */}
-        <ReportCount count={data.wishes.open.length} onChange={props.onCount} />
+        {/* The wishes and the substrate have an add action among the topics: the count is that of their list (SG-LIST-02). */}
+        <ReportCount
+          count={(props.part === SUBSTRATE_PART ? data.substrate.stock : data.wishes.open).length}
+          onChange={props.onCount}
+        />
         <PartPage
           part={props.part}
           data={data}
           lamps={lamps}
           wishes={wishes}
+          substrate={substrate}
           record={record}
           outcome={sheet === null ? outcome : null}
         />

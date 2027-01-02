@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { hasOwnRow, withAccount } from "../kernel/index.ts";
-import { COLUMNS } from "./columns.ts";
+import { COLUMNS, HAS_ANY, NOT_MOVED } from "./columns.ts";
 import { deleteEquipment, isZoneKey, translate, updateEquipment } from "./change.ts";
 import * as upkeep from "./upkeep.ts";
 
@@ -24,14 +24,16 @@ export class EquipmentPostgres {
 
   async list(userId: string): Promise<readonly EquipmentRow[]> {
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query<EquipmentRow>(`select ${COLUMNS} from equipment order by lower(name)`),
+      c.query<EquipmentRow>(
+        `select ${COLUMNS} from equipment where ${NOT_MOVED} order by lower(name)`,
+      ),
     );
     return r.rows;
   }
 
-  /** Whether the account has any equipment, whatever its status (as `list`, NFR-12). */
+  /** Whether the account has any equipment (as `list`) or substrate stock, whatever its status (NFR-12). */
   async hasAny(userId: string): Promise<boolean> {
-    return hasOwnRow(this.pool, userId, "select exists(select 1 from equipment) as found");
+    return hasOwnRow(this.pool, userId, HAS_ANY);
   }
 
   async create(
@@ -83,7 +85,7 @@ export class EquipmentPostgres {
           [id, lightZoneId],
         );
         if (changed.rows[0]) return changed.rows[0];
-        const known = await c.query("select 1 from equipment where id = $1", [id]);
+        const known = await c.query(`select 1 from equipment where id = $1 and ${NOT_MOVED}`, [id]);
         return known.rowCount ? "not_lamp" : "not_found";
       });
       return r;
@@ -104,7 +106,7 @@ export class EquipmentPostgres {
         [id, status],
       );
       if (changed.rows[0]) return changed.rows[0];
-      const known = await c.query("select 1 from equipment where id = $1", [id]);
+      const known = await c.query(`select 1 from equipment where id = $1 and ${NOT_MOVED}`, [id]);
       return known.rowCount ? "no_status" : "not_found";
     });
   }
@@ -121,7 +123,7 @@ export class EquipmentPostgres {
         [id, data.powerW, data.luxStatement],
       );
       if (changed.rows[0]) return changed.rows[0];
-      const known = await c.query("select 1 from equipment where id = $1", [id]);
+      const known = await c.query(`select 1 from equipment where id = $1 and ${NOT_MOVED}`, [id]);
       return known.rowCount ? "not_lamp" : "not_found";
     });
   }

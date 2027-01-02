@@ -1377,6 +1377,49 @@
     "title": "Pflanzenlampe Wohnzimmer"
   },
   {
+    "id": "collection-substrate",
+    "account": "test2",
+    "path": "/collection/substrate",
+    "kind": "list",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection?view=equipment",
+    "title": "Substrat"
+  },
+  {
+    "id": "collection-substrate-add",
+    "account": "test2",
+    "path": "/collection/substrate?sheet=substrate-add",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/substrate",
+    "layerFile": "equipment/overviews/substrate-view/add-layer/add-layer.tsx",
+    "title": "Komponente"
+  },
+  {
+    "id": "collection-substrate-edit",
+    "account": "test2",
+    "path": "/collection/substrate",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection/substrate",
+    "steps": [
+      {
+        "css": "main ul li details > summary",
+        "nth": 0
+      },
+      {
+        "role": "button",
+        "re": "^Bearbeiten: ",
+        "nth": 0
+      }
+    ],
+    "layerFile": "equipment/overviews/substrate-view/edit-layer/edit-layer.tsx",
+    "title": "Komponente"
+  },
+  {
     "id": "friends-error",
     "account": "test2",
     "path": "/friends",
@@ -2052,7 +2095,7 @@
     "route": "/collection/device/:id"
   },
   {
-    "id": "collection-equipment-item-substrate-aroid-mix",
+    "id": "collection-equipment-item-fertilizer-algenduenger",
     "account": "test2",
     "path": "/collection/devices",
     "kind": "overview",
@@ -2141,7 +2184,7 @@
     "route": "/collection/device/:id"
   },
   {
-    "id": "collection-equipment-item-substrate-kakteenerde",
+    "id": "collection-equipment-item-fertilizer-kakteenduenger",
     "account": "test2",
     "path": "/collection/devices",
     "kind": "overview",

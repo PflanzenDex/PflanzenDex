@@ -1,31 +1,13 @@
 import type {
   EquipmentRow,
   EquipmentStatus,
-  LampLightView,
   LampMeasurement,
-  Need,
-  NeedView,
-  Recommendation,
-  SensorView,
   SupplyLevel,
-  ZoneEquipmentView,
 } from "@pflanzendex/core";
-import { call, createWrite, type Response, type WriteOptions } from "../shared/data";
-import {
-  loadEquipmentSharing,
-  type EquipmentSharingRow,
-} from "./equipment-page/parts/sharing/sharing-api";
-import { loadEquipmentWishes, type EquipmentWishList } from "./overviews/wishes-view/wishes-api";
+import { createWrite, type Response, type WriteOptions } from "../shared/data";
 
-export type {
-  EquipmentRow,
-  EquipmentStatus,
-  LampLightView,
-  Recommendation,
-  SensorView,
-  SupplyLevel,
-  ZoneEquipmentView,
-};
+export { loadEquipment, type EquipmentData } from "./equipment-page/page-data";
+export type { EquipmentRow, EquipmentStatus, SupplyLevel };
 
 /** The fields of the API input of `equipment.record`; empty ones stay out (unknown, P-08). */
 export interface EquipmentInput {
@@ -38,74 +20,6 @@ export interface EquipmentInput {
   boughtAt?: string;
   note?: string;
   lightZoneId?: string;
-}
-
-/** The page data: the equipment and the devices per light zone, loaded together so the page has one state. */
-export interface EquipmentData {
-  readonly items: readonly EquipmentRow[];
-  readonly zones: ZoneEquipmentView;
-  readonly light: LampLightView;
-  readonly sensors: SensorView;
-  readonly needs: readonly Need[];
-  readonly needsBasis: NeedView["missingBasis"]; // why an empty need is unknown (P-08, issue 1911)
-  /** Empty while "recommendations" is off (US-DEV-06): the route is not asked. */
-  readonly recommendations: readonly Recommendation[];
-  readonly wishes: EquipmentWishList;
-  readonly sharing: readonly EquipmentSharingRow[];
-}
-
-/** Loads the equipment (US-EQU-01), the lamps per light zone (US-EQU-02) and their light intensity (US-EQU-03); private by default (P-05). */
-export async function loadEquipment(
-  api: string,
-  token: string,
-  fetchFn: typeof fetch = fetch,
-  /** `sharing: false` while "social" is off, `recommendations: false` while "recommendations" is off (US-DEV-06): those routes are not asked for, they would answer 404. */
-  options: { sharing?: boolean; recommendations?: boolean } = {},
-): Promise<Response<EquipmentData>> {
-  const ownSharing =
-    options.sharing === false
-      ? Promise.resolve({ ok: true as const, value: { shared: [] } })
-      : loadEquipmentSharing(api, token, fetchFn);
-  const ownRecommendations =
-    options.recommendations === false
-      ? Promise.resolve({ ok: true as const, value: { recommendations: [] as Recommendation[] } })
-      : call<{ recommendations: Recommendation[] }>(
-          fetchFn,
-          `${api}/equipment/recommendations`,
-          token,
-        );
-  const [list, zones, light, sensors, needs, wishes, sharing, recs] = await Promise.all([
-    call<{ equipment: EquipmentRow[] }>(fetchFn, `${api}/equipment`, token),
-    call<ZoneEquipmentView>(fetchFn, `${api}/equipment/zones`, token),
-    call<LampLightView>(fetchFn, `${api}/equipment/lamps`, token),
-    call<SensorView>(fetchFn, `${api}/equipment/sensors`, token),
-    call<NeedView>(fetchFn, `${api}/equipment/needs`, token),
-    loadEquipmentWishes(api, token, fetchFn),
-    ownSharing,
-    ownRecommendations,
-  ]);
-  if (!list.ok) return list;
-  if (!zones.ok) return zones;
-  if (!light.ok) return light;
-  if (!sensors.ok) return sensors;
-  if (!needs.ok) return needs;
-  if (!wishes.ok) return wishes;
-  if (!sharing.ok) return sharing;
-  if (!recs.ok) return recs;
-  return {
-    ok: true,
-    value: {
-      items: list.value.equipment,
-      zones: zones.value,
-      light: light.value,
-      sensors: sensors.value,
-      needs: needs.value.needs,
-      needsBasis: needs.value.missingBasis,
-      recommendations: recs.value.recommendations,
-      wishes: wishes.value,
-      sharing: sharing.value.shared,
-    },
-  };
 }
 
 /** Records a piece of equipment (US-EQU-01) through the validating operation. */

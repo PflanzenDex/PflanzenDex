@@ -5,10 +5,13 @@ import { withAccount } from "../../kernel/index.ts";
 import type { EquipmentWishChange, EquipmentWishRow, EquipmentWishValues } from "@pflanzendex/core";
 
 const UNIQUE = "23505";
+// The database refuses a substrate component the account cannot see with this code (US-SUB-01).
+const FOREIGN_KEY = "23503";
 
 // The purchase date is text `YYYY-MM-DD` (to_char), never a JS Date: a date column would shift by the driver's time zone.
 const COLUMNS = `id, name, equipment_type as "equipmentType", product_id as "productId",
-  price_eur::float8 as "priceEur", status, to_char(bought_at, 'YYYY-MM-DD') as "boughtAt"`;
+  price_eur::float8 as "priceEur", status, to_char(bought_at, 'YYYY-MM-DD') as "boughtAt",
+  substrate_component_id as "componentId"`;
 
 /**
  * Adapter for the wishes of type equipment (US-EQU-08); every call runs as the account of the caller under the row
@@ -20,13 +23,17 @@ const COLUMNS = `id, name, equipment_type as "equipmentType", product_id as "pro
 export class EquipmentWishesPostgres {
   constructor(private readonly pool: Pool) {}
 
-  async create(userId: string, v: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken"> {
+  async create(
+    userId: string,
+    v: EquipmentWishValues,
+  ): Promise<EquipmentWishRow | "name_taken" | "component_unknown"> {
     try {
       const r = await withAccount(this.pool, userId, (c) =>
         c.query<EquipmentWishRow>(
-          `insert into wish (account_id, name, name_key, type, equipment_type, product_id, price_eur)
-           values ($1, $2, $3, 'equipment', $4, $5, $6) returning ${COLUMNS}`,
-          [userId, v.name, v.nameKey, v.equipmentType, v.productId, v.priceEur],
+          `insert into wish (account_id, name, name_key, type, equipment_type, product_id, price_eur,
+             substrate_component_id)
+           values ($1, $2, $3, 'equipment', $4, $5, $6, $7) returning ${COLUMNS}`,
+          [userId, v.name, v.nameKey, v.equipmentType, v.productId, v.priceEur, v.componentId],
         ),
       );
       return r.rows[0] as EquipmentWishRow;
@@ -34,6 +41,7 @@ export class EquipmentWishesPostgres {
       const f = e as { code?: string; constraint?: string };
       if (f.code === UNIQUE && (f.constraint === "wish_name" || f.constraint === "wish_name_key"))
         return "name_taken";
+      if (f.code === FOREIGN_KEY && v.componentId !== null) return "component_unknown";
       throw e;
     }
   }

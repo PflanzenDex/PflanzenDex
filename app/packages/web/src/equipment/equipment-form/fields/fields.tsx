@@ -3,6 +3,7 @@ import {
   EQUIPMENT_LIMITS,
   EQUIPMENT_TYPES,
   EQUIPMENT_TYPE_LAMP,
+  EQUIPMENT_TYPE_SUBSTRATE,
   zoneLabel,
 } from "@pflanzendex/core";
 import {
@@ -25,10 +26,12 @@ import table from "../../equipment.de.json";
 
 const ui = texts(table);
 const lockedHint = ui("form.typeLocked");
+/** Substrate is no device: its components and their supply are on the page "Substrat" (US-SUB-01). */
+const DEVICE_TYPES = EQUIPMENT_TYPES.filter((type) => type !== EQUIPMENT_TYPE_SUBSTRATE);
 
 type FieldProps = { control: Control<EquipmentFields> };
 
-function TextField(props: {
+export function TextField(props: {
   control: Control<EquipmentFields>;
   name: "name" | "manufacturer" | "model" | "productId" | "priceEur";
   label: string;
@@ -112,7 +115,7 @@ export function RequiredFields({
             <FormControl>
               <Select {...field} disabled={lockedType}>
                 <option value="">{ui("field.choose")}</option>
-                {EQUIPMENT_TYPES.map((t) => (
+                {DEVICE_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {TYPE_LABELS[t]}
                   </option>

@@ -29,6 +29,7 @@ describe("US-QS-32 a page of a read topic while its code is on its way", () => {
     ["/collection/lamps", "Lampen und Zonen"],
     ["/collection/sensors", "Sensoren"],
     ["/collection/equipment-wishes", "Geräte-Wünsche"],
+    ["/collection/substrate", "Substrat"],
   ])("US-QS-32 %s has its title as the one h1 and the way back at once", async (address, title) => {
     renderAt(address, EQUIPMENT);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);

@@ -120,9 +120,9 @@ const MODULES = [
   },
   {
     name: "equipment",
-    epics: ["EQU"],
+    epics: ["EQU", "SUB"],
     // prettier-ignore
-    tables: ["equipment", "supply", "recommendation", "lamp_measurement", "equipment_setting", "pot_placement"],
+    tables: ["equipment", "supply", "recommendation", "lamp_measurement", "equipment_setting", "pot_placement", "substrate_component", "component_stock"],
     dependsOn: ["kernel", "light", "collection", "wishlist", "monitoring"],
     ports: [],
   },

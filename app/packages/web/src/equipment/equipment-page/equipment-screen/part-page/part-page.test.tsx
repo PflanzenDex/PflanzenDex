@@ -14,6 +14,7 @@ const PAGES = [
   ["Lampen und Zonen", "/collection/lamps"],
   ["Sensoren", "/collection/sensors"],
   ["Geräte-Wünsche", "/collection/equipment-wishes"],
+  ["Substrat", "/collection/substrate"],
 ] as const;
 
 /** The one main heading and the way back, whatever the page shows below them. */
@@ -44,11 +45,17 @@ describe("US-QS-32 · SG-HEAD-04 · SG-STATE-02 the bar of a page of the equipme
     },
   );
 
-  it("US-QS-32 · SG-LIST-02 only the page of the wishes has an add action in its bar while it loads", () => {
+  it("US-QS-32 · SG-LIST-02 only the pages of the wishes and the substrate have an add action in their bar while they load", () => {
     vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
     showEquipment("/collection/equipment-wishes");
     const add = screen.getByRole("button", { name: "Geräte-Wunsch erfassen" });
     expect(add).toHaveProperty("disabled", true);
+    cleanup();
+    showEquipment("/collection/substrate");
+    expect(screen.getByRole("button", { name: "Komponente hinzufügen" })).toHaveProperty(
+      "disabled",
+      true,
+    );
     cleanup();
     showEquipment("/collection/costs");
     expect(screen.queryByRole("button", { name: /erfassen/ })).toBeNull();

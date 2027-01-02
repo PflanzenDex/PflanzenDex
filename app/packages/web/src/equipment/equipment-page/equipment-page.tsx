@@ -25,8 +25,14 @@ import {
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../equipment.de.json";
+import substrateTable from "../overviews/substrate-view/substrate-view.de.json";
 
 const t = texts(table);
+/** The pages of a topic that have an add action, with its words (SG-HEAD-05). */
+const ADD_LABELS: Partial<Record<EquipmentPart, string>> = {
+  equipmentWishes: t("wishes.create"),
+  substrate: texts(substrateTable)("add.action"),
+};
 const KEY = ["equipment", "list"] as const;
 type Token = () => Promise<string | undefined>;
 
@@ -43,9 +49,9 @@ function useShownPage() {
 
 /**
  * The "+" of the bar (SG-HEAD-05): the one add action of a view. The screen and the page of the list add a device ("Gerät
- * erfassen"), the page of the wishes a wish; the other pages have none. It is inactive until the list is there and none
- * without an entry, whose empty state has its own action (SG-LIST-02). The screen gives it to its host; a page has a bar of
- * its own and takes it. It opens the form blank.
+ * erfassen"), the page of the wishes a wish and the page of the substrate a component; the other pages have none. It is
+ * inactive until the list is there and none without an entry, whose empty state has its own action (SG-LIST-02). The screen
+ * gives it to its host; a page has a bar of its own and takes it. It opens the form blank.
  */
 function useBarAdd(
   host: Host | undefined,
@@ -53,11 +59,11 @@ function useBarAdd(
   part: EquipmentPart | null,
 ) {
   const opener = useRef<Opener>(null);
-  const wishes = part === "equipmentWishes";
-  const without = kind === "device" || (kind === "part" && !wishes);
+  const label = part === null ? undefined : ADD_LABELS[part];
+  const without = kind === "device" || (kind === "part" && label === undefined);
   const add = useCountedAdd({
     report: kind === "list" || kind === "part" ? undefined : host?.onActions,
-    label: t(wishes ? "wishes.create" : "items.none.action"),
+    label: label ?? t("items.none.action"),
     onAdd: without ? undefined : (from) => opener.current?.open(from),
     opensDialog: true,
   });

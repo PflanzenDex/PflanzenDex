@@ -1,11 +1,12 @@
 import type { Pool } from "pg";
-import type { Api } from "./query-count-api-test-helpers";
+import { list, object, text, type Api } from "./query-count-api-test-helpers";
 import {
   seedCare,
   seedGear,
   seedKeeper,
   seedWishes,
   speciesBody,
+  TZ,
   type Grown,
   type Seat,
   type SeedIds,
@@ -58,6 +59,20 @@ async function approve(api: Api, admin: Pool, reviewer: string, speciesId: strin
   await api.ok(reviewer, "POST", `/review/${caseId}/decide`, { status: "reviewed" });
 }
 
+/** The substrate stock grows with the data, up to every catalog component (US-SUB-01); the first entry is low. */
+async function seedStock({ api, sub }: Seat, n: number): Promise<void> {
+  const components = list(await api.ok(sub, "GET", "/equipment/substrate"), "components");
+  for (const [i, component] of components.slice(0, n).entries()) {
+    const body = { componentId: text(component, "id"), timeZone: TZ };
+    const entry = object(await api.ok(sub, "POST", "/equipment/substrate", body), "entry");
+    if (i === 0)
+      await api.ok(sub, "POST", `/equipment/substrate/${text(entry, "id")}/supply`, {
+        supply: "low",
+        timeZone: TZ,
+      });
+  }
+}
+
 /** Seeds one size end to end (keeper, reviewer, friends, friendships, wishes, swaps) and returns the ids the paths take. */
 export async function seedSize(world: World, cast: Cast, n: number): Promise<SeedIds> {
   const { api, admin, run } = world;
@@ -67,6 +82,7 @@ export async function seedSize(world: World, cast: Cast, n: number): Promise<See
   await approve(api, admin, cast.reviewer, first(grown.species));
   await seedCare(keeper, grown);
   await seedGear(keeper, n);
+  await seedStock(keeper, n);
   await seedFriend({ api, sub: cast.friendA, run, tag: `${t}a` }, n, true);
   await seedFriend({ api, sub: cast.friendB, run, tag: `${t}b` }, n, false);
   const friend = await befriend(api, cast.keeper, cast.friendA, friendName(run, `${t}a`));

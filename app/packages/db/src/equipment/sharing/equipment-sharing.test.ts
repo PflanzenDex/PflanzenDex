@@ -66,6 +66,19 @@ describe("US-EQU-12 sharing equipment in the database", () => {
     expect((await sharing.list(anna)).map((r) => r.equipmentId)).toContain(mine);
   });
 
+  it("US-SUB-01 P-05 an old substrate record that was shared is not listed as shared any more", async () => {
+    const id = await device(anna, "Timer geteilt");
+    await sharing.set(anna, id, true, null);
+    const old = await admin.query<{ id: string }>(
+      `insert into equipment (account_id, type, name, shared, share_note)
+       values ($1, 'Substrate', 'Alte Erde', true, 'Notiz') returning id`,
+      [anna],
+    );
+    const listed = (await sharing.list(anna)).map((r) => r.equipmentId);
+    expect(listed).toContain(id);
+    expect(listed).not.toContain(old.rows[0]?.id);
+  });
+
   it("US-EQU-12 the database refuses a note on equipment that is not shared", async () => {
     const id = await device(anna, "Ohne Freigabe");
     await expect(

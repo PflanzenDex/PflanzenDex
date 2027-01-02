@@ -42,7 +42,6 @@ const KINDS = [
   { type: "Ventilation", name: "Lüfter" },
   { type: "Pump", name: "Pumpe" },
   { type: "Pot", name: "Topf 12", diameterCm: 12, material: "Ton", drainage: true },
-  { type: "Substrate", name: "Erde" },
   { type: "Fertilizer", name: "Dünger" },
   { type: "Plant agent", name: "Neemöl" },
   { type: "Other", name: "Zubehör" },

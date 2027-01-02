@@ -15,8 +15,12 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
     userId: string;
   })[] = [];
   writes = 0;
+  /** Component ids the database would refuse for the wish (foreign or unknown). */
+  readonly unknownComponents = new Set<string>();
 
-  async create(userId: string, v: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken"> {
+  async create(userId: string, v: EquipmentWishValues) {
+    if (v.componentId !== null && this.unknownComponents.has(v.componentId))
+      return "component_unknown" as const;
     this.writes += 1;
     // Only open wishes hold a name (FR-WUN-06), as the partial unique indexes in the database do.
     if (
@@ -24,7 +28,7 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
         (r) => r.userId === userId && r.status === "wishlist" && wishNameKey(r.name) === v.nameKey,
       )
     )
-      return "name_taken";
+      return "name_taken" as const;
     const row = {
       id: `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`,
       name: v.name,
@@ -33,6 +37,7 @@ export class InMemoryEquipmentWishes implements EquipmentWishStore {
       priceEur: v.priceEur,
       status: "wishlist" as const,
       boughtAt: null,
+      componentId: v.componentId,
     };
     this.rows.push({ ...row, userId });
     return row;

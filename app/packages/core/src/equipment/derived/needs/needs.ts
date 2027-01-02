@@ -9,12 +9,18 @@ import {
   SUPPLY_LEVEL_LOW,
   type EquipmentRow,
 } from "../../store/types";
+import type { StockEntry } from "../../supply/substrate";
 import { zoneLabel, zoneNameAfterZone } from "../../../light";
 import type { Need, NeedBasis, NeedsDependencies, NeedView } from "./types";
 
 const SUPPLY_WORD = { low: "wird knapp", empty: "ist leer" } as const;
+const SUPPLY_SOURCE = { device: "Vorrat unter Geräte", stock: "Substrat-Vorrat" } as const;
 
-function supplyNeeds(items: readonly EquipmentRow[]): Need[] {
+/** A consumable that is low or empty: a device record, or a component of the substrate stock (US-SUB-01). */
+function supplyNeeds(
+  kind: "device" | "stock",
+  items: readonly Pick<EquipmentRow | StockEntry, "id" | "name" | "supply">[],
+): Need[] {
   return items.flatMap((e): Need[] =>
     e.supply === SUPPLY_LEVEL_LOW || e.supply === SUPPLY_LEVEL_EMPTY
       ? [
@@ -24,9 +30,9 @@ function supplyNeeds(items: readonly EquipmentRow[]): Need[] {
             title: `${e.name} nachkaufen`,
             cause: SUPPLY_WORD[e.supply],
             reason: `„${e.name}“ ${SUPPLY_WORD[e.supply]}.`,
-            source: "Vorrat unter Geräte",
+            source: SUPPLY_SOURCE[kind],
             nextAction: "Kaufe Nachschub und stelle den Vorrat danach wieder auf „Vorhanden“.",
-            target: { kind: "device", id: e.id },
+            target: { kind, id: e.id },
           },
         ]
       : [],
@@ -110,9 +116,10 @@ function zoneNeed(zone: LightZone, plants: number, wishes: number): Need {
  */
 function missingBasis(
   items: readonly EquipmentRow[],
+  stock: readonly StockEntry[],
   zones: readonly LightZone[],
 ): NeedBasis | null {
-  if (items.length === 0) return "device";
+  if (items.length === 0 && stock.length === 0) return "device";
   if (zones.length === 0) return "zone";
   const lampNeeded = zones.some((z) => !z.daylight);
   return lampNeeded && !items.some((e) => e.type === EQUIPMENT_TYPE_LAMP) ? "lamp" : null;
@@ -120,7 +127,7 @@ function missingBasis(
 
 /**
  * "Missing / Rebuy" (US-EQU-07), purely derived on every request from the keeper's own data (P-01, NFR-04): a consumable
- * that is low or empty, a zone 2 to 4 with specimens but no active lamp, a wish whose target zone has no active lamp and
+ * or substrate component that is low or empty (US-SUB-01), a zone 2 to 4 with specimens but no active lamp, a wish whose target zone has no active lamp and
  * a broken device without replacement. A zone marked as daylight (US-LIC-06) raises none of the zone and wish items. Every
  * item names reason, source and next action (P-09) and says nothing about urgency or price (P-08). No recommendation
  * arises here (stage 2).
@@ -129,11 +136,12 @@ export async function equipmentNeedView(
   deps: NeedsDependencies,
   userId: string,
 ): Promise<NeedView> {
-  const [items, zoneView, zones, wishes] = await Promise.all([
+  const [items, zoneView, zones, wishes, stock] = await Promise.all([
     deps.equipment.list(userId),
     zoneEquipment(deps, userId),
     deps.zones.list(userId),
     deps.wishes.open(userId),
+    deps.componentStock.list(userId),
   ]);
   const lit = new Set(
     items
@@ -161,8 +169,13 @@ export async function equipmentNeedView(
     const wishCount = wished.get(z.id) ?? 0;
     return plants > 0 || wishCount > 0 ? [zoneNeed(z, plants, wishCount)] : [];
   });
-  const needs = [...supplyNeeds(items), ...zoneNeeds, ...replacementNeeds(items)];
-  return { needs, missingBasis: needs.length > 0 ? null : missingBasis(items, zones) };
+  const needs = [
+    ...supplyNeeds("device", items),
+    ...supplyNeeds("stock", stock),
+    ...zoneNeeds,
+    ...replacementNeeds(items),
+  ];
+  return { needs, missingBasis: needs.length > 0 ? null : missingBasis(items, stock, zones) };
 }
 
 /** The needs alone, for what only reads the list (US-EQU-10). */

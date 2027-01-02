@@ -21,6 +21,8 @@ export interface EquipmentWishInput {
   name: string;
   productId?: string;
   priceEur?: number;
+  /** A substrate wish names its component, so "Gekauft" refills the right stock (US-SUB-01). */
+  componentId?: string;
 }
 
 /** Loads the equipment wishes by status (US-EQU-08); private to the account (P-05). */

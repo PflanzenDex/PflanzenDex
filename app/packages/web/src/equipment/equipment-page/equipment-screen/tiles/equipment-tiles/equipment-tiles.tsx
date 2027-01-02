@@ -18,13 +18,14 @@ export const LAMPS_LAYER = "lamps";
 export const SENSORS_LAYER = "sensors";
 export const WISHES_LAYER = "wishes";
 export const NEW_LAYER = "new";
+export const SUBSTRATE_ROW = "substrate";
 /** The form of "Bearbeiten" above the page of a device (US-EQU-01, US-QS-32): its own layer, never the blank "Neues Gerät". */
 export const EDIT_LAYER = "edit";
 
 /** The row "Geräte", so the focus finds it again on Back. */
 const DEVICES_ROW_ID = "row-devices";
 
-const count = (n: number, kind: "device" | "lamp" | "sensor") =>
+const count = (n: number, kind: "device" | "component" | "lamp" | "sensor") =>
   ui(`tiles.${kind}.${n === 1 ? "one" : "other"}`, { count: n });
 
 /**
@@ -53,6 +54,27 @@ function Part(props: {
   );
 }
 
+/** The page "Substrat" with the components of the keeper's stock (US-SUB-01). */
+function Substrate({ data }: { data: EquipmentData }) {
+  return (
+    <Part
+      id={SUBSTRATE_ROW}
+      to={READ_PAGE_PATHS.substrate}
+      name={ui("tiles.substrate")}
+      info={count(data.substrate.stock.length, "component")}
+    />
+  );
+}
+
+/** The one row that stands while nothing else is recorded: the way to the substrate is there from the start (P-09). */
+export function SubstrateOnly({ data }: { data: EquipmentData }) {
+  return (
+    <GroupedList>
+      <Substrate data={data} />
+    </GroupedList>
+  );
+}
+
 /**
  * An empty need is unknown, not "nichts fehlt", while the derivation lacks something to start from (P-08, US-QS-32,
  * issue 1911).
@@ -63,13 +85,13 @@ function needsInfo(data: EquipmentData): string {
 }
 
 /**
- * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, the costs, what is
- * missing, the lamps with their zones and light, the sensors and the equipment wishes. Each is a page that is pushed from its
- * row (SG-NAV-04). The costs
+ * The parts of the equipment as one grouped list with their counts (US-QS-22, US-QS-32): what I own, my substrate, the costs,
+ * what is missing, the lamps with their zones and light, the sensors and the equipment wishes. Each is a page that is pushed
+ * from its row (SG-NAV-04). The costs
  * read "unbekannt" where no price is known, never 0 (P-08), and a sum says how many records it does not hold (US-EQU-09).
  */
 export function EquipmentTiles({ data }: { data: EquipmentData }) {
-  const { sumEur: sum, missing } = equipmentCosts(data.items).total;
+  const { sumEur: sum, missing } = equipmentCosts(data.items, data.substrate.stock).total;
   const lamps = data.light.lamps.length + data.zones.unassigned.length;
   return (
     <GroupedList>
@@ -80,6 +102,7 @@ export function EquipmentTiles({ data }: { data: EquipmentData }) {
         title={ui("tiles.devices")}
         value={count(data.items.length, "device")}
       />
+      <Substrate data={data} />
       <Part
         id={COSTS_LAYER}
         to={READ_PAGE_PATHS.costs}

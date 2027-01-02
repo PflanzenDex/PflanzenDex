@@ -168,10 +168,10 @@ describe("US-QS-14 · US-QS-32 the loading shape of the Sammlung lists is the lo
     expect(status.textContent).toBe("Sammlung wird geladen …");
   });
 
-  it("US-QS-14 · US-QS-32 the equipment: the loading shows the six parts as rows of one group, as the overview does", async () => {
+  it("US-QS-14 · US-QS-32 · US-SUB-01 the equipment: the loading shows the seven rows of one group, as the overview does", async () => {
     const { container } = render(<CollectionModeSkeleton shape={shape({ view: "equipment" })} />);
     await screen.findByRole("status");
     expect(container.querySelectorAll("ul")).toHaveLength(1);
-    expect(container.querySelectorAll("ul > li")).toHaveLength(6);
+    expect(container.querySelectorAll("ul > li")).toHaveLength(7);
   });
 });

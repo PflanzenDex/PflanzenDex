@@ -4,9 +4,9 @@ import {
   poolLimits,
   settleTransaction,
   type Settled,
-} from "../kernel/index.ts";
-import { findSpecimenOn, repotOn } from "../collection/index.ts";
-import { currentPotOn, freePotsOn, placePotOn } from "./pot-placement.ts";
+} from "../../kernel/index.ts";
+import { findSpecimenOn, repotOn } from "../../collection/index.ts";
+import { currentPotOn, freePotsOn, placePotOn } from "./placement.ts";
 
 /**
  * The transaction of a repot with a pot (US-BES-04, US-BES-19, DM-EQU-06): the repot of the plant and its placement run

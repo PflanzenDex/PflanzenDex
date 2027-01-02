@@ -1,5 +1,10 @@
 import { CENTS_PER_EUR } from "../../../kernel";
-import { EQUIPMENT_TYPES, type EquipmentRow, type EquipmentType } from "../../store/types";
+import {
+  EQUIPMENT_TYPES,
+  EQUIPMENT_TYPE_SUBSTRATE,
+  type EquipmentRow,
+  type EquipmentType,
+} from "../../store/types";
 
 /** The acquisition costs of one type, or of all equipment: only records with a set price count (P-08). */
 export interface CostLine {
@@ -25,7 +30,10 @@ export interface CostView {
 
 const NOTE = "Ohne Strom- und Ersatzkosten.";
 
-function line(items: readonly EquipmentRow[]): CostLine {
+/** What a record needs to count: its type and its price. */
+type Counted = Pick<EquipmentRow, "type" | "priceEur">;
+
+function line(items: readonly Counted[]): CostLine {
   const prices = items.flatMap((e) => (e.priceEur === null ? [] : [e.priceEur]));
   // Sum in whole cents, so that decimals never drift (assumption: prices have at most two decimals).
   const cents = prices.reduce((sum, p) => sum + Math.round(p * CENTS_PER_EUR), 0);
@@ -42,19 +50,31 @@ function line(items: readonly EquipmentRow[]): CostLine {
  * set price. It says for how many records the price is missing ("Summe über 7 von 11 Geräten") and shows
  * "unbekannt" instead of 0 where no price is known (P-08). Purely derived from the keeper's own records on every call
  * (P-01); no estimate of electricity or replacement costs. A record counts here whether it is a device or a consumable.
+ * An entry of the substrate stock (US-SUB-01) counts as a record of the type `Substrate`, like the record it was taken
+ * over from; with such an entry the sentence speaks of entries, because a component is no device.
  */
-export function equipmentCosts(items: readonly EquipmentRow[]): CostView {
-  const total = line(items);
+export function equipmentCosts(
+  items: readonly Counted[],
+  stock: readonly Pick<EquipmentRow, "priceEur">[] = [],
+): CostView {
+  const records = [
+    ...items,
+    ...stock.map(({ priceEur }): Counted => ({ type: EQUIPMENT_TYPE_SUBSTRATE, priceEur })),
+  ];
+  const total = line(records);
   return {
     total: { ...total, type: null },
     byType: EQUIPMENT_TYPES.flatMap((type) => {
-      const own = items.filter((e) => e.type === type);
+      const own = records.filter((e) => e.type === type);
       return own.length === 0 ? [] : [{ ...line(own), type }];
     }),
-    coverage:
-      total.count === 0
-        ? "Noch kein Gerät erfasst."
-        : `Summe über ${total.priced} von ${total.count} ${total.count === 1 ? "Gerät" : "Geräten"}`,
+    coverage: coverageOf(total, stock.length > 0),
     note: NOTE,
   };
+}
+
+function coverageOf({ count, priced }: CostLine, withStock: boolean): string {
+  if (count === 0) return "Noch kein Gerät erfasst.";
+  const [one, many] = withStock ? ["Eintrag", "Einträgen"] : ["Gerät", "Geräten"];
+  return `Summe über ${priced} von ${count} ${count === 1 ? one : many}`;
 }

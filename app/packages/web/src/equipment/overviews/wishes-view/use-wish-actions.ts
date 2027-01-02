@@ -1,10 +1,11 @@
-import { equipmentPrefillOf } from "@pflanzendex/core";
+import { EQUIPMENT_TYPE_SUBSTRATE, equipmentPrefillOf } from "@pflanzendex/core";
 import { useHeldWrite } from "@/shared/feedback/undo-row/use-held-write";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { createKey, entityKey, useWriteAction, type OnBuffered } from "../../../shared/data";
 import table from "../../equipment.de.json";
 import {
+  buyEquipmentWish,
   createEquipmentWish,
   discardEquipmentWish,
   type EquipmentPrefill,
@@ -50,9 +51,10 @@ function useDiscard(api: string, token: Token, onWritten: () => void, open: Load
 /**
  * The writes on equipment wishes (US-EQU-08). "Gekauft" writes nothing: it hands the prefill of the wish row to the
  * equipment form through `page.onPrefill` and the wish moves to "Gekauft" only when the device is saved (`useRecord`,
- * `useMarkBought`; issue 1977). The result of a write is said to the live region and shows at its row (SG-FEED-01,
- * SG-FEED-04); a refusal is shown by the caller. "Verwerfen" is held for the undo window (`useDiscard`), over the `open`
- * wishes the page has loaded.
+ * `useMarkBought`; issue 1977). A substrate wish is no device: "Gekauft" marks it bought at once and the server sets the
+ * stock of its component to "vorhanden" (US-SUB-01). The result of a write is said to the live region and shows at its
+ * row (SG-FEED-01, SG-FEED-04); a refusal is shown by the caller. "Verwerfen" is held for the undo window (`useDiscard`),
+ * over the `open` wishes the page has loaded.
  */
 export function useWishActions(
   api: string,
@@ -82,7 +84,15 @@ export function useWishActions(
       );
       return saved;
     },
-    onBuy: (wish) => page.onPrefill(equipmentPrefillOf(wish), wish),
+    onBuy: (wish) => {
+      if (wish.equipmentType !== EQUIPMENT_TYPE_SUBSTRATE)
+        return page.onPrefill(equipmentPrefillOf(wish), wish);
+      void write.run(
+        (tok, opts) => buyEquipmentWish(api, tok, wish.id, opts),
+        t("wishes.boughtStock", { name: wish.name }),
+        entityKey("equipment-wish", wish.id, "buy"),
+      );
+    },
     onDiscard: (wish) => discard.remove(wish, page.open.indexOf(wish)),
     onUndo: (wish) => discard.undo(wish.id),
     held: new Set(discard.held.map((h) => h.key)),

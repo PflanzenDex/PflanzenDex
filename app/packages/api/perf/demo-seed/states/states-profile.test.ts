@@ -57,6 +57,7 @@ const snapshot = async () => ({
   offer: await count("select count(*) n from offer"),
   wish: await count("select count(*) n from wish"),
   equipment: await count("select count(*) n from equipment"),
+  stock: await count("select count(*) n from component_stock"),
   measurement: await count("select count(*) n from measurement"),
   treatment: await count("select count(*) n from treatment"),
   specimen: await count("select count(*) n from specimen"),

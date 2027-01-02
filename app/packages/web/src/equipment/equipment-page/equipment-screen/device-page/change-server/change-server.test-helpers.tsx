@@ -42,7 +42,7 @@ export const row = (extra: Partial<Row> = {}): Row => ({
   ...extra,
 });
 
-/** One device of each kind; the three consumables have no state (DM-EQU-01). */
+/** One device of each kind; the two consumables have no state (DM-EQU-01). Substrate is no device (US-SUB-01). */
 export const EVERY_KIND: readonly Row[] = [
   row({ id: "k-lamp", type: "Lamp", name: "Stecklingslampe", lightZoneId: "z2", priceEur: 59 }),
   row({ id: "k-timer", type: "Timer", name: "Zeitschaltuhr" }),
@@ -50,7 +50,6 @@ export const EVERY_KIND: readonly Row[] = [
   row({ id: "k-vent", type: "Ventilation", name: "Ventilator" }),
   row({ id: "k-pump", type: "Pump", name: "Pumpe" }),
   row({ id: "k-pot", type: "Pot", name: "Blauer Topf", diameterCm: 12.5, drainage: true }),
-  row({ id: "k-substrate", type: "Substrate", name: "Erde", status: null }),
   row({ id: "k-fertilizer", type: "Fertilizer", name: "Flüssigdünger", status: null }),
   row({ id: "k-agent", type: "Plant agent", name: "Neemöl", status: null }),
   row({ id: "k-other", type: "Other", name: "Gießkanne" }),
@@ -114,6 +113,7 @@ function readRoutes(rows: readonly Row[], path: string, options: ServerOptions):
     "/equipment/recommendations": { recommendations: [] },
     "/equipment/wishes": options.wishes ?? { open: [], bought: [], discarded: [] },
     "/equipment/sharing": { shared: [] },
+    "/equipment/substrate": { components: [], stock: [] },
     "/equipment": { equipment: rows },
   };
   return fixed[path];

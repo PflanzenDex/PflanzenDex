@@ -1,5 +1,6 @@
 import type { AppError, ErrorCode } from "@pflanzendex/core";
 import { CARE_STATUS } from "./error-http-care";
+import { EQUIPMENT_STATUS } from "./error-http-equipment";
 import { SWAP_STATUS } from "./error-http-swap";
 type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504;
 
@@ -7,6 +8,7 @@ type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 
 const STATUS: Partial<Record<ErrorCode, Status>> = {
   ...SWAP_STATUS,
   ...CARE_STATUS,
+  ...EQUIPMENT_STATUS,
   "input.invalid": 400,
   "input.too_large": 413,
   "idempotency.key_missing": 400,
@@ -135,20 +137,6 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "discover.not_a_decision": 409,
   "wish.name_taken": 409,
   "wish.reopen_name_taken": 409,
-  "equipment.name_taken": 409,
-  "equipment.pot_not_found": 404,
-  "equipment.pot_taken": 409,
-  "equipment.not_a_plant": 409,
-  "equipment.not_found": 404,
-  "equipment.not_a_lamp": 409,
-  "equipment.not_a_device": 409,
-  "equipment.not_a_sensor": 409,
-  "equipment.target_unknown": 404,
-  "equipment.not_a_consumable": 409,
-  "equipment.not_a_plant_agent": 409,
-  "equipment.no_status": 409,
-  "equipment.type_locked": 409,
-  "equipment.in_use": 409,
   "wish.not_found": 404,
   "wish.image_source_unsupported": 422,
   "wish.image_not_found": 404,

@@ -158,6 +158,20 @@ describe("US-EQU-12 share equipment with friends through the API", () => {
     expect((await call(subA, "GET", "/equipment/sharing")).body.shared).toEqual([]);
   });
 
+  it("US-SUB-01 P-05 a substrate entry that was shared before the substrate stock is shown to no friend", async () => {
+    // Written past the API, as the previous app version does: a shared row of the old type `Substrate`.
+    await admin.query(
+      `insert into equipment (account_id, type, name, supply, shared, share_note)
+         select id, 'Substrate', 'Geteiltes Perlit', 'available', true, 'gern zum Tauschen'
+           from account where subject = $1`,
+      [subA],
+    );
+    const seen = (await call(subB, "GET", `/equipment/friends/${friendOfBen}`)).body;
+    expect(JSON.stringify(seen)).not.toMatch(/Geteiltes Perlit|gern zum Tauschen|Substrate/);
+    const stock = (await call(subB, "GET", "/equipment/substrate")).body.stock;
+    expect(stock).toEqual([]);
+  });
+
   it("US-EQU-12 ending the friendship withdraws everything at once; a bad value is refused", async () => {
     await call(subA, "PUT", `/equipment/${timerId}/sharing`, { share: "friends", note: null });
     expect(

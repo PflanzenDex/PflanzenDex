@@ -29,7 +29,7 @@ beforeEach(() => {
 
 describe("US-EQU-05 consumables and supply", () => {
   it("US-EQU-05 a new consumable starts available, a device has no supply", async () => {
-    expect((await record("Substrate", "Erde")).supply).toBe("available");
+    expect((await record("Plant agent", "Neemöl")).supply).toBe("available");
     expect((await record("Fertilizer", "Dünger")).supply).toBe("available");
     expect((await record("Pump", "Pumpe")).supply).toBeNull();
   });
@@ -45,7 +45,7 @@ describe("US-EQU-05 consumables and supply", () => {
   });
 
   it("US-EQU-05 refuses an unknown level and changes nothing", async () => {
-    const { id } = await record("Substrate", "Erde");
+    const { id } = await record("Fertilizer", "Dünger");
     expect(await supply(id, "plenty")).toMatchObject({
       ok: false,
       error: { code: "input.invalid" },
@@ -62,7 +62,7 @@ describe("US-EQU-05 consumables and supply", () => {
   });
 
   it("US-EQU-05 an unknown id gives equipment.not_found, another account's consumable looks unknown (P-04)", async () => {
-    const { id } = await record("Substrate", "Erde");
+    const { id } = await record("Fertilizer", "Dünger");
     expect(await supply(id, "low", bert)).toMatchObject({
       ok: false,
       error: { code: "equipment.not_found" },
@@ -80,8 +80,8 @@ describe("US-EQU-05 consumables and supply", () => {
   });
 
   it("US-EQU-05 only a plant agent is linked; other consumables are refused", async () => {
-    const { id } = await record("Substrate", "Erde");
-    expect(await link(id, "Erde")).toMatchObject({
+    const { id } = await record("Fertilizer", "Dünger");
+    expect(await link(id, "Dünger")).toMatchObject({
       ok: false,
       error: { code: "equipment.not_a_plant_agent" },
     });
@@ -90,7 +90,7 @@ describe("US-EQU-05 consumables and supply", () => {
   it("US-EQU-05 lists the plant agents of the account with supply and link, by name", async () => {
     const a = await record("Plant agent", "Spiritus");
     await record("Plant agent", "Neemöl");
-    await record("Substrate", "Erde");
+    await record("Fertilizer", "Dünger");
     await link(a.id, "Spiritus 70 %");
     await supply(a.id, "low");
     const list = await plantAgents({ equipment }, "anna");

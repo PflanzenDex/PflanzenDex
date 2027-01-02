@@ -20,7 +20,7 @@ export const STORED: Readonly<Record<string, number>> = {
   "monitoring/reminder-settings": 1,
   "monitoring/fertilizing": 1,
   wishlist: 1,
-  equipment: 1,
+  equipment: 2,
   light: 1,
   pokedex: 2,
   achievements: 1,
