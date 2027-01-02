@@ -24,6 +24,7 @@
     "squawk": "squawk --config config/lint/squawk.toml packages/db/migrations/*.sql",
     "layout-fix": "node tools/layout-fix/layout-fix.mjs",
     "ci-drift": "node tools/check/delivery/release/check-ci-drift.mjs",
+    "pin-tests": "node tools/check/quality/gates/pin-tests.mjs",
     "baseline": "node tools/check/quality/gates/check-baseline.mjs",
     "design-system": "node tools/check/code/design-system/check-design-system.mjs",
     "ui-text": "node tools/check/code/ui-text/check-ui-text.mjs",
