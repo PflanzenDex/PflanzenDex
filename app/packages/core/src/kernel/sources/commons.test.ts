@@ -22,6 +22,20 @@ describe("US-POK-03 US-WUN-04 a Commons file is addressed and read without trust
     expect(commonsTitle("https://commons.wikimedia.org/wiki/File:%E0%A4%A.jpg")).toBeNull();
   });
 
+  it("US-POK-03 US-WUN-04 takes the address with the query Wikimedia appends, and drops the query", () => {
+    const query = "?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original";
+    expect(commonsTitle(file.url + query)).toBe("File:Ficus benjamina.jpg");
+    expect(commonsInfo(answer({ ...file, url: file.url + query }))?.downloadUrl).toBe(file.url);
+    for (const refused of [
+      `https://upload.wikimedia.org/wikipedia/de/a/ab/Ficus.jpg${query}`,
+      `https://evil.test/wikipedia/commons/a/ab/Ficus.jpg${query}`,
+      `https://evil.test/?${file.url}`,
+      `${file.url}?a=1#b`,
+      `${file.url}?a=1 b`,
+    ])
+      expect(commonsTitle(refused), refused).toBeNull();
+  });
+
   it("asks the Commons API for url, mime and metadata of one title", () => {
     expect(commonsRequest("File:A b.jpg")).toMatchObject({
       source: "commons",
