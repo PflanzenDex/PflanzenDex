@@ -6,9 +6,10 @@ import { parseDataState, readDataState, renderDataState } from "./data-state-not
 
 const reading = {
   readAt: "2026-11-06T10:00:00Z",
-  catalog: { approvedSpecies: 137 },
+  catalog: { approvedSpecies: 137, fill: { days: 30, jobs: 5, failed: 2 } },
   tree: { builtAt: "2026-11-05T22:14:03Z", species: 130, errors: 7 },
 };
+const withFill = (fill) => ({ ...reading, catalog: { ...reading.catalog, fill } });
 const recorded = (value) => () => JSON.stringify(value);
 const missing = () => {
   throw Object.assign(new Error("no such file"), { code: "ENOENT" });
@@ -20,16 +21,36 @@ test("US-DEV-06 a valid reading renders the catalog and the tree with their time
     [
       "### Data state",
       "",
-      "- Catalog: 137 approved species, as of 2026-11-06T10:00:00Z.",
+      "- Catalog: 137 approved species, 2 errors (failed fill jobs; 5 ended in the 30 days before the reading), as of 2026-11-06T10:00:00Z.",
       "- Taxonomy tree: built at 2026-11-05T22:14:03Z; 130 species resolved, 7 errors (names the build could not resolve).",
     ].join("\n"),
   );
 });
 
+test("US-DEV-06 one failed fill job is one error, and a span without an ended job says so", () => {
+  const one = renderDataState(readDataState(recorded(withFill({ days: 30, jobs: 1, failed: 1 }))));
+  assert.match(one, /, 1 error \(failed fill jobs; 1 ended in the 30 days before the reading\),/);
+  const none = renderDataState(readDataState(recorded(withFill({ days: 30, jobs: 0, failed: 0 }))));
+  assert.match(none, /, 0 errors \(failed fill jobs; 0 ended in the 30 days before the reading\),/);
+});
+
+test("US-DEV-06 an older record without the fill count stays valid and says unknown for that count alone (P-08)", () => {
+  const older = { ...reading, catalog: { approvedSpecies: 137 } };
+  const section = renderDataState(readDataState(recorded(older)));
+  assert.match(
+    section,
+    /^- Catalog: 137 approved species, errors unknown \(the reading holds no fill job count\), as of 2026-11-06T10:00:00Z\.$/m,
+  );
+  assert.match(section, /130 species resolved, 7 errors/);
+});
+
 test("US-DEV-06 a tree that no build has stored yet says so and never shows a count", () => {
   const section = renderDataState(readDataState(recorded({ ...reading, tree: null })));
   assert.match(section, /^- Taxonomy tree: none stored yet, no build has run\.$/m);
-  assert.match(section, /^- Catalog: 137 approved species, as of 2026-11-06T10:00:00Z\.$/m);
+  assert.match(
+    section,
+    /^- Catalog: 137 approved species, 2 errors .* as of 2026-11-06T10:00:00Z\.$/m,
+  );
 });
 
 test("US-DEV-06 one error is written in the singular", () => {
@@ -75,6 +96,9 @@ test("US-DEV-06 an invalid record says unknown with the reason, so the release s
       { ...reading, catalog: { approvedSpecies: -1 } },
       "catalog.approvedSpecies is missing or not a count",
     ],
+    [withFill(null), "catalog.fill is not a count of days, jobs and failed jobs"],
+    [withFill({ days: 30, jobs: 5 }), "catalog.fill is not a count"],
+    [withFill({ days: 30, jobs: 1, failed: 2 }), "catalog.fill is not a count"],
     [
       { ...reading, tree: { builtAt: reading.tree.builtAt, species: 130 } },
       "tree is neither null nor a build",

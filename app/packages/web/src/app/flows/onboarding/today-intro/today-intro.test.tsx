@@ -4,7 +4,11 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { HINT_MAX_WORDS } from "@pflanzendex/core";
+import { GESTURE_HINT_MAX_WORDS, HINT_MAX_CHARS } from "@pflanzendex/core";
+import createdTable from "../onboarding-wizard/created-step/created-step.de.json";
+import saveTable from "../onboarding-wizard/save-step/save-step.de.json";
+import speciesTable from "../onboarding-wizard/species-step/species-step.de.json";
+import whereTable from "../onboarding-wizard/where-question/where-question.de.json";
 import { useInvalidate } from "../../../../shared/data";
 import { UNDO_MS } from "@/shared/feedback/undo-row/use-undo";
 import hintTable from "./hint/hint.de.json";
@@ -907,23 +911,45 @@ describe("US-ONB-07 calm hints on Heute", () => {
     expect(screen.getByRole("status", { name: "Hinweis" })).toBeTruthy();
   });
 
-  it("US-ONB-07 · US-ENT-01 · US-TAU-02 the hint texts have at most 12 words and name no level, rank or pressure", () => {
+  const PRESSURE = /Level|Rang|Stufe|nur noch|schnell/i;
+
+  it("US-ONB-07 · SG-COPY-05 an ordinary hint is about 35 characters and names no level, rank or pressure", () => {
+    for (const text of [
+      hintTable.firstPlantSaved,
+      hintTable.firstMeasurement,
+      hintTable.achievementsFirstPlant,
+      whereTable.where,
+      FUNCTION_NOTE,
+    ]) {
+      expect(text.length, text).toBeLessThanOrEqual(HINT_MAX_CHARS);
+      expect(text).not.toMatch(PRESSURE);
+    }
+  });
+
+  it("US-ONB-07 · US-ENT-01 · US-TAU-02 the gesture notes have at most 12 words and name no level, rank or pressure", () => {
     // The name of a button is one word ("Kein Interesse"), as it is one thing the keeper looks for (US-ENT-01, US-TAU-02).
     const buttons = ["Kein Interesse", "Wünschen", "Ablehnen", "Anfragen"];
     const words = (text: string) =>
       buttons.reduce((rest, name) => rest.replace(name, "Knopf"), text).split(/\s+/).length;
     for (const text of [
-      hintTable.firstPlantSaved,
-      hintTable.firstMeasurement,
       hintTable.deckGestures,
       hintTable.deckGesturesShort,
       hintTable.matchGestures,
       hintTable.matchGesturesShort,
-      FUNCTION_NOTE,
     ]) {
-      expect(words(text)).toBeLessThanOrEqual(HINT_MAX_WORDS);
-      expect(text).not.toMatch(/Level|Rang|Stufe|nur noch|schnell/i);
+      expect(words(text)).toBeLessThanOrEqual(GESTURE_HINT_MAX_WORDS);
+      expect(text).not.toMatch(PRESSURE);
     }
+  });
+
+  it("US-ONB-01 · SG-COPY-05 the step hints of the first plant are about 35 characters; three longer ones are open (#3527)", () => {
+    const tooLong = [
+      speciesTable.help,
+      saveTable.hintTaken,
+      saveTable.hintNone,
+      createdTable.howItGrows,
+    ].filter((text) => text.length > HINT_MAX_CHARS);
+    expect(tooLong).toEqual([speciesTable.help, saveTable.hintNone, createdTable.howItGrows]);
   });
 });
 
