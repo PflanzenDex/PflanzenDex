@@ -3,7 +3,7 @@
 // when they ask for something that is missing here.
 import { IUCN_CATEGORIES, commonsRequest } from "@pflanzendex/core";
 import type { SourceRequest } from "@pflanzendex/core";
-import { wikidataEntity, wikipediaSummary } from "../endpoints";
+import { wikidataEntity, wikipediaSummary } from "../../kernel";
 
 /**
  * What a field must hold: some text, an address the app takes as a Commons file, a positive whole number, yes or no, or

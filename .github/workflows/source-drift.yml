@@ -49,7 +49,7 @@ jobs:
           fi
           {
             echo "Weekly check (NFR-17, US-DEV-03): a source no longer answers in the form the app reads."
-            echo "For each finding: adapt the reader and the check in \`app/packages/api/src/kernel/sources/drift/checks.ts\`."
+            echo "For each finding: adapt the reader and the check in \`app/packages/api/src/pokedex/source-drift/checks.ts\`."
             echo "Run: $RUN_URL. Reproduce locally with \`make source-drift\`."
             echo
             head -c 60000 "$report"
