@@ -50,7 +50,7 @@ Decided by the PO, not measured (P-08). Counts are active specimens; days count 
 | AI access                                       | KI       | 5 plants                                               | tap "unlock"                            | switch `ai` is off              |
 | Care rhythm                                     | ACH-04   | 28 days of history                                     | tap "unlock"                            | calm mode is on                 |
 | Anniversaries                                   | ACH-06   | 365 days after the first plant (the first anniversary) | tap "unlock"                            | calm mode is on                 |
-| Year in review                                  | ACH-07   | 365 days after the first plant                         | tap "unlock"                            | calm mode is on                 |
+| Year in review                                  | ACH-07   | always (owner decision 2026-11-14, issue 2085)         | -                                       | calm mode is on                 |
 
 An account that already owns data when the rules ship counts every row whose condition it meets as open, and is set to style `many` (FR-ONB-06). A function whose data already exists (a wish, a friend) is open whatever the rule says (P-10).
 
@@ -325,7 +325,7 @@ No lock ships before US-ONB-05 and US-ONB-06 (FR-ONB-02, FR-ONB-03): staging wit
 ## Open questions
 
 1. **Defaults:** is one location "Zuhause" the right default, or should the first plant's place be asked with a photo of the spot?
-2. **Anniversaries:** the first anniversary is a date, not a count; it follows the year in review rule here. Is that right?
+2. **Anniversaries:** the first anniversary is a date, not a count; the anniversaries therefore open 365 days after the first plant. Is that right?
 3. **Style for invited users:** should an account created by invitation start as `many` when the inviter has a large collection? Today: no, `few` for everybody.
 4. **Existing test accounts:** FR-ONB-06 sets them to `many`; is that also right for the three start users?
 

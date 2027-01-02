@@ -155,13 +155,28 @@ describe("US-ONB-04 achievements rules and calm mode", () => {
     expect(state("care_rhythm", input({ today: day(27) }))).toBe("locked");
     expect(state("care_rhythm", input({ today: day(28) }))).toBe("open");
   });
-  it.each(["anniversaries", "year_in_review"])("US-ONB-04 %s boundaries day 364/365/366", (id) => {
-    expect(state(id, input({ today: day(364) }))).toBe("locked");
-    expect(of(id, input({ today: day(364) })).ways).toEqual([
+  it("US-ONB-04 · US-ACH-06 anniversaries boundaries day 364/365/366", () => {
+    expect(state("anniversaries", input({ today: day(364) }))).toBe("locked");
+    expect(of("anniversaries", input({ today: day(364) })).ways).toEqual([
       { kind: "wait", days: 1, unlockDate: day(365) },
     ]);
-    expect(state(id, input({ today: day(365) }))).toBe("open");
-    expect(state(id, input({ today: day(366) }))).toBe("open");
+    expect(state("anniversaries", input({ today: day(365) }))).toBe("open");
+    expect(state("anniversaries", input({ today: day(366) }))).toBe("open");
+  });
+  it("US-ACH-07 the year in review is open without a plant and without a waiting time", () => {
+    const empty = { activeSpecimens: 0, firstSpecimenDate: null } as const;
+    for (const i of [input(empty), input({ today: day(0) }), input({ today: day(364) })])
+      expect(of("year_in_review", i)).toMatchObject({
+        state: "open",
+        reasons: [],
+        ways: [],
+        mayUnlockNow: false,
+      });
+  });
+  it("US-ACH-07 calm mode hides the year in review and the achievements switch turns it off", () => {
+    expect(of("year_in_review", input({ calmMode: true })).announced).toBe(false);
+    const off = of("year_in_review", input({ keeperOff: new Set(["achievement_views"]) }));
+    expect(off).toMatchObject({ state: "keeper_off", announced: false });
   });
   it.each(["care_rhythm", "anniversaries", "year_in_review"])(
     "US-ONB-04 %s: calm mode only removes the announcement, the state is the same",
@@ -199,7 +214,7 @@ describe("US-ONB-04 style many, manual unlocks and existing data", () => {
     }
   });
   it("US-ONB-04 a manual unlock opens a function regardless of the rule", () => {
-    expect(state("year_in_review", input({ manualUnlocks: new Set(["year_in_review"]) }))).toBe(
+    expect(state("anniversaries", input({ manualUnlocks: new Set(["anniversaries"]) }))).toBe(
       "open",
     );
   });
@@ -207,7 +222,7 @@ describe("US-ONB-04 style many, manual unlocks and existing data", () => {
     expect(state("wishlist", input({ existingData: new Set(["wishlist"]) }))).toBe("open");
   });
   it("US-ONB-04 a locked function can always be opened by tap", () => {
-    expect(of("year_in_review", input()).mayUnlockNow).toBe(true);
+    expect(of("anniversaries", input()).mayUnlockNow).toBe(true);
   });
 });
 

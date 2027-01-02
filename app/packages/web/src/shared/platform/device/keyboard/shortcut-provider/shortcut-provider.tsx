@@ -15,6 +15,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import table from "./shortcut-provider.de.json";
 import { isTextTarget, matchesShortcut, SHORTCUT_MODE } from "../keys";
 import { KEY_OF, REGISTER, type ShortcutId } from "../register";
+import { useShowsShortcuts } from "../use-shows-shortcuts";
 
 const t = texts(table);
 
@@ -28,8 +29,11 @@ const LABEL_KEY = {
   wishlist: "shortcut.wishlist",
 } as const satisfies Record<ShortcutId, keyof typeof table>;
 
-/** The key of a control: what the person reads (`visible`) and what assistive technology reads (`aria`). */
-export type KeyHint = { visible: string; aria: string };
+/**
+ * The key of a control: what the person reads (`visible`, absent on a touch device: the control then shows no key) and what
+ * assistive technology reads (`aria`), which stays because the key keeps working (US-QS-11).
+ */
+export type KeyHint = { visible?: string; aria: string };
 
 /** One row of the overview: the keys as the mode shows them and the German name of the action. */
 export type ShortcutRow = { id: ShortcutId; keys: string; label: string };
@@ -170,7 +174,15 @@ export function ShortcutProvider(props: {
     return () => document.removeEventListener("keydown", onKey);
   }, [mode, overviewOpen, navigate, targets, overview]);
 
-  const hint = useCallback((id: ShortcutId) => hintOf(id, mode), [mode]);
+  // The one place where a control gets its key: on a touch device it gets no visible one (SG-SYS-05).
+  const shows = useShowsShortcuts();
+  const hint = useCallback(
+    (id: ShortcutId): KeyHint | undefined => {
+      const full = hintOf(id, mode);
+      return full && !shows ? { aria: full.aria } : full;
+    },
+    [mode, shows],
+  );
   const rows = useMemo<readonly ShortcutRow[]>(
     () =>
       REGISTER.map((s) => ({

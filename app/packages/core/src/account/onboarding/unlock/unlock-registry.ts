@@ -23,8 +23,7 @@ export type UnlockRuleId =
   | "social"
   | "ai"
   | "care_rhythm"
-  | "anniversaries"
-  | "year_in_review";
+  | "anniversaries";
 
 /** Starting values (assumption, decided by the PO, revisable). `[]` means always open. */
 export const UNLOCK_RULES: Readonly<Record<UnlockRuleId, readonly UnlockCondition[]>> = {
@@ -42,7 +41,6 @@ export const UNLOCK_RULES: Readonly<Record<UnlockRuleId, readonly UnlockConditio
   ai: [{ kind: "specimens", count: 5 }],
   care_rhythm: [{ kind: "days_since_first_specimen", days: 28 }],
   anniversaries: [{ kind: "days_since_first_specimen", days: 365 }],
-  year_in_review: [{ kind: "days_since_first_specimen", days: 365 }],
 };
 /** The rule of a function that is open from the start (no condition). */
 export const UNLOCK_RULE_ALWAYS: UnlockRuleId = "always";
@@ -133,7 +131,7 @@ export const UNLOCK_FUNCTIONS = [
     keeperSwitch: "achievement_views",
   }),
   fn("year_in_review", "ACH", "account", {
-    rule: "year_in_review",
+    rule: "always",
     hiddenInCalmMode: true,
     keeperSwitch: "achievement_views",
   }),
