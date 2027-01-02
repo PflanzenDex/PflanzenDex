@@ -35,7 +35,8 @@ export function pullRequestOf(prs) {
   return prs.find((pr) => pr.state === "MERGED") ?? prs[0];
 }
 
-// A lead still works in its worktree for a while after the merge (assumption: two hours are enough).
+// A lead still works in its worktree for a while after the merge (assumption: two hours are enough). `make merge` passes
+// quietHours 0: whoever runs it is done with the worktree.
 const QUIET_HOURS = 2;
 const inside = (folder, file) => file.startsWith(folder + path.sep);
 
@@ -85,7 +86,7 @@ function keepByPlace(entry, { main, current, exists, others, inUse }) {
 }
 
 // The rules on what the worktree holds and on its pull request.
-function decideByContent(entry, read, now) {
+function decideByContent(entry, read, { now, quietHours = QUIET_HOURS }) {
   const { changed, precious } = readStatus(read.status);
   if (changed) return keep(entry, "uncommitted or untracked changes");
   if (precious.length > 0)
@@ -96,10 +97,10 @@ function decideByContent(entry, read, now) {
     return keep(entry, `pull request #${pr.number} is ${pr.state.toLowerCase()}`);
   if (read.head !== pr.headRefOid)
     return keep(entry, `commits after the merged head of pull request #${pr.number}`);
-  if (!(now - Date.parse(pr.mergedAt) >= QUIET_HOURS * 3_600_000))
+  if (!(now - Date.parse(pr.mergedAt) >= quietHours * 3_600_000))
     return keep(
       entry,
-      `pull request #${pr.number} merged less than ${QUIET_HOURS} hours ago, may still be in use`,
+      `pull request #${pr.number} merged less than ${quietHours} hours ago, may still be in use`,
     );
   return {
     path: entry.path,
@@ -120,5 +121,5 @@ export function decideOne(entry, context) {
   } catch (error) {
     return keep(entry, `cannot be read, so kept: ${error.message.split("\n")[0]}`);
   }
-  return decideByContent(entry, read, context.now);
+  return decideByContent(entry, read, context);
 }
