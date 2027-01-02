@@ -14,7 +14,7 @@ import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { plantLines } from "../../../specimens/model/plant-lines";
+import { plantLines } from "../../../specimens/model/plant-lines/plant-lines";
 import { UNKNOWN } from "../../../specimens/model/text";
 import { fromListState } from "../../plant-page/use-leave-archived";
 import table from "./plant-tile.de.json";

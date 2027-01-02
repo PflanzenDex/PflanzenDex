@@ -6,7 +6,7 @@ import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { plantLines } from "../model/plant-lines";
+import { plantLines } from "../model/plant-lines/plant-lines";
 import table from "./plant-rows.de.json";
 
 const ui = texts(table);
