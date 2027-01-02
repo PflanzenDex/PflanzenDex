@@ -51,10 +51,10 @@ const CHAIN = [
 ];
 
 describe("US-QG-01 gate step table", () => {
-  it("every script of the former gates chain is a step, plus the shared ESLint pass", () => {
+  it("every script of the former gates chain is a step, plus the shared ESLint pass and the pin tests (issue 1765)", () => {
     const names = GATE_STEPS.map((s) => s.name);
     assert.equal(new Set(names).size, names.length);
-    assert.deepEqual([...names].sort(), [...CHAIN, ESLINT_SHARED].sort());
+    assert.deepEqual([...names].sort(), [...CHAIN, ESLINT_SHARED, "pin-tests"].sort());
   });
 
   it("each pnpm step runs its script, and the baseline, ui-text and constants checks wait for the shared pass", () => {

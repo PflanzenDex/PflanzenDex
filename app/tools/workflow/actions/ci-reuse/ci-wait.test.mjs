@@ -285,12 +285,15 @@ test("US-QG-02 (issue 1608): an app PR runs the layout and docs checks in app-ga
 });
 
 test("US-DEV-13: the path filters are the ones that the changes job of ci.yml uses, with the same text", () => {
-  const text = readFileSync(CI_YML, "utf8");
   // RegExp.source escapes the slashes; ci.yml writes them plain.
-  for (const re of Object.values(PATHS)) {
-    const pattern = re.source.replaceAll("\\/", "/");
-    assert.ok(text.includes(pattern), pattern);
-  }
+  const plain = (re) => re.source.replaceAll("\\/", "/");
+  const missingIn = (text) =>
+    Object.keys(PATHS).filter((name) => !text.includes(plain(PATHS[name])));
+  const text = readFileSync(CI_YML, "utf8");
+  assert.deepEqual(missingIn(text), []);
+  // Issue 1765: a filter that only ci.yml changes is a drift, and `make gates` runs this test (pin-tests.mjs).
+  const drifted = text.replaceAll(plain(PATHS.app), plain(PATHS.app).replace("^", "^(new/)?"));
+  assert.ok(missingIn(drifted).includes("app"));
 });
 
 test("US-DEV-13: the path filters match the same files as the changes job", () => {

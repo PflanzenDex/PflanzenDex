@@ -1,6 +1,6 @@
 // The steps of `pnpm run gates` (US-QG-01): the 23 scripts of the former `&&` chain, in that order, plus the sheet register
-// (FX-41, US-QS-32, issue 2748, a static check of the layer addresses) and the one ESLint pass that baseline, constants and
-// ui-text read (eslint-shared.mjs). That pass also gives the verdict of `lint`, so `lint` is no step of its own (issue
+// (FX-41, US-QS-32, issue 2748, a static check of the layer addresses), the tool tests that pin one file to another
+// (pin-tests.mjs, issue 1765) and the one ESLint pass that baseline, constants and ui-text read (eslint-shared.mjs). That pass also gives the verdict of `lint`, so `lint` is no step of its own (issue
 // 2921): two full ESLint passes took the most time of the gates. `make gates` runs secrets, workflows and
 // check-deps itself, before this table. The table order is the start order: heavy steps come first. runGateSteps, the
 // scheduler that starts these steps, lives here too (issue 1608), so that run-gates.mjs stays within its line limit.
@@ -18,6 +18,7 @@ export const GATE_STEPS = [
     argv: [process.execPath, "tools/check/quality/gates/eslint-shared-run.mjs"],
   },
   pnpmStep("format:check"),
+  pnpmStep("pin-tests"),
   pnpmStep("layout"),
   pnpmStep("boundaries"),
   pnpmStep("db-indexes"),
