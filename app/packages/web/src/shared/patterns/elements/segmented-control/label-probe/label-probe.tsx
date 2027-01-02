@@ -87,7 +87,7 @@ export function LabelProbe<V extends string>(props: {
       data-short={isShort ? "" : undefined}
     >
       <span data-label={label} className="before:content-[attr(data-label)]" />
-      {o.keyHint ? (
+      {o.keyHint?.visible ? (
         <span
           data-label={o.keyHint.visible}
           className="hidden font-mono text-xs font-normal before:content-[attr(data-label)] md:inline"
