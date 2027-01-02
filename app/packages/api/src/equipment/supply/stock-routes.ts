@@ -32,18 +32,22 @@ export function addStockRoutes(
   );
   routes.post("/equipment/substrate", async (c) =>
     write(c, deps, add, {
-      input: await body(c),
+      input: await body(c, add),
       success: 201,
       wrapper: (entry: StockEntry) => ({ entry }),
     }),
   );
   routes.post("/equipment/substrate/:id/supply", async (c) =>
-    write(c, deps, setSupply, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, setSupply, {
+      input: await body(c, setSupply, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.put("/equipment/substrate/:id", async (c) =>
-    write(c, deps, update, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, update, {
+      input: await body(c, update, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.delete("/equipment/substrate/:id", async (c) =>
-    write(c, deps, remove, { input: { id: c.req.param("id") } }),
+    write(c, deps, remove, { input: await body(c, [], { server: { id: c.req.param("id") } }) }),
   );
 }
