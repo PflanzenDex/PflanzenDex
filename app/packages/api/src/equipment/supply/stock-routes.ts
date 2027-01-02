@@ -4,12 +4,13 @@ import {
   componentStockSetSupply,
   componentStockUpdate,
   substrateStock,
+  type Operation,
   type StockEntry,
 } from "@pflanzendex/core";
 import { ComponentStockPostgres, type IdempotencyPostgres } from "@pflanzendex/db";
 import type { Hono } from "hono";
 import type { Pool } from "pg";
-import { body, write, type AuthEnv } from "../../kernel";
+import { body, write, type AuthEnv, type Ctx, type Known } from "../../kernel";
 
 /**
  * Substrate components and my stock (US-SUB-01). Reading lists the shared catalog with the keeper's own components and
@@ -37,17 +38,12 @@ export function addStockRoutes(
       wrapper: (entry: StockEntry) => ({ entry }),
     }),
   );
-  routes.post("/equipment/substrate/:id/supply", async (c) =>
-    write(c, deps, setSupply, {
-      input: await body(c, setSupply, { server: { id: c.req.param("id") } }),
-    }),
-  );
-  routes.put("/equipment/substrate/:id", async (c) =>
-    write(c, deps, update, {
-      input: await body(c, update, { server: { id: c.req.param("id") } }),
-    }),
-  );
-  routes.delete("/equipment/substrate/:id", async (c) =>
-    write(c, deps, remove, { input: await body(c, [], { server: { id: c.req.param("id") } }) }),
-  );
+  // A write on one stock entry: the id is the server's, from the path; `known` names the fields the body may hold.
+  const onEntry =
+    <E, A>(op: Operation<E, A>, known: Known = op) =>
+    async (c: Ctx) =>
+      write(c, deps, op, { input: await body(c, known, { server: { id: c.req.param("id") } }) });
+  routes.post("/equipment/substrate/:id/supply", onEntry(setSupply));
+  routes.put("/equipment/substrate/:id", onEntry(update));
+  routes.delete("/equipment/substrate/:id", onEntry(remove, []));
 }
