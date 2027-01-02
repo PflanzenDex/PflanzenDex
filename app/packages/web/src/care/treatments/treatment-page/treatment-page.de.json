@@ -19,7 +19,7 @@
   "gone.description": "Sie ist erledigt oder gelöscht. Unter „Behandlungen“ stehen die offenen Termine.",
   "gone.action": "Zu den Behandlungen",
   "move.title": "Termin",
-  "move.date": "Neuer Termin",
+  "move.date": "Datum",
   "move.dateMissing": "Wähle den neuen Termin.",
   "move.save": "Sichern",
   "move.saveName": "Termin sichern",

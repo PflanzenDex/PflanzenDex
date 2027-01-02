@@ -1,9 +1,9 @@
 import type { TreatmentListRow } from "@pflanzendex/core";
-import { keepTogether, overdueChip } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { pushedPageLink } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { dateText } from "../../../shared/text";
+import { needsAttention, StatusChip, statusWords } from "../../status-chip/status-chip";
 import table from "../treatment-page.de.json";
 
 const ui = texts(table);
@@ -24,7 +24,13 @@ export function TreatmentFacts({ row }: { row: TreatmentListRow }) {
       <GroupedRow title={ui("due")} value={dateText(row.dueAt)} />
       <GroupedRow
         title={ui("status")}
-        value={overdueChip(row.status.text) ?? keepTogether(row.status.text)}
+        value={
+          needsAttention(row.status) ? (
+            <StatusChip status={row.status} inline />
+          ) : (
+            statusWords(row.status)
+          )
+        }
       />
     </GroupedList>
   );

@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { treatmentIdOf } from "@/shared/patterns/navigation/navigation/navigation";
+import { ATTENTION_CLASSES } from "../../shared/notices";
 import { TreatmentStack } from "./treatment-stack";
 
 const API = "http://api";
@@ -112,6 +113,14 @@ describe("US-BEH-01 · SG-NAV-04 the page of one treatment", () => {
       expect(document.body.textContent?.replace(/\u00a0/g, " ")).toContain(text);
   });
 
+  it("US-BEH-02 the status of an overdue date stands in the amber chip of its list row", async () => {
+    fakeServer();
+    show("/today/treatments/a");
+    await heading("Behandlung");
+    const chip = await screen.findByText(/überfällig/);
+    for (const name of ATTENTION_CLASSES.split(" ")) expect(chip.classList).toContain(name);
+  });
+
   it("US-BEH-01 a row of the list opens the page, and the chevron leads back to the list", async () => {
     fakeServer();
     const user = userEvent.setup();
@@ -140,7 +149,7 @@ describe("US-BEH-01 moving one date", () => {
     const user = userEvent.setup();
     show("/today/treatments/a");
     await user.click(await screen.findByRole("button", { name: "Verschieben" }));
-    const date = await screen.findByLabelText<HTMLInputElement>("Neuer Termin");
+    const date = await screen.findByLabelText<HTMLInputElement>("Datum");
     expect(date.value).toBe("01.10.2026");
     const save = screen.getByRole("button", { name: "Termin sichern" });
     expect(save.getAttribute("aria-disabled")).toBe("true");
@@ -159,12 +168,12 @@ describe("US-BEH-01 moving one date", () => {
     const user = userEvent.setup();
     show("/today/treatments/a");
     await user.click(await screen.findByRole("button", { name: "Verschieben" }));
-    const date = await screen.findByLabelText<HTMLInputElement>("Neuer Termin");
+    const date = await screen.findByLabelText<HTMLInputElement>("Datum");
     await user.clear(date);
     await user.type(date, "05.10.2026");
     await user.click(screen.getByRole("button", { name: "Termin sichern" }));
     await screen.findByText(DONE_TEXT);
-    expect(screen.getByLabelText<HTMLInputElement>("Neuer Termin").value).toBe("05.10.2026");
+    expect(screen.getByLabelText<HTMLInputElement>("Datum").value).toBe("05.10.2026");
   });
 });
 
@@ -186,7 +195,8 @@ describe("US-BEH-01 · US-QS-32 · SG-FEED-03 deleting one date", () => {
     expect(sent).toEqual([]);
     await act(async () => void vi.advanceTimersByTime(1_500));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ method: "DELETE", path: "/treatments/a" });
+    // No body at all: a write with an unknown field is refused (issue 2089).
+    expect(sent[0]).toEqual({ method: "DELETE", path: "/treatments/a", body: null });
     await waitFor(() => expect(screen.queryByText("Gelöscht")).toBeNull());
     expect(screen.queryByRole("link", { name: /Aloe/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Efeu/ })).toBeTruthy();

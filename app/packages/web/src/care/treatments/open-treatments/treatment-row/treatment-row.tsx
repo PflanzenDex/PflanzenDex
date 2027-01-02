@@ -5,21 +5,17 @@ import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { RoundCheck, RoundCheckDone } from "@/shared/ui/round-check";
 import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
-import { keepTogether, overdueChip } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { INTERACTIVE, ROW_ACTION } from "@/shared/lists/grouped-list/row-classes";
 import { RowChevron } from "@/shared/lists/grouped-list/row-parts/row-parts";
 import { treatmentAddress } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
-import { ATTENTION_CLASSES } from "../../../shared/notices";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { StatusChip } from "../../status-chip/status-chip";
 import table from "../open-treatments.de.json";
 
 const ui = texts(table);
-
-/** The status chip of an overdue or due-today row: the status text says it first, the tint only underlines it (never by colour alone). */
-const CHIP = new Set(["overdue", "today"]);
 
 /**
  * A row that stays in its place for the undo window (SG-FEED-03, US-QS-32): its result and the undo replace the round check
@@ -50,14 +46,7 @@ function Details(props: { row: TreatmentListRow; Name: "h4" }) {
             </>,
           )}
         </p>
-        <p
-          className={cn(
-            "w-fit rounded-control px-2.5 py-0.5 text-label font-semibold",
-            CHIP.has(row.status.kind) && ATTENTION_CLASSES,
-          )}
-        >
-          {overdueChip(row.status.text) ?? keepTogether(row.status.text)}
-        </p>
+        <StatusChip status={row.status} />
       </TextPair>
     </div>
   );
