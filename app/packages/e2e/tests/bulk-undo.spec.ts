@@ -78,8 +78,8 @@ async function expectPlaces(page: Page): Promise<void> {
   await expectPlace(page, "Drei", "Standort unbekannt");
 }
 
-/** The list "Gießen": the two plants are due (overdue, never watered) and the bulk entry is offered again. */
-async function expectDue(page: Page): Promise<void> {
+/** The list "Gießen": both plants are due; it returns what the list shows of each due date, to compare later (US-QS-32). */
+async function expectDue(page: Page): Promise<string> {
   await expect(page.getByRole("button", { name: "Alle 2 eintragen" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Gießen eintragen bei Nord", exact: true }),
@@ -88,6 +88,9 @@ async function expectDue(page: Page): Promise<void> {
     page.getByRole("button", { name: "Gießen eintragen bei Ost", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Noch nie gegossen")).toHaveCount(2);
+  const heads = await page.getByRole("heading", { level: 2 }).allInnerTexts();
+  const lists = page.getByRole("list", { name: "Pflanzen mit Gießintervall" });
+  return JSON.stringify([heads, await lists.allInnerTexts()]);
 }
 
 test.describe("US-QS-32 Rückgängig bei der Sammelumstellung", () => {
@@ -109,8 +112,7 @@ test.describe("US-QS-32 Rückgängig bei der Sammelumstellung", () => {
     // A dormancy period that holds today puts the plants in the phase Ruhephase, where the target is the location Keller.
     await proposeSpecies(page, ruhe, { from: monthDay(today, -3), until: monthDay(today, 3) });
     await createPlant(page, { location: "Fensterbank", marker: "Eins" });
-    // Made before the target of the species is set: a new plant without a named place takes the target of its species
-    // (US-BES-04), so the plant without a place must be made first to stay without one.
+    // Made before the species' target is set: a plant without a named place takes that target (US-BES-04).
     await chooseSpecies(page, ruhe);
     await createPlant(page, { location: null, marker: "Drei" });
     await editProfile(page, "Eins", ruhe, async () => {
@@ -133,9 +135,7 @@ test.describe("US-QS-32 Rückgängig bei der Sammelumstellung", () => {
     const posts = countPosts(page, "/specimens/restore-locations");
     // A double click is two taps in a row: the second one must not send a second restore (the write holds its key).
     await undo.dblclick();
-    // The restore is shown as its note, a status element of the page: the bulk move's restore does not send it through the
-    // shared announcer (a known gap, named in the pull request), so the keeper's view is what this checks.
-    await expect(page.getByRole("status").filter({ hasText: "Rückgängig gemacht." })).toBeVisible();
+    await expectAnnounced(page, "Rückgängig gemacht.");
     expect(posts()).toBe(1);
     await expect(page.getByRole("alert")).toHaveCount(0);
     // Each plant is off the target Keller again, so the bulk move is offered again.
@@ -161,8 +161,7 @@ test.describe("US-QS-32 Rückgängig beim Sammelgießen", () => {
 
     await signIn(page, account);
     await createLocation(page, "Regal");
-    // The species waters every day and both plants were caught two days ago: each one is overdue. The interval is set on
-    // the first plant (US-BES-09), the second plant joins the species after it.
+    // Both plants were caught two days ago, so each is overdue at a daily interval (set on the first one, US-BES-09).
     await proposeSpecies(page, latin);
     await createPlant(page, { location: "Regal", marker: "Nord", caughtOn: caught });
     await editProfile(page, "Nord", latin, async () => {
@@ -174,11 +173,10 @@ test.describe("US-QS-32 Rückgängig beim Sammelgießen", () => {
     await openTabStart(page, "Heute");
     await page.getByRole("link", { name: /Gießen$/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Gießen" })).toBeVisible();
-    await expectDue(page);
+    const due = await expectDue(page);
 
     await page.getByRole("button", { name: "Alle 2 eintragen" }).click();
-    // The result and its undo stand for 8 s only, and the rows show the server state (watered today) only after that
-    // window, so the undo is checked at once and the entries are checked after the undo (SG-FEED-03).
+    // The result and its undo stand for 8 s only: the undo is checked at once, the entries after it (SG-FEED-03).
     await expect(page.getByText("2 gegossen · Rückgängig", { exact: true })).toBeVisible();
     const undo = page.getByRole("button", { name: "Rückgängig: Gießen bei 2 Pflanzen" });
     await expect(undo).toBeVisible();
@@ -189,10 +187,11 @@ test.describe("US-QS-32 Rückgängig beim Sammelgießen", () => {
     await expectAnnounced(page, "Rückgängig gemacht.");
     expect(posts()).toBe(1);
     await expect(page.getByRole("alert")).toHaveCount(0);
-    await expectDue(page);
+    // The due dates read as they did before the write: the same headings and rows, not only the button (SG-FEED-03).
+    expect(await expectDue(page)).toBe(due);
 
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Gießen" })).toBeVisible();
-    await expectDue(page);
+    expect(await expectDue(page)).toBe(due);
   });
 });

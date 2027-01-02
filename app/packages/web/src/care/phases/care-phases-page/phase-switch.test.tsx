@@ -318,6 +318,33 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
     expect(screen.getByRole("status").textContent).toBe("Rückgängig gemacht.");
   });
 
+  it("US-QS-32 the bulk undo's result is announced once through the shared live region, and shows as the same note (SG-FEED-04)", async () => {
+    const state = {
+      phases: [row("e1", "Bogenhanf", "s1", "s2"), row("e3", "Efeu", "s9", "s2")],
+      confirm: async () => {
+        state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
+        return response(200, { specimens: [] });
+      },
+      moves: [] as { specimenId: string; locationId: string | null }[],
+    };
+    fakeServer(state);
+    render(
+      <AnnouncerProvider>
+        <CarePhasesPage api="http://api" token={token} />
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen nach Kühler Flur" }),
+    );
+    await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" });
+    // The live region says the undo's own text, exactly once (no trailing no-break space from a repeat).
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("Rückgängig gemacht.");
+    expect(screen.getByRole("status").textContent).toBe("Rückgängig gemacht.");
+  });
+
   it("US-QS-32 a moved plant that had no location gets none back: the undo is offered and sends null", async () => {
     const state = {
       phases: [row("e1", "Bogenhanf", null, "s2"), row("e3", "Efeu", "s9", "s2")],
