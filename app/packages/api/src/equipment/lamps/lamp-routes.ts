@@ -41,16 +41,18 @@ export function addLampRoutes(
     ),
   );
   routes.post("/equipment/lamps/limit", async (c) =>
-    write(c, deps, setLimit, { input: await body(c) }),
+    write(c, deps, setLimit, { input: await body(c, setLimit) }),
   );
   routes.post("/equipment/:id/measurements", async (c) =>
     write(c, deps, measure, {
-      input: { ...(await body(c)), equipmentId: c.req.param("id") },
+      input: await body(c, measure, { server: { equipmentId: c.req.param("id") } }),
       success: 201,
       wrapper: (measurement: LampMeasurement) => ({ measurement }),
     }),
   );
   routes.post("/equipment/:id/lamp-data", async (c) =>
-    write(c, deps, describe, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, describe, {
+      input: await body(c, describe, { server: { id: c.req.param("id") } }),
+    }),
   );
 }

@@ -12,7 +12,15 @@ import {
   type UnlockInput,
 } from "@pflanzendex/core";
 import type { Hono, MiddlewareHandler } from "hono";
-import { body, errorBody, keyMissing, write, type AuthEnv, type Ctx } from "../../kernel";
+import {
+  body,
+  errorBody,
+  keyMissing,
+  write,
+  type AuthEnv,
+  type Ctx,
+  type Known,
+} from "../../kernel";
 
 /**
  * The keeper style (US-ONB-03, DM-ONB-01). `GET /onboarding/style` answers `{ style, chosen }`: `chosen` is false for an
@@ -43,10 +51,13 @@ export function styleRoutes(
         .map((s) => s.id),
   });
   const undoStyleMany = onboardingUndoStyleMany({ styles: w.styles, unlocks: w.unlocks });
-  /** Runs a write of the style: the key is required, the zone gives `on`, today's date of the keeper (NFR-08). */
-  const run = async <E, A>(c: Ctx, op: Operation<E, A>) => {
+  /**
+   * Runs a write of the style: the key is required, the zone gives `on`, today's date of the keeper (NFR-08). `known` names
+   * the fields the body may carry (the operation's, or the undo's list below).
+   */
+  const run = async <E, A>(c: Ctx, op: Operation<E, A>, known: Known) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
-    const input = await body(c);
+    const input = await body(c, known);
     if (!isTimeZone(input["timeZone"])) {
       const bad = appError("input.invalid", {
         details: [{ field: "timeZone", code: "input.invalid" }],
@@ -63,6 +74,8 @@ export function styleRoutes(
     const found = await w.styles.find(c.get("account").id);
     return c.json({ style: found?.style ?? "few", chosen: found !== null });
   });
-  routes.put("/onboarding/style", (c) => run(c, setStyle));
-  routes.post("/onboarding/style/undo", (c) => run(c, undoStyleMany));
+  routes.put("/onboarding/style", (c) => run(c, setStyle, setStyle));
+  // The web's undo sends `timeZone` as well (settings keeper-style-api.ts): the route reads it for `on`, and the
+  // operation takes `ids` only, so the name is known here and core drops it. Older clients rely on this (US-DEV-07).
+  routes.post("/onboarding/style/undo", (c) => run(c, undoStyleMany, ["ids", "timeZone"]));
 }

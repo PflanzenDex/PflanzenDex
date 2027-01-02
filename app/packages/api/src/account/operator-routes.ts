@@ -52,10 +52,15 @@ export function operatorRoutes(pool: Pool, clock: () => Date = () => new Date())
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.put("/operator/registration", async (c) =>
-    write(c, deps, setMode, { input: await body(c) }),
+    write(c, deps, setMode, { input: await body(c, setMode) }),
   );
-  routes.put("/operator/cost", async (c) => write(c, deps, setCost, { input: await body(c) }));
-  routes.post("/operator/cost/clear", async (c) => write(c, deps, clearCost, { input: {} }));
+  routes.put("/operator/cost", async (c) =>
+    write(c, deps, setCost, { input: await body(c, setCost) }),
+  );
+  routes.post("/operator/cost/clear", async (c) => {
+    await body(c, []);
+    return write(c, deps, clearCost, { input: {} });
+  });
   routes.get("/operator/invitations", async (c) => {
     const r = await operatorInvitations({ access }, c.get("account").id, {
       offset: queryNumber(c.req.query("offset")),
@@ -64,13 +69,20 @@ export function operatorRoutes(pool: Pool, clock: () => Date = () => new Date())
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/operator/invitations/:id/withdraw", async (c) =>
-    write(c, deps, withdraw, { input: { id: c.req.param("id") } }),
+    write(c, deps, withdraw, {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/operator/invitations/:id/restore", async (c) =>
-    write(c, deps, restore, { input: { id: c.req.param("id") } }),
+    write(c, deps, restore, {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/operator/invitations", async (c) => {
-    const response = await write(c, deps, create, { input: await body(c), success: 201 });
+    const response = await write(c, deps, create, {
+      input: await body(c, create),
+      success: 201,
+    });
     response.headers.set("cache-control", "no-store");
     return response;
   });

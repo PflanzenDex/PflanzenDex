@@ -28,6 +28,7 @@ import {
   statusFor,
   body,
   write as writeWith,
+  type Known,
   type ResponseShape,
   type AuthEnv,
   type Ctx,
@@ -61,6 +62,94 @@ async function zoneUsers(c: Ctx, zones: ZonePostgres, usage: readonly ZoneUsage[
   return r.ok ? c.json({ users: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
 }
 
+/** The repeat-guarded write of a light-zone or location route; the checked body is its input (US-QS-32). */
+function writerOf(deps: { idempotency: IdempotencyPostgres }) {
+  return <E, A>(
+    c: Ctx,
+    op: Operation<E, A>,
+    input: unknown,
+    form: Omit<ResponseShape<A>, "input"> = {},
+  ) => writeWith(c, deps, op, { ...form, input });
+}
+
+type LightWriter = ReturnType<typeof writerOf>;
+
+/** What the zone and location routes share: the stores, the usages that guard a delete and the write. */
+interface LightPorts {
+  zones: ZonePostgres;
+  locations: LocationPostgres;
+  additionalUsage: readonly ZoneUsage[];
+  locationUsage: readonly LocationUsage[];
+  write: LightWriter;
+}
+
+/** The body of an update, with the path's id as the server value (the body may not carry `id`, US-QS-32). */
+const withId = (c: Ctx, op: Known) => body(c, op, { server: { id: c.req.param("id") } });
+
+/** The light-zone routes (US-LIC-01, US-LIC-05): the list, the derivation, the defaults, and the create, update and delete of a zone. */
+function zoneRoutes(routes: Hono<AuthEnv>, ports: LightPorts): void {
+  const { zones, locations, additionalUsage, write } = ports;
+  routes.get("/light-zones", async (c) => c.json({ zones: await zones.list(c.get("account").id) }));
+  // US-LIC-01: zone of the species, derived from lux need and default level according to the zones of the account (FR-BES-10).
+  routes.get("/light-zones/derivation", (c) => derivation(c, zones));
+  routes.post("/light-zones/defaults", async (c) => {
+    await body(c, []);
+    return write(
+      c,
+      lightZoneDefault(zones),
+      {},
+      {
+        success: 201,
+        wrapper: (zoneList) => ({ zones: zoneList }),
+      },
+    );
+  });
+  routes.get("/light-zones/:id/users", (c) => zoneUsers(c, zones, [locations, ...additionalUsage]));
+  routes.post("/light-zones", async (c) => {
+    const op = lightZoneCreate(zones);
+    return write(c, op, await body(c, op), { success: 201 });
+  });
+  routes.put("/light-zones/:id", async (c) => {
+    const op = lightZoneUpdate(zones);
+    return write(c, op, await withId(c, op));
+  });
+  routes.delete("/light-zones/:id", async (c) =>
+    write(
+      c,
+      lightZoneDelete(zones, [locations, ...additionalUsage]),
+      await body(c, [], { server: { id: c.req.param("id") } }),
+    ),
+  );
+}
+
+/** The location routes (US-LIC-05): the list, the users, the set-up, the defaults, and the update and delete of a location. */
+function locationRoutes(routes: Hono<AuthEnv>, ports: LightPorts): void {
+  const { zones, locations, locationUsage, write } = ports;
+  routes.get("/locations", async (c) =>
+    c.json({ locations: await locations.list(c.get("account").id) }),
+  );
+  routes.get("/locations/:id/users", (c) => locationUsers(c, locations, locationUsage));
+  routes.post("/locations", async (c) => {
+    const op = locationSetUp(locations);
+    return write(c, op, await body(c, op), { success: 201 });
+  });
+  routes.post("/locations/defaults", async (c) => {
+    await body(c, []);
+    return write(c, locationDefault(locations, zones), {}, { success: 201 });
+  });
+  routes.put("/locations/:id", async (c) => {
+    const op = locationUpdate(locations);
+    return write(c, op, await withId(c, op));
+  });
+  routes.delete("/locations/:id", async (c) =>
+    write(
+      c,
+      locationDelete(locations, locationUsage),
+      await body(c, [], { server: { id: c.req.param("id") } }),
+    ),
+  );
+}
+
 /**
  * Locations and light zones (US-LIC-05). Writes go only through the operations of `core`
  * (validation, repeat guard via `Idempotency-Key`), reads through the adapters under `withAccount`.
@@ -81,56 +170,16 @@ export function lightRoutes(
 ): Hono<AuthEnv> {
   const zones = new ZonePostgres(pool);
   const locations = new LocationPostgres(pool, locationRelease);
-  const deps = { idempotency: new IdempotencyPostgres(pool) };
+  const ports: LightPorts = {
+    zones,
+    locations,
+    additionalUsage,
+    locationUsage,
+    write: writerOf({ idempotency: new IdempotencyPostgres(pool) }),
+  };
   const routes = new Hono<AuthEnv>();
-
-  const write = <E, A>(
-    c: Ctx,
-    op: Operation<E, A>,
-    input: unknown,
-    form: Omit<ResponseShape<A>, "input"> = {},
-  ) => writeWith(c, deps, op, { ...form, input });
-  const withId = async (c: Ctx) => ({ ...(await body(c)), id: c.req.param("id") });
-
-  routes.get("/light-zones", async (c) => c.json({ zones: await zones.list(c.get("account").id) }));
-  // US-LIC-01: zone of the species, derived from lux need and default level according to the zones of the account (FR-BES-10).
-  routes.get("/light-zones/derivation", (c) => derivation(c, zones));
-  routes.post("/light-zones/defaults", async (c) =>
-    write(
-      c,
-      lightZoneDefault(zones),
-      {},
-      {
-        success: 201,
-        wrapper: (zoneList) => ({ zones: zoneList }),
-      },
-    ),
-  );
-  routes.get("/light-zones/:id/users", (c) => zoneUsers(c, zones, [locations, ...additionalUsage]));
-  routes.post("/light-zones", async (c) =>
-    write(c, lightZoneCreate(zones), await body(c), { success: 201 }),
-  );
-  routes.put("/light-zones/:id", async (c) => write(c, lightZoneUpdate(zones), await withId(c)));
-  routes.delete("/light-zones/:id", async (c) =>
-    write(c, lightZoneDelete(zones, [locations, ...additionalUsage]), {
-      id: c.req.param("id"),
-    }),
-  );
-
-  routes.get("/locations", async (c) =>
-    c.json({ locations: await locations.list(c.get("account").id) }),
-  );
-  routes.get("/locations/:id/users", (c) => locationUsers(c, locations, locationUsage));
-  routes.post("/locations", async (c) =>
-    write(c, locationSetUp(locations), await body(c), { success: 201 }),
-  );
-  routes.post("/locations/defaults", async (c) =>
-    write(c, locationDefault(locations, zones), {}, { success: 201 }),
-  );
-  routes.put("/locations/:id", async (c) => write(c, locationUpdate(locations), await withId(c)));
-  routes.delete("/locations/:id", async (c) =>
-    write(c, locationDelete(locations, locationUsage), { id: c.req.param("id") }),
-  );
+  zoneRoutes(routes, ports);
+  locationRoutes(routes, ports);
 
   // Hints (US-BES-08): the central hints page follows with BES-08; here LIC-05 supplies its hints.
   routes.get("/hints", async (c) =>

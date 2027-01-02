@@ -68,13 +68,19 @@ export function sharingRoutes(pool: Pool, images?: ImageReader): Hono<AuthEnv> {
   });
   routes.get("/sharing/preview/:specimenId/photo", previewPhotoRoute(pool, images));
   routes.put("/sharing/specimens/:id", async (c) =>
-    write(c, deps, set, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+    write(c, deps, set, {
+      input: await body(c, set, { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   routes.put("/sharing/specimens/:id/photos", async (c) =>
-    write(c, deps, setPhotos, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+    write(c, deps, setPhotos, {
+      input: await body(c, setPhotos, { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   routes.put("/sharing/species/:id", async (c) =>
-    write(c, deps, setSpecies, { input: { ...(await body(c)), speciesId: c.req.param("id") } }),
+    write(c, deps, setSpecies, {
+      input: await body(c, setSpecies, { server: { speciesId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

@@ -1,5 +1,5 @@
 // The routes that the logs of an own plant share (US-WAC-01, US-WAC-07, US-VAR-07): the history, a new entry and the
-// private photo of an entry. The path names the plant and the entry; ids in the body are not read.
+// private photo of an entry. The path names the plant and the entry; an id in the body is refused by name (US-QS-32).
 import {
   appError,
   imageReader,
@@ -10,7 +10,15 @@ import {
 } from "@pflanzendex/core";
 import type { IdempotencyPostgres } from "@pflanzendex/db";
 import type { Context, Hono } from "hono";
-import { body, errorBody, imageBody, imageFailure, write, type AuthEnv } from "../kernel";
+import {
+  body,
+  errorBody,
+  imageBody,
+  imageFailure,
+  write,
+  type AuthEnv,
+  type Known,
+} from "../kernel";
 
 /** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
 const STORAGE_UNAVAILABLE = 502;
@@ -25,6 +33,11 @@ export interface PlantLogRoutes<E, A> {
   /** The log of an own plant; null for a foreign or unknown one. */
   readonly view: (userId: string, specimenId: string) => Promise<object | null>;
   readonly record: Operation<E, A>;
+  /**
+   * The body fields of `record`: the operation itself when its JSON Schema names them, else an explicit list (a leaf and
+   * a variegation event validate in code). The specimen comes from the path.
+   */
+  readonly fields: Known;
   readonly deps: { readonly idempotency: IdempotencyPostgres };
 }
 
@@ -36,7 +49,7 @@ export function plantLogRoutes<E, A>(routes: Hono<AuthEnv>, log: PlantLogRoutes<
   });
   routes.post(log.path, async (c) =>
     write(c, log.deps, log.record, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, log.fields, { server: { specimenId: c.req.param("id") } }),
       success: 201,
     }),
   );

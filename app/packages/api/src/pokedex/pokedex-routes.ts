@@ -97,7 +97,7 @@ export function pokedexRoutes(
         return c.json(errorBody(failure), statusFor(failure));
       },
     }),
-    async (c) => write(c, writeDeps, markSeen, { input: await body(c) }),
+    async (c) => write(c, writeDeps, markSeen, { input: await body(c, markSeen) }),
   );
   // One kept tree per app instance, read by the cards and by the tree route alike (FR-POK-13, NFR-12).
   const kept = keptTaxonomy(pool);

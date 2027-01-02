@@ -55,15 +55,18 @@ export function speciesRoutes(pool: Pool, caught: CaughtSpecies): Hono<AuthEnv> 
     const found = await speciesLoadWithSources(species, sources, c.get("account").id, id);
     return found ? c.json(found) : c.json(errorBody(appError("species.not_found")), 404);
   });
-  routes.post("/species", async (c) =>
-    write(c, deps, speciesPropose(species), { input: await body(c), success: 201 }),
-  );
-  // Proposes a rejected proposal of the caller again, in place (US-BES-10, Q-166); the id comes from the path.
-  routes.post("/species/:id/repropose", async (c) =>
-    write(c, deps, speciesRepropose(species), {
-      input: { ...(await body(c)), id: c.req.param("id") },
+  routes.post("/species", async (c) => {
+    const propose = speciesPropose(species);
+    return write(c, deps, propose, { input: await body(c, propose), success: 201 });
+  });
+  // Proposes a rejected proposal of the caller again, in place (US-BES-10, Q-166); the id comes from the path. The
+  // body carries the values of a proposal, so it is checked against the proposal's fields (`speciesSchema`).
+  routes.post("/species/:id/repropose", async (c) => {
+    const propose = speciesPropose(species);
+    return write(c, deps, speciesRepropose(species), {
+      input: await body(c, propose, { server: { id: c.req.param("id") } }),
       success: 200,
-    }),
-  );
+    });
+  });
   return routes;
 }

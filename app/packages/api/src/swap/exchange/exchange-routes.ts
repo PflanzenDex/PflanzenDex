@@ -23,6 +23,21 @@ export const EXCHANGE_PATHS = ["/exchange"] as const;
  */
 const publicOffer = <T extends { ownerId: string }>(offer: T) => withoutKey(offer, "ownerId");
 
+/** The operations of the exchange over one request's dependencies, for `exchangeRoutes`. */
+function exchangePortsOf(pool: Pool, offer: OfferDependencies, clock: () => Date) {
+  const deps = exchangeDependencies(pool, offer);
+  const context = matchContext(pool, deps, clock);
+  return {
+    deps,
+    context,
+    request: swapRequest(deps, clock),
+    yes: matchYes(deps, context.answers, clock),
+    yesUndo: matchYesUndo(deps, clock),
+    answer: matchAnswer(deps, context.answers, clock),
+    undo: matchUndo(context.answers),
+  };
+}
+
 /**
  * The exchange (US-SOZ-09, ADR 0012). Everything runs as the account of the caller; what a friend shows is decided by
  * the database function `friend_offers()` (P-04, P-05).
@@ -66,19 +81,7 @@ export function exchangeRoutes(
 ): Hono<AuthEnv> {
   const idem = { idempotency: new IdempotencyPostgres(pool) };
   // Built per request: an owner's species are read once within one request and never kept for the next (NFR-12).
-  const ports = () => {
-    const deps = exchangeDependencies(pool, offer);
-    const context = matchContext(pool, deps, clock);
-    return {
-      deps,
-      context,
-      request: swapRequest(deps, clock),
-      yes: matchYes(deps, context.answers, clock),
-      yesUndo: matchYesUndo(deps, clock),
-      answer: matchAnswer(deps, context.answers, clock),
-      undo: matchUndo(context.answers),
-    };
-  };
+  const ports = () => exchangePortsOf(pool, offer, clock);
   const routes = new Hono<AuthEnv>();
   routes.get("/exchange/offers", async (c) => {
     const r = await exchangeList(ports().deps, c.get("account").id, c.req.query());
@@ -94,28 +97,35 @@ export function exchangeRoutes(
       entries: r.value.entries.map((e) => ({ ...e, card: e.card ? publicOffer(e.card) : null })),
     });
   });
-  routes.put("/exchange/match/:offerId/answer", async (c) =>
-    write(c, idem, ports().answer, {
-      input: { ...(await body(c)), offerId: c.req.param("offerId") },
-    }),
-  );
+  routes.put("/exchange/match/:offerId/answer", async (c) => {
+    const op = ports().answer;
+    return write(c, idem, op, {
+      input: await body(c, op, { server: { offerId: c.req.param("offerId") } }),
+    });
+  });
   routes.delete("/exchange/match/:offerId/answer", async (c) =>
-    write(c, idem, ports().undo, { input: { offerId: c.req.param("offerId") } }),
-  );
-  routes.post("/exchange/match/:offerId/yes", async (c) =>
-    write(c, idem, ports().yes, {
-      input: { ...(await body(c)), offerId: c.req.param("offerId") },
-      success: 201,
+    write(c, idem, ports().undo, {
+      input: await body(c, [], { server: { offerId: c.req.param("offerId") } }),
     }),
   );
+  routes.post("/exchange/match/:offerId/yes", async (c) => {
+    const op = ports().yes;
+    return write(c, idem, op, {
+      input: await body(c, op, { server: { offerId: c.req.param("offerId") } }),
+      success: 201,
+    });
+  });
   routes.delete("/exchange/match/:offerId/yes", async (c) =>
-    write(c, idem, ports().yesUndo, { input: { offerId: c.req.param("offerId") } }),
-  );
-  routes.post("/offers/:id/request", async (c) =>
-    write(c, idem, ports().request, {
-      input: { ...(await body(c)), offerId: c.req.param("id") },
-      success: 201,
+    write(c, idem, ports().yesUndo, {
+      input: await body(c, [], { server: { offerId: c.req.param("offerId") } }),
     }),
   );
+  routes.post("/offers/:id/request", async (c) => {
+    const op = ports().request;
+    return write(c, idem, op, {
+      input: await body(c, op, { server: { offerId: c.req.param("id") } }),
+      success: 201,
+    });
+  });
   return routes;
 }

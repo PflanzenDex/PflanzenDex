@@ -43,16 +43,18 @@ export function archivedRoutes(
   );
   routes.post("/specimens/:id/archive", async (c) =>
     write(c, deps, archive, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, archive, { server: { specimenId: c.req.param("id") } }),
     }),
   );
   routes.post("/specimens/:id/archive-reason", async (c) =>
     write(c, deps, setReason, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, setReason, { server: { specimenId: c.req.param("id") } }),
     }),
   );
   routes.post("/specimens/:id/restore", async (c) =>
-    write(c, deps, restore, { input: { specimenId: c.req.param("id") } }),
+    write(c, deps, restore, {
+      input: await body(c, [], { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

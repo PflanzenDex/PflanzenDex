@@ -9,7 +9,7 @@ import {
   type TaskStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { body, errorBody, keyMissing, statusFor } from "../../kernel";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /**
@@ -45,6 +45,8 @@ export function clientTaskRoutes(
   ] as const)
     client.post(`/mcp/tasks/:id/${path}`, clientAuthentication(guard, "drafts"), async (c) => {
       if (!c.req.header("idempotency-key")) return keyMissing(c);
+      // The route takes no fields: an unknown one is refused before the write (US-QS-32).
+      await body(c, []);
       const { connection, rights } = c.get("ai");
       const r = await op(stores, {
         userId: c.get("account").id,

@@ -58,13 +58,15 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
     return r.ok ? c.json({ treatments: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/treatments/:id/complete", async (c) =>
-    write(c, deps, complete, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, complete, {
+      input: await body(c, complete, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/treatments/:id/reopen", async (c) =>
-    write(c, deps, reopen, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, reopen, { input: await body(c, reopen, { server: { id: c.req.param("id") } }) }),
   );
   routes.post("/treatments", async (c) =>
-    write(c, deps, plan, { input: await body(c), success: 201 }),
+    write(c, deps, plan, { input: await body(c, plan), success: 201 }),
   );
   return routes;
 }
