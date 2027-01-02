@@ -3,12 +3,12 @@
 // folder in one test, with a fake gh on the PATH, to check the list and the removal end to end.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { clean } from "./worktree-clean.mjs";
+import { clean, cleanMergedWorktree } from "./worktree-clean.mjs";
 import {
   decideOne,
   parseWorktreeList,
@@ -390,6 +390,102 @@ test("US-DEV-08 the command runs in the real git and removes a merged worktree o
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The clean-up of `make merge` (issue 2329) in a scratch repository: a worktree of feat-x whose head commit is the merged one.
+function mergedRepo(t) {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "merge-clean-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repo = path.join(root, "repo");
+  const wt = path.join(repo, ".worktrees", "feat-x");
+  const run = (args, cwd = repo) => {
+    const result = spawnSync("git", args, { cwd, encoding: "utf8", env: noGitEnv() });
+    if (result.status !== 0) throw new Error(result.stderr.trim());
+    return result.stdout;
+  };
+  const commit = (file, cwd, text = "x\n") => {
+    writeFileSync(path.join(cwd, file), text);
+    run(["add", file], cwd);
+    run(["commit", "-qm", file], cwd);
+  };
+  mkdirSync(repo);
+  run(["init", "-q", "-b", "dev"]);
+  run(["config", "user.name", "t"]);
+  run(["config", "user.email", "t@example.invalid"]);
+  commit(".gitignore", repo, ".worktrees/\n*.dump\n");
+  run(["worktree", "add", "-q", "-b", "feat-x", wt]);
+  commit("b.txt", wt);
+  const pr = {
+    number: 7,
+    headRefName: "feat-x",
+    headRefOid: run(["rev-parse", "HEAD"], wt).trim(),
+  };
+  const lines = [];
+  // The commands that `clean` sends from process.cwd() go to the scratch repository instead.
+  const git = (args, cwd) => run(args, cwd === process.cwd() ? repo : cwd);
+  const merge = (overrides = {}) => {
+    const log = (line) => lines.push(line);
+    cleanMergedWorktree(pr, { git, cwds: () => [], log, err: log, ...overrides });
+    return lines.join("\n");
+  };
+  const left = () => [
+    existsSync(wt),
+    run(["for-each-ref", "--format=%(refname:short)", "refs/heads/feat-x"]).trim() === "feat-x",
+  ];
+  return { wt, run, commit, merge, left };
+}
+
+test("US-DEV-08 make merge removes the merged worktree and its local branch at once, without the quiet hours", (t) => {
+  const { merge, left } = mergedRepo(t);
+  assert.match(merge(), /merge-pr: removed .*feat-x[\s\S]*merge-pr: deleted branch feat-x/);
+  assert.deepEqual(left(), [false, false]);
+});
+
+test("US-DEV-08 make merge keeps a worktree with unsaved work, later commits or a running process, and says why", (t) => {
+  const cases = [
+    [({ wt }) => writeFileSync(path.join(wt, "new.txt"), "x\n"), {}, /untracked changes/],
+    [({ wt }) => writeFileSync(path.join(wt, "db.dump"), "x\n"), {}, /nothing rebuilds: db\.dump/],
+    [({ wt, commit }) => commit("later.txt", wt), {}, /commits after the merged head/],
+    [() => {}, { cwds: (wt) => [wt] }, /a running process works in it/],
+  ];
+  for (const [prepare, { cwds }, reason] of cases) {
+    const scratch = mergedRepo(t);
+    prepare(scratch);
+    const printed = scratch.merge(cwds ? { cwds: () => cwds(scratch.wt) } : {});
+    assert.match(printed, reason);
+    assert.deepEqual(scratch.left(), [true, true], printed);
+  }
+});
+
+test("US-DEV-08 make merge deletes a local branch without a worktree only while its tip is the merged head", (t) => {
+  const same = mergedRepo(t);
+  same.run(["worktree", "remove", same.wt]);
+  assert.match(same.merge(), /deleted branch feat-x/);
+  assert.deepEqual(same.left(), [false, false]);
+  assert.equal(same.merge().split("\n").length, 1, "a missing branch prints nothing more");
+
+  const later = mergedRepo(t);
+  later.commit("later.txt", later.wt);
+  later.run(["worktree", "remove", later.wt]);
+  assert.match(later.merge(), /keep branch feat-x: commits after the merged head/);
+  assert.deepEqual(later.left(), [false, true]);
+});
+
+test("US-DEV-08 make merge keeps the branch of a worktree in a rebase, which git lists as detached", (t) => {
+  const scratch = mergedRepo(t);
+  assert.throws(() =>
+    scratch.run(["rebase", "--exec", "false", "--force-rebase", "dev"], scratch.wt),
+  );
+  assert.match(scratch.run(["worktree", "list", "--porcelain"]), /\ndetached\n/);
+  assert.match(scratch.merge(), /worktree and branch of feat-x not cleaned up/);
+  assert.deepEqual(scratch.left(), [true, true]);
+});
+
+test("US-DEV-08 a failing git after the merge is reported and does not throw", (t) => {
+  const git = () => {
+    throw new Error("fatal: not a git repository");
+  };
+  assert.match(mergedRepo(t).merge({ git }), /not cleaned up: fatal: not a git repository/);
 });
 
 // The git variables of an outer hook would point the scratch repository at another checkout, so they are dropped.
