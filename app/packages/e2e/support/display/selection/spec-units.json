@@ -79,6 +79,9 @@
   "tests/accessibility/mobile/needs-sheet.spec.ts": {
     "units": ["app/destinations/collection-area"]
   },
+  "tests/bulk-undo.spec.ts": {
+    "units": ["care", "monitoring", "collection", "app/destinations/collection-area"]
+  },
   "tests/care-phases.spec.ts": {
     "units": ["care"]
   },
