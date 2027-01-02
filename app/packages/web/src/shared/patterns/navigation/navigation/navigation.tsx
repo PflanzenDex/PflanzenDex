@@ -47,6 +47,7 @@ export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from ".
 export { readPageTitle } from "./read-address";
 export * from "./topic-address";
 export {
+  BATCH_PATH,
   COLLECTION_PLANT_BASE,
   GROUP_PARAM,
   MANAGE_ADDRESS,

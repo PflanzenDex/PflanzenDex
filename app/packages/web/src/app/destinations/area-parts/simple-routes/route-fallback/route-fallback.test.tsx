@@ -285,6 +285,7 @@ const PUSHED_PAGES: [string, string, string, string][] = [
   ],
   ["/collection/labels", "Etiketten drucken", "Zurück zur Sammlung", "Pflanzen werden geladen …"],
   ["/collection/import", "Pflanzen importieren", "Zurück zur Sammlung", "Import wird geladen …"],
+  ["/collection/batch", "Mehrere eintragen", "Zurück zur Sammlung", "Pflanzen werden geladen …"],
   ["/label/p1", "Pflanze", "Zurück zur Sammlung", "Pflanze wird geladen …"],
   ["/unlock/pot_labels", "Etiketten drucken", "Zurück zu Heute", "Funktion wird geladen …"],
   ["/friends/exchange/offers/o1", "Angebot", "Zurück zu Tauschbörse", "Eintrag wird geladen …"],

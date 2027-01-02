@@ -32,21 +32,48 @@ export class FertilizingPostgres {
     );
   }
 
-  /** One transaction; the unique day makes a repeat write nothing. Returns how many entries are new. */
+  /**
+   * One transaction; the unique day makes a repeat write nothing. Returns how many entries are new and their specimens
+   * (US-BES-20): `returning` names only the rows that were inserted.
+   */
   async record(
     userId: string,
     entries: readonly FertilizingEntryRow[],
-  ): Promise<{ readonly created: number }> {
-    if (entries.length === 0) return { created: 0 };
+  ): Promise<{ readonly created: number; readonly createdSpecimenIds: readonly string[] }> {
+    if (entries.length === 0) return { created: 0, createdSpecimenIds: [] };
     const r = await withAccount(this.pool, userId, (c) =>
-      c.query(
+      c.query<{ specimenId: string }>(
         `insert into fertilizing_log (account_id, specimen_id, fertilized_on)
          select $1, specimen_id, fertilized_on
          from unnest($2::uuid[], $3::date[]) as t(specimen_id, fertilized_on)
-         on conflict (account_id, specimen_id, fertilized_on) do nothing`,
+         on conflict (account_id, specimen_id, fertilized_on) do nothing
+         returning specimen_id as "specimenId"`,
         [userId, entries.map((e) => e.specimenId), entries.map((e) => e.date)],
       ),
     );
-    return { created: r.rowCount ?? 0 };
+    const createdSpecimenIds = r.rows.map((row) => row.specimenId);
+    return { created: createdSpecimenIds.length, createdSpecimenIds };
+  }
+
+  /**
+   * Removes the entries of the given days in one statement (US-BES-20, the undo of "Gedüngt"); a day without an entry
+   * removes nothing. Foreign specimens match nothing (row rules, P-04).
+   */
+  async unrecord(
+    userId: string,
+    entries: readonly FertilizingEntryRow[],
+  ): Promise<{ readonly removed: number }> {
+    if (entries.length === 0) return { removed: 0 };
+    const removed = await withAccount(this.pool, userId, async (c) => {
+      const deleted = await c.query(
+        `delete from fertilizing_log f
+          using unnest($2::uuid[], $3::date[]) as t(specimen_id, fertilized_on)
+          where f.account_id = $1 and f.specimen_id = t.specimen_id
+            and f.fertilized_on = t.fertilized_on`,
+        [userId, entries.map((e) => e.specimenId), entries.map((e) => e.date)],
+      );
+      return deleted.rowCount ?? 0;
+    });
+    return { removed };
   }
 }

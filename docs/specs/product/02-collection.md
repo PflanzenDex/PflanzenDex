@@ -511,6 +511,32 @@ State of implementation (issue 1328):
 - The plant's history does not list repots, placements or cleared observations yet.
 - The server routes answer while the switch is off; only the interface hides them, as for the other switches (US-ONB-09).
 
+### US-BES-20 · Batch actions: water or fertilize several plants · ✅ new
+
+As a **plant keeper** I want to water or fertilize several plants in one step, for example all plants on "Regal 2", so that logging a round takes seconds.
+
+Owner decisions (issue 1323): I choose the plants by location, light zone, due list or by hand. One action logs the same event for each chosen plant, and each plant gets its own entry. The feature can be switched off (P-12, US-ONB-09, unlock rule `always`).
+
+Acceptance criteria:
+
+- Given 12 active plants on "Regal 2", when I choose that location and "Gegossen" and confirm, then each of the 12 plants has its own watering entry with today's date in my time zone (NFR-08).
+- Given the choice of plants, then I can preselect them by a location, by a light zone or by the due list of watering, or tick them by hand, and I can change a preselection by hand. A preselection covers all my active plants that match, not only those on the screen (P-10).
+- Given "Gedüngt", then each chosen plant gets its own fertilizing entry with today's date.
+- Given a chosen plant cannot be logged, because it was archived or removed in the meantime, then the other plants are saved. The page names the plant that was not saved, with the reason (P-10). The plant stays chosen only while it is still in the list: an archived or removed plant leaves the list when the page reads it again. A plant of another keeper is refused like an unknown one (P-05).
+- Given a chosen plant already has an entry of that kind for today, then no second entry is written, and the result says how many plants had one.
+- Given the result, when I take it back within the 8 s (SG-FEED-03), then only the entries that this action made are removed. An entry that existed before stays.
+- Given more than 100 chosen plants, then the app sends nothing and says the limit (starting value: 100 plants in one action).
+- Given no chosen plant, then the page says what to do next (P-09).
+- Given no network, then the app sends nothing and the button says why: a write that arrives later could not name a refused plant (P-10).
+- Given the keeper switch for batch actions is off, then the menu entry and the page are hidden, the server refuses the batch writes and the undo of fertilizing with `onboarding.keeper_off`, and the data stays (P-12, US-ONB-09).
+
+State of implementation (issue 1323):
+
+- **Operations:** `monitoring.water_batch` and `monitoring.fertilize_batch` (partial success, at most 100 plants) and `monitoring.unfertilize` (today or yesterday). `monitoring.water`, `monitoring.fertilize` and `monitoring.unwater` do not change. No migration.
+- **API:** `POST /watering/batch`, `POST /fertilizing/batch` and `POST /fertilizing/unfertilize`. The undo of a watering uses `POST /watering/unwater`.
+- **Web:** the page `/collection/batch` ("Mehrere eintragen"), which "Ansicht" in the collection opens. Each plant is a row with a checkbox; the label page uses the same rows.
+- **Keeper switch:** `batch_actions`. While it is off, `POST /watering/batch`, `POST /fertilizing/batch` and `POST /fertilizing/unfertilize` answer `onboarding.keeper_off` (US-ONB-09). The single writes, `POST /watering/unwater` and "Alle n eintragen" on "Gießen" do not depend on it (US-MON-05).
+
 ## Data model
 
 ### DM-BES-01 Species (catalog)

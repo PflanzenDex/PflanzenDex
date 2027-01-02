@@ -316,6 +316,17 @@ describe("US-ONB-09 keeper switch (P-12): a third state beside operator switch a
     expect(of("csv_import", off("csv_import"))).toMatchObject({ announced: false, reasons: [] });
   });
 
+  it("US-BES-20 US-ONB-09 the batch actions have a switch of their own and are open from the start", () => {
+    expect(state("batch_actions", input({ activeSpecimens: 0, firstSpecimenDate: null }))).toBe(
+      "open",
+    );
+    expect(state("batch_actions", off("batch_actions"))).toBe("keeper_off");
+    expect(of("batch_actions", off("batch_actions"))).toMatchObject({
+      announced: false,
+      reasons: [],
+    });
+  });
+
   it("US-VAR-07 US-ONB-09 the variegation function has a switch of its own and is open from the start", () => {
     expect(state("variegation", input({ activeSpecimens: 0, firstSpecimenDate: null }))).toBe(
       "open",
@@ -360,6 +371,7 @@ describe("US-ONB-09 keeper switch (P-12): a third state beside operator switch a
       "leaf_log",
       "pot_labels",
       "csv_import",
+      "batch_actions",
       "repot_planner",
       "variegation",
     ]);

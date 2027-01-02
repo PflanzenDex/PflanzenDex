@@ -16,7 +16,7 @@ import {
   type Result,
 } from "../../kernel";
 import { isActive, type SpecimenStore } from "../../collection";
-import type { FertilizingStore, FertilizingView } from "../types";
+import type { FertilizingStore, FertilizingView } from "./types";
 
 export interface FertilizedDependencies {
   readonly specimens: Pick<SpecimenStore, "find">;
