@@ -316,6 +316,7 @@ beforeAll(async () => {
   await Promise.all([
     import("@/today/today-page/today-page"),
     import("@/care/treatments/treatments-page/treatments-page"),
+    import("@/care/treatments/treatment-stack/treatment-stack"),
     import("@/collection/other-pages/hints-page/hints-page"),
     import("@/monitoring/watering/watering-list/watering-list"),
     import("@/achievements"),
@@ -545,10 +546,11 @@ describe("US-QS-18 Heute fits one screen", () => {
       await screen.findByRole("link", { name: "Behandlung planen für Cyclamen" }),
     );
     const sheet = await dialog("Behandlung");
-    const boxes = await within(sheet).findAllByRole<HTMLInputElement>("checkbox");
+    const plants = await within(sheet).findByRole("grid", { name: "Pflanzen" });
+    const boxes = within(plants).getAllByRole<HTMLInputElement>("checkbox");
     expect(boxes[0]?.checked).toBe(true);
     expect(within(sheet).getByRole("checkbox", { name: /^Cyclamen/ })).toBe(boxes[0]);
-    expect(within(sheet).getByRole("button", { name: /Pflanzen.*1/ })).toBeTruthy();
+    expect(within(sheet).getByText("Gewählt: Cyclamen")).toBeTruthy();
     expect(boxes.filter((b) => b.checked)).toHaveLength(1);
     // The choice came from the hint, not from the keeper: closing asks nothing.
     await userEvent.click(within(sheet).getByRole("button", { name: "Abbrechen" }));
@@ -956,8 +958,7 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     expect(within(balcony).getAllByRole("row")).toHaveLength(4);
     await user.selectOptions(within(form).getByRole("combobox", { name: "Standort" }), "");
     await user.click(within(form).getByRole("checkbox", { name: /^Aloe/ }));
-    // The date and the reason are one view further; the save is in the bar of the layer (SG-SHEET-04), not in a footer.
-    await user.click(within(form).getByRole("button", { name: "Termin" }));
+    // Reason and date stand in the same form (Q-61); the save is in the bar of the layer (SG-SHEET-04), not in a footer.
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     // The save button stands in the bar and submits the form by its id.
     const save = within(form).getByRole("button", { name: "Behandlung sichern" });
@@ -1003,31 +1004,17 @@ describe("US-QS-18 the pages keep the actions of their items", () => {
     }
   });
 
-  it("US-BEH-01 · A-04 · US-QS-32 an invalid plan opens the view of the first missing entry: no plant, then no reason", async () => {
+  it("US-BEH-01 · A-04 · US-QS-32 an invalid plan names every missing entry in one round and focuses the first one", async () => {
     fakeServer({ cards: FIVE });
     const user = userEvent.setup();
     show("/today/treatments");
     await user.click(await screen.findByRole("button", { name: "Behandlung planen" }));
     const form = await dialog("Behandlung");
-    await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
-    expect(await within(form).findByText("Wähle mindestens eine Pflanze.")).toBeTruthy();
-    expect(
-      within(form)
-        .getByRole("button", { name: "Pflanzen (0), 1 Angabe fehlt" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    // A plant is chosen, the reason is missing: the view moves to the reason and names it.
-    await user.click(within(form).getByRole("checkbox", { name: /^Aloe/ }));
-    await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
+    await user.click(await within(form).findByRole("button", { name: "Behandlung sichern" }));
     expect(
       await within(form).findByText("Nenne einen Grund, zum Beispiel Wollläuse."),
     ).toBeTruthy();
-    expect(
-      within(form)
-        .getByRole("button", { name: "Termin, 1 Angabe fehlt" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    // The text is committed before the view moves and the reason takes the focus, one commit later: wait for the focus.
+    expect(within(form).getByText("Wähle mindestens eine Pflanze.")).toBeTruthy();
     await waitFor(() => expect(within(form).getByLabelText(/Grund/)).toBe(document.activeElement));
   });
 
@@ -1228,7 +1215,6 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
     ).toBe(true);
-    await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Behandlung" })).toBeNull());
@@ -1258,7 +1244,6 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
     ).toBe(true);
-    await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     // The card of Heute names the planned treatment as due today, without a reload.
@@ -1300,7 +1285,6 @@ describe("US-QS-18 SG-FEED-01 a write in a sheet of Heute changes the first card
     expect(
       ((await within(form).findByRole("checkbox", { name: /^Aloe/ })) as HTMLInputElement).checked,
     ).toBe(true);
-    await user.click(within(form).getByRole("button", { name: "Termin" }));
     await user.type(within(form).getByLabelText(/Grund/), "Läuse");
     await user.click(within(form).getByRole("button", { name: "Behandlung sichern" }));
     await waitFor(() => expect(held).toBe(true));
@@ -1454,5 +1438,21 @@ describe("US-QS-18 the page Gießen inside its real stack (DS-58, SG-NAV-05)", (
     expect(await screen.findByRole("button", { name: "Alle 2 eintragen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+describe("US-BEH-01 the page of a treatment in the stack of Heute", () => {
+  it("US-BEH-01 · SG-NAV-04 a row of Behandlungen opens the treatment's page, and its chevron returns to the list", async () => {
+    fakeServer({ treatments: [treatment("a", "Aloe", "overdue", "überfällig seit 3 Tagen")] });
+    const user = userEvent.setup();
+    show("/today/treatments");
+    const list = within(await page("Behandlungen"));
+    await user.click(await list.findByRole("link", { name: /Aloe/ }));
+    const detail = within(await page("Behandlung"));
+    expect(address()).toBe("/today/treatments/a");
+    expect(await detail.findByText("Grund a")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Zurück zu Behandlungen" }));
+    expect(await page("Behandlungen")).toBeTruthy();
+    expect(address()).toBe("/today/treatments");
   });
 });

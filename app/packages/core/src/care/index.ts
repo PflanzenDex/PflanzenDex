@@ -93,6 +93,12 @@ export { treatmentPlan, treatmentPlanSchema } from "./treatments/treatment-plan"
 export type { PlanDependencies, PlanResult } from "./treatments/treatment-plan";
 export { treatmentComplete, treatmentCompleteSchema } from "./treatments/treatment-complete";
 export type { CompleteDependencies, CompleteResult } from "./treatments/treatment-complete";
+export { treatmentDelete, treatmentReschedule } from "./treatments/treatment-edit";
+export type {
+  DeletedTreatment,
+  RescheduledTreatment,
+  TreatmentEditDependencies,
+} from "./treatments/treatment-edit";
 export { treatmentReopen } from "./treatment-reopen/treatment-reopen";
 export type { ReopenDependencies } from "./treatment-reopen/treatment-reopen";
 export { treatmentHistory } from "./treatments/treatment-history";

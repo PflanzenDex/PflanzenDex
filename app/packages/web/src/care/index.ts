@@ -11,6 +11,12 @@ export const TreatmentsPage = lazyPage(() =>
     default: m.TreatmentsPage,
   })),
 );
+/** The stack "Behandlungen" of "Heute": the list and the page of one treatment, `/today/treatments/<id>` (US-BEH-01). */
+export const TreatmentStack = lazyPage(() =>
+  import("./treatments/treatment-stack/treatment-stack").then((m) => ({
+    default: m.TreatmentStack,
+  })),
+);
 /** The layer "Behandlung planen" above "Heute" (`?sheet=plan`, US-QS-18); it loads its plants only while open. */
 export const PlanLayer = lazyPage(() =>
   import("./treatments/planning/plan-layer/plan-layer").then((m) => ({
@@ -44,6 +50,8 @@ export const PlantCare = lazyPage(() =>
 );
 // The skeleton of the open treatments in the shape of two entries, the layer's skeleton on "Heute" (US-QS-14, issue 1697).
 export { OpenTreatmentsSkeleton } from "./treatments/open-treatments/open-treatments.skeleton";
+// The page of one treatment while its chunk or its list loads: the fallback of its route and of its lazy part (US-QS-14).
+export { TreatmentPageSkeleton } from "./treatments/treatment-page/treatment-page.skeleton";
 // The growth line while its chunk loads, in the height of the loaded line: the fallback of the growth slot (US-QS-32, issue 2318).
 export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
 // The sections of "Pflege" while their chunk loads, in the boxes of the part's loading state: the fallback of the care slot (US-QS-14, issue 1646).

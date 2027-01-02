@@ -191,6 +191,7 @@
   "taxonomy.lineage_missing",
   "taxonomy.no_match",
   "taxonomy.not_species",
+  "treatment.already_done",
   "treatment.not_found",
   "treatment.not_reopenable",
   "variegation.date_in_future",

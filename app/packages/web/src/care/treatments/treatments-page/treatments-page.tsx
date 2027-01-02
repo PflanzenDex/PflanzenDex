@@ -3,6 +3,7 @@ import { OpenCount as OpenCountOf, type OpenCount } from "../../shared/api/open-
 import { useInvalidate, useRequest } from "../../../shared/data";
 import { OPEN_KEY, SPECIMENS_KEY } from "../../shared/api/query-keys";
 import { OpenTreatments } from "../open-treatments/open-treatments";
+import type { TreatmentDelete } from "../treatment-page/use-treatment-delete";
 import { TreatmentHistory } from "../treatment-history/treatment-history";
 import { Planning, usePlanning } from "../planning/planning";
 import { loadTreatableSpecimens } from "../../shared/api/treatments-api";
@@ -42,6 +43,8 @@ export function TreatmentsPage(props: {
   onPlan?: () => void;
   /** With `count` the page renders nothing of its own and hands the open count to it (US-QS-18). */
   count?: (open: OpenCount) => ReactNode;
+  /** With the host: the deletions of the stack that wait for their undo (US-BEH-01). */
+  del?: TreatmentDelete | undefined;
 }) {
   const { count, ...page } = props;
   if (count)
@@ -74,6 +77,7 @@ function HostSections(props: {
   token: Token;
   next: EmptyStateAction | undefined;
   plan?: () => void;
+  del?: TreatmentDelete | undefined;
 }) {
   const { api, token } = props;
   const [view, setView] = useState<View>("open");
@@ -83,7 +87,7 @@ function HostSections(props: {
       <SectionSwipe>
         {view === "open" ? (
           <>
-            <OpenTreatments api={api} token={token} host next={props.next} />
+            <OpenTreatments api={api} token={token} host next={props.next} del={props.del} />
             {props.plan && (
               <Button
                 type="button"
@@ -103,8 +107,14 @@ function HostSections(props: {
   );
 }
 
-function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPlan?: () => void }) {
-  const { api, token } = props;
+function TreatmentsList(props: {
+  api: string;
+  token: Token;
+  host?: boolean;
+  onPlan?: () => void;
+  del?: TreatmentDelete | undefined;
+}) {
+  const { api, token, del } = props;
   const host = props.host === true;
   const firstField = useRef<HTMLInputElement | null>(null);
   const load = useCallback((t: string) => loadTreatableSpecimens(api, t), [api]);
@@ -117,7 +127,9 @@ function TreatmentsList(props: { api: string; token: Token; host?: boolean; onPl
   const plan = host ? () => props.onPlan?.() : () => firstField.current?.focus();
   const next = emptyStep(host, canPlan, plan);
   if (host)
-    return <HostSections api={api} token={token} next={next} {...(canPlan ? { plan } : {})} />;
+    return (
+      <HostSections api={api} token={token} next={next} del={del} {...(canPlan ? { plan } : {})} />
+    );
   return (
     <section aria-labelledby="treatments-title">
       <PageSections>

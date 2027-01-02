@@ -10,7 +10,7 @@ import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
 import { READ_PAGE_TITLES } from "./read-address";
 import { TOPIC_PAGE_TITLES } from "./topic-address";
-import { todaySectionOf } from "./today-sections";
+import { todaySectionOf, treatmentIdOf } from "./today-sections";
 import { accountTopicTitleOf } from "./account-address";
 import table from "./nav-list/nav-list.de.json";
 
@@ -82,6 +82,8 @@ export {
   formerTodayAddress,
   todayAddress,
   todaySectionOf,
+  treatmentAddress,
+  treatmentIdOf,
   type TodaySection,
 } from "./today-sections";
 
@@ -180,6 +182,7 @@ export function viewTitle(pathname: string): string {
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
+  if (treatmentIdOf(pathname) !== null) return pageTitle(ui("title.treatment"));
   if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
   const fixed = FIXED_TITLES[pathname];
   if (fixed !== undefined) return pageTitle(ui(fixed));

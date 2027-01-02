@@ -9,6 +9,7 @@ import { useInvalidate } from "../../../../shared/data";
 import { TREATMENTS } from "../../../shared/api/query-keys";
 import { RefusalAlert, StatusNote } from "../../../shared/notices/notices";
 import { usePlanning } from "../../../treatments/planning/planning";
+import { useTermSuggestions } from "../../../treatments/treatment-form/term-suggestions";
 import { TreatmentForm } from "../../../treatments/treatment-form/treatment-form";
 import table from "../plant-care.de.json";
 
@@ -26,6 +27,8 @@ export function PlanTreatment(props: {
 }) {
   const { api, token, specimen } = props;
   const [open, setOpen] = useState(false);
+  // Read only once the form is asked for: a plant page that is only looked at loads nothing for it.
+  const suggestions = useTermSuggestions(api, token, open);
   const planning = usePlanning(api, token, useInvalidate(TREATMENTS));
   const leave = useLayerLeave();
   const toggle = useRef<HTMLButtonElement>(null);
@@ -43,6 +46,7 @@ export function PlanTreatment(props: {
         <TreatmentForm
           specimens={[specimen]}
           chosen={[specimen.id]}
+          suggestions={suggestions}
           running={planning.running}
           onSend={send}
         />

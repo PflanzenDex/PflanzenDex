@@ -1,6 +1,6 @@
 import { Suspense, useContext, type ReactNode } from "react";
 import { HintsPage } from "@/collection";
-import { TreatmentsPage } from "@/care";
+import { TreatmentPageSkeleton, TreatmentStack } from "@/care";
 import { WateringList } from "@/monitoring";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -26,8 +26,8 @@ const t = texts(table);
 type Token = () => Promise<string | undefined>;
 
 /**
- * The content of the page of a list of "Heute": the three lists of the area's own modules, and for the others the page the
- * app wired to its tile. A section with no page wired (a switched-off function) says so (F-0103, SG-NAV-09), and a locked
+ * The content of the page of a list of "Heute": the hints of the area's own modules, and for the others the page the app
+ * wired to its tile. A section with no page wired (a switched-off function) says so (F-0103, SG-NAV-09), and a locked
  * function says what opens it instead (US-ONB-05).
  */
 function SectionBody(props: {
@@ -35,17 +35,10 @@ function SectionBody(props: {
   api: string;
   token: Token;
   onOpen: (view: LinkTarget) => void;
-  onPlan: () => void;
   tiles: readonly TodayTile[] | undefined;
   toToday: () => void;
 }): ReactNode {
   const { section, api, token } = props;
-  if (section === TODAY_SECTION.treatments)
-    return (
-      <Suspense fallback={<TreatmentsLayerSkeleton />}>
-        <TreatmentsPage api={api} token={token} host onPlan={props.onPlan} />
-      </Suspense>
-    );
   if (section === TODAY_SECTION.hints)
     return (
       <Suspense fallback={<HintsLayerSkeleton />}>
@@ -65,10 +58,12 @@ function SectionBody(props: {
 /**
  * One list of "Heute" as a page pushed in its stack (US-QS-18, DS-58, SG-NAV-04): the name as the one heading, in the top bar
  * below `md`, and the chevron "Zurück zu Heute", which goes where system Back goes. A locked function shows its lock line with
- * the way to its lock page in place of the list (US-ONB-05, F-0103).
+ * the way to its lock page in place of the list (US-ONB-05, F-0103). "Behandlungen" and the page of one treatment
+ * (`treatment`, US-BEH-01) are one stack of `care`, which owns their frames.
  */
 export function TodaySectionPage(props: {
   section: TodaySection;
+  treatment: string | null;
   api: string;
   token: Token;
   onOpen: (view: LinkTarget) => void;
@@ -91,6 +86,25 @@ export function TodaySectionPage(props: {
         <WateringList api={props.api} token={props.token} frame={{ title, back }} />
       </Suspense>
     );
+  if (props.section === TODAY_SECTION.treatments && !notice) {
+    const loading = (
+      <FullView fallback title={title} back={back}>
+        <TreatmentsLayerSkeleton />
+      </FullView>
+    );
+    return (
+      <Suspense fallback={props.treatment === null ? loading : <TreatmentPageSkeleton />}>
+        <TreatmentStack
+          api={props.api}
+          token={props.token}
+          treatment={props.treatment}
+          title={title}
+          back={back}
+          onPlan={props.onPlan}
+        />
+      </Suspense>
+    );
+  }
   return (
     <FullView title={title} back={back}>
       {notice ? (

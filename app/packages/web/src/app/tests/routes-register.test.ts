@@ -21,6 +21,7 @@ import {
   CARDS_PATH,
   PATHS,
   READ_PAGE_PATHS,
+  TODAY_SECTION,
   TODAY_SECTIONS,
   friendsPageAddress,
   todayAddress,
@@ -86,6 +87,8 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     ),
     `${PATHS.account}/functions/:id`,
     ...TODAY_SECTIONS.map(todayAddress),
+    // The page of one open treatment under "Behandlungen" (US-BEH-01).
+    `${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`,
   ].map(norm);
 
   // Every `path=` expression of the route files. A new route adds one: add it to ROUTES above and give the register
@@ -132,6 +135,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     'pushedPagePattern("collection", "wish")',
     'pushedPagePattern("collection", "device")',
     "todayAddress(section)",
+    "`${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`",
     "friendsPageAddress(name)",
     "exchangeEntryPattern(entry)",
   ];
