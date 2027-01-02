@@ -88,7 +88,7 @@ describe("US-EQU-04 operation and maintenance through the API", () => {
   });
 
   it("US-EQU-04 a consumable has no operation data", async () => {
-    const id = await device(subA, "Substrate", "Erde-Wartung");
+    const id = await device(subA, "Fertilizer", "Dünger-Wartung");
     const r = await call(subA, "POST", `/equipment/${id}/maintenance`, { checkIntervalDays: 7 });
     expect(r.status).toBe(409);
     expect(r.body["error"].code).toBe("equipment.not_a_device");

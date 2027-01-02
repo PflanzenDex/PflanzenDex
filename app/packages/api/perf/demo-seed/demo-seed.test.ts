@@ -50,6 +50,7 @@ const counts = async (): Promise<Record<string, number>> => {
     "treatment",
     "wish",
     "equipment",
+    "component_stock",
     "offer",
     "friendship",
     "swap",
@@ -380,11 +381,17 @@ describe("US-DEV-01 demo seed fills test, test2 and test3 (#924)", () => {
     expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(1);
     expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(1);
     expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(1);
+    // The old substrate type reaches the substrate stock as an own component (US-SUB-01); the reset takes it too.
+    const components = (subject: string) =>
+      `select count(*) n from substrate_component where name = 'DC device' and owner_account_id = (select id from account where subject = '${subject}')`;
+    expect(await count(components(SUBJECTS.test2))).toBe(1);
 
     await resetDeviceCheckRows(pool, SUBJECTS, EMPTY_SUBJECT);
     expect(await count(byDemo("specimen", "marker", SUBJECTS.test2))).toBe(0);
     expect(await count(byDemo("wish", "name", SUBJECTS.test2))).toBe(0);
     expect(await count(byDemo("equipment", "name", SUBJECTS.test2))).toBe(0);
+    expect(await count(components(SUBJECTS.test2))).toBe(0);
+    expect(await count(components(FOREIGN))).toBe(1);
     expect(await count(byDemo("measurement", "note", SUBJECTS.test))).toBe(0);
     // Only the flow's own plant goes: Ben keeps every seeded plant, and the foreign device is not touched.
     expect(await count(specimens, [SUBJECTS.test2])).toBe(before - 1);

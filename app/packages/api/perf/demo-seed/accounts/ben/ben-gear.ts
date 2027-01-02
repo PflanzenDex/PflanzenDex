@@ -1,6 +1,7 @@
 import { daysAgo, ensureEquipment, type Ctx, type Id } from "../common/shared.ts";
+import { ensureStock } from "../common/stock.ts";
 
-/** Ben's equipment: three lamps (one per upper zone, with data), timer, sensor, consumables, one plant agent. */
+/** Ben's equipment: three lamps (one per upper zone, with data), timer, sensor, fertilizer, one plant agent, substrates. */
 export async function seedBenEquipment(ctx: Ctx, zones: Map<string, Id>): Promise<void> {
   const { api, sub } = ctx;
   const lamp = (name: string, zone: string, powerW: number, luxStatement: number) => ({
@@ -28,8 +29,8 @@ export async function seedBenEquipment(ctx: Ctx, zones: Map<string, Id>): Promis
     { type: "Timer", name: "Zeitschaltuhr Regal" },
     { type: "Sensor", name: "Bodenfeuchte-Sensor Monstera" },
     {
-      type: "Substrate",
-      name: "Aroid-Mix",
+      type: "Fertilizer",
+      name: "Algendünger",
       after: (id) =>
         api.ok(sub, "POST", `/equipment/${id}/supply`, { supply: "low" }).then(() => undefined),
     },
@@ -42,5 +43,10 @@ export async function seedBenEquipment(ctx: Ctx, zones: Map<string, Id>): Promis
           .ok(sub, "POST", `/equipment/${id}/agent-link`, { agentLink: "Neemöl" })
           .then(() => undefined),
     },
+  ]);
+  await ensureStock(ctx, [
+    { component: "Pinienrinde", supply: "low" },
+    { component: "Perlite" },
+    { component: "Kokos-Chips" },
   ]);
 }

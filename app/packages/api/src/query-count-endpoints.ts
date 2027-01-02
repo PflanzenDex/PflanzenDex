@@ -35,6 +35,7 @@ export const MEASURED: Record<string, Query> = {
   "/equipment/recommendations": none,
   "/equipment/sensors": none,
   "/equipment/sharing": none,
+  "/equipment/substrate": none,
   "/equipment/wishes": none,
   "/equipment/zones": none,
   "/exchange/match": zone,

@@ -82,6 +82,17 @@ export async function resetDeviceCheckRows(
     `delete from equipment where account_id in (${DEMO_ACCOUNTS}) and name like 'DC %'`,
     demo,
   );
+  // The substrate stock (US-SUB-01): an own component "DC …" goes with its entry, and so does an entry named "DC …".
+  await pool.query(
+    `delete from component_stock s using substrate_component c
+      where s.component_id = c.id and s.account_id in (${DEMO_ACCOUNTS})
+        and (s.own_name like 'DC %' or (c.owner_account_id is not null and c.name like 'DC %'))`,
+    demo,
+  );
+  await pool.query(
+    `delete from substrate_component where owner_account_id in (${DEMO_ACCOUNTS}) and name like 'DC %'`,
+    demo,
+  );
   await pool.query(
     `delete from measurement where account_id in (${DEMO_ACCOUNTS}) and note like 'DC %'`,
     demo,

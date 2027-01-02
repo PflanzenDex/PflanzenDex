@@ -56,7 +56,7 @@ afterAll(async () => {
 
 describe("US-EQU-05 consumables and supply through the API", () => {
   it("US-EQU-05 a new consumable is available; a tap sets it to low and empty", async () => {
-    const soil = await create(subA, "Substrate", "Erde-Vorrat");
+    const soil = await create(subA, "Fertilizer", "Dünger-Vorrat");
     expect(soil.supply).toBe("available");
     const low = await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "low" });
     expect(low.status).toBe(200);
@@ -75,7 +75,7 @@ describe("US-EQU-05 consumables and supply through the API", () => {
     const r = await call(subA, "POST", `/equipment/${pump.id}/supply`, { supply: "low" });
     expect(r.status).toBe(409);
     expect(r.body["error"].code).toBe("equipment.not_a_consumable");
-    const soil = await create(subA, "Substrate", "Erde-Stufe");
+    const soil = await create(subA, "Fertilizer", "Dünger-Stufe");
     const bad = await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "plenty" });
     expect(bad.status).toBe(400);
   });
@@ -96,12 +96,22 @@ describe("US-EQU-05 consumables and supply through the API", () => {
       supply: "low",
       agentLink: "Neemöl",
     });
-    const soil = await create(subA, "Substrate", "Erde-Link");
+    const soil = await create(subA, "Fertilizer", "Dünger-Link");
     const refused = await call(subA, "POST", `/equipment/${soil.id}/agent-link`, {
       agentLink: "x",
     });
     expect(refused.status).toBe(409);
     expect(refused.body["error"].code).toBe("equipment.not_a_plant_agent");
+  });
+
+  it("US-SUB-01 substrate is no longer recorded as equipment; it belongs to the substrate stock", async () => {
+    const r = await call(subA, "POST", "/equipment", { type: "Substrate", name: "Erde-Neu" });
+    expect(r.status).toBe(409);
+    expect(r.body["error"].code).toBe("equipment.substrate_moved");
+    const listed = await call(subA, "GET", "/equipment");
+    expect((listed.body["equipment"] as { name: string }[]).map((e) => e.name)).not.toContain(
+      "Erde-Neu",
+    );
   });
 
   it("P-04 another account neither sees nor changes supply and link of a consumable", async () => {

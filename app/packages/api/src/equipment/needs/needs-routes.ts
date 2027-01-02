@@ -5,7 +5,7 @@ import {
   type ZoneStockSource,
 } from "@pflanzendex/core";
 import type { EquipmentPostgres } from "@pflanzendex/db";
-import { WishesPostgres, ZonePostgres } from "@pflanzendex/db";
+import { ComponentStockPostgres, WishesPostgres, ZonePostgres } from "@pflanzendex/db";
 import type { Hono } from "hono";
 import type { Pool } from "pg";
 import { featureGate, readOnly, sharedReads, type AuthEnv, type FeatureAccess } from "../../kernel";
@@ -33,6 +33,8 @@ export function addNeedRoutes(
         zones: sharedReads(new ZonePostgres(ports.pool), "zone", ["list"]),
         stock: ports.zoneStock,
         wishes: new WishesPostgres(ports.pool),
+        // Low and empty components of the substrate stock are missing too (US-SUB-01).
+        componentStock: new ComponentStockPostgres(ports.pool),
       },
       userId,
     );

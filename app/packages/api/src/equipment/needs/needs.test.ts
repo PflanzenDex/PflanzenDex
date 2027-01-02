@@ -70,7 +70,7 @@ describe("US-EQU-07 what is missing through the API", () => {
       needs: [],
       missingBasis: "device",
     });
-    const soil = await create(subA, "Substrate", "Erde-Bedarf");
+    const soil = await create(subA, "Fertilizer", "Dünger-Bedarf");
     await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "low" });
     const timer = await create(subA, "Timer", "Timer-Bedarf");
     await call(subA, "POST", `/equipment/${timer.id}/status`, { status: "defective" });
@@ -84,7 +84,7 @@ describe("US-EQU-07 what is missing through the API", () => {
       expect(n.cause.length).toBeGreaterThan(0);
     }
     expect(list.find((n) => n.id === `supply:${soil.id}`)).toMatchObject({
-      title: "Erde-Bedarf nachkaufen",
+      title: "Dünger-Bedarf nachkaufen",
       cause: "wird knapp",
     });
     await call(subA, "POST", `/equipment/${soil.id}/supply`, { supply: "available" });

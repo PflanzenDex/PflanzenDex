@@ -14,6 +14,7 @@ import {
   type Id,
   type SpecimenDef,
 } from "./common/shared.ts";
+import { ensureStock } from "./common/stock.ts";
 
 // Clara (`test3`): friend of both. Cuttings to swap, a wishlist with some wishes visible to friends, equipment with a
 // lamp and consumables, care rhythm (watering today, a pause), a correction proposal for the catalog.
@@ -85,9 +86,9 @@ async function seedGear(ctx: Ctx, zone: Id): Promise<void> {
       fields: { lightZoneId: zone },
       after: after("lamp-data", { powerW: 24, luxStatement: 12000 }),
     },
-    { type: "Substrate", name: "Hoya-Erde", after: after("supply", { supply: "low" }) },
-    { type: "Fertilizer", name: "Orchideendünger" },
+    { type: "Fertilizer", name: "Orchideendünger", after: after("supply", { supply: "low" }) },
   ]);
+  await ensureStock(ctx, [{ component: "Erde", supply: "low" }, { component: "Pinienrinde" }]);
 }
 
 /** Care rhythm (today's watering, the log takes today only; a holiday pause, US-ACH-04) and a catalog correction. */

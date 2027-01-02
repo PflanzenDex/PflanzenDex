@@ -23,7 +23,7 @@ import { addNeedRoutes } from "./needs";
 import { addSensorRoutes } from "./sensors";
 import { addSharingRoutes, gateSharingRoutes } from "./sharing";
 import { friendEquipmentPorts } from "./sharing/ports";
-import { addSupplyRoutes } from "./supply";
+import { addStockRoutes, addSupplyRoutes } from "./supply";
 import { addWishRoutes } from "./wishes";
 
 /** Paths the sign-in guard (bearer token) must cover. */
@@ -94,6 +94,7 @@ export function equipmentRoutes(
   addLampRoutes(routes, pool, deps);
   addMaintenanceRoutes(routes, pool, deps);
   addSupplyRoutes(routes, pool, deps);
+  addStockRoutes(routes, pool, deps);
   addSensorRoutes(routes, pool, deps);
   addWishRoutes(routes, pool, deps);
   if (features) gateSharingRoutes(routes, features);

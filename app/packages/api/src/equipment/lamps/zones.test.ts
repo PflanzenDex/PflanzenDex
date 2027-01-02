@@ -138,7 +138,7 @@ describe("US-EQU-02 lamps in light zones through the API", () => {
 
   it("US-EQU-02 only a lamp has a zone and only a device a state", async () => {
     const pot = await call(subA, "POST", "/equipment", { type: "Pot", name: "Topf-Z" });
-    const soil = await call(subA, "POST", "/equipment", { type: "Substrate", name: "Erde-Z" });
+    const soil = await call(subA, "POST", "/equipment", { type: "Fertilizer", name: "Dünger-Z" });
     const potId = pot.body["equipment"].id as string;
     const soilId = soil.body["equipment"].id as string;
     const zone = await call(subA, "POST", `/equipment/${potId}/zone`, {
