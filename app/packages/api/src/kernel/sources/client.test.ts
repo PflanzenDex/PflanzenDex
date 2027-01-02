@@ -122,6 +122,17 @@ describe("TE-09 external source client", () => {
     expect(!r2.ok && r2.error.code).toBe("source.unavailable");
   });
 
+  it("NFR-17 tells a source that stalls while it sends the body from an unreadable answer", async () => {
+    const broken = (error: Error) =>
+      new Response(new ReadableStream({ start: (controller) => controller.error(error) }));
+    const stalled = setup([broken(Object.assign(new Error("t"), { name: "TimeoutError" }))]);
+    const r1 = await stalled.client.get(gbifMatch("Ficus"));
+    expect(!r1.ok && r1.error.code).toBe("source.timeout");
+    const cut = setup([broken(new TypeError("terminated"))]);
+    const r2 = await cut.client.get(gbifMatch("Ficus"));
+    expect(!r2.ok && r2.error.code).toBe("source.unavailable");
+  });
+
   it("does not retry other 4xx and unreadable bodies", async () => {
     const a = setup([json({}, 400)]);
     const r1 = await a.client.get(gbifMatch("Ficus"));
