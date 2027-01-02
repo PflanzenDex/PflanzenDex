@@ -3,7 +3,7 @@
   "lists.zonesCount": "Lichtzonen ({count})",
   "lists.locationsCount": "Standorte ({count})",
   "lists.newZoneTitle": "Lichtzone",
-  "lists.newLocation": "Neuer Standort",
+  "lists.newLocation": "Standort",
   "lists.upTo": "bis {lux}",
   "lists.noZone": "Lichtzone fehlt",
   "lists.zonesNone.description": "Übernimm die vier Standard-Lichtzonen oder lege eine eigene Lichtzone an.",

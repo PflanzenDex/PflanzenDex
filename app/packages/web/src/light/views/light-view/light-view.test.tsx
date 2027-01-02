@@ -239,12 +239,16 @@ describe("US-QS-19 zones and locations are one page with two sections (Q-121, is
       expect(last?.className).not.toContain("bg-accent");
     }
     expect(screen.queryByRole("group")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Neue Lichtzone|Neuer Standort/ })).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(Neue Lichtzone|Neuer Standort|Lichtzone|Standort)$/,
+      }),
+    ).toBeNull();
   });
 
   it.each([
     ["Lichtzone anlegen", "Lichtzone", "new-zone"],
-    ["Standort anlegen", "Neuer Standort", "new-location"],
+    ["Standort anlegen", "Standort", "new-location"],
   ])(
     "US-QS-19 · US-QS-15 '%s' opens the sheet '%s' from the address and gets the focus back",
     async (row, title, layer) => {

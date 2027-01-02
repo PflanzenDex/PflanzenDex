@@ -261,7 +261,7 @@ describe("US-LIC-05 page locations and light zones", () => {
     fakeServer({ zones: [zone], locations: [location] });
     const { container } = render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    for (const name of ["Neue Lichtzone", "Neuer Standort"])
+    for (const name of ["Neue Lichtzone", "Neuer Standort", "Lichtzone", "Standort"])
       expect(screen.queryByRole("button", { name })).toBeNull();
     for (const name of ["Lichtzone anlegen", "Standort anlegen"]) {
       const add = screen.getByRole("button", { name });
@@ -595,7 +595,7 @@ describe("US-LIC-05 · DS-48 forms and refusals", () => {
       ),
     ).toBeTruthy();
     await press("Standort anlegen");
-    expect(screen.getByRole("heading", { name: "Neuer Standort" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Standort" })).toBeTruthy();
     expect(
       screen.getByLabelText("Name", { selector: "form[aria-label='Standort anlegen'] input" }),
     ).toBeTruthy();

@@ -128,7 +128,7 @@ describe("US-QS-19 · US-QS-14 the address with list=locations opens the page at
     await press("new data");
     expect(within(locationsSection()).getByRole("button", { name: /^Bad/ })).toBeTruthy();
     await press("Standort anlegen");
-    const dialog = await screen.findByRole("dialog", { name: "Neuer Standort" });
+    const dialog = await screen.findByRole("dialog", { name: "Standort" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await press("leave");

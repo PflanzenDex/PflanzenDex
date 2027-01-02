@@ -56,7 +56,7 @@ function Probe() {
 const SHEETS = [
   { what: "new zone", opener: /Lichtzone anlegen/, title: "Lichtzone", typed: "" },
   { what: "edit zone", opener: /^Zone 2/, title: "Lichtzone", typed: "Zone 2" },
-  { what: "new location", opener: /Standort anlegen/, title: "Neuer Standort", typed: "" },
+  { what: "new location", opener: /Standort anlegen/, title: "Standort", typed: "" },
   { what: "edit location", opener: /Balkon/, title: "Standort", typed: "Balkon" },
 ] as const;
 
