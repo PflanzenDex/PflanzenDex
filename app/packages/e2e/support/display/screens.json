@@ -1395,7 +1395,7 @@
     "tab": "collection",
     "parent": "/collection/substrate",
     "layerFile": "equipment/overviews/substrate-view/add-layer/add-layer.tsx",
-    "title": "Komponente hinzufügen"
+    "title": "Komponente"
   },
   {
     "id": "collection-substrate-edit",

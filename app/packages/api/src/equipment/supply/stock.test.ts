@@ -130,6 +130,17 @@ describe("US-SUB-01 the substrate stock through the API", () => {
       supply: "available",
     });
   });
+
+  it("US-SUB-01 · P-04 a PUT with a foreign id in the body is refused and changes nothing", async () => {
+    const own = (await add(subA, await component("Lavagestein"))).body["entry"] as Entry;
+    const foreign = (await add(subB, await component("Pinienrinde"))).body["entry"] as Entry;
+    const before = [await read(subA), await read(subB)];
+    const path = `/equipment/substrate/${own.id}`;
+    const res = await call(subA, "PUT", path, { id: foreign.id, note: "x" });
+    expect(res.status).toBe(400);
+    expect(res.body["error"]).toMatchObject({ code: "input.invalid", details: [{ field: "id" }] });
+    expect([await read(subA), await read(subB)]).toEqual(before);
+  });
 });
 
 describe("US-SUB-01 rebuy through the wishlist and needs", () => {

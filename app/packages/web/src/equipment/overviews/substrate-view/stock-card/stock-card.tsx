@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import { SUPPLY_LEVEL_EMPTY, type SubstrateComponent } from "@pflanzendex/core";
-import { useFocusNear } from "@/shared/feedback/undo-row/use-focus-near";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -86,17 +85,15 @@ interface CardProps {
   /** An open wish stands for this component. */
   listed: boolean;
   actions: StockActions;
-  /** Where the entry stands in the list, so a removal keeps its place until the undo window ends. */
-  index: number;
 }
 
-/** The properties with their sources, the details the keeper noted, and the two actions on the entry (US-SUB-01). */
-function Details({ entry, component, actions, index }: CardProps) {
+/**
+ * The properties with their sources, the details the keeper noted, and "Bearbeiten" (US-SUB-01). The card holds one tinted
+ * button (SG-BTN-02): while the component is "leer" that is the offer of the wish, and "Bearbeiten" is plain.
+ */
+function Details({ entry, component }: CardProps) {
   const layerId = stockLayerId(entry.id);
   const { openLayer, open } = useLayer(layerId);
-  // The removal takes the button away: the focus goes to the undo that stands in its place (US-QS-15).
-  const remove = useRef<HTMLButtonElement>(null);
-  useFocusNear(remove, true);
   return (
     <details>
       <DisclosureSummary>{t("card.details")}</DisclosureSummary>
@@ -108,22 +105,13 @@ function Details({ entry, component, actions, index }: CardProps) {
           <Button
             id={layerOpenerId(layerId)}
             size="touch"
-            variant="tinted"
+            variant={entry.supply === SUPPLY_LEVEL_EMPTY ? "plain" : "tinted"}
             aria-label={t("edit.actionFor", { name: entry.name })}
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={(event) => openLayer(event.currentTarget)}
           >
             {t("edit.action")}
-          </Button>
-          <Button
-            ref={remove}
-            size="touch"
-            variant="destructive-plain"
-            aria-label={t("remove.actionFor", { name: entry.name })}
-            onClick={() => actions.onRemove(entry, index)}
-          >
-            {t("remove.action")}
           </Button>
         </ControlRow>
       </Stack>
@@ -139,7 +127,7 @@ export function StockCard(props: CardProps) {
     <li className="@container min-w-0 rounded-lg border border-border p-3">
       <Stack>
         <TextPair>
-          <h2 className="break-words text-base font-semibold">{entry.name}</h2>
+          <h3 className="break-words text-base font-semibold">{entry.name}</h3>
           {entry.name === entry.componentName ? null : (
             <p className="break-words text-sm text-muted-foreground">
               {t("card.component", { name: entry.componentName })}
@@ -153,6 +141,7 @@ export function StockCard(props: CardProps) {
             supply={entry.supply}
             busy={actions.busy}
             onSupply={(level) => actions.onSupply(entry, level)}
+            menu
           />
         </div>
         {entry.supply === SUPPLY_LEVEL_EMPTY ? (

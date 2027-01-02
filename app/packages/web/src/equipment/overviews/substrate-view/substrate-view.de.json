@@ -1,7 +1,10 @@
 {
   "empty.title": "Noch keine Komponente",
   "empty.description": "Trage ein, welche Komponenten du da hast.",
+  "stock.head.one": "Alle · {count} Komponente",
+  "stock.head.other": "Alle · {count} Komponenten",
   "add.action": "Komponente hinzufügen",
+  "add.title": "Komponente",
   "add.word": "Hinzufügen",
   "add.actionFor": "Hinzufügen: {name}",
   "add.none": "Alle Komponenten sind schon in deinem Vorrat.",

@@ -1,14 +1,16 @@
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EQUIPMENT_LIMITS } from "@pflanzendex/core";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { FormNotices } from "@/shared/patterns/elements/form-notices/form-notices";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import {
   LayerSheet,
   useLayer,
   useUnsavedInput,
 } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { Button } from "@/shared/ui/button";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { FormBar } from "@/shared/ui/form-bar";
 import { FormMoreFields } from "@/shared/ui/form.more-fields";
@@ -93,15 +95,45 @@ function StockForm(props: FormProps) {
   );
 }
 
-/** "Bearbeiten" of a stock entry (US-SUB-01): the saved change closes the layer, so the page behind it shows it. */
+/**
+ * The removal closes the layer first and removes the entry after that: then the undo row that takes the place of the card
+ * finds the focus free and takes it (SG-FEED-03, US-QS-15). It waits one frame, because closing steps back in the history
+ * and the browser then restores the scroll position: the focus on the undo row must scroll it into view after that.
+ * It asks nothing, because it can be undone (SG-SHEET-06).
+ */
+function useRemoveAfterClose(layerId: string, onRemove: () => void) {
+  const { open, closeLayer } = useLayer(layerId);
+  const wanted = useRef(false);
+  useEffect(() => {
+    if (open || !wanted.current) return;
+    wanted.current = false;
+    // A layer opened by its address has no opener: the focus must not stay in the layer that slides out.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest("[role='dialog']")) active.blur();
+    requestAnimationFrame(() => onRemove());
+  }, [open, onRemove]);
+  return () => {
+    // A second tap while the layer closes would step back twice.
+    if (wanted.current) return;
+    wanted.current = true;
+    closeLayer();
+  };
+}
+
+/**
+ * "Bearbeiten" of a stock entry (US-SUB-01): the saved change closes the layer, so the page behind it shows it. "Komponente
+ * entfernen" stands at the end of the form, apart from its bar (SG-SHEET-06: an object without a page).
+ */
 export function EditLayer(props: {
   entry: StockEntry;
   saving: boolean;
   error: ApiError | null;
   onSave: (entry: StockEntry, details: StockDetails, tap: SaveTap) => Promise<boolean>;
+  onRemove: () => void;
 }) {
   const { entry } = props;
   const { closeLayer } = useLayer(stockLayerId(entry.id));
+  const remove = useRemoveAfterClose(stockLayerId(entry.id), props.onRemove);
   const send = async (details: StockDetails, tap: SaveTap) => {
     const saved = await props.onSave(entry, details, tap);
     if (saved && tap.stays()) closeLayer();
@@ -109,7 +141,17 @@ export function EditLayer(props: {
   };
   return (
     <LayerSheet id={stockLayerId(entry.id)} title={t("edit.title")} editsStored>
-      <StockForm entry={entry} saving={props.saving} error={props.error} onSend={send} />
+      <PageSections>
+        <StockForm entry={entry} saving={props.saving} error={props.error} onSend={send} />
+        <Button
+          type="button"
+          variant="destructive-plain"
+          aria-label={t("remove.actionFor", { name: entry.name })}
+          onClick={remove}
+        >
+          {t("remove.action")}
+        </Button>
+      </PageSections>
     </LayerSheet>
   );
 }

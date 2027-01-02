@@ -40,8 +40,8 @@ function Choices(props: { view: SubstrateStockView; actions: StockActions }) {
         <GroupedRow
           key={component.id}
           variant="object"
+          // The other names (English) stay in the data: they only match old records (SG-COPY-07, US-SUB-01).
           title={component.name}
-          meta={component.otherNames.length > 0 ? component.otherNames.join(", ") : undefined}
           trailing={
             <Button
               type="button"
@@ -60,14 +60,14 @@ function Choices(props: { view: SubstrateStockView; actions: StockActions }) {
   );
 }
 
-/** "Komponente hinzufügen": a refusal stays in the sheet where the tap happened (P-10). */
+/** The sheet of "Komponente hinzufügen": a refusal stays in the sheet where the tap happened (P-10). */
 export function AddLayer(props: {
   view: SubstrateStockView;
   actions: StockActions;
   error: ApiError | null;
 }) {
   return (
-    <LayerSheet id={SUBSTRATE_ADD_LAYER} title={t("add.action")}>
+    <LayerSheet id={SUBSTRATE_ADD_LAYER} title={t("add.title")}>
       <Stack>
         <LampOutcome error={props.error} />
         <Choices view={props.view} actions={props.actions} />

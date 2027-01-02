@@ -53,7 +53,7 @@ const PERLITE = component("c-perlite", "Perlit", {
   drainage: sourced("high"),
   ph: sourced({ min: 6.5, max: 7.5 }),
 });
-const PUMICE = component("c-pumice", "Bims");
+const PUMICE = component("c-pumice", "Bims", { otherNames: ["pumice"] });
 
 const entry = (extra: Record<string, unknown> = {}) => ({
   id: "s1",
@@ -119,13 +119,22 @@ function server(options: Options = {}) {
 }
 
 const card = async (name: string) =>
-  (await screen.findByRole("heading", { level: 2, name })).closest("li") as HTMLElement;
+  (await screen.findByRole("heading", { level: 3, name })).closest("li") as HTMLElement;
 
 const openDetails = async (name: string) => {
   const item = await card(name);
   await userEvent.setup().click(within(item).getByText("Eigenschaften und Angaben"));
   return item;
 };
+
+/** "Bearbeiten" of the card; the sheet of the entry holds its removal. */
+const openEdit = async (name: string) => {
+  const item = await openDetails(name);
+  await userEvent.setup().click(within(item).getByRole("button", { name: `Bearbeiten: ${name}` }));
+  return screen.findByRole("dialog", { name: "Komponente" });
+};
+
+const isTinted = (element: HTMLElement) => element.className.split(" ").includes("bg-accent");
 
 afterEach(() => {
   cleanup();
@@ -158,12 +167,22 @@ describe("US-SUB-01 the page 'Substrat'", () => {
     expect(text).toMatch(/Drainage.*2026/);
   });
 
-  it("US-SUB-01 one tap sets the supply, and 'Rückgängig' writes the level from before", async () => {
+  it("US-SUB-01 · SG-LIST-08 one heading with the count stands over the components", async () => {
+    server({ stock: [entry(), entry({ id: "s2", componentId: "c-pumice", name: "Bims" })] });
+    show();
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Alle · 2\u00a0Komponenten" }),
+    ).toBeTruthy();
+  });
+
+  it("US-SUB-01 the supply is a menu of the three levels, and 'Rückgängig' writes the level from before", async () => {
     const sent = server({ stock: [entry()] });
     show();
     const item = await card("Perlit");
     const user = userEvent.setup();
-    await user.click(within(item).getByRole("button", { name: "Leer" }));
+    const menu = within(item).getByRole("combobox", { name: "Vorrat von Perlit" });
+    expect(within(menu).getAllByRole("option")).toHaveLength(3);
+    await user.selectOptions(menu, "empty");
     await user.click(await within(item).findByRole("button", { name: /Rückgängig/ }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent.map((s) => [s.key, s.body?.supply])).toEqual([
@@ -178,8 +197,10 @@ describe("US-SUB-01 the page 'Substrat'", () => {
     await card("Perlit");
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Komponente hinzufügen" }));
-    const sheet = await screen.findByRole("dialog", { name: "Komponente hinzufügen" });
+    const sheet = await screen.findByRole("dialog", { name: "Komponente" });
     expect(within(sheet).queryByRole("button", { name: "Hinzufügen: Perlit" })).toBeNull();
+    // The other names only match old records: the sheet shows the German name alone (SG-COPY-07).
+    expect(sheet.textContent).not.toContain("pumice");
     await user.click(within(sheet).getByRole("button", { name: "Hinzufügen: Bims" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent).toHaveLength(1);
@@ -202,11 +223,11 @@ describe("US-SUB-01 the page 'Substrat'", () => {
     // The "+" of the bar is inactive until the stock is there; the empty state's action comes with it.
     await screen.findByText("Noch keine Komponente");
     await user.click(screen.getByRole("button", { name: "Komponente hinzufügen" }));
-    const sheet = await screen.findByRole("dialog", { name: "Komponente hinzufügen" });
+    const sheet = await screen.findByRole("dialog", { name: "Komponente" });
     await user.click(within(sheet).getByRole("button", { name: "Hinzufügen: Bims" }));
     const alert = await within(sheet).findByRole("alert");
     expect(alert.textContent).not.toContain("raw");
-    expect(screen.getByRole("dialog", { name: "Komponente hinzufügen" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Komponente" })).toBeTruthy();
   });
 
   it("US-SUB-01 'Bearbeiten' shows what was noted about the component and writes the change", async () => {
@@ -234,25 +255,43 @@ describe("US-SUB-01 the page 'Substrat'", () => {
   it("US-SUB-01 · SG-FEED-03 a removed component waits with 'Rückgängig' and is deleted after 8 s", async () => {
     const sent = server({ stock: [entry()] });
     show();
-    const item = await openDetails("Perlit");
+    const sheet = await openEdit("Perlit");
     vi.useFakeTimers();
-    fireEvent.click(within(item).getByRole("button", { name: "Komponente entfernen: Perlit" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Komponente entfernen: Perlit" }));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The removal follows one frame after the close, so the undo row can scroll into view.
+    await act(() => vi.advanceTimersByTimeAsync(20));
     expect(screen.getByRole("button", { name: /Rückgängig/ })).toBeTruthy();
     expect(sent).toHaveLength(0);
     await act(() => vi.advanceTimersByTimeAsync(UNDO_MS));
+    // jsdom draws its frames with a timer: one left on the fake clock would stop the frames of the tests after this one.
+    await act(() => vi.advanceTimersByTimeAsync(100));
     vi.useRealTimers();
     await waitFor(() => expect(sent.map((s) => s.key)).toEqual(["DELETE /equipment/substrate/s1"]));
   });
 
-  it("US-SUB-01 · SG-FEED-03 'Rückgängig' keeps the component and sends nothing", async () => {
+  it("US-SUB-01 · SG-FEED-03 · US-QS-15 'Rückgängig' takes the focus, keeps the component and sends nothing", async () => {
     const sent = server({ stock: [entry()] });
     show();
-    const item = await openDetails("Perlit");
+    const sheet = await openEdit("Perlit");
     const user = userEvent.setup();
-    await user.click(within(item).getByRole("button", { name: "Komponente entfernen: Perlit" }));
-    await user.click(screen.getByRole("button", { name: /Rückgängig/ }));
+    await user.click(within(sheet).getByRole("button", { name: "Komponente entfernen: Perlit" }));
+    const undo = await screen.findByRole("button", { name: /Rückgängig/ });
+    await waitFor(() => expect(document.activeElement).toBe(undo));
+    await user.click(undo);
     expect(await card("Perlit")).toBeTruthy();
     expect(sent).toHaveLength(0);
+  });
+
+  it("US-SUB-01 · SG-BTN-02 an empty component has one tinted button, the offer of the wish", async () => {
+    server({ stock: [entry({ supply: "empty" })] });
+    show();
+    const item = await openDetails("Perlit");
+    const wish = within(item).getByRole("button", { name: "Auf die Wunschliste: Perlit" });
+    expect(isTinted(wish)).toBe(true);
+    const edit = within(item).getByRole("button", { name: "Bearbeiten: Perlit" });
+    expect(isTinted(edit)).toBe(false);
   });
 
   it("US-SUB-01 an empty component offers 'Auf die Wunschliste'; the wish links the component and the supply stays", async () => {
