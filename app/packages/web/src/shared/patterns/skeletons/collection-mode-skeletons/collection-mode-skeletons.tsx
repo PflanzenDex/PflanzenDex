@@ -90,7 +90,7 @@ export function PokedexPageSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The overview of the equipment (US-QS-32, F-0113): the grouped list of the six one-line parts. A row is built as the loaded
+ * The overview of the equipment (US-QS-32, F-0113): the grouped list of the seven one-line rows. A row is built as the loaded
  * row is: 12 px above and below a line of text, which the line of the skeleton takes at every text size, and the 2 px under the
  * name that the loaded row keeps for the hidden copy of its value. The first row says "Lädt …" after 1 s (`SkeletonLine`).
  * `help` keeps the room of the page's line of help above the list, for the callers that have no page above them: two lines on a
@@ -107,7 +107,7 @@ export function EquipmentOverviewSkeleton({ label, help }: { label: string; help
           </div>
         ) : null}
         <ul aria-hidden="true" className={GROUP}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
             <li key={i} className={HAIRLINE}>
               <div className="min-h-11 w-full min-w-0 px-4 py-3 text-base">
                 <ControlRow nowrap>

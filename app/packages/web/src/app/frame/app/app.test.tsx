@@ -234,6 +234,7 @@ const ANSWERS: Record<string, unknown> = {
   "/equipment/needs": { needs: [] },
   "/equipment/wishes": { open: [], bought: [], discarded: [] },
   "/equipment/sharing": { shared: [] },
+  "/equipment/substrate": { components: [], stock: [] },
   "/equipment/recommendations": { recommendations: [] },
   "/specimens/light-overview": { rows: [] },
 };

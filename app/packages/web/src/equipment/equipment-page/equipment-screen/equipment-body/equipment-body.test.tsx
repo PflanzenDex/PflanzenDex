@@ -37,7 +37,9 @@ describe("US-QS-32 · issue 1911 a keeper without a device (Q-74, P-08, P-09)", 
     changeServer([]);
     showEquipment("/");
     expect(await screen.findByText("Noch kein Gerät erfasst")).toBeTruthy();
-    expect(screen.getByText("Lampen, Töpfe, Substrat und mehr.")).toBeTruthy();
+    expect(screen.getByText("Lampen, Töpfe, Dünger und mehr.")).toBeTruthy();
+    // Substrate is no device; its page is reached from the empty equipment too (US-SUB-01).
+    expect(screen.getByRole("link", { name: /^Substrat/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Kosten/ })).toBeNull();
     expect(screen.queryByRole("link", { name: /^Bedarf/ })).toBeNull();
     const user = userEvent.setup();

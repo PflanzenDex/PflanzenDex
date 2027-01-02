@@ -65,6 +65,7 @@ function fakeServer() {
     if (path === "/equipment/recommendations") return response(200, { recommendations: [] });
     if (path === "/equipment/wishes") return response(200, { open: [], bought: [], discarded: [] });
     if (path === "/equipment/sharing") return response(200, { shared: [] });
+    if (path === "/equipment/substrate") return response(200, { components: [], stock: [] });
     if (path === "/equipment") return response(200, { equipment: ITEMS });
     return response(404, {});
   });

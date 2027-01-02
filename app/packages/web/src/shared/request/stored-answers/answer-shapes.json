@@ -174,9 +174,9 @@
       }
     },
     "equipment": {
-      "shape": 1,
+      "shape": 2,
       "queries": {
-        "equipment/list": "a4c9015c67d9"
+        "equipment/list": "89ae810a7021"
       }
     },
     "account": {

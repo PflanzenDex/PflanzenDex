@@ -2,7 +2,7 @@ import type { Need, NeedBasis } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
-import { deviceAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { deviceAddress, READ_PAGE_PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
@@ -28,6 +28,17 @@ const NEEDS_PER_PART = 2;
 function NeedRow(props: { need: Need; fill: (prefill: EquipmentFill, from: HTMLElement) => void }) {
   const { need } = props;
   const target = need.target;
+  // A component of the stock to buy is on the page "Substrat" (US-SUB-01).
+  if (target.kind === "stock")
+    return (
+      <GroupedRow
+        bare
+        to={READ_PAGE_PATHS.substrate}
+        linkState={pushedState()}
+        title={need.title}
+        meta={need.cause}
+      />
+    );
   if (target.kind === "device")
     // Back from the page of the device leads to "Bedarf" again (SG-NAV-05).
     return (

@@ -73,6 +73,7 @@ function fakeServer(
     "GET /equipment/needs": () => response(200, { needs: [] }),
     "GET /equipment/recommendations": () => response(200, { recommendations: [] }),
     "GET /equipment/sharing": () => response(200, { shared: [] }),
+    "GET /equipment/substrate": () => response(200, { components: [], stock: [] }),
     "GET /equipment": () => response(200, { equipment: [] }),
   };
   const fetchFn = vi.fn<typeof fetch>(async (url, init) => {

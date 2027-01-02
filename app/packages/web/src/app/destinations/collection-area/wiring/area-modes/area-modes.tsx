@@ -9,7 +9,8 @@ import {
 } from "@/collection";
 import { LightPage, LightReferencePage } from "@/light";
 import { CarePhasesPage, MeasurePage } from "@/care";
-import { PokedexPage } from "@/pokedex";
+import { PokedexPage, SourceLink } from "@/pokedex";
+import { SourceLinkContext } from "@/shared/patterns/elements/source-links/source-link-context";
 import { WishlistPage, type WishOnTheWay, type WishToPlant } from "@/wishlist";
 import { EquipmentPage } from "@/equipment";
 import type { SpeciesLookup } from "@/app/flows/onboarding/onboarding-wizard/species-step/species-step";
@@ -91,7 +92,13 @@ const addOf = (p: ModeProps) => p.onAdd ?? p.onSpeciesChoose;
 /** The shown mode of the area: its view, or the list of the plants with its forms (US-QS-14, US-QS-15). */
 export function ModeBody(p: ModeProps) {
   const { api, token, host } = p;
-  if (p.view === MODE.equipment) return <EquipmentPage api={api} token={token} host={host} />;
+  if (p.view === MODE.equipment)
+    return (
+      // The sources of the substrate components link like the sources of a species (US-SUB-01).
+      <SourceLinkContext.Provider value={SourceLink}>
+        <EquipmentPage api={api} token={token} host={host} />
+      </SourceLinkContext.Provider>
+    );
   if (p.view === MODE.wishlist)
     return (
       <WishlistPage

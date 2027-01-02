@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { EquipmentData } from "../../../../equipment-api";
 import table from "../../../../equipment.de.json";
+import { useStockActions } from "../../../../overviews/substrate-view/use-stock-actions";
 import { useWishActions } from "../../../../overviews/wishes-view/use-wish-actions";
 import { useLampActions } from "../../../lamp-actions/lamp-actions";
 import { LampOutcome } from "../../../lamp-actions/lamp-outcome/lamp-outcome";
@@ -35,6 +36,18 @@ export function useEquipmentWrites(props: {
     open: props.data.wishes.open,
     onPrefill: (prefill, wish) => record.fill(prefill, undefined, wish),
   });
+  const stock = useStockActions(
+    props.api,
+    props.token,
+    props.onWritten,
+    props.data.substrate.stock,
+  );
+  const substrate = {
+    actions: stock.actions,
+    error: useRefusalOf(stock.error, stock.failures, place),
+    editError: useRefusalOf(stock.editError, stock.editFailures, place),
+  };
+  const removeError = useRefusalOf(stock.removeError, stock.removeFailures, place);
   const lampError = useRefusalOf(lamps.error, lamps.failures, place);
   const wishError = useRefusalOf(wishes.error, wishes.failures, place);
   const discardError = useRefusalOf(wishes.discardError, wishes.discardFailures, place);
@@ -47,7 +60,9 @@ export function useEquipmentWrites(props: {
       <LampOutcome error={discardError} />
       <LampOutcome error={boughtError} lead={t("wishes.boughtFailed")} />
       <LampOutcome error={deleteError} />
+      <LampOutcome error={substrate.error} />
+      <LampOutcome error={removeError} />
     </>
   );
-  return { record, update, del, sheet, lamps, wishes, outcome };
+  return { record, update, del, sheet, lamps, wishes, substrate, outcome };
 }

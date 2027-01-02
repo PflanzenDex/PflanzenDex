@@ -160,7 +160,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     expect(
       screen.getByRole("button", { name: "Rückgängig: Löschen von „Zeitschaltuhr“" }),
     ).toBeTruthy();
-    expect(counts(9)).toBe(true);
+    expect(counts(8)).toBe(true);
     expect(said()).toBe("Gerät „Zeitschaltuhr“ gelöscht. Rückgängig ist möglich.");
     await advance(7_000);
     expect(sentOf(server, "DELETE")).toHaveLength(0);
@@ -169,7 +169,7 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await waitFor(() => expect(sentOf(server, "DELETE")).toHaveLength(1));
     expect(sentOf(server, "DELETE")[0]?.path).toBe("/equipment/k-timer");
     await waitFor(() => expect(screen.queryByText("Gelöscht")).toBeNull());
-    expect(counts(9)).toBe(true);
+    expect(counts(8)).toBe(true);
     expect(server.rows().map((r) => r.id)).not.toContain("k-timer");
   });
 
@@ -183,11 +183,11 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
       await screen.findByRole("button", { name: "Rückgängig: Löschen von „Zeitschaltuhr“" }),
     );
     expect(screen.queryByText("Gelöscht")).toBeNull();
-    expect(counts(10)).toBe(true);
+    expect(counts(9)).toBe(true);
     expect(said()).toBe("Gerät „Zeitschaltuhr“ ist wieder da.");
     await advance(10_000);
     expect(sentOf(server, "DELETE")).toHaveLength(0);
-    expect(server.rows()).toHaveLength(10);
+    expect(server.rows()).toHaveLength(9);
   });
 
   it("US-QS-32 the row stays in the list of the devices for the undo window and the list closes up after it", async () => {
@@ -213,11 +213,11 @@ describe("US-QS-32 · issue 1988 delete with undo (Q-102, Q-122, SG-FEED-03)", (
     await pageOf("Blauer Topf");
     await user.click(screen.getByRole("button", { name: "Mehr" }));
     await user.click(await screen.findByRole("menuitem", { name: "Gerät löschen" }));
-    expect(counts(9)).toBe(true);
+    expect(counts(8)).toBe(true);
     await advance(8_500);
     await waitFor(() => expect(sentOf(server, "DELETE")).toHaveLength(1));
     expect((await screen.findByRole("alert")).textContent).toContain("Dieser Topf hält gerade");
-    await waitFor(() => expect(counts(10)).toBe(true));
+    await waitFor(() => expect(counts(9)).toBe(true));
     expect(screen.queryByText("Gelöscht")).toBeNull();
   });
 

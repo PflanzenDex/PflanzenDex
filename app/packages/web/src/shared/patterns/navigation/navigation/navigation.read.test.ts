@@ -10,6 +10,7 @@ describe("US-QS-32 the topics of the Sammlung that are only read are pages with 
       lamps: "/collection/lamps",
       sensors: "/collection/sensors",
       equipmentWishes: "/collection/equipment-wishes",
+      substrate: "/collection/substrate",
       lightReference: "/collection/light-reference",
     });
     expect(readPageOf("/collection/costs")).toBe("costs");
@@ -24,6 +25,7 @@ describe("US-QS-32 the topics of the Sammlung that are only read are pages with 
     expect(viewTitle("/collection/lamps")).toBe(pageTitle("Lampen und Zonen"));
     expect(viewTitle("/collection/sensors")).toBe(pageTitle("Sensoren"));
     expect(viewTitle("/collection/equipment-wishes")).toBe(pageTitle("Geräte-Wünsche"));
+    expect(viewTitle("/collection/substrate")).toBe(pageTitle("Substrat"));
     expect(viewTitle("/collection/light-reference")).toBe(pageTitle("Lichtbedarf und Einstufung"));
   });
 });

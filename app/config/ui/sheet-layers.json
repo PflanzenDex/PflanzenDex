@@ -135,6 +135,20 @@
       "endsWith": "Verwerfen"
     },
     {
+      "id": "substrate-add",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/overviews/substrate-view/add-layer/add-layer.tsx",
+      "class": "pick",
+      "endsWith": "Hinzufügen"
+    },
+    {
+      "id": "component-*",
+      "destination": "equipment",
+      "file": "packages/web/src/equipment/overviews/substrate-view/edit-layer/edit-layer.tsx",
+      "class": "fill-in",
+      "endsWith": "Komponente sichern"
+    },
+    {
       "id": "new-location",
       "destination": "light",
       "file": "packages/web/src/light/views/light-view/light-layers/light-layers.tsx",

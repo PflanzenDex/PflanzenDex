@@ -31,7 +31,7 @@ describe("US-QS-32 · US-EQU-01 the mode of the Sammlung follows the page that i
     expect(read()).toBe("equipment|false|false|true");
   });
 
-  it.each(["costs", "needs", "lamps", "sensors", "equipment-wishes"])(
+  it.each(["costs", "needs", "lamps", "sensors", "equipment-wishes", "substrate"])(
     "US-QS-32 · US-EQU-09 the page /collection/%s is a page of the devices, whatever mode the device remembers",
     (page) => {
       window.localStorage.clear();
