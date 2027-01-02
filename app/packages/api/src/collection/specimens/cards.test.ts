@@ -536,6 +536,16 @@ describe("US-BES-06 · FR-BES-23 cards, summary, treatment list and one card of 
     ]);
   });
 
+  it("US-BEH-01 treatment list: every plant carries the names a row titles it by (SG-TYPE-08)", async () => {
+    const r = await call(subD, "GET", "/specimens/treatable");
+    for (const s of r.body["specimens"] as Record<string, unknown>[])
+      expect(s).toMatchObject({
+        marker: null,
+        speciesName: expect.any(String),
+        speciesLatinName: expect.any(String),
+      });
+  });
+
   it("US-BES-06 one card by ID is the card of the list; archived, unknown and malformed IDs answer 404 specimen.not_found", async () => {
     const r = await call(subD, "GET", `/specimens/${eins.id}/card?timeZone=Europe%2FBerlin`);
     expect(r).toMatchObject({

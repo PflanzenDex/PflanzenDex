@@ -73,6 +73,8 @@ function memoryPages(store: InMemorySpecimens, counts?: SpecimenCountRows): Spec
         (z) => ({
           id: z.id,
           name: z.name,
+          marker: z.marker,
+          speciesId: z.speciesId,
           locationId: z.locationId,
         }),
       );
@@ -422,9 +424,28 @@ describe("US-BES-06 · FR-BES-23 one card and the summary", () => {
     const gone = await create("anna", "Weg");
     const row = specimens.rows.find((z) => z.id === gone.id);
     if (row) Object.assign(row, { status: "archived" });
+    const names = {
+      marker: null,
+      speciesName: "Bogenhanf",
+      speciesLatinName: "Dracaena trifasciata",
+      speciesGermanName: "Bogenhanf",
+    };
     expect(await specimenTreatable(cardDeps(), "anna")).toEqual([
-      { id: expect.any(String), name: "Mit Ort", location: "Kiste" },
-      { id: expect.any(String), name: "Ohne Ort", location: null },
+      { id: expect.any(String), name: "Mit Ort", location: "Kiste", ...names },
+      { id: expect.any(String), name: "Ohne Ort", location: null, ...names },
+    ]);
+  });
+
+  it("US-BEH-01 P-04 treatment list: a plant gives its own name and species; a species of another account gives no names", async () => {
+    await create("anna", "Dracaena trifasciata – Fred", { marker: "Fred" });
+    await create("anna", "Fremde Art", { speciesId: OTHER_SPECIES });
+    const private_ = new SpeciesStub([
+      { species: testSpecies(SPECIES) },
+      { species: testSpecies(OTHER_SPECIES), only: "bert" },
+    ]);
+    expect(await specimenTreatable(cardDeps({ species: private_ }), "anna")).toMatchObject([
+      { marker: "Fred", speciesName: "Bogenhanf", speciesLatinName: "Dracaena trifasciata" },
+      { name: "Fremde Art", speciesName: null, speciesLatinName: null, speciesGermanName: null },
     ]);
   });
 });
