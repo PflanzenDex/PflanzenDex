@@ -4,7 +4,8 @@
 /** The longest reference the server resolves (the read tools take the same, US-KI-11). */
 export const REFERENCE_LENGTH = { min: 1, max: 200 } as const;
 
-export type RefKind = "species" | "specimen" | "location" | "lightZone" | "treatment";
+export type RefKind =
+  "species" | "specimen" | "location" | "lightZone" | "treatment" | "measurement";
 
 /** A reference argument: what it names, the id field of the operation it fills and whether it is a list of them. */
 export interface Ref {
@@ -29,6 +30,11 @@ export interface WriteSpec {
    * the right, because only the keeper accepts a judgement of the AI (KI-R3, US-KI-14).
    */
   readonly judged?: string;
+  /**
+   * A draft is stored only if the operation would take it now (`WriteRunner.check`): the client learns a refusal at once,
+   * not the keeper on adoption (US-KI-03).
+   */
+  readonly checksDraft?: true;
   /** A change that keeps what the client leaves out (`changeRunner`): only its target is a required argument. */
   readonly keeps?: true;
 }

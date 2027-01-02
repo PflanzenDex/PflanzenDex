@@ -1,5 +1,5 @@
 // In-memory ports of the care writes for tests (US-KI-14).
-import type { TreatmentItem, TreatmentPort } from "./treatment-ref";
+import type { TreatmentItem, TreatmentPort } from "./refs/treatment-ref";
 
 /** The day on which a treatment in `done` was ticked off. */
 export const DONE_ON = "2026-12-28";

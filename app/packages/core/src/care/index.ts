@@ -23,7 +23,11 @@ export {
   measurementPhotoById,
 } from "./measurements/write/assess";
 export type { RecordDependencies } from "./measurements/write/record";
-export { measurementCorrect, measurementCorrectSchema } from "./measurements/edit/correct";
+export {
+  measurementCorrect,
+  measurementCorrectCheck,
+  measurementCorrectSchema,
+} from "./measurements/edit/correct";
 export type { CorrectDependencies } from "./measurements/edit/correct";
 export { measurementDelete, measurementDeleteSchema } from "./measurements/edit/delete";
 export type { DeleteDependencies } from "./measurements/edit/delete";
@@ -91,7 +95,11 @@ export { carePhasesList, carePhasesOf, phaseTargets } from "./phases/phases";
 export type { PhasesDependencies, PhasesRow } from "./phases/phases";
 export { treatmentPlan, treatmentPlanSchema } from "./treatments/treatment-plan";
 export type { PlanDependencies, PlanResult } from "./treatments/treatment-plan";
-export { treatmentComplete, treatmentCompleteSchema } from "./treatments/treatment-complete";
+export {
+  treatmentComplete,
+  treatmentCompleteCheck,
+  treatmentCompleteSchema,
+} from "./treatments/treatment-complete";
 export type { CompleteDependencies, CompleteResult } from "./treatments/treatment-complete";
 export { treatmentDelete, treatmentReschedule } from "./treatments/treatment-edit";
 export type {

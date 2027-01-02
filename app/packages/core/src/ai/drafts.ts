@@ -63,7 +63,10 @@ export interface AiDraft {
   } | null;
   /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];
-  /** Only in the inbox, only for a photo assessment: the measurement it judges; `null` = unknown (P-08). */
+  /**
+   * Only in the inbox, only for a photo assessment or an open correction: the measurement it judges, or the one it changes as
+   * it stands now; `null` = unknown (P-08).
+   */
   readonly measurement?: { readonly date: string; readonly value: number } | null;
   /**
    * Only in the inbox, only for an open new plant without a location: the name of the one adopting gives it today; `null` =

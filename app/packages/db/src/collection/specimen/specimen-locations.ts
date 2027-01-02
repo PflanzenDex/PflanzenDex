@@ -188,13 +188,3 @@ export async function specimenAnyActive(
   );
   return r.rows[0]?.active ?? false;
 }
-
-/** Every active specimen with its place ID or null, cuttings included, for the treatment form (US-BEH-01). */
-export async function treatableSpecimens(pool: Pool, userId: string) {
-  const r = await withAccount(pool, userId, (c) =>
-    c.query<{ id: string; name: string; locationId: string | null }>(
-      `select id, name, location_id as "locationId" from specimen where status <> 'archived' order by lower(name), id`,
-    ),
-  );
-  return r.rows;
-}

@@ -6,6 +6,7 @@ import { FormField, FormItem, FormMessage } from "@/shared/ui/form";
 import { SearchInput } from "@/shared/ui/search-input";
 import { Select } from "@/shared/ui/select";
 import { Label } from "@/shared/ui/label";
+import { plantLines, speciesAndPlace } from "@/collection";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
@@ -26,7 +27,11 @@ type Field = ControllerRenderProps<TreatmentFields, "specimenIds">;
 
 const normal = (text: string) => text.trim().toLocaleLowerCase("de-DE");
 
-/** Plants whose name holds the search text and that stand at the chosen location (US-BEH-01). */
+/** Every name a plant is found by: a row shows the own name and the species apart (SG-TYPE-08). */
+const namesOf = (s: TreatableSpecimen) =>
+  [s.name, s.speciesName, s.speciesLatinName, s.speciesGermanName].filter((n) => n != null);
+
+/** Plants with a name that holds the search text and that stand at the chosen location (US-BEH-01). */
 function shownPlants(
   specimens: readonly TreatableSpecimen[],
   query: string,
@@ -35,7 +40,7 @@ function shownPlants(
   const q = normal(query);
   return specimens.filter(
     (s) =>
-      normal(s.name).includes(q) &&
+      namesOf(s).some((n) => normal(n).includes(q)) &&
       (place === "" || (place === UNKNOWN_PLACE ? !s.location : s.location === place)),
   );
 }
@@ -114,21 +119,24 @@ function PickList(props: {
       resetKey={props.resetKey}
       getKey={(s) => s.id}
       listClassName={OBJECT_GROUP}
-      renderItem={(s, index) => (
-        <CheckRow
-          bare
-          name={field.name}
-          ref={(el) => {
-            if (index === 0 && props.focusRef) props.focusRef.current = el;
-          }}
-          title={s.name}
-          meta={s.location ?? ui("pick.unknownPlace")}
-          invalid={props.invalid}
-          checked={field.value.includes(s.id)}
-          onChange={() => toggle(s.id)}
-          onBlur={field.onBlur}
-        />
-      )}
+      renderItem={(s, index) => {
+        const { title, species } = plantLines(s);
+        return (
+          <CheckRow
+            bare
+            name={field.name}
+            ref={(el) => {
+              if (index === 0 && props.focusRef) props.focusRef.current = el;
+            }}
+            title={title}
+            meta={speciesAndPlace(species, s.location ?? ui("pick.unknownPlace"))}
+            invalid={props.invalid}
+            checked={field.value.includes(s.id)}
+            onChange={() => toggle(s.id)}
+            onBlur={field.onBlur}
+          />
+        );
+      }}
     />
   );
 }

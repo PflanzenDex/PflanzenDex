@@ -30,7 +30,10 @@ export interface WriteRunner {
   readonly schema: Schema<unknown>;
   readonly run: (userId: string, input: unknown, key: string) => Promise<Result<unknown>>;
   readonly draft?: DraftForm;
-  /** What the operation would refuse beyond its schema; asked before a judgement of the AI is stored as a draft (US-KI-14). */
+  /**
+   * What the operation would refuse beyond its schema; asked before a judgement of the AI, or a write whose spec says
+   * `checksDraft`, is stored as a draft (US-KI-14).
+   */
   readonly check?: (userId: string, input: unknown) => Promise<Result<unknown>>;
 }
 export type SpecimenWriteSource = Readonly<Record<SpecimenWrite, WriteRunner>>;
@@ -42,9 +45,9 @@ export type ClientWriteSource = SpecimenWriteSource & CareWriteSource & LightWri
 export async function preparedDraft(
   runner: WriteRunner,
   userId: string,
-  { content, judged }: { content: Readonly<Record<string, unknown>>; judged: boolean },
+  { content, check }: { content: Readonly<Record<string, unknown>>; check: boolean },
 ) {
-  const possible = judged && runner.check ? await runner.check(userId, content) : ok(null);
+  const possible = check && runner.check ? await runner.check(userId, content) : ok(null);
   if (!possible.ok) return possible;
   return runner.draft ? runner.draft.prepare(userId, content) : ok({ content, key: content });
 }

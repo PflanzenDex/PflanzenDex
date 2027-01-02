@@ -17,9 +17,9 @@ export {
   specimenAnyActive,
   specimenCounts,
   specimenPage,
-  treatableSpecimens,
   unlockSummaryOf,
 } from "./specimen/specimen-locations.ts";
+export { treatableSpecimens } from "./specimen/specimen-treatable.ts";
 export {
   archiveSpecimenOn,
   createSpecimenOn,

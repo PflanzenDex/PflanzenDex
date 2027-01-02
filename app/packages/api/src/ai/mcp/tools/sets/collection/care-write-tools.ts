@@ -1,8 +1,10 @@
-// Write tools of the care (US-KI-14): treatments (US-BEH-01, US-BEH-03), the move of a care phase (US-PHA-03) and the photo
-// of a measurement (US-WAC-06). Each one runs the operation of the app's form through its route (KI-R10); the input schema
-// comes from the operation's check (`writeTool`).
+// Write tools of the care (US-KI-14): treatments (US-BEH-01, US-BEH-03), the move of a care phase (US-PHA-03), the photo
+// (US-WAC-06) and the correction (US-WAC-08) of a measurement. Each one runs the operation of the app's form through its
+// route (KI-R10); the input schema comes from the operation's check (`writeTool`).
 import {
   COURSE_DEFAULTS,
+  MAX_DAYS_BACK,
+  measurementCorrectSchema,
   phaseSwitchSchema,
   treatmentCompleteSchema,
   treatmentPlanSchema,
@@ -22,6 +24,7 @@ const planned = writeTool("the planned treatments");
 const treated = writeTool("the treatment");
 const moved = writeTool("the specimens with their location");
 const attached = writeTool("the measurement that got the photo");
+const corrected = writeTool("the measurement");
 
 export const CARE_WRITE_TOOLS: readonly McpTool[] = [
   planned("plan_treatment", {
@@ -30,7 +33,7 @@ export const CARE_WRITE_TOOLS: readonly McpTool[] = [
       "Plans a treatment of one or several specimens like the form of the app: one date, or a course of several dates " +
       `when count or intervalDays is given (the other one then defaults to ${COURSE_DEFAULTS.count} dates, ` +
       `${COURSE_DEFAULTS.intervalDays} days apart). ${ALL_OR_NOTHING} A missed treatment may lie in the past; tick it ` +
-      "off with complete_treatment.",
+      "off with complete_treatment, which takes the day it was done.",
     check: treatmentPlanSchema,
     fields: {
       specimens: SPECIMENS("to treat", 50),
@@ -45,8 +48,9 @@ export const CARE_WRITE_TOOLS: readonly McpTool[] = [
   treated("complete_treatment", {
     title: "Tick off a treatment",
     description:
-      "Ticks a treatment off as done today in the keeper's time zone, like 'Erledigt' in the app. A treatment that is " +
-      `done already keeps its first date (changed: false). ${DRAFT_DAY}`,
+      "Ticks a treatment off as done, like 'Erledigt' in the app: today in the keeper's time zone, or on the day the " +
+      "keeper names in date. A treatment that is done already keeps its first date, whatever date says (changed: false). " +
+      "A draft keeps the given date, or without one the keeper's local date on the day it was sent.",
     check: treatmentCompleteSchema,
     fields: {
       treatment: REF(
@@ -54,6 +58,9 @@ export const CARE_WRITE_TOOLS: readonly McpTool[] = [
         "Aloe vera – blau: Wollläuse, 2026-12-20",
       ),
       timeZone: TZ,
+      date:
+        `Day it was done, YYYY-MM-DD, not after today and at most ${MAX_DAYS_BACK} days back; omitted means today. ` +
+        "Never guess it.",
     },
   }),
   moved("confirm_care_phase_move", {
@@ -80,6 +87,24 @@ export const CARE_WRITE_TOOLS: readonly McpTool[] = [
       date: "Day of the measurement, YYYY-MM-DD, not after today; omitted means today.",
       mimeType: "Type of the image.",
       data: "The image file as base64 text (standard alphabet, padded, no line breaks, no data: prefix).",
+    },
+  }),
+  corrected("correct_measurement", {
+    title: "Correct a measurement",
+    description:
+      "Corrects the value and the day of a saved measurement (list_measurements), like the correction in the app. Send " +
+      "both and repeat the one that stays. Quality, note and photo stay as they are; no tool changes the quality or the " +
+      "note of a saved measurement, or deletes one.",
+    check: measurementCorrectSchema,
+    fields: {
+      specimen: REF("specimen (species name with marker)", "Aloe vera – blau"),
+      measurement:
+        "The measurement to correct: the day it is saved under now, YYYY-MM-DD, or its id from list_measurements. Several " +
+        "on one day come back as candidates and nothing is written; then send the id.",
+      timeZone: TZ,
+      date: "The correct day, YYYY-MM-DD, not after today; the saved day again when only the value was wrong.",
+      value:
+        "The correct length in cm, 0 to 10000 in steps of 0.5; the saved value again when only the day was wrong.",
     },
   }),
 ];

@@ -3,6 +3,7 @@ import { QUALITIES } from "../../kernel";
 import type { ZoneSource } from "../placement/effective-zone";
 import type { SpeciesNames } from "../shared/name";
 import type { VariegationMark, WithGrowthFigure } from "./growth-figure";
+import type { TreatableRow, TreatableSpecimen } from "./treatable-types";
 import type { SpecimenRow, SpecimenStatus } from "../shared/types";
 
 /** The qualities of a card's last measurement: the kernel vocabulary (FR-QG-12), the same values as `QUALITIES`. */
@@ -166,19 +167,7 @@ export interface SpecimenSummary {
   readonly anyMeasured: boolean;
 }
 
-/** An active specimen for the treatment form (US-BEH-01): cuttings included; `location` is `null` when unknown (P-08). */
-export interface TreatableSpecimen {
-  readonly id: string;
-  readonly name: string;
-  readonly location: string | null;
-}
-
-/** The rows of the treatment list as the database answers them: the location by ID; `core` resolves the name. */
-export interface TreatableRow {
-  readonly id: string;
-  readonly name: string;
-  readonly locationId: string | null;
-}
+export type { TreatableRow, TreatableSpecimen };
 
 /**
  * Port "Card list reads" (US-BES-06, FR-BES-23): the database answers one page of active specimens with the total of its

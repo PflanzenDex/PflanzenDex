@@ -50,6 +50,7 @@ export const WRITE_PATHS: Readonly<Record<ClientWrite, string>> = {
   complete_treatment: "/mcp/treatments/:treatment/complete",
   confirm_care_phase_move: "/mcp/care-phases/confirm",
   attach_measurement_photo: "/mcp/specimens/:specimen/measurements/photo",
+  correct_measurement: "/mcp/specimens/:specimen/measurements/:measurement/correct",
   create_location: "/mcp/locations",
   update_location: "/mcp/locations/:location/update",
   create_light_zone: "/mcp/light-zones",
