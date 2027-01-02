@@ -100,6 +100,14 @@ describe("US-QS-32 · SG-CTRL-02 a list in which the keeper chooses several entr
     expect(screen.getByText("Bad").className).toContain("break-words");
   });
 
+  it("US-QS-32 · SG-TYPE-02 the name is regular Body as in the rows of the Sammlung, and a space parts it from the meta line", () => {
+    render(<Choice />);
+    const name = screen.getByText("Aloe");
+    expect(name.className).not.toContain("font-semibold");
+    expect(name.className).toContain("hyphens-auto");
+    expect((name.closest("label") as HTMLElement).textContent).toBe("Aloe Bad");
+  });
+
   it("US-QS-15 · SG-TYPE-05 the check mark is 24 px at any text size, so the name keeps the room at 200 % text", () => {
     render(<Choice />);
     const row = screen.getByRole("checkbox", { name: /Aloe/ }).closest("label") as HTMLElement;

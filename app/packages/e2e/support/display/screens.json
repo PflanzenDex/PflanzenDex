@@ -170,6 +170,16 @@
     "title": "Pflanzen importieren"
   },
   {
+    "id": "collection-batch",
+    "account": "test2",
+    "path": "/collection/batch",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
+    "title": "Mehrere eintragen"
+  },
+  {
     "id": "collection-view-wishlist",
     "account": "test2",
     "path": "/collection?view=wishlist",

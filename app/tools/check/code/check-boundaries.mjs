@@ -60,7 +60,7 @@ export function importsOf(src) {
   const res = [];
   const patterns = [
     /\b(?:import|export)\b[^;'"]*?\bfrom\s*['"]([^'"]+)['"]/g,
-    /\bimport\s*['"]([^'"]+)['"]/g,
+    /(?<![\w$'"@./-])import\s*['"]([^'"]+)['"]/g, // not the end of a module path: `from "./import"` (issue 1660)
     /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
     /\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g,
   ];

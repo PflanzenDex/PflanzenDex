@@ -26,7 +26,7 @@ export function NavNote(props: { text: string | undefined; inline?: boolean }) {
  * link's name stays the destination while `aria-keyshortcuts` tells the key.
  */
 export function ShortcutKeyNote(props: { hint: KeyHint | undefined; inline?: boolean }) {
-  if (!props.hint) return null;
+  if (!props.hint?.visible) return null;
   return (
     <kbd
       aria-hidden="true"

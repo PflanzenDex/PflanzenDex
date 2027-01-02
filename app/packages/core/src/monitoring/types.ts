@@ -1,6 +1,7 @@
 // Reminders (epic MON, US-MON-01, US-MON-08): `core` holds the rules and the ports; the PostgreSQL adapters live in `db`,
 // the delivery channel and the clock in `api` (AB-1). What needs action comes from the central status function through
 // the port `OccasionSource` (FR-MON-03: Today and reminders cannot disagree); nothing here is bound to a channel (FR-MON-01).
+import type { RefusedSpecimen } from "../collection";
 
 /** The occasions a reminder can be switched for (US-MON-08); the same words as the account settings (US-ACC-02). */
 export const REMINDER_OCCASIONS = [
@@ -168,33 +169,14 @@ export interface WateringStore {
   unrecord(userId: string, entries: readonly WateringEntry[]): Promise<{ removed: number }>;
 }
 
-/** One entry of the fertilizing log (US-MON-09): the local calendar date on which the specimen was fertilized (NFR-08). */
-export interface FertilizingEntry {
-  readonly specimenId: string;
+/** The answer of a write for several plants that saves the others when one cannot be written (US-BES-20). */
+export interface BatchWriteResult {
+  /** The local calendar date of the entries (NFR-08). */
   readonly date: string;
-}
-
-/** What the label page shows of a plant's fertilizing (US-MON-09): the latest date, `null` = never logged. */
-export interface FertilizingView {
-  readonly lastFertilizedOn: string | null;
-}
-
-/**
- * Port for the fertilizing log (US-MON-09); every call is for the account `userId` only (P-04). The log holds no planned
- * dates, intervals or amounts: it only records that the keeper fertilized a plant on a day.
- */
-export interface FertilizingStore {
-  /** The latest fertilizing date per specimen; specimens never fertilized are absent. */
-  lastFertilized(
-    userId: string,
-    specimenIds: readonly string[],
-  ): Promise<ReadonlyMap<string, string>>;
-  /**
-   * Writes the entries of one call in one transaction. One entry per specimen and day: a repeat creates nothing new.
-   * Returns how many entries are new.
-   */
-  record(
-    userId: string,
-    entries: readonly FertilizingEntry[],
-  ): Promise<{ readonly created: number }>;
+  /** The plants that have the entry now, written by this call or logged on that day before. */
+  readonly specimens: readonly string[];
+  /** The plants whose entry this call made, so an undo takes back exactly those (US-QS-32). */
+  readonly createdSpecimenIds: readonly string[];
+  /** The plants left out, each with the code of its refusal (P-10). */
+  readonly refused: readonly RefusedSpecimen[];
 }

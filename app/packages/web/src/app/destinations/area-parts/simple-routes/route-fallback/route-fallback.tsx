@@ -8,9 +8,11 @@ import {
   ZonesWaiting,
 } from "@/collection";
 import { DevicePagesWaiting } from "@/equipment";
+import { BatchWaiting } from "@/monitoring";
 import { CollectorCardsWaiting, MilestonesWaiting, ProgressWaiting } from "@/pokedex";
 import {
   ARCHIVE_PATH,
+  BATCH_PATH,
   CARDS_PATH,
   COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
@@ -114,6 +116,7 @@ const OWN_PAGES: Record<string, () => ReactNode> = {
   [MILESTONES_PATH]: () => <MilestonesWaiting />,
   [LABELS_PATH]: () => <PrintLabelsWaiting />,
   [IMPORT_PATH]: () => <ImportWaiting />,
+  [BATCH_PATH]: () => <BatchWaiting />,
 };
 
 /** The pages of a direct link with an id: the scanned pot label and the lock view (US-BES-17, US-ONB-05). */

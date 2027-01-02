@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { useShortcuts } from "../shortcut-provider/shortcut-provider";
-import { useHasKeyboard } from "../use-has-keyboard";
+import { useShowsShortcuts } from "../use-shows-shortcuts";
 import { useViewKeyRows, type ViewKeyRow } from "../view-keys";
 import table from "./shortcut-overview.de.json";
 
@@ -83,15 +83,14 @@ export function ShortcutOverview(props: {
 
 /**
  * The help entry of the shortcuts (US-QS-09, US-QS-11): the same overview that `?` opens. An icon button of 44 px in the
- * section header, named for assistive technology; on desktop its key is shown beside the icon. A device without a keyboard
- * (touch only: no `any-pointer: fine`) does not show it (Q16, SG-SYS-05).
+ * section header, named for assistive technology; on desktop its key is shown beside the icon. A touch device does not show
+ * it (`useShowsShortcuts`, SG-SYS-05); `?` on a connected keyboard still opens the overview.
  */
 export function ShortcutHelpButton() {
   const { openOverview, hint } = useShortcuts();
-  const keyboard = useHasKeyboard();
+  const shows = useShowsShortcuts();
   const key = hint("overview");
-  // A phone with no keyboard has no use for the list of keys (Q16, SG-SYS-05).
-  if (!keyboard) return null;
+  if (!shows) return null;
   return (
     <Button
       type="button"
@@ -103,7 +102,7 @@ export function ShortcutHelpButton() {
       onClick={(event) => openOverview(event.currentTarget)}
     >
       <Keyboard aria-hidden="true" className="size-5" />
-      {key ? (
+      {key?.visible ? (
         <kbd aria-hidden="true" className="hidden font-mono text-xs font-normal md:inline">
           {key.visible}
         </kbd>

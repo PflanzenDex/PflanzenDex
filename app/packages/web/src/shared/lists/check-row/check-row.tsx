@@ -3,13 +3,14 @@ import { forwardRef, type ChangeEventHandler, type FocusEventHandler, type React
 import { cn } from "@/shared/lib/utils";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { HAIRLINE } from "../grouped-list/group-classes";
+import { metaParts } from "../grouped-list/row-parts/row-parts.meta";
 import { Thumbnail } from "../object-row/object-row";
 
 export type CheckRowProps = {
   /** The name of the entry: it wraps and is never cut (SG-LIST-03). */
   title: ReactNode;
-  /** The meta line under the name: it wraps too (a place, a fact). */
-  meta?: string | undefined;
+  /** The meta line under the name: it wraps too (a place, a fact), between its " · " parts (SG-TYPE-05). */
+  meta?: ReactNode;
   /** The picture's address; the drawn placeholder shows while there is none (SG-PHOTO-02). */
   src?: string | undefined;
   /** No picture box: a list of facts and no objects (SG-LIST-03), for example the signs of a repot. */
@@ -57,10 +58,15 @@ export const CheckRow = forwardRef<HTMLInputElement, CheckRowProps>(function Che
     >
       <span className="flex min-w-0 items-center gap-2">
         {props.plain === true ? null : <Thumbnail src={props.src} alt="" />}
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="break-words font-semibold">{props.title}</span>
+        <span data-check-text="" className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="hyphens-auto break-words">{props.title}</span>
           {props.meta === undefined ? null : (
-            <span className="break-words text-sm text-muted-foreground">{props.meta}</span>
+            <>
+              {/* Renders nothing in the flex column; the row's name reads "Aloe Bad", not "AloeBad" (WCAG 2.5.3). */}{" "}
+              <span className="break-words text-sm text-muted-foreground">
+                {metaParts(props.meta)}
+              </span>
+            </>
           )}
         </span>
         {/* In px, not rem, as `RowChevron`: a mark does not double with the text size, so the name keeps the room at 200 %. */}

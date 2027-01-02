@@ -3,8 +3,6 @@ import {
   REMINDER_LIMITS,
   defaultReminderSettings,
   type ChannelStore,
-  type FertilizingEntry,
-  type FertilizingStore,
   type Occasion,
   type OccasionSource,
   type PushSubscription,
@@ -18,6 +16,7 @@ import {
   type WateringEntry,
   type WateringStore,
 } from "./types";
+import type { FertilizingEntry, FertilizingStore } from "./fertilizing/types";
 
 export class InMemoryReminders implements ReminderStore {
   readonly rows = new Map<string, ReminderRow & { userId: string }>();
@@ -175,8 +174,18 @@ export class InMemoryFertilizing implements FertilizingStore {
   }
 
   async record(userId: string, entries: readonly FertilizingEntry[]) {
+    const made: string[] = [];
+    for (const e of entries) {
+      const key = `${userId}|${e.specimenId}|${e.date}`;
+      if (!this.entries.has(key)) made.push(e.specimenId);
+      this.entries.add(key);
+    }
+    return { created: made.length, createdSpecimenIds: made };
+  }
+
+  async unrecord(userId: string, entries: readonly FertilizingEntry[]) {
     const before = this.entries.size;
-    for (const e of entries) this.entries.add(`${userId}|${e.specimenId}|${e.date}`);
-    return { created: this.entries.size - before };
+    for (const e of entries) this.entries.delete(`${userId}|${e.specimenId}|${e.date}`);
+    return { removed: before - this.entries.size };
   }
 }

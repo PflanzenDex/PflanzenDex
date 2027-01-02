@@ -8,6 +8,7 @@ import {
   accountTopicAddress,
 } from "@/shared/patterns/navigation/navigation/account-address";
 import {
+  BATCH_PATH,
   COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
   FRIENDS_PAGES,
@@ -58,6 +59,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     CARDS_PATH,
     ARCHIVE_PATH,
     IMPORT_PATH,
+    BATCH_PATH,
     COLLECTION_DEVICES_PATH,
     ...Object.values(READ_PAGE_PATHS),
     EXCHANGE_PATH,
@@ -101,6 +103,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "app/destinations/area-parts/simple-routes/exchange-routes/exchange-routes.tsx",
     "app/destinations/area-parts/simple-routes/topic-routes/topic-routes.tsx",
     "app/destinations/collection-area/hand-over-routes/hand-over-routes.tsx",
+    "app/destinations/collection-area/collection-sub-routes/collection-sub-routes.tsx",
   ];
   const KNOWN_EXPRESSIONS = [
     '"*"',
@@ -119,6 +122,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "CARDS_PATH",
     "ARCHIVE_PATH",
     "IMPORT_PATH",
+    "BATCH_PATH",
     "COLLECTION_DEVICES_PATH",
     "readPage",
     "EXCHANGE_PATH",

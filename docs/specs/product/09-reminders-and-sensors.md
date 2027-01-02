@@ -88,7 +88,7 @@ Assumptions, decided by the PO (revisable):
 - **UW-7 Local date.** Given the keeper's time zone has a different date than UTC, when the operation runs, then it uses the local date of that time zone to find "today" (NFR-08).
 - **UW-8 Only what the write made.** Given a plant already had a manual entry of today before the write, when the write runs, for this plant alone or with others, then the app offers no undo for it, so the earlier entry is never removed. The undo still covers the other plants whose entry the write made.
 
-Fertilizing (US-MON-09) still has no undo.
+The undo of a fertilizing exists only for the entries of "Mehrere eintragen" (US-BES-20). `monitoring.unfertilize` follows the rules of UW-1 to UW-8 for fertilizing entries. "Düngen eintragen" on the page of a plant (US-MON-09) has no undo.
 
 State of implementation (issue 1878, US-QS-32): "Gießen eintragen" and "Gießen" can be undone for 8 s in place. `monitoring.unwater` (`POST /watering/unwater`, `Idempotency-Key`) removes the keeper's manual entries of today (local date, NFR-08) of the given own specimens; entries of other days and sensor readings stay, and a day without an entry is no error. The undo covers exactly the entries the write made (`createdSpecimenIds`, issue 2313). A plant that already had an entry of that day has no undo, so an earlier entry is never removed. The operation also takes the optional date of the write (today or yesterday), so a write made just before midnight can still be taken back after midnight; any other date is `input.invalid`. Built (FX-41.3, #1887): the page "Gießen" of WL-1 to WL-8 at `/today/watering` (`GET /watering/plan`: the plants due now or within the next 7 days, with their own name, species and photo; the counts of "Heute" and of the app icon read the light `GET /watering/due`, never the plan); the undo UW-1 to UW-8 is tested in core, API and database, and the page offers it in place. A write enters at most 100 plants at once (`MAX_WATERED`); with more due plants "Alle n eintragen" shows the refusal of the operation (owner decision 2026-12-13: no change). A row has no swipe (owner decision 2026-12-13). The undo after midnight takes the date of the write, not the date of the undo (UW-7, tested in core and API).
 
@@ -125,7 +125,7 @@ Assumptions, decided by the PO (revisable): saved as one settings row per accoun
 
 As a **plant keeper** I want to log with one tap that I fertilized a plant, and see when I last did, so that I do not fertilize it twice or forget it.
 
-Owner decisions: issue 1605 (2026-11-06 and 2026-11-07). Fertilizing is a log of its own, like watering (US-MON-05), not a treatment: treatments are planned dates that get ticked off (US-BEH-01). The entry is "fertilized today" with no planned date, no interval and no reminder. The first version offers the action only on the page a scanned pot label opens (US-BES-17). There is no undo for fertilizing yet; the undo of US-QS-32 covers watering only.
+Owner decisions: issue 1605 (2026-11-06 and 2026-11-07). Fertilizing is a log of its own, like watering (US-MON-05), not a treatment: treatments are planned dates that get ticked off (US-BEH-01). The entry is "fertilized today" with no planned date, no interval and no reminder. The first version offers the action only on the page a scanned pot label opens (US-BES-17). This action has no undo; the batch of US-BES-20 takes back the entries that it made.
 
 Acceptance criteria:
 

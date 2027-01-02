@@ -2,16 +2,13 @@
 // print button with the next step.
 import { useState } from "react";
 import type { SpecimenCard } from "@pflanzendex/core";
-import { CheckRow } from "@/shared/lists/check-row/check-row";
-import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
 import { Button } from "@/shared/ui/button";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
-import { plantNameText } from "@/shared/species-name/species-name";
 import type { CardPages } from "../../../specimens/cards/use-card-pages";
+import { PlantRows } from "../../../specimens/plant-rows/plant-rows";
 import { ChooseAll } from "../choose-all/choose-all";
 import { SampleLabel, type LabelFormat, type LabelPlant } from "../label-sheet/label-sheet";
 import type { LabelCultivars } from "../use-label-cultivars";
@@ -96,24 +93,13 @@ export function ChoicePanel(props: {
         reading={reading}
         onReading={setReading}
       />
-      <ScrollEntries
-        items={list.cards}
+      <PlantRows
+        cards={list.cards}
         pageSize={rows}
-        label={ui("list")}
-        getKey={(card) => card.id}
         paging={pagingOf(list)}
-        listClassName={ROW_GROUP}
-        renderItem={(card) => (
-          <CheckRow
-            bare
-            plain
-            title={plantNameText(card.name, card.speciesLatinName)}
-            meta={card.location ?? ui("unknownLocation")}
-            checked={chosen.some((c) => c.id === card.id)}
-            disabled={reading}
-            onChange={() => onToggle(card)}
-          />
-        )}
+        isChosen={(card) => chosen.some((c) => c.id === card.id)}
+        disabled={reading}
+        onToggle={onToggle}
       />
       <PrintAction
         ready={ready}

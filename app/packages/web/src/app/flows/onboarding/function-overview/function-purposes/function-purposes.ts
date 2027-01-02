@@ -18,6 +18,7 @@ export const FUNCTION_PURPOSES: Record<UnlockFunctionId, string> = {
   variegation: ui("purpose.variegation"),
   pot_labels: ui("purpose.potLabels"),
   csv_import: ui("purpose.csvImport"),
+  batch_actions: ui("purpose.batchActions"),
   repot_planner: ui("purpose.repotPlanner"),
   treatments: ui("purpose.treatments"),
   pokedex: ui("purpose.pokedex"),

@@ -69,6 +69,13 @@ describe("US-ONB-09 keeper switches in the interface", () => {
     expect(withKeeperSwitches(undefined, new Set())).toMatchObject({ csv_import: true });
   });
 
+  it("US-BES-20 the batch actions follow their keeper switch batch_actions", () => {
+    expect(withKeeperSwitches(undefined, new Set(["batch_actions"]))).toMatchObject({
+      batch_actions: false,
+    });
+    expect(withKeeperSwitches(undefined, new Set())).toMatchObject({ batch_actions: true });
+  });
+
   it("US-ONB-09 no state sent counts as on: only an explicit off hides, nothing is hidden by the lock states failing (P-10)", () => {
     expect(withKeeperSwitches(undefined, new Set())).toMatchObject({ social: true, ai: true });
     expect(keeperSwitchesOff([])).toEqual(new Set());

@@ -1,7 +1,11 @@
 import { useNavigate } from "react-router";
 import { useFeature } from "@/shared/data";
 import { Menu, type MenuItem } from "@/shared/patterns/display/panels/menu/menu";
-import { ARCHIVE_PATH, LABELS_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import {
+  ARCHIVE_PATH,
+  BATCH_PATH,
+  LABELS_PATH,
+} from "@/shared/patterns/navigation/navigation/navigation";
 import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
@@ -31,13 +35,14 @@ function choices<V extends string>(
 /**
  * The plants: the grouping, then a separator and the secondary lists. The archive is a page of its own (US-BES-07, issue
  * 1855): Back returns to the grouping it was opened from. The print of the pot labels follows the keeper switch
- * (US-BES-17, P-12).
+ * (US-BES-17, P-12), and so does the log for several plants (US-BES-20).
  */
 function PlantsMenu() {
   const { group, choose } = usePlantGroup();
   const manage = useManage();
   const navigate = useNavigate();
   const labels = useFeature("pot_labels");
+  const batch = useFeature("batch_actions");
   const items: MenuItem[] = [
     ...choices(PLANT_GROUPS, group, choose),
     {
@@ -47,6 +52,7 @@ function PlantsMenu() {
     },
     { label: t("manage"), onSelect: () => manage.setOpen(true) },
     ...(labels ? [{ label: t("labels"), onSelect: () => void navigate(LABELS_PATH) }] : []),
+    ...(batch ? [{ label: t("batch"), onSelect: () => void navigate(BATCH_PATH) }] : []),
   ];
   return <Menu label={t("title")} triggerText={t("title")} items={items} />;
 }
