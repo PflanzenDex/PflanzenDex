@@ -90,12 +90,12 @@ const newEntry = async (latinName: string): Promise<string> => {
   expect(species).toMatchObject({ status: 201 });
   return species.body.id as string;
 };
-/** A plant of a new cultivar entry of Anna. */
-const newPlant = async (name: string): Promise<string> => {
+/** A plant of a new cultivar entry of Anna; its label is the marker, so the hidden-text check below sees a stored value. */
+const newPlant = async (label: string): Promise<string> => {
   const specimen = await call(subA, "POST", "/specimens", {
     speciesId: await newEntry(`V${letters()} variabilis 'Albo'`),
     timeZone: "Europe/Berlin",
-    name,
+    marker: label,
   });
   expect(specimen).toMatchObject({ status: 201 });
   return specimen.body.id as string;

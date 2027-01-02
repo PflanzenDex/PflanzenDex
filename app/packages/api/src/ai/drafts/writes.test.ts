@@ -109,15 +109,20 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
     expect(r.body).toMatchObject({ mode: "written", operation: "specimen.create", before: null });
     expect(r.body["after"]).toMatchObject({ marker: "rot", location: { name: "Regal anna" } });
     expect(await count(subA)).toBe(before + 1);
-    // A direct call with notes: the field is dropped before the operation sees it.
+    // A direct call with notes: the create tool declares no notes, so the field is refused by name and nothing is written (US-QS-32, P-10).
     const direct = await call(ai(subA), "POST", "/mcp/specimens", {
       species: A.species["id"],
       marker: "gruen",
       timeZone: TZ,
       notes: "geheim",
     });
-    expect(direct.status).toBe(201);
-    expect((await specimen(subA, direct.body["result"]["id"]))["notes"]).toBeNull();
+    expect(direct.status).toBe(400);
+    expect(direct.body["error"]).toMatchObject({
+      code: "input.invalid",
+      details: [{ field: "notes", code: "input.invalid" }],
+    });
+    expect(JSON.stringify(direct.body)).not.toContain("geheim");
+    expect(await count(subA)).toBe(before + 1);
   });
 
   it("US-KI-14 marker, catch date, location, light zone, repot and restore by name, each with before and after", async () => {

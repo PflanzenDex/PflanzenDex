@@ -32,12 +32,17 @@ function bindEdits(routes: Hono<AuthEnv>, pool: Pool) {
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const reschedule = treatmentReschedule(edits);
   const remove = treatmentDelete(edits);
+  // The path names the treatment; a body `id` is refused, never taken for the path (US-QS-32).
   routes.put("/treatments/:id/date", async (c) =>
-    write(c, deps, reschedule, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, reschedule, {
+      input: await body(c, reschedule, { server: { id: c.req.param("id") } }),
+    }),
   );
-  routes.delete("/treatments/:id", async (c) =>
-    write(c, deps, remove, { input: { id: c.req.param("id") } }),
-  );
+  // The web sends no body on DELETE; a body that names fields is refused by name (US-QS-32).
+  routes.delete("/treatments/:id", async (c) => {
+    const input = await body(c, [], { server: { id: c.req.param("id") } });
+    return write(c, deps, remove, { input });
+  });
 }
 
 /**
@@ -80,13 +85,15 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
     return r.ok ? c.json({ treatments: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/treatments/:id/complete", async (c) =>
-    write(c, deps, complete, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, complete, {
+      input: await body(c, complete, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/treatments/:id/reopen", async (c) =>
-    write(c, deps, reopen, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, reopen, { input: await body(c, reopen, { server: { id: c.req.param("id") } }) }),
   );
   routes.post("/treatments", async (c) =>
-    write(c, deps, plan, { input: await body(c), success: 201 }),
+    write(c, deps, plan, { input: await body(c, plan), success: 201 }),
   );
   bindEdits(routes, pool);
   return routes;

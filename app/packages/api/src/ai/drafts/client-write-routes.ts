@@ -14,6 +14,7 @@ import {
 import { Hono, type MiddlewareHandler } from "hono";
 import {
   answeredFailure,
+  body,
   bodyWeight,
   errorBody,
   keyMissing,
@@ -69,16 +70,14 @@ const CREATES: ReadonlySet<ClientWrite> = new Set([
   "apply_default_locations",
 ]);
 
-const objectOf = (b: unknown): Record<string, unknown> =>
-  b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
-
 /**
  * Keeping the collection and its places through the AI client (US-KI-14, US-KI-15, AI token): `POST` on the paths above with `Idempotency-Key`.
  * With the right "write" the app's own operation runs at once (KI-R10) and the answer shows what changed; with "create
  * drafts" a draft of the same content arises (201) and the answer names the right to request (step-up, US-KI-07). A
  * measurement whose quality the client declares as judged by the AI is a draft with either right (KI-R3). A
  * foreign or unknown reference answers `not_found` (P-04). A retry with the same key and arguments gets the first answer of a
- * write, also when its reference no longer resolves (US-QS-03, issue 3406).
+ * write, also when its reference no longer resolves (US-QS-03, issue 3406). An argument the tool does not declare is refused
+ * by name before the write (US-QS-32).
  */
 export function clientWriteRoutes(
   guard: ClientGuardOptions,
@@ -92,6 +91,7 @@ export function clientWriteRoutes(
     idempotency: IdempotencyStore;
   },
   clock: () => Date,
+  fields: Readonly<Record<ClientWrite, readonly string[]>>,
 ): Hono<AiEnv> {
   const client = new Hono<AiEnv>();
   const deps = {
@@ -118,13 +118,16 @@ export function clientWriteRoutes(
           ),
         ]
       : [];
+    // The body carries the tool's arguments without the path parameters (they come from the path) and without the key (a header).
+    const inPath = new Set([...path.matchAll(/:(\w+)/g)].map(([, name]) => name));
+    const known = fields[write].filter((name) => name !== "idempotencyKey" && !inPath.has(name));
     client.post(path, clientAuthentication(guard, "drafts"), ...holds, limit, async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
-      const body = objectOf(await c.req.json().catch(() => null));
+      const input = await body(c, known, { server: c.req.param() });
       const r = await aiClientWrite(deps, write, {
         ...aiCall(c, clock()),
-        input: { ...body, ...c.req.param() },
+        input,
         key,
       });
       if (!r.ok) {

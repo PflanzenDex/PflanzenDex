@@ -32,12 +32,14 @@ export function fertilizingRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> 
     const r = await fertilizingOf(deps, c.get("account").id, c.req.param("id"));
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
-  routes.post("/fertilizing", async (c) => write(c, writes, fertilize, { input: await body(c) }));
+  routes.post("/fertilizing", async (c) =>
+    write(c, writes, fertilize, { input: await body(c, fertilize) }),
+  );
   routes.post("/fertilizing/batch", async (c) =>
-    write(c, writes, fertilizeBatch, { input: await body(c) }),
+    write(c, writes, fertilizeBatch, { input: await body(c, fertilizeBatch) }),
   );
   routes.post("/fertilizing/unfertilize", async (c) =>
-    write(c, writes, unfertilize, { input: await body(c) }),
+    write(c, writes, unfertilize, { input: await body(c, unfertilize) }),
   );
   return routes;
 }

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Pool } from "pg";
 import { describe, expect, it } from "vitest";
+import { failureAnswer } from "../../failure-answer";
 import { createUploadGate, type AuthEnv, type UploadGate } from "../../kernel";
 import { importRoutes } from "./import-routes";
 
@@ -18,6 +19,8 @@ function appWith(gate: UploadGate): Hono<AuthEnv> {
     await next();
   });
   app.route("/", importRoutes({} as Pool, { gate }));
+  // The production error mapping (app.ts), so an unknown field answers 400 input.invalid here too (US-QS-32).
+  app.onError((error, c) => failureAnswer(error, c));
   return app;
 }
 
@@ -63,7 +66,8 @@ describe("import bodies in the upload gate (NFR-12, issue 3459)", () => {
     expect(gate.held()).toBeCloseTo(5.6 * declared, 0);
     finish();
     const res = await pending;
-    // The body is valid JSON without the fields of a preview: the schema answers 400 without a query, and the gate is free.
+    // The body is valid JSON without the fields of a preview: `file` is no field of it, so the answer is 400 before any query,
+    // and the gate is free.
     expect(res.status).toBe(400);
     expect(gate.held()).toBe(0);
   });

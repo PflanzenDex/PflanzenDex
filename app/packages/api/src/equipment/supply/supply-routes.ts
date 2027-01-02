@@ -21,9 +21,13 @@ export function addSupplyRoutes(
     c.json({ agents: await plantAgents({ equipment }, c.get("account").id) }),
   );
   routes.post("/equipment/:id/supply", async (c) =>
-    write(c, deps, setSupply, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, setSupply, {
+      input: await body(c, setSupply, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/equipment/:id/agent-link", async (c) =>
-    write(c, deps, linkAgent, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, linkAgent, {
+      input: await body(c, linkAgent, { server: { id: c.req.param("id") } }),
+    }),
   );
 }

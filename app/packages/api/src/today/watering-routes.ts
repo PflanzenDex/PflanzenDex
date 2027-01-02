@@ -57,14 +57,14 @@ export function wateringRoutes(
       return c.json({ rows });
     }),
   );
-  routes.post("/watering", async (c) => write(c, writes, water, { input: await body(c) }));
+  routes.post("/watering", async (c) => write(c, writes, water, { input: await body(c, water) }));
   // Several plants at once, each one saved on its own (US-BES-20).
   routes.post("/watering/batch", async (c) =>
-    write(c, writes, waterBatch, { input: await body(c) }),
+    write(c, writes, waterBatch, { input: await body(c, waterBatch) }),
   );
   // The undo of "Gegossen" (US-QS-32): today's manual entries of the given specimens are removed again.
   routes.post("/watering/unwater", async (c) =>
-    write(c, writes, unwater, { input: await body(c) }),
+    write(c, writes, unwater, { input: await body(c, unwater) }),
   );
   return routes;
 }

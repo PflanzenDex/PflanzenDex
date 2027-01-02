@@ -40,9 +40,11 @@ export function taskRoutes(
     const r = await aiTasks(deps, c.get("account").id, clock());
     return c.json({ clientConnected: r.clientConnected, tasks: r.tasks.map(withPrompt) });
   });
+  // A task has these fields; its validator reads them in code (no JSON Schema), so they are named here (US-QS-32).
+  const TASK_FIELDS = ["type", "reference", "label"] as const;
   routes.post("/ai/tasks/preview", async (c) =>
     write(c, writes, aiTaskPreview, {
-      input: await body(c),
+      input: await body(c, TASK_FIELDS),
       wrapper: (v) => ({
         ...v,
         title: TASK_TITLES[v.type],
@@ -52,13 +54,13 @@ export function taskRoutes(
   );
   routes.post("/ai/tasks", async (c) =>
     write(c, writes, aiCreateTask(deps, clock), {
-      input: await body(c),
+      input: await body(c, TASK_FIELDS),
       wrapper: (v) => ({ created: v.created, task: withPrompt(v.task) }),
     }),
   );
   routes.post("/ai/tasks/:id/cancel", async (c) =>
     write(c, writes, aiCancelTask(deps, clock), {
-      input: { id: c.req.param("id") },
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
       wrapper: withPrompt,
     }),
   );

@@ -70,9 +70,9 @@ import {
   careOptions,
   careSources,
   aiPorts,
-  failureAnswer,
   todaySources,
 } from "./app-bindings";
+import { failureAnswer } from "./failure-answer";
 import { targetLocationFor } from "./care";
 import { demoRoutes, guardDemoAccount, reviewerWithDemo } from "./demo";
 

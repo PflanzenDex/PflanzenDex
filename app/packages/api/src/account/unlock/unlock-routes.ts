@@ -80,7 +80,7 @@ function switchRoute(
 ) {
   routes.put("/onboarding/switches/:feature", async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
-    const input = await body(c);
+    const input = await body(c, ["enabled", "timeZone"]);
     if (!isTimeZone(input["timeZone"])) return badZone(c);
     return write(c, w.deps, w.switchFeature, {
       input: {
@@ -145,7 +145,7 @@ export function unlockRoutes(
   });
   routes.post("/onboarding/unlocks/:id", async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
-    const timeZone = (await body(c))["timeZone"];
+    const timeZone = (await body(c, ["timeZone"]))["timeZone"];
     if (!isTimeZone(timeZone)) return badZone(c);
     return write(c, deps, unlock, {
       input: { id: c.req.param("id"), on: localToday(clock(), timeZone) },

@@ -36,11 +36,12 @@ export function deletionRoutes(pool: Pool, clock: () => Date = () => new Date())
     return c.json(found ? view(found) : { requested: false });
   });
   routes.post("/deletion", async (c) =>
-    write(c, deps, request, { input: await body(c), wrapper: view }),
+    write(c, deps, request, { input: await body(c, request), wrapper: view }),
   );
-  routes.delete("/deletion", async (c) =>
-    write(c, deps, cancel, { input: {}, wrapper: () => ({ requested: false }) }),
-  );
+  routes.delete("/deletion", async (c) => {
+    await body(c, []);
+    return write(c, deps, cancel, { input: {}, wrapper: () => ({ requested: false }) });
+  });
   return routes;
 }
 

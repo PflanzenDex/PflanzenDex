@@ -31,7 +31,7 @@ export function carePhasesRoutes(pool: Pool, opt: CarePhasesOptions = {}): Hono<
     return r.ok ? c.json({ phases: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/care-phases/confirm", async (c) =>
-    write(c, idempotency, confirm, { input: await body(c) }),
+    write(c, idempotency, confirm, { input: await body(c, confirm) }),
   );
   return routes;
 }

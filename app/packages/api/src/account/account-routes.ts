@@ -120,6 +120,6 @@ export function accountRoutes(pool: Pool, features: FeatureAccess): Hono<AuthEnv
     });
   });
 
-  routes.put("/profile", async (c) => write(c, deps, update, { input: await body(c) }));
+  routes.put("/profile", async (c) => write(c, deps, update, { input: await body(c, update) }));
   return routes;
 }
