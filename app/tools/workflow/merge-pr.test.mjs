@@ -15,7 +15,7 @@ import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { baselineChanges } from "../../../.claude/hooks/baseline-growth.mjs";
 import { assess, JOBS, problemsNow } from "./actions/ci-reuse/verdict/ci-verdict.mjs";
-import { idsIn, problems, specIds } from "./merge-pr.mjs";
+import { idsIn, mergeArgs, problems, specIds } from "./merge-pr.mjs";
 import {
   dropMergedTestDb,
   testDbDirOf,
@@ -402,6 +402,18 @@ test("US-DEV-13: make merge refuses a required job that never ran", () => {
       "CI: app-gates: never ran, but ci.yml requires it for this PR",
     ),
   );
+});
+
+test("US-DEV-08: gh merges with --repo, so it leaves the local worktree and branch to the guarded clean-up (issue 2329)", () => {
+  assert.deepEqual(mergeArgs("7", "https://github.com/PflanzenDex/PflanzenDex/pull/7"), [
+    "pr",
+    "merge",
+    "7",
+    "--squash",
+    "--delete-branch",
+    "--repo",
+    "PflanzenDex/PflanzenDex",
+  ]);
 });
 
 // US-DEV-08 (issue 2325): after a merge, make merge removes the test database of the merged branch's worktree. `git worktree
