@@ -28,6 +28,8 @@ let admin: Pool;
 let stock: ComponentStockPostgres;
 let applied: string[] = [];
 let before: unknown[] = [];
+let countsBefore: Record<string, Record<string, number>> = {};
+let countsAfter: Record<string, Record<string, number>> = {};
 const ids: Record<string, string> = {};
 const madeDirs: string[] = [];
 
@@ -90,6 +92,29 @@ const stockOf = async (account: string) =>
   ).rows as Record<string, unknown>[];
 const entryOf = async (account: string, origin: string) =>
   (await stockOf(account)).find((s) => s["origin"] === origin);
+/** The rows each account has in every table with an `account_id`; a table without one for the account is left out. */
+const counts = async (): Promise<Record<string, Record<string, number>>> => {
+  const tables = await admin.query<{ name: string }>(
+    `select c.table_name as name from information_schema.columns c
+       join information_schema.tables t using (table_schema, table_name)
+      where c.table_schema = 'public' and c.column_name = 'account_id' and t.table_type = 'BASE TABLE'
+      order by c.table_name`,
+  );
+  const out: Record<string, Record<string, number>> = {};
+  for (const [who, account] of Object.entries({ anna, ben })) {
+    const mine: Record<string, number> = {};
+    for (const { name } of tables.rows) {
+      const r = await admin.query<{ n: number }>(
+        `select count(*)::int as n from "${name}" where account_id = $1`,
+        [account],
+      );
+      const n = r.rows[0]?.n ?? 0;
+      if (n > 0) mine[name] = n;
+    }
+    out[who] = mine;
+  }
+  return out;
+};
 const unknown = {
   manufacturer: null,
   model: null,
@@ -145,6 +170,30 @@ beforeAll(async () => {
     supply: "available",
     createdAt: "2026-03-01T23:30:00Z",
   });
+  ids["benMatch"] = await old(ben, {
+    name: "Akadama-Erde",
+    supply: "low",
+    manufacturer: "Ibaraki",
+    model: "hart",
+    productId: "AK-2",
+    priceEur: 18,
+    boughtAt: "2026-02-10",
+    note: "Doppelsack",
+    shareNote: "hart gebrannt",
+    createdAt: "2026-02-10T09:00:00Z",
+  });
+  ids["benOwn"] = await old(ben, {
+    name: "Kakteenmix vom Stammtisch",
+    supply: "empty",
+    manufacturer: "Hof Muster",
+    model: "K 1",
+    productId: "ART-77",
+    priceEur: 12.5,
+    boughtAt: "2025-11-05",
+    note: "halber Sack",
+    shareNote: "fein",
+    createdAt: "2025-11-05T09:00:00Z",
+  });
   await change(
     anna,
     `insert into wish (account_id, name, name_key, type, equipment_type)
@@ -152,8 +201,10 @@ beforeAll(async () => {
     [],
   );
   before = await equipmentRows();
+  countsBefore = await counts();
 
   applied = await migrate(owner);
+  countsAfter = await counts();
   stock = new ComponentStockPostgres(owner);
 }, 120_000);
 
@@ -217,6 +268,22 @@ describe("US-SUB-01 migration 0063 converts the substrate entries (P-10)", () =>
   it("US-SUB-01 P-04 another account gets only its own, dated in UTC without a known time zone (NFR-08)", async () => {
     expect(await stockOf(ben)).toEqual([
       {
+        component: "Akadama",
+        own: false,
+        ownName: "Akadama-Erde",
+        supply: "low",
+        changedOn: "2026-02-10",
+        manufacturer: "Ibaraki",
+        model: "hart",
+        productId: "AK-2",
+        priceEur: 18,
+        boughtAt: "2026-02-10",
+        note: "Doppelsack",
+        shared: true,
+        shareNote: "hart gebrannt",
+        origin: ids["benMatch"],
+      },
+      {
         ...unknown,
         component: "Bims",
         own: false,
@@ -225,7 +292,78 @@ describe("US-SUB-01 migration 0063 converts the substrate entries (P-10)", () =>
         changedOn: "2026-03-01",
         origin: ids["ben"],
       },
+      {
+        component: "Kakteenmix vom Stammtisch",
+        own: true,
+        ownName: null,
+        supply: "empty",
+        changedOn: "2025-11-05",
+        manufacturer: "Hof Muster",
+        model: "K 1",
+        productId: "ART-77",
+        priceEur: 12.5,
+        boughtAt: "2025-11-05",
+        note: "halber Sack",
+        shared: true,
+        shareNote: "fein",
+        origin: ids["benOwn"],
+      },
     ]);
+  });
+
+  it("US-SUB-01 P-10 by account and table, the conversion adds the stock and changes no other count", async () => {
+    expect(countsBefore).toMatchObject({
+      anna: { equipment: 5, wish: 1 },
+      ben: { equipment: 3 },
+    });
+    expect(countsAfter).toEqual({
+      anna: { ...countsBefore["anna"], component_stock: 3 },
+      ben: { ...countsBefore["ben"], component_stock: 3 },
+    });
+    const components = await admin.query<{ owner: string | null; n: number }>(
+      "select owner_account_id as owner, count(*)::int as n from substrate_component group by 1",
+    );
+    expect(new Map(components.rows.map((r) => [r.owner, r.n]))).toEqual(
+      new Map([
+        [null, 13],
+        [anna, 2],
+        [ben, 1],
+      ]),
+    );
+  });
+
+  it("US-SUB-01 P-10 every field of every old entry stands in its stock entry", async () => {
+    const r = await admin.query(
+      `select count(*)::int as old, count(s.id)::int as converted,
+         count(*) filter (where coalesce(s.own_name, c.name) = e.name
+           and s.supply = coalesce(e.supply, 'available')
+           and s.manufacturer is not distinct from e.manufacturer
+           and s.model is not distinct from e.model
+           and s.product_id is not distinct from e.product_id
+           and s.price_eur is not distinct from e.price_eur
+           and s.bought_at is not distinct from e.bought_at
+           and s.note is not distinct from e.note
+           and s.shared = e.shared
+           and s.share_note is not distinct from e.share_note
+           and s.created_at = e.created_at)::int as complete
+       from equipment e
+       left join component_stock s on s.account_id = e.account_id and s.origin_equipment_id = e.id
+       left join substrate_component c on c.id = s.component_id
+      where e.type = 'Substrate'`,
+    );
+    expect(r.rows).toEqual([{ old: 6, converted: 6, complete: 6 }]);
+  });
+
+  it("US-SUB-01 an old substrate entry is never archived or linked to a plant, so no such case is to convert", async () => {
+    const id = ids["full"];
+    const set = (column: string, value: string) =>
+      change(anna, `update equipment set ${column} = ${value} where id = $1`, [id]);
+    await expect(set("status", "'retired'")).rejects.toMatchObject({
+      constraint: "equipment_check",
+    });
+    await expect(set("assigned_specimen_id", "gen_random_uuid()")).rejects.toMatchObject({
+      constraint: "equipment_sensor_target_sensors_only",
+    });
   });
 
   it("US-SUB-01 an old substrate wish stays as it was, without a link", async () => {
