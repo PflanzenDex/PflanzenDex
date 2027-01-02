@@ -169,7 +169,8 @@ export function usePlantGroup(): { group: PlantGroup; choose: (g: PlantGroup) =>
  * address carries `manage=locations`. Opening and closing are navigations without `keepFocus`, so the focus moves to
  * the heading of the view that appears; the grouping stays in the address, so closing returns to where the user was. The
  * page of a plant never shows the view: from there it opens at the Sammlung as a step of its own that names the plant
- * below, so Back returns to it (US-PHA-03, SG-NAV-05, issue 3477). Beside a species page it opens on that address.
+ * below, so Back returns to it (US-PHA-03, SG-NAV-05, issue 3477). That way asks for the locations, so the view opens at
+ * their section (issue 3514). Beside a species page it opens on that address.
  */
 export function useManage(): { open: boolean; setOpen: (open: boolean) => void } {
   const [params, setParams] = useSearchParams();
@@ -178,12 +179,14 @@ export function useManage(): { open: boolean; setOpen: (open: boolean) => void }
   const open = params.get(MANAGE_PARAM) === "locations";
   const setOpen = (next: boolean) => {
     if (next && plantIdOfPath(pathname) !== null) {
-      void navigate(MANAGE_ADDRESS, { state: pushedFrom(pathname) });
+      void navigate(`${MANAGE_ADDRESS}&list=locations`, { state: pushedFrom(pathname) });
       return;
     }
     const query = new URLSearchParams(params);
     query.set(VIEW_PARAM, "plants");
     query.delete("sheet");
+    // `list` says where one arrival goes (US-QS-19); the next way in starts at the top.
+    query.delete("list");
     if (next) query.set(MANAGE_PARAM, "locations");
     else query.delete(MANAGE_PARAM);
     setParams(query);

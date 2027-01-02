@@ -4,15 +4,19 @@ import { ErrorMessage } from "../../shared/ui/message/message";
 import { ZoneLayer } from "../../zones/zone-layer/zone-layer";
 import { LocationLayer } from "../../zones/location-layer/location-layer";
 import { CreateLayers } from "./light-layers/light-layers";
-import { ManageLists, ReferenceRow } from "./manage-lists/manage-lists";
+import { LocationColumn } from "./location-column/location-column";
 import { useLocationResults } from "./location-results/use-location-results";
+import { ZoneColumn } from "./zone-column/zone-column";
 import { useZoneResults } from "./zone-results/use-zone-results";
 import type { ZoneInput } from "../../zones/zones-view/zones-view";
 import type { LocationInput } from "../../zones/locations-view/locations-view";
 import type { Derive } from "../../zones/derivation-view/derivation-view";
+import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
-import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { READ_PAGE_PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../light.de.json";
 
@@ -67,10 +71,24 @@ function zonelessFirst(data: LightData): LightData {
   return { ...data, locations: [...data.locations].sort((a, b) => lacks(b) - lacks(a)) };
 }
 
+/** The way to "Lichtbedarf und Einstufung", which is only read and therefore a page of its own (US-QS-32, SG-NAV-04). */
+function ReferenceRow() {
+  return (
+    <GroupedList>
+      <GroupedRow
+        id="row-light-reference"
+        to={READ_PAGE_PATHS.lightReference}
+        linkState={pushedState()}
+        title={t("notices.reference")}
+      />
+    </GroupedList>
+  );
+}
+
 /**
- * The management of the locations and light zones (US-QS-19, US-LIC-05) as one screen: the heading, the two lists
- * (segments on a phone, two columns from 768 px) with compact rows and the way to "Lichtbedarf und Einstufung". Every
- * change opens a layer; the layers are siblings of the page, so a layer stands beside the page from 1024 px.
+ * The management of the locations and light zones (US-QS-19, US-LIC-05) as one page: the heading, the section of the light
+ * zones and the section of the locations (side by side from 768 px), each with its create row at the end, and the way to
+ * "Lichtbedarf und Einstufung". The page scrolls as a whole. Every change opens a layer.
  */
 export function LightView(props: {
   data: LightData;
@@ -83,14 +101,16 @@ export function LightView(props: {
   const data = zonelessFirst(props.data);
   const results = useLocationResults(data, actions);
   const zoneResults = useZoneResults(data, actions);
+  const wide = useIsMd();
   return (
-    <PageSections side fill>
-      <Stack fill>
-        {props.hosted ? null : <PageHeader title={t("view.title")} />}
-        {props.error && <ErrorMessage error={props.error} />}
-        <ManageLists data={data} actions={actions} results={results} zoneResults={zoneResults} />
-        <ReferenceRow />
-      </Stack>
+    <PageSections>
+      {props.hosted ? null : <PageHeader title={t("view.title")} />}
+      {props.error && <ErrorMessage error={props.error} />}
+      <PageSections side={wide}>
+        <ZoneColumn data={data} actions={actions} results={zoneResults} />
+        <LocationColumn data={data} results={results} />
+      </PageSections>
+      <ReferenceRow />
       {data.zones.map((z) => (
         <ZoneLayer
           key={z.id}
