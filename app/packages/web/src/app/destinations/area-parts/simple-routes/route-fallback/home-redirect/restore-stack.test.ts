@@ -49,4 +49,11 @@ describe("US-QS-32 · SG-SYS-02 · SG-NAV-05 the entries a restore builds above 
   it("US-QS-32 a list of Heute is a pushed page directly above Heute", () => {
     expect(restoreStack("/today/watering")).toEqual([{ to: "/today/watering", state: pushed }]);
   });
+
+  it("US-BEH-01 · US-QS-32 the page of a treatment lies on the list of treatments", () => {
+    expect(restoreStack("/today/treatments/t1")).toEqual([
+      { to: "/today/treatments", state: pushed },
+      { to: "/today/treatments/t1", state: pushed },
+    ]);
+  });
 });

@@ -103,15 +103,16 @@ function renderAt(...entries: Entry[]) {
 
 const PLANT = "/collection/plant/e1";
 const MANAGE = "?view=plants&manage=locations";
+/** From the page of a plant the management opens at its section "Standorte" (issue 3514). */
+const MANAGE_AT_LOCATIONS = `${MANAGE}&list=locations`;
 const LIST = "?view=plants";
 
 const managementTitle = () =>
   screen.findByRole("heading", { level: 1, name: "Standorte und Lichtzonen" });
 const chevron = (name: string) => screen.findByRole("button", { name });
 const manageButton = () => screen.findByRole("button", { name: "Standorte verwalten" });
-/** The list "Standorte" of the management, with no location yet (one list at a time on a phone). */
-const showLocations = async () =>
-  userEvent.click(await screen.findByRole("button", { name: "Standorte (0)" }));
+const locationsHeading = () => screen.findByRole("heading", { level: 2, name: /^Standorte/ });
+const scrolled = vi.fn();
 
 /** The plant's tab Standort, opened from the list as a keeper does. */
 async function openLocationTab() {
@@ -137,11 +138,19 @@ beforeAll(async () => {
   ]);
 }, 30_000);
 
-beforeEach(() => setViewportWidth(390));
+beforeEach(() => {
+  setViewportWidth(390);
+  // jsdom does not scroll: the stub records which element was scrolled into view.
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolled(this);
+  };
+});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  scrolled.mockClear();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
 });
 
 describe("US-PHA-03 · P-09 the management of locations from the page of a plant (issue 3477)", () => {
@@ -152,19 +161,29 @@ describe("US-PHA-03 · P-09 the management of locations from the page of a plant
 
     await managementTitle();
     expect(route.pathname).toBe("/collection");
-    expect(route.search).toBe(MANAGE);
+    expect(route.search).toBe(MANAGE_AT_LOCATIONS);
 
     await back();
     await expectPlantOnLocationTab();
     expect(await manageButton()).toBeTruthy();
   });
 
-  it("US-PHA-03 · SG-HEAD-04 the chevron is 'Zurück zur Pflanze', also after the list was switched, and it is one step back", async () => {
+  it("US-PHA-03 'Standorte verwalten' opens the management at the section Standorte: it is scrolled into view and its heading has the focus (issue 3514)", async () => {
+    stubApi([]);
+    await openLocationTab();
+    scrolled.mockClear();
+    await userEvent.click(await manageButton());
+
+    const heading = await locationsHeading();
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith(heading.closest("section")));
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it("US-PHA-03 · SG-HEAD-04 the chevron is 'Zurück zur Pflanze' and it is one step back", async () => {
     stubApi([]);
     await openLocationTab();
     await userEvent.click(await manageButton());
     await managementTitle();
-    await showLocations();
 
     await userEvent.click(await chevron("Zurück zur Pflanze"));
     await expectPlantOnLocationTab();
@@ -183,8 +202,7 @@ describe("US-PHA-03 · P-09 the management of locations from the page of a plant
     await openLocationTab();
     await userEvent.click(await manageButton());
     await managementTitle();
-    await showLocations();
-    await userEvent.click(await screen.findByRole("button", { name: "Ersten Standort anlegen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Standort anlegen" }));
     const layer = await screen.findByRole("dialog");
     await userEvent.type(within(layer).getByLabelText("Name"), "Fensterbank");
     await userEvent.click(within(layer).getByRole("button", { name: "Standort anlegen" }));
@@ -208,9 +226,21 @@ describe("US-PHA-03 · P-09 the management of locations from the page of a plant
     await expectPlantOnLocationTab();
   });
 
-  it("US-PHA-03 a link to the management itself keeps 'Zurück zur Sammlung'", async () => {
+  it("US-PHA-03 a link to the management itself starts at the top and keeps 'Zurück zur Sammlung'", async () => {
     stubApi([]);
     renderAt(`/collection${MANAGE}`);
+    await managementTitle();
+    await locationsHeading();
+    await new Promise((done) => requestAnimationFrame(() => done(undefined)));
+    expect(scrolled).not.toHaveBeenCalled();
+    await userEvent.click(await chevron("Zurück zur Sammlung"));
+    await waitFor(() => expect(route.search).toBe(LIST));
+    expect(route.pathname).toBe("/collection");
+  });
+
+  it("US-QS-19 closing the management drops 'list=locations', so the next way in starts at the top (issue 2212)", async () => {
+    stubApi([]);
+    renderAt(`/collection${MANAGE_AT_LOCATIONS}`);
     await managementTitle();
     await userEvent.click(await chevron("Zurück zur Sammlung"));
     await waitFor(() => expect(route.search).toBe(LIST));

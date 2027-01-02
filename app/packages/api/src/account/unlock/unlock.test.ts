@@ -71,16 +71,31 @@ describe("US-ONB-05 lock states through the API", () => {
     expect(r.status).toBe(200);
     const list = r.body["functions"] as { id: string; state: string; reasons: unknown[] }[];
     expect(list.find((f) => f.id === "today")?.state).toBe("open");
-    const year = list.find((f) => f.id === "year_in_review");
-    expect(year).toMatchObject({ state: "locked", mayUnlockNow: true, destination: "account" });
-    expect(year?.reasons.length).toBeGreaterThan(0);
+    const first = list.find((f) => f.id === "anniversaries");
+    expect(first).toMatchObject({ state: "locked", mayUnlockNow: true, destination: "account" });
+    expect(first?.reasons.length).toBeGreaterThan(0);
+  });
+
+  it("US-ACH-07 a keeper without plants has the year in review open, a stored unlock row does no harm", async () => {
+    const year = async () =>
+      (await call(app, subA, "GET", `/onboarding/unlocks${TZ}`)).body["functions"].find(
+        (f: { id: string }) => f.id === "year_in_review",
+      );
+    const open = { state: "open", reasons: [], ways: [], mayUnlockNow: false };
+    expect(await year()).toMatchObject(open);
+    // A row of the time when the function waited a year: "Jetzt freischalten" stored it.
+    const tap = await call(app, subA, "POST", "/onboarding/unlocks/year_in_review", {
+      timeZone: "Europe/Berlin",
+    });
+    expect(tap.status).toBe(200);
+    expect(await year()).toMatchObject(open);
   });
 
   it("US-ONB-05 a direct call to a locked function answers onboarding.locked with the same data (FR-ONB-02)", async () => {
-    const r = await call(app, subA, "GET", `/onboarding/unlocks/year_in_review${TZ}`);
+    const r = await call(app, subA, "GET", `/onboarding/unlocks/anniversaries${TZ}`);
     expect(r.status).toBe(409);
     expect(r.body["error"].code).toBe("onboarding.locked");
-    expect(r.body["error"].data).toMatchObject({ id: "year_in_review", state: "locked" });
+    expect(r.body["error"].data).toMatchObject({ id: "anniversaries", state: "locked" });
     expect((await call(app, subA, "GET", `/onboarding/unlocks/today${TZ}`)).status).toBe(200);
   });
 
@@ -91,15 +106,15 @@ describe("US-ONB-05 lock states through the API", () => {
   });
 
   it("US-ONB-05 the tap opens the function for good, only for this account (P-04)", async () => {
-    const tap = await call(app, subA, "POST", "/onboarding/unlocks/year_in_review", {
+    const tap = await call(app, subA, "POST", "/onboarding/unlocks/anniversaries", {
       timeZone: "Europe/Berlin",
     });
     expect(tap.status).toBe(200);
-    expect(tap.body).toEqual({ id: "year_in_review", unlockedOn: "2026-10-18" });
-    expect((await call(app, subA, "GET", `/onboarding/unlocks/year_in_review${TZ}`)).status).toBe(
+    expect(tap.body).toEqual({ id: "anniversaries", unlockedOn: "2026-10-18" });
+    expect((await call(app, subA, "GET", `/onboarding/unlocks/anniversaries${TZ}`)).status).toBe(
       200,
     );
-    expect((await call(app, subB, "GET", `/onboarding/unlocks/year_in_review${TZ}`)).status).toBe(
+    expect((await call(app, subB, "GET", `/onboarding/unlocks/anniversaries${TZ}`)).status).toBe(
       409,
     );
   });
@@ -167,7 +182,7 @@ describe("US-ONB-03 keeper style through the API", () => {
   it("US-ONB-03 a new account has not chosen yet, counts as few and has staged functions", async () => {
     const r = await call(plain(), subC, "GET", "/onboarding/style");
     expect(r.body).toEqual({ style: "few", chosen: false });
-    expect((await states(subC))["year_in_review"]).toBe("locked");
+    expect((await states(subC))["anniversaries"]).toBe("locked");
   });
 
   it("US-ONB-03 skipping the question stores few; the question is not asked again", async () => {
@@ -211,7 +226,7 @@ describe("US-ONB-03 keeper style through the API", () => {
       style: "few",
       chosen: false,
     });
-    expect((await states(subD))["year_in_review"]).toBe("locked");
+    expect((await states(subD))["anniversaries"]).toBe("locked");
   });
 
   it("US-ONB-03 an unknown style or a bad time zone is refused with input.invalid and nothing is stored", async () => {
@@ -295,19 +310,19 @@ describe("US-ONB-03 · F-0313 undo of the switch to many through the API", () =>
   it("US-ONB-03 · F-0313 · P-10 a function the keeper opened by tap stays open, whatever ids the undo names", async () => {
     const sub = `onb03-${randomUUID()}`;
     try {
-      const tap = await call(plain(), sub, "POST", "/onboarding/unlocks/year_in_review", {
+      const tap = await call(plain(), sub, "POST", "/onboarding/unlocks/anniversaries", {
         timeZone: "Europe/Berlin",
       });
       expect(tap.status).toBe(200);
       const opened = (await switchTo(sub, "many")).body["opened"] as string[];
-      expect(opened).not.toContain("year_in_review");
+      expect(opened).not.toContain("anniversaries");
       const r = await call(plain(), sub, "POST", UNDO, {
-        ids: [...opened, "year_in_review"],
+        ids: [...opened, "anniversaries"],
         timeZone: "Europe/Berlin",
       });
       expect(r.status).toBe(200);
-      expect(r.body["removed"]).not.toContain("year_in_review");
-      expect((await states(sub))["year_in_review"]).toBe("open");
+      expect(r.body["removed"]).not.toContain("anniversaries");
+      expect((await states(sub))["anniversaries"]).toBe("open");
     } finally {
       await admin.query("delete from account where subject = $1", [sub]);
     }
@@ -323,7 +338,7 @@ describe("US-ONB-03 · F-0313 undo of the switch to many through the API", () =>
       // Back to few, the other account keeps every function open through its own rows; the undone one does not.
       await switchTo(other, "few");
       expect(Object.values(await states(other)).every((s) => s === "open")).toBe(true);
-      expect((await states(mine))["year_in_review"]).toBe("locked");
+      expect((await states(mine))["anniversaries"]).toBe("locked");
     } finally {
       await admin.query("delete from account where subject = any($1)", [[mine, other]]);
     }

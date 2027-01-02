@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { SaveTap } from "../../../../shared/data";
 import type { RequestInput } from "../../../api/exchange-api";
 
 /**
@@ -9,7 +10,11 @@ import type { RequestInput } from "../../../api/exchange-api";
  * is kept until its target exists. A refusal keeps the form open and moves nothing.
  */
 export function useRequestFocus(
-  props: { open: boolean; onSend: (input: RequestInput) => void; onCancel: () => void },
+  props: {
+    open: boolean;
+    onSend: (input: RequestInput, tap: SaveTap) => void;
+    onCancel: () => void;
+  },
   requested: boolean,
 ) {
   const { open } = props;
@@ -25,9 +30,9 @@ export function useRequestFocus(
   return {
     opener,
     badge: { ref: badgeRef, tabIndex: -1 },
-    onSend: (input: RequestInput) => {
+    onSend: (input: RequestInput, tap: SaveTap) => {
       back.current = "send";
-      props.onSend(input);
+      props.onSend(input, tap);
     },
     onCancel: () => {
       back.current = "cancel";

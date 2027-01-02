@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { useRequest } from "../../../shared/data";
 import { loadWateringDue } from "../reminders-api";
 
@@ -27,6 +27,17 @@ export function useWateringDue(
   const load = useCallback((t: string) => loadWateringDue(api, t), [api]);
   const r = useRequest({ queryKey: WATERING_DUE_KEY, token, load });
   return r.value?.some((row) => row.specimenId === specimenId) ?? false;
+}
+
+/**
+ * The IDs of the plants due for watering today, for a choice of several plants (US-BES-20): the same request and key as the
+ * count. `ids` is `undefined` until the answer is there; a failure keeps its retry (P-10).
+ */
+export function useDueIds(api: string, token: () => Promise<string | undefined>) {
+  const load = useCallback((t: string) => loadWateringDue(api, t), [api]);
+  const r = useRequest({ queryKey: WATERING_DUE_KEY, token, load });
+  const ids = useMemo(() => r.value && new Set(r.value.map((row) => row.specimenId)), [r.value]);
+  return { status: r.status, ids, error: r.error, retry: r.retry };
 }
 
 /** Hands the count to `children` (US-QS-18); see `WateringList` (`count`). */

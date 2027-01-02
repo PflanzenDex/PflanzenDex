@@ -77,14 +77,23 @@ export function swapRoutes(
   routes.get("/swaps/history", async (c) =>
     c.json(await swapHistory({ swaps }, c.get("account").id, clock())),
   );
+  // The answer's validator names its fields in code, not in a JSON Schema: they are listed here (action, reason, proposal).
   routes.post("/swaps/:id/answer", async (c) =>
-    write(c, idem, answer, { input: { ...(await body(c)), swapId: c.req.param("id") } }),
+    write(c, idem, answer, {
+      input: await body(c, ["action", "reason", "proposal"], {
+        server: { swapId: c.req.param("id") },
+      }),
+    }),
   );
   routes.post("/swaps/:id/counter", async (c) =>
-    write(c, idem, counter, { input: { ...(await body(c)), swapId: c.req.param("id") } }),
+    write(c, idem, counter, {
+      input: await body(c, counter, { server: { swapId: c.req.param("id") } }),
+    }),
   );
   routes.post("/swaps/:id/handover", async (c) =>
-    write(c, idem, handover, { input: { ...(await body(c)), swapId: c.req.param("id") } }),
+    write(c, idem, handover, {
+      input: await body(c, handover, { server: { swapId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

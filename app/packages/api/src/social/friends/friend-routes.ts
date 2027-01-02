@@ -11,7 +11,7 @@ import {
   type ImageReader,
 } from "@pflanzendex/core";
 import { FriendsPostgres, IdempotencyPostgres, SharingPostgres } from "@pflanzendex/db";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { Pool } from "pg";
 import { body, withoutKey, write, type AuthEnv } from "../../kernel";
 import { friendSharedPhotoRoute } from "../sharing/shared-photo-routes";
@@ -27,6 +27,25 @@ const requestView = <T extends { requestedAt: string }>(request: T) =>
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const FRIEND_PATHS = ["/friends"] as const;
+
+/**
+ * GET /friends (US-SOZ-03): the confirmed friends, with the species each shares with the caller. The caller's own species
+ * names are read once for the whole list, not once per friend (NFR-12, #1238).
+ */
+function friendListRoute(
+  friends: FriendsPostgres,
+  sharing: SharingPostgres,
+  ports: ReturnType<typeof sharingPorts>,
+) {
+  return async (c: Context<AuthEnv>) => {
+    const me = c.get("account").id;
+    let names: ReturnType<typeof ports.mine.latinNamesOf> | undefined;
+    const mine = { latinNamesOf: (userId: string) => (names ??= ports.mine.latinNamesOf(userId)) };
+    const sharedSpecies = (viewerId: string, ownerId: string) =>
+      sharedSpeciesCount({ sharing, ...ports, mine }, viewerId, ownerId);
+    return c.json(await friendList({ friends, sharedSpecies }, me));
+  };
+}
 
 /**
  * Friends by invitation (US-SOZ-01, FR-SOZ-08): there is no user search, friends find each other only through a code
@@ -66,12 +85,17 @@ export function friendRoutes(
   const ports = sharingPorts(pool);
   const routes = new Hono<AuthEnv>();
   routes.post("/friends/invitations", async (c) => {
+    await body(c, []);
     const response = await write(c, deps, invite, { input: {}, success: 201 });
     response.headers.set("cache-control", "no-store");
     return response;
   });
   routes.post("/friends/requests", async (c) =>
-    write(c, deps, request, { input: await body(c), success: 201, wrapper: requestView }),
+    write(c, deps, request, {
+      input: await body(c, request),
+      success: 201,
+      wrapper: requestView,
+    }),
   );
   routes.get("/friends/requests", async (c) => {
     const open = await friendRequests({ friends }, c.get("account").id);
@@ -80,26 +104,24 @@ export function friendRoutes(
       outgoing: open.outgoing.map(requestView),
     });
   });
-  routes.post("/friends/requests/:id/answer", async (c) => {
-    return write(c, deps, answer, { input: { ...(await body(c)), requestId: c.req.param("id") } });
-  });
+  routes.post("/friends/requests/:id/answer", async (c) =>
+    write(c, deps, answer, {
+      input: await body(c, answer, { server: { requestId: c.req.param("id") } }),
+    }),
+  );
   routes.post("/friends/requests/:id/withdraw", async (c) =>
-    write(c, deps, withdraw, { input: { requestId: c.req.param("id") } }),
+    write(c, deps, withdraw, {
+      input: await body(c, [], { server: { requestId: c.req.param("id") } }),
+    }),
   );
   routes.post("/friends/:id/end", async (c) =>
-    write(c, deps, end, { input: { friendId: c.req.param("id") } }),
+    write(c, deps, end, {
+      input: await body(c, [], { server: { friendId: c.req.param("id") } }),
+    }),
   );
   routes.get("/friends/:id/shared", friendSharedRoute(pool));
   routes.get("/friends/:id/shared/:specimenId/photo", friendSharedPhotoRoute(pool, images));
   routes.get("/friends/:id/collection", friendCollectionRoute(pool));
-  routes.get("/friends", async (c) => {
-    const me = c.get("account").id;
-    // The viewer's own species names are read once for the whole list, not once per friend (NFR-12, #1238).
-    let names: ReturnType<typeof ports.mine.latinNamesOf> | undefined;
-    const mine = { latinNamesOf: (userId: string) => (names ??= ports.mine.latinNamesOf(userId)) };
-    const sharedSpecies = (viewerId: string, ownerId: string) =>
-      sharedSpeciesCount({ sharing, ...ports, mine }, viewerId, ownerId);
-    return c.json(await friendList({ friends, sharedSpecies }, me));
-  });
+  routes.get("/friends", friendListRoute(friends, sharing, ports));
   return routes;
 }

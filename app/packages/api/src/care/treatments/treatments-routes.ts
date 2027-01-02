@@ -1,8 +1,10 @@
 import {
+  treatmentDelete,
   treatmentDoneList,
   treatmentHistory,
   treatmentOpenList,
   treatmentReopen,
+  treatmentReschedule,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, SpecimenPostgres, TreatmentsPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
@@ -19,9 +21,34 @@ export type TreatmentOptions = {
 };
 
 /**
- * Treatments (US-BEH-01, US-BEH-02, US-BEH-03). Writing goes only through `treatment.plan` and `treatment.complete`
- * (P-03, with `Idempotency-Key`); a foreign or unknown specimen or treatment looks the same: 404, and nothing is
- * written (P-04). The list of open treatments, the history per specimen and the done treatments of all plants
+ * Moving the date of one planned treatment and deleting it (US-BEH-01). The app only: neither operation is released to
+ * the AI interface.
+ */
+function bindEdits(routes: Hono<AuthEnv>, pool: Pool) {
+  const edits = {
+    treatments: new TreatmentsPostgres(pool),
+    specimens: new SpecimenPostgres(pool),
+  };
+  const deps = { idempotency: new IdempotencyPostgres(pool) };
+  const reschedule = treatmentReschedule(edits);
+  const remove = treatmentDelete(edits);
+  // The path names the treatment; a body `id` is refused, never taken for the path (US-QS-32).
+  routes.put("/treatments/:id/date", async (c) =>
+    write(c, deps, reschedule, {
+      input: await body(c, reschedule, { server: { id: c.req.param("id") } }),
+    }),
+  );
+  // The web sends no body on DELETE; a body that names fields is refused by name (US-QS-32).
+  routes.delete("/treatments/:id", async (c) => {
+    const input = await body(c, [], { server: { id: c.req.param("id") } });
+    return write(c, deps, remove, { input });
+  });
+}
+
+/**
+ * Treatments (US-BEH-01, US-BEH-02, US-BEH-03). Writing goes only through the operations of `core` (`treatment.plan`,
+ * `treatment.complete`, …; P-03, with `Idempotency-Key`); a foreign or unknown specimen or treatment looks the same:
+ * 404, and nothing is written (P-04). The list of open treatments, the history per specimen and the done treatments of all plants
  * (`GET /treatments/done`, the segment "Erledigt" of the page "Behandlungen") are read only and derived on every
  * request; `timeZone` (IANA name) decides what "today" is (NFR-08).
  */
@@ -58,13 +85,16 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
     return r.ok ? c.json({ treatments: r.value }) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/treatments/:id/complete", async (c) =>
-    write(c, deps, complete, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, complete, {
+      input: await body(c, complete, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/treatments/:id/reopen", async (c) =>
-    write(c, deps, reopen, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, reopen, { input: await body(c, reopen, { server: { id: c.req.param("id") } }) }),
   );
   routes.post("/treatments", async (c) =>
-    write(c, deps, plan, { input: await body(c), success: 201 }),
+    write(c, deps, plan, { input: await body(c, plan), success: 201 }),
   );
+  bindEdits(routes, pool);
   return routes;
 }

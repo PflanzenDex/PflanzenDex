@@ -13,10 +13,13 @@ export default defineFlow({
   async run(ctx) {
     const { page } = ctx;
     const name = `DC ${Date.now().toString(36).slice(-5)}`;
-    await page.getByRole("button", { name: "Neue Lichtzone", exact: true }).click();
+    await page.getByRole("button", { name: "Lichtzone anlegen", exact: true }).click();
     await page.getByLabel("Name", { exact: true }).fill(name);
     await page.getByLabel("Lux-Obergrenze").fill("3000");
-    await page.getByRole("button", { name: "Lichtzone anlegen", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Lichtzone", exact: true })
+      .getByRole("button", { name: "Lichtzone anlegen", exact: true })
+      .click();
     const row = page.getByRole("button", { name }).first();
     await row.waitFor({ timeout: 10_000 });
     await row.click();

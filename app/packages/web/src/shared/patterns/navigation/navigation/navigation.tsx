@@ -10,7 +10,7 @@ import { COLLECTION_WISH_BASE } from "./wish-address";
 import { COLLECTION_PLANT_BASE, MANAGE_ADDRESS, PHASES_ADDRESS } from "./plant-address";
 import { READ_PAGE_TITLES } from "./read-address";
 import { TOPIC_PAGE_TITLES } from "./topic-address";
-import { todaySectionOf } from "./today-sections";
+import { todaySectionOf, treatmentIdOf } from "./today-sections";
 import { accountTopicTitleOf } from "./account-address";
 import table from "./nav-list/nav-list.de.json";
 
@@ -47,6 +47,7 @@ export { READ_PAGE_PATHS, legacyReadAddress, readPageOf, type ReadPage } from ".
 export { readPageTitle } from "./read-address";
 export * from "./topic-address";
 export {
+  BATCH_PATH,
   COLLECTION_PLANT_BASE,
   GROUP_PARAM,
   MANAGE_ADDRESS,
@@ -82,6 +83,8 @@ export {
   formerTodayAddress,
   todayAddress,
   todaySectionOf,
+  treatmentAddress,
+  treatmentIdOf,
   type TodaySection,
 } from "./today-sections";
 
@@ -180,6 +183,7 @@ export function viewTitle(pathname: string): string {
   if (entry) return pageTitle(entry);
   const section = todaySectionOf(pathname);
   if (section !== null) return pageTitle(todaySectionTitle(section));
+  if (treatmentIdOf(pathname) !== null) return pageTitle(ui("title.treatment"));
   if (isExchangePath(pathname)) return pageTitle(ui("title.exchange"));
   const fixed = FIXED_TITLES[pathname];
   if (fixed !== undefined) return pageTitle(ui(fixed));

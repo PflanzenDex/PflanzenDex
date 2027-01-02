@@ -12,7 +12,9 @@ export function markerRoutes(pool: Pool, ops: SpecimenOperations): Hono<AuthEnv>
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const routes = new Hono<AuthEnv>();
   routes.post("/specimens/:id/marker", async (c) =>
-    write(c, deps, ops.mark, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+    write(c, deps, ops.mark, {
+      input: await body(c, ops.mark, { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

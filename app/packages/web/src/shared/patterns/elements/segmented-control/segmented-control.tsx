@@ -1,4 +1,3 @@
-import { OctagonAlert } from "lucide-react";
 import { BUSY_LOOK, cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { LabelProbe, useStacked } from "./label-probe/label-probe";
@@ -11,8 +10,8 @@ export type SegmentedOption<V extends string> = {
    * before the segments stack. The accessible name keeps the full label.
    */
   shortLabel?: string | undefined;
-  /** The keyboard shortcut of this choice (US-QS-11): shown on desktop, announced with the choice. */
-  keyHint?: { visible: string; aria: string } | undefined;
+  /** The keyboard shortcut of this choice (US-QS-11): shown on desktop (`visible`), announced with the choice. */
+  keyHint?: { visible?: string; aria: string } | undefined;
 };
 
 export type SegmentedControlProps<V extends string> = {
@@ -21,11 +20,6 @@ export type SegmentedControlProps<V extends string> = {
   options: readonly SegmentedOption<V>[];
   value: V;
   onChange: (value: V) => void;
-  /**
-   * A segment that holds errors (US-QS-32, F-0106): the mark and the text the caller gives for it (German), which the
-   * accessible name carries after the label, e.g. "1 Angabe fehlt". The component reads no German text itself.
-   */
-  alerts?: Readonly<Partial<Record<V, string | undefined>>>;
   /**
    * Locks every segment while an action runs (the busy state of a write): each is `aria-disabled` and ignores a press, so
    * it keeps the focus (F-0094, US-QS-15); a `disabled` control would lose it. The chosen level stays pressed
@@ -73,7 +67,7 @@ function SegmentText(props: { label: string; short: string | undefined }) {
  * (issue 1858). The grid is judged by the width of its container (a container query in rem), not by the viewport.
  */
 export function SegmentedControl<V extends string>(props: SegmentedControlProps<V>) {
-  const { options, value, onChange, alerts, disabled } = props;
+  const { options, value, onChange, disabled } = props;
   const four = options.length === 4;
   const labels = options.map((o) => `${o.label}\u0000${o.shortLabel ?? ""}`).join("\u0000");
   const { group: groupRef, probe, fit } = useStacked(!four, labels);
@@ -121,13 +115,7 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             )}
           >
             <SegmentText label={o.label} short={fit === "short" ? o.shortLabel : undefined} />
-            {alerts?.[o.value] ? (
-              <>
-                <OctagonAlert aria-hidden="true" className="size-4 shrink-0 text-destructive" />
-                <span className="sr-only">, {alerts[o.value]}</span>
-              </>
-            ) : null}
-            {o.keyHint ? (
+            {o.keyHint?.visible ? (
               <kbd aria-hidden="true" className="hidden font-mono text-xs font-normal md:inline">
                 {o.keyHint.visible}
               </kbd>
@@ -135,7 +123,7 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
           </Button>
         );
       })}
-      {four ? null : <LabelProbe probeRef={probe} options={options} alerts={alerts} />}
+      {four ? null : <LabelProbe probeRef={probe} options={options} />}
     </div>
   );
   // The container of the four-choice grid: its width, not the viewport's, decides the columns (the container query).

@@ -44,7 +44,15 @@ export const ImportPage = lazyPage(() =>
 );
 /** The entry "Aus Datei importieren" where plants are added (US-BES-18); hidden while "csv_import" is off. */
 export { ImportEntry } from "./other-pages/import-page/views/import-entry/import-entry";
-export { loadCardPage, loadCardSummary, loadSpecimenCount } from "./specimens/cards/cards-api";
+export {
+  loadAllCards,
+  loadCardPage,
+  loadCardSummary,
+  loadSpecimenCount,
+} from "./specimens/cards/cards-api";
+// The plants as check rows and the key of the plant list, for "Mehrere eintragen" (US-BES-20).
+export { PlantRows } from "./specimens/plant-rows/plant-rows";
+export { COLLECTION_KEY } from "./specimens/hooks/use-collection";
 export { createSpecimen, setSpecimenLocation } from "./specimens/model/specimens-api";
 /**
  * The marker step of a further plant (US-BES-03, US-QS-15): its own chunk, loaded with step 2 of the first plant. It

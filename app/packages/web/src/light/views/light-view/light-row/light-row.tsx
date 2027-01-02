@@ -1,9 +1,5 @@
-import { ROW_GROUP } from "@/shared/lists/grouped-list/row-classes";
 import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-
-/** The group of a list of these rows: one flat group with a hairline between its rows (FX-06, SG-SHAPE-03). */
-export const LIGHT_ROW_LIST = ROW_GROUP;
+import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 
 /**
  * One row of a zone or a location (US-QS-19, US-QS-32): the name and one line of facts. The whole row opens the layer of the
@@ -19,6 +15,23 @@ export function LightRow(props: { name: string; meta: string; layer: string }) {
       haspopup="dialog"
       title={props.name}
       meta={props.meta}
+      onClick={(event) => openLayer(event.currentTarget)}
+    />
+  );
+}
+
+/**
+ * The last row of a section: the way to a new zone or location (SG-HEAD-05: a page with two kinds of entry has no "+"). The
+ * whole row opens the form as a sheet. Its id finds it again, so the focus returns to it when the sheet closes (US-QS-15).
+ */
+export function AddRow(props: { title: string; layer: string }) {
+  const { openLayer, open } = useLayer(props.layer);
+  return (
+    <GroupedRow
+      id={layerOpenerId(props.layer)}
+      haspopup="dialog"
+      expanded={open}
+      title={props.title}
       onClick={(event) => openLayer(event.currentTarget)}
     />
   );

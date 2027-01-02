@@ -1,4 +1,9 @@
-import { careProfileUpdate, careProfileView, careProfileZoneUsage } from "@pflanzendex/core";
+import {
+  OVERRIDABLE_FIELDS,
+  careProfileUpdate,
+  careProfileView,
+  careProfileZoneUsage,
+} from "@pflanzendex/core";
 import type { ZoneUsage } from "@pflanzendex/core";
 import {
   CareProfilePostgres,
@@ -44,8 +49,12 @@ export function careProfileRoutes(pool: Pool): Hono<AuthEnv> {
   routes.get("/care-profiles", async (c) =>
     c.json({ entries: await careProfileView(view, c.get("account").id) }),
   );
+  // The operation's validator names its fields in code (`careProfileSchema`), so the override fields come from
+  // `OVERRIDABLE_FIELDS`; a catalog field is refused by name here too (FR-BES-09).
   routes.put("/care-profiles/:speciesId", async (c) =>
-    write(c, deps, update, { input: { ...(await body(c)), speciesId: c.req.param("speciesId") } }),
+    write(c, deps, update, {
+      input: await body(c, OVERRIDABLE_FIELDS, { server: { speciesId: c.req.param("speciesId") } }),
+    }),
   );
   return routes;
 }

@@ -5,9 +5,13 @@ import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-li
 import { GROUP, HAIRLINE } from "../group-classes";
 
 /** The lines of a row of text: the first short, as a value is, the others half as wide. */
-function TextLines({ count }: { count: number }) {
+function TextLines({ count, loadingLine }: { count: number; loadingLine: boolean }) {
   return Array.from({ length: count }, (_, n) => (
-    <SkeletonLine key={n} className={n === 0 ? "w-1/4" : "w-1/2"} />
+    <SkeletonLine
+      key={n}
+      loadingLine={loadingLine && n === 0}
+      className={n === 0 ? "w-1/4" : "w-1/2"}
+    />
   ));
 }
 
@@ -24,8 +28,9 @@ function TextLines({ count }: { count: number }) {
  * (`LayerPartGroup`). `plain` is for a row with a title only ("Meilensteine"), `dense` for rows with 8 px above and below, as
  * `GroupedRow` has them. `roomForMeta` is for a first row whose meta line may or may not come (the rank row of the species):
  * it draws the title only, in the height of two lines, as that row is loaded. `lines` is for the rows of text without a
- * chevron, an entry of a history: that many body lines, 4 px apart, as a `TextPair` has them (issue 1697). `meta` draws what
- * stands under the name in place of the meta line, and gets whether the row is the last (the share bar of the light zones).
+ * chevron, an entry of a history or a fact with its value beside its name: that many body lines, 4 px apart, as a
+ * `TextPair` has them (issue 1697). `meta` draws what stands under the name in place of the meta line, and gets whether the
+ * row is the last (the share bar of the light zones).
  */
 export function GroupedRowSkeleton(props: {
   rows?: number;
@@ -67,7 +72,7 @@ export function GroupedRowSkeleton(props: {
               )}
             </>
           ) : (
-            <TextLines count={lines} />
+            <TextLines count={lines} loadingLine={loadingLine && i === 0} />
           )}
         </span>
         {lines === undefined ? <Skeleton className="size-[20px] shrink-0 rounded-full" /> : null}

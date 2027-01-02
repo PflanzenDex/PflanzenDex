@@ -4,11 +4,14 @@ import { OFFER_LIMITS, OFFER_MODE_SWAP } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { BUSY_LOOK } from "@/shared/lib/utils";
 import { FormRoot } from "@/shared/ui/form";
+import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { Select } from "@/shared/ui/select";
 import { Textarea } from "@/shared/ui/textarea";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useBufferedInput, type SaveTap } from "../../../../shared/data";
 import type { RequestInput } from "../../../api/exchange-api";
 import table from "../../../swap.de.json";
 
@@ -53,6 +56,20 @@ function CounterFields(props: {
 }
 
 /**
+ * The chosen plant and the text of the form. Changed, they ask before "Abbrechen" (`leave`) or a way off the page drops
+ * them (SG-FORM-06, issue 3511); once the request waits for the network they are entered and nothing asks (US-QS-10).
+ */
+function useCounterInput(initialText: string) {
+  const [specimen, setSpecimen] = useState("");
+  // The text the form opened with: a reload of the page must not make untouched input count as typed.
+  const [initial] = useState(initialText);
+  const [text, setText] = useState(initial);
+  const sent = useBufferedInput(`${specimen}\n${text}`);
+  const { leave } = useUnsavedInput(!sent.buffered && (specimen !== "" || text !== initial));
+  return { specimen, setSpecimen, text, setText, leave, tap: sent.tap };
+}
+
+/**
  * The counter-offer choice of a request (US-SOZ-09) and of the change of an open request (US-SOZ-10, issue 2999): the same form
  * for both, the caller names it (`label`, `submit`) and may start it with the text of the stored counter-offer. For the mode
  * swap the requester may attach one own specimen that is shared with friends as the counter-offer and/or write what is
@@ -72,18 +89,20 @@ export function RequestForm(props: {
   initialText?: string;
   choices: readonly { id: string; name: string }[];
   busy: boolean;
-  onSend: (input: RequestInput) => void;
+  /** `tap` goes to the write: offline the input is entered once it waits in the buffer (US-QS-10). */
+  onSend: (input: RequestInput, tap: SaveTap) => void;
   onCancel: () => void;
 }) {
-  const [specimen, setSpecimen] = useState("");
-  const [text, setText] = useState(props.initialText ?? "");
+  const { specimen, setSpecimen, text, setText, leave, tap } = useCounterInput(
+    props.initialText ?? "",
+  );
   const swap = props.mode === OFFER_MODE_SWAP;
   const send = () => {
     if (props.busy) return;
     const input: RequestInput = {};
     if (swap && specimen) input.counterSpecimenId = specimen;
     if (swap && text.trim()) input.counterText = text.trim();
-    props.onSend(input);
+    props.onSend(input, tap());
   };
   return (
     <FormRoot aria-label={props.label} onSubmit={send}>
@@ -107,7 +126,13 @@ export function RequestForm(props: {
           >
             {props.submit}
           </Button>
-          <Button type="button" size="touch" variant="plain" onClick={props.onCancel}>
+          <Button
+            type="button"
+            size="touch"
+            variant="plain"
+            onMouseDown={keepFieldWhilePressed}
+            onClick={() => leave(props.onCancel)}
+          >
             {t("request.cancel")}
           </Button>
         </ControlRow>

@@ -73,23 +73,27 @@ export function equipmentRoutes(
   );
   addNeedRoutes(routes, { equipment, pool, zoneStock, products, features });
   routes.post("/equipment/:id/zone", async (c) =>
-    write(c, deps, setZone, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, setZone, {
+      input: await body(c, setZone, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/equipment/:id/status", async (c) =>
-    write(c, deps, setStatus, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, setStatus, {
+      input: await body(c, setStatus, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/equipment", async (c) =>
     write(c, deps, record, {
-      input: await body(c),
+      input: await body(c, record),
       success: 201,
       wrapper: (item: EquipmentRow) => ({ equipment: item }),
     }),
   );
   routes.put("/equipment/:id", async (c) =>
-    write(c, deps, update, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, update, { input: await body(c, update, { server: { id: c.req.param("id") } }) }),
   );
   routes.delete("/equipment/:id", async (c) =>
-    write(c, deps, remove, { input: { id: c.req.param("id") } }),
+    write(c, deps, remove, { input: await body(c, [], { server: { id: c.req.param("id") } }) }),
   );
   addLampRoutes(routes, pool, deps);
   addMaintenanceRoutes(routes, pool, deps);

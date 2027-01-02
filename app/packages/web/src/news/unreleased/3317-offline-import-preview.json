@@ -1,0 +1,6 @@
+{
+  "title": "CSV-Vorschau wartet auf Verbindung",
+  "line": "Ohne Verbindung ist „Vorschau ansehen“ beim CSV-Import gesperrt und sagt warum, und deine Datei bleibt ausgewählt.",
+  "area": "Sammlung",
+  "kind": "fix"
+}

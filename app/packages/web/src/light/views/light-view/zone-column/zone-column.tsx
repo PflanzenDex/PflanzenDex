@@ -1,5 +1,6 @@
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import { zoneLabel } from "@pflanzendex/core";
@@ -8,8 +9,8 @@ import { ErrorMessage } from "../../../shared/ui/message/message";
 import { lux } from "../../../shared/texts";
 import { zoneLayerId } from "../../../zones/zone-layer/zone-layer";
 import type { LightActions } from "../light-view";
-import { ColumnHeader, column } from "../list-column/list-column";
-import { LIGHT_ROW_LIST, LightRow } from "../light-row/light-row";
+import { NEW_ZONE } from "../light-layers/light-layers";
+import { AddRow, LightRow } from "../light-row/light-row";
 import type { ZoneResults } from "../zone-results/use-zone-results";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -44,32 +45,39 @@ function DeletedRow({ z, results }: { z: LightZone; results: ZoneResults }) {
   );
 }
 
-/** The list of the zones: rows with their lux ceiling, paged (US-QS-19). */
+/**
+ * The section of the zones (US-QS-19): their rows with the lux ceiling and, as its last row, the way to a new zone
+ * (SG-HEAD-05). Without a zone one line offers the four standard zones (US-LIC-05, SG-STATE-01).
+ */
 export function ZoneColumn(props: {
   data: LightData;
-  active: boolean;
-  size: number;
   actions: LightActions;
   results: ZoneResults;
 }) {
-  const { results } = props;
+  const { actions, results } = props;
   // A deleted zone keeps its place until its undo window ends, so the list never shows a gap or an empty state at once.
   const rows = placeHeld(props.data.zones, results.deleted, (z) => z.id);
   return (
-    <section aria-label={t("lists.zones")} className={column(props.active)}>
-      <Stack fill>
-        <ColumnHeader title={t("lists.zones")} kind="zones" />
-        {rows.length === 0 ? (
-          <ZoneEmpty actions={props.actions} />
-        ) : (
-          <ScrollEntries
-            items={rows}
-            pageSize={props.size}
-            label={t("lists.zones")}
-            listClassName={LIGHT_ROW_LIST}
-            getKey={(z) => z.id}
-            renderItem={(z) =>
-              results.deleted.some((h) => h.key === z.id) ? (
+    <GroupedList
+      free
+      label={t("lists.zonesCount", { count: props.data.zones.length })}
+      className="md:flex-1"
+    >
+      <Stack>
+        {rows.length === 0 && (
+          <EmptySection
+            text={t("lists.zonesNone.description")}
+            action={{
+              label: t("lists.zonesNone.action"),
+              onClick: () => void actions.defaults(),
+              needsNetwork: true,
+            }}
+          />
+        )}
+        <ul className={GROUP}>
+          {rows.map((z) => (
+            <li key={z.id} className={HAIRLINE}>
+              {results.deleted.some((h) => h.key === z.id) ? (
                 <DeletedRow z={z} results={results} />
               ) : (
                 <LightRow
@@ -77,25 +85,12 @@ export function ZoneColumn(props: {
                   meta={t("lists.upTo", { lux: lux(z.luxCeiling) })}
                   layer={zoneLayerId(z.id)}
                 />
-              )
-            }
-          />
-        )}
+              )}
+            </li>
+          ))}
+          <AddRow layer={NEW_ZONE} title={t("zone.createLabel")} />
+        </ul>
       </Stack>
-    </section>
-  );
-}
-
-function ZoneEmpty({ actions }: { actions: LightActions }) {
-  return (
-    <EmptyState
-      title={t("lists.zonesNone.title")}
-      description={t("lists.zonesNone.description")}
-      action={{
-        label: t("lists.zonesNone.action"),
-        onClick: () => void actions.defaults(),
-        needsNetwork: true,
-      }}
-    />
+    </GroupedList>
   );
 }

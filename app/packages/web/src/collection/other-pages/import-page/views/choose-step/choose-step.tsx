@@ -100,6 +100,7 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
             pending={flow.busy}
             disabled={!picked || flow.busy}
             aria-describedby="import-review-hint"
+            needsNetwork
             onClick={view.review}
           >
             {ui("chooseReview")}

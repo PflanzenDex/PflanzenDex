@@ -2,11 +2,13 @@ import { useId, useState } from "react";
 import type { SwapSide } from "@pflanzendex/core";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
+import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { ARCHIVE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import { namedSpecies, nameInText } from "@/shared/species-name/species-name";
+import { useBufferedInput, type OnBuffered } from "../../../../shared/data";
 import table from "../../../swap.de.json";
 import { PLANT_TYPE, swapTitle } from "../swap-text";
 
@@ -51,6 +53,38 @@ function ArchiveNote({ s }: { s: SwapSide }) {
 }
 
 /**
+ * The marker of the new plant. Typed, it asks before a way off the page drops it (SG-FORM-06, issue 3511). The field
+ * reports itself, so a card that shows none never clears what another form of the page reported.
+ */
+function MarkerField(props: {
+  value: string;
+  /** A receipt that waits for the network holds the marker: nothing asks for it then (US-QS-10). */
+  waits: boolean;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  useUnsavedInput(!props.waits && props.value.trim() !== "");
+  return (
+    <Stack dense>
+      <label htmlFor={`${id}-marker`} className="text-sm font-semibold">
+        {t("handover.markerLabel")}
+      </label>
+      <Input
+        id={`${id}-marker`}
+        value={props.value}
+        maxLength={40}
+        placeholder={t("handover.markerPlaceholder")}
+        aria-describedby={`${id}-marker-hint`}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      <span id={`${id}-marker-hint`} className="text-sm text-muted-foreground">
+        {t("handover.markerHint")}
+      </span>
+    </Stack>
+  );
+}
+
+/**
  * The handover of an accepted swap (US-SOZ-11): each side confirms once, it counts only when both did. The recipient names
  * a marker for the new specimen only when the species is in the collection already (DM-BES-03): the field shows once the
  * server asks for it (`markerNeeded`, issue 2005); a refusal is
@@ -63,11 +97,11 @@ export function HandoverBox(props: {
   busy: boolean;
   /** The server refused the handover for a missing marker: the recipient already holds the species (DM-BES-03, issue 2005). */
   markerNeeded: boolean;
-  onConfirm: (marker: string | null) => void;
+  onConfirm: (marker: string | null, onBuffered: OnBuffered) => void;
 }) {
   const { s } = props;
   const [marker, setMarker] = useState("");
-  const id = useId();
+  const sent = useBufferedInput(marker);
   if (s.status === "handed_over")
     return s.role === "giver" && s.type === PLANT_TYPE && s.specimenArchived ? (
       <ArchiveNote s={s} />
@@ -89,22 +123,7 @@ export function HandoverBox(props: {
       )}
       {recipient && props.markerNeeded && (
         // The field shows only for a recipient who holds the species already: the server says so by its refusal (P-03, issue 2005).
-        <Stack dense>
-          <label htmlFor={`${id}-marker`} className="text-sm font-semibold">
-            {t("handover.markerLabel")}
-          </label>
-          <Input
-            id={`${id}-marker`}
-            value={marker}
-            maxLength={40}
-            placeholder={t("handover.markerPlaceholder")}
-            aria-describedby={`${id}-marker-hint`}
-            onChange={(e) => setMarker(e.target.value)}
-          />
-          <span id={`${id}-marker-hint`} className="text-sm text-muted-foreground">
-            {t("handover.markerHint")}
-          </span>
-        </Stack>
+        <MarkerField value={marker} waits={sent.buffered} onChange={setMarker} />
       )}
       <div>
         <Button
@@ -112,7 +131,9 @@ export function HandoverBox(props: {
           size="touch"
           disabled={props.busy}
           aria-label={t(recipient ? "handover.aria.receipt" : "handover.aria.handover", { title })}
-          onClick={() => props.onConfirm(recipient && marker.trim() ? marker.trim() : null)}
+          onClick={() =>
+            props.onConfirm(recipient && marker.trim() ? marker.trim() : null, sent.onBuffered)
+          }
         >
           {t(recipient ? "handover.button.receipt" : "handover.button.handover")}
         </Button>

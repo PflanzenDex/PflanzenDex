@@ -49,19 +49,21 @@ export function correctionRoutes(pool: Pool): Hono<AuthEnv> {
   const read = (c: Context<AuthEnv>, r: Result<unknown>) =>
     r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
 
-  routes.post("/catalog/corrections", async (c) =>
-    write(c, deps, catalogCorrect(corrections), { input: await body(c), success: 201 }),
-  );
+  routes.post("/catalog/corrections", async (c) => {
+    const correct = catalogCorrect(corrections);
+    return write(c, deps, correct, { input: await body(c, correct), success: 201 });
+  });
   routes.get("/catalog/corrections/mine", async (c) =>
     read(c, await myCorrections(corrections, c.get("account").id)),
   );
   routes.get("/catalog/corrections", async (c) =>
     read(c, await catalogCorrections(corrections, review, c.get("account").id)),
   );
+  // A decision without a body names no field: its body is checked against an empty list (US-QS-32).
   const decide = <E, A>(action: string, operation: Operation<E, A>, withBody: boolean) =>
     routes.post(`/catalog/corrections/:id/${action}`, async (c) =>
       write(c, deps, operation, {
-        input: { ...(withBody ? await body(c) : {}), id: c.req.param("id") },
+        input: await body(c, withBody ? operation : [], { server: { id: c.req.param("id") } }),
         success: 200,
       }),
     );
@@ -81,15 +83,14 @@ export function correctionRoutes(pool: Pool): Hono<AuthEnv> {
       }),
     ),
   );
-  routes.post("/catalog/history/:speciesId/:field/revert", async (c) =>
-    write(c, deps, catalogFieldRevert(corrections, review), {
-      input: {
-        ...(await body(c)),
-        speciesId: c.req.param("speciesId"),
-        field: c.req.param("field"),
-      },
+  routes.post("/catalog/history/:speciesId/:field/revert", async (c) => {
+    const revert = catalogFieldRevert(corrections, review);
+    return write(c, deps, revert, {
+      input: await body(c, revert, {
+        server: { speciesId: c.req.param("speciesId"), field: c.req.param("field") },
+      }),
       success: 200,
-    }),
-  );
+    });
+  });
   return routes;
 }

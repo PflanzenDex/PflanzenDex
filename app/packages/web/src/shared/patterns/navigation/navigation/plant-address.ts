@@ -18,6 +18,8 @@ export const plantAddress = (id: string, search = ""): string =>
  */
 export const plantIdOfPath = (pathname: string): string | null =>
   idAfterBase(COLLECTION_PLANT_BASE, pathname);
+/** Water or fertilize several plants at once (US-BES-20); a sub-page of the Sammlung, shown only while "batch_actions" is on. */
+export const BATCH_PATH = `${PATHS.collection}/batch`;
 /** The plants of the Sammlung as their list shows them: the place the chevron of a plant's page leads to. */
 export const PLANTS_MODE_ADDRESS = `${PATHS.collection}?view=plants`;
 /** The management of locations and light zones, opened in the plants of the Sammlung. */

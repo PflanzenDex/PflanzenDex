@@ -31,7 +31,9 @@ export function repotSignRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> {
   routes.post("/specimens/:id/repot-signs", async (c) => {
     // The repeat guard first, before the body is read or checked (US-QS-03), as the other write routes do.
     if (!c.req.header("idempotency-key")) return keyMissing(c);
-    const { ticked, ...rest } = await body(c);
+    // `ticked` picks the operation and is not one of its fields; the rest are the operation's own
+    // (specimen.tick_repot_sign and untick_repot_sign: sign, timeZone), so the list names them all.
+    const { ticked, ...rest } = await body(c, ["ticked", "sign", "timeZone"]);
     if (typeof ticked !== "boolean") {
       const failure = appError("input.invalid", {
         details: [{ field: "ticked", code: "input.invalid" }],

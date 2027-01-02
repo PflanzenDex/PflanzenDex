@@ -15,6 +15,8 @@ vi.mock("@/shared/patterns/responsive/layer-sheet/layer-sheet", () => ({
 vi.mock("../../../shared/api/treatments-api", async (original) => ({
   ...(await original<typeof import("../../../shared/api/treatments-api")>()),
   loadTreatableSpecimens: () => new Promise(() => {}),
+  loadOpenTreatments: () => new Promise(() => {}),
+  loadDoneTreatments: () => new Promise(() => {}),
 }));
 
 const open = () =>
@@ -40,8 +42,13 @@ describe("US-QS-14 PlanLayer: the loading shape of the plan layer", () => {
     const { container } = open();
     // A row is a label like the `CheckRow` it stands for: the sheet ends before or after a label, never inside it.
     expect(container.querySelectorAll("ul[aria-hidden] > li > label")).toHaveLength(8);
-    // The boxes of the search and of the location filter count as controls too, so the edge falls where the real one falls.
-    expect(container.querySelectorAll("label > .h-11")).toHaveLength(2);
-    expect(container.querySelector(".h-13")).not.toBeNull();
+    // The boxes of the fields, of the search and of the location filter count as controls too, so the edge falls where the
+    // real one falls.
+    expect(container.querySelectorAll("label > .h-11")).toHaveLength(5);
+  });
+
+  it("US-QS-14 · US-BEH-01 has the shape of the one form: no bar of segments (Q-61)", () => {
+    const { container } = open();
+    expect(container.querySelector(".h-13")).toBeNull();
   });
 });

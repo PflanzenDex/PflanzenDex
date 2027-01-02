@@ -5,6 +5,7 @@ import {
   PATHS,
   CATALOG_ADDRESS,
   IMPORT_PATH,
+  BATCH_PATH,
   EXCHANGE_PATH,
   MANAGE_ADDRESS,
   SPECIES_MODE_ADDRESS,
@@ -35,6 +36,7 @@ export const FUNCTION_NAMES: Record<UnlockFunctionId, string> = {
   variegation: t("name.variegation"),
   pot_labels: t("name.potLabels"),
   csv_import: t("name.csvImport"),
+  batch_actions: t("name.batchActions"),
   repot_planner: t("name.repotPlanner"),
   treatments: t("name.treatments"),
   pokedex: t("name.pokedex"),
@@ -62,6 +64,7 @@ export const FUNCTION_EMPTY: Record<UnlockFunctionId, string> = {
   variegation: t("empty.variegation"),
   pot_labels: t("empty.potLabels"),
   csv_import: t("empty.csvImport"),
+  batch_actions: t("empty.batchActions"),
   repot_planner: t("empty.repotPlanner"),
   treatments: t("empty.treatments"),
   pokedex: t("empty.pokedex"),
@@ -88,6 +91,7 @@ const ADDRESSES: Record<UnlockFunctionId, string> = {
   variegation: PATHS.collection,
   pot_labels: PATHS.collection,
   csv_import: IMPORT_PATH,
+  batch_actions: BATCH_PATH,
   repot_planner: PATHS.collection,
   treatments: todayAddress("treatments"),
   pokedex: SPECIES_MODE_ADDRESS,
@@ -147,7 +151,7 @@ export const lockMark = (entry: UnlockEntry): LockMark =>
  * The functions that the app really holds back while the registry has them locked (US-ONB-05, FR-ONB-04, F-0099): each has a
  * lock page, a lock row or a lock mark in the bar. A function outside the list is only staged by the registry; it works, so
  * no page marks it as locked, lists it or offers "Jetzt freischalten" for it ("Wunschliste", "Vorschläge entdecken",
- * "Geräte", "KI-Zugang", "Pflegerhythmus", "Jubiläen", "Jahresrückblick", the functions that wait only for the first plant).
+ * "Geräte", "KI-Zugang", "Pflegerhythmus", "Jubiläen", the functions that wait only for the first plant).
  * One list for the bar, the lock pages, the rows, the tile and the overview, so no page contradicts another.
  */
 const HELD_BACK: ReadonlySet<string> = new Set(["friends", "swapping", "pot_labels"]);

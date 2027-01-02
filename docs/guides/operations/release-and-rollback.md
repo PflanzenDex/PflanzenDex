@@ -219,7 +219,7 @@ The folder is a one-off. Remove it in a later pull request once every host that 
 
 ## Data state of a release (US-DEV-06, FR-DEV-07)
 
-The release notes end with a section "Data state": the approved species of the catalog with the time of the reading, and the taxonomy tree with the time of its last build, its resolved species and its errors (species the build could not resolve). The values are in the production database, which the release workflow on GitHub cannot reach. So the reading is part of the release preparation (release checklist, step 8), and the release workflow only prints it.
+The release notes end with a section "Data state": the approved species of the catalog and its number of errors with the time of the reading, and the taxonomy tree with the time of its last build, its resolved species and its errors (species the build could not resolve). The values are in the production database, which the release workflow on GitHub cannot reach. So the reading is part of the release preparation (release checklist, step 8), and the release workflow only prints it.
 
 Read the database from a machine that reaches the host's daemon (as in "Filling the catalog"):
 
@@ -228,7 +228,13 @@ docker exec -i pflanzendex-db-1 sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 select json_build_object(
   'readAt', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
   'catalog', json_build_object(
-    'approvedSpecies', (select count(*) from species s join review_case v on v.object_kind = 'species' and v.object_id = s.id where v.status in ('curated', 'reviewed'))),
+    'approvedSpecies', (select count(*) from species s join review_case v on v.object_kind = 'species' and v.object_id = s.id where v.status in ('curated', 'reviewed')),
+    'fill', (select json_build_object(
+      'days', 30,
+      'jobs', count(*),
+      'failed', count(*) filter (where status = 'dead'))
+      from job where type in ('catalog.fill_from_sources', 'catalog.fill_attributes', 'pokedex.backfill_images')
+        and status in ('succeeded', 'dead') and finished_at >= now() - interval '30 days')),
   'tree', (select case when count(*) = 0 then null else json_build_object(
     'builtAt', to_char(max(built_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
     'species', count(*) filter (where status = 'resolved'),
@@ -242,7 +248,9 @@ SQL
 2. Commit it as `docs(dev): data state <date> (US-DEV-06)` on a branch from `dev` and merge it into `dev` through a pull request (as the news release, step 12). It must be in `dev` before the release pull request.
 3. `make release-dry-run BRANCH=dev` prints the section with the version and the notes (step 7).
 
-A reading that is missing, not valid JSON or not in this shape makes the section say "unknown" with the reason (`tools/release/data-state-notes.mjs`); the release is not stopped by it, and the step 8 answer in the pull request then says so. The reading date is printed, so an old reading shows as old. Open: the catalog's number of errors has no source yet, so it is not printed (US-DEV-06, FR-DEV-07).
+A reading that is missing, not valid JSON or not in this shape makes the section say "unknown" with the reason (`tools/release/data-state-notes.mjs`); the release is not stopped by it, and the step 8 answer in the pull request then says so. The reading date is printed, so an old reading shows as old.
+
+The catalog's number of errors is the number of fill jobs that failed after all their attempts (`dead` in the table `job`), out of the fill jobs that ended in the 30 days before the reading. The worker deletes older jobs, so the query cannot count further back. `jobs` is 0 when no fill ran, for example with `CATALOG_FILL` and `TAXON_IMAGES` off. A record without `catalog.fill` says "errors unknown" for this count alone.
 
 ## Hotfix path (E-13)
 

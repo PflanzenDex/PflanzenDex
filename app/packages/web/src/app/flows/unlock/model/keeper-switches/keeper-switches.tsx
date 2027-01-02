@@ -34,6 +34,7 @@ export function withKeeperSwitches(
     variegation: !off.has("variegation"),
     pot_labels: !off.has("pot_labels"),
     csv_import: !off.has("csv_import"),
+    batch_actions: !off.has("batch_actions"),
   };
 }
 

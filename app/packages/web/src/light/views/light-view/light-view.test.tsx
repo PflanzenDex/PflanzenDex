@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { renderToString as render } from "react-dom/server";
-import { cleanup, render as plainRender, screen } from "@testing-library/react";
+import { cleanup, render as plainRender, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OctagonAlert } from "lucide-react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { plain } from "@/shared/testing/plain-text";
+import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import { LightView, type LightActions } from "./light-view";
 import { DerivationForm } from "../../zones/derivation-view/derivation-view";
 import { LocationForm } from "../../zones/locations-view/locations-view";
@@ -14,6 +17,9 @@ import type { LightData } from "../../shared/light-api/light-api";
 import { ErrorMessage } from "../../shared/ui/message/message";
 import { derivationText } from "../../shared/texts";
 import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
+import { installResizeObserver } from "@/shared/testing/resize-observer-mock";
+
+installResizeObserver();
 
 // React separates adjacent text parts with comments in server rendering; for text checks we remove them.
 const renderToString = (e: Parameters<typeof render>[0]) => render(e).replaceAll("<!-- -->", "");
@@ -54,16 +60,26 @@ const html = (data: LightData) => {
   return markup;
 };
 
+let search = "";
+function Address() {
+  search = useLocation().search;
+  return null;
+}
+
 /** The text of the markup: the meta line of a row is split in parts (US-QS-15), so a text check reads it without the tags. */
 const textOf = (markup: string) =>
   plain(new DOMParser().parseFromString(markup, "text/html").body.textContent);
 
 describe("US-LIC-05 view locations and light zones", () => {
   it("empty account: says what to do (P-09), and offers the default", () => {
-    const h = html(empty);
-    expect(h).toContain("Noch keine Lichtzonen");
+    const h = textOf(html(empty));
+    expect(h).toContain(
+      "Übernimm die vier Standard-Lichtzonen oder lege eine eigene Lichtzone an.",
+    );
     expect(h).toContain("Standard-Lichtzonen übernehmen");
-    expect(h).toContain("Noch keine Standorte");
+    expect(h).toContain("Lichtzone anlegen");
+    expect(h).toContain("ordne ihm eine Lichtzone zu.");
+    expect(h).toContain("Standort anlegen");
   });
 
   it("US-QS-19 shows each zone as a compact row with its lux ceiling", () => {
@@ -118,18 +134,19 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(parts).toEqual(expect.arrayContaining(["Zone 2 ·", "außen"]));
   });
 
-  it("US-QS-15 the box of the two lists keeps the minimum of its lists, so it never collapses under them at 200 % text (issue 2691)", () => {
+  it("US-QS-15 no box around the two lists may shrink below its rows, so nothing collapses under them at 200 % text (issue 2691)", () => {
     const { container } = plainRender(
       <MemoryRouter>
         <LightView data={{ ...empty, zones: [zone] }} actions={actions} />
       </MemoryRouter>,
     );
-    // The lists stand in the panes of `PageSections`, and the box around them holds the minimum (issue 3121).
-    const box = container.querySelector("section")?.parentElement?.parentElement;
+    const boxes: string[] = [];
+    for (const section of container.querySelectorAll("section"))
+      for (let box = section.parentElement; box && box !== container; box = box.parentElement)
+        boxes.push(...box.className.split(" "));
     cleanup();
-    const classes = box?.className.split(" ") ?? [];
-    expect(classes).toContain("min-h-24");
-    expect(classes).not.toContain("min-h-0");
+    expect(boxes.length).toBeGreaterThan(0);
+    expect(boxes).not.toContain("min-h-0");
   });
 
   it("US-QS-32 · US-BES-08 a location without zone says so in its row and comes first, and there is no 'Hinweise' button (Q-110)", () => {
@@ -170,6 +187,116 @@ describe("US-LIC-05 view locations and light zones", () => {
     expect(renderToString(<LocationForm zones={[zone]} onSave={nothing} />)).toContain(
       "Keine Lichtzone",
     );
+  });
+});
+
+describe("US-QS-19 zones and locations are one page with two sections (Q-121, issue 2212)", () => {
+  const filled: LightData = {
+    zones: [zone],
+    locations: [{ id: "s1", name: "Balkon", lightZoneId: "z1", kind: "outdoor" }],
+  };
+  const page = (data: LightData = filled) =>
+    plainRender(
+      <MemoryRouter>
+        <Address />
+        <LayerHost>
+          <LightView data={data} actions={actions} />
+        </LayerHost>
+      </MemoryRouter>,
+    );
+  const section = (name: string) => screen.getByRole("region", { name });
+  const names = (name: string) =>
+    within(section(name))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  afterEach(() => {
+    cleanup();
+    setViewportWidth(1024);
+  });
+
+  it("US-QS-19 both sections are on the page of a phone, 'Lichtzonen (n)' first, each under its own heading", () => {
+    setViewportWidth(360);
+    page();
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Lichtzonen (1)", "Standorte (1)"]);
+    expect(names("Lichtzonen (1)")[0]).toContain("Zone 2");
+    expect(names("Standorte (1)")[0]).toContain("Balkon");
+  });
+
+  it("US-QS-19 · SG-HEAD-05 each section ends with the plain row that creates its kind; there is no view switch and no '+' button", () => {
+    setViewportWidth(360);
+    page();
+    for (const [name, title, layer] of [
+      ["Lichtzonen (1)", "Lichtzone anlegen", "new-zone"],
+      ["Standorte (1)", "Standort anlegen", "new-location"],
+    ] as const) {
+      const rows = within(section(name)).getAllByRole("button");
+      const last = rows[rows.length - 1];
+      expect(last?.textContent).toBe(title);
+      expect(last?.id).toBe(`${layer}-opener`);
+      expect(last?.getAttribute("aria-haspopup")).toBe("dialog");
+      expect(last?.className).not.toContain("bg-accent");
+    }
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /^(Neue Lichtzone|Neuer Standort|Lichtzone|Standort)$/,
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["Lichtzone anlegen", "Lichtzone", "new-zone"],
+    ["Standort anlegen", "Standort", "new-location"],
+  ])(
+    "US-QS-19 · US-QS-15 '%s' opens the sheet '%s' from the address and gets the focus back",
+    async (row, title, layer) => {
+      setViewportWidth(360);
+      page();
+      await userEvent.click(screen.getByRole("button", { name: row }));
+      const dialog = await screen.findByRole("dialog", { name: title });
+      expect(search).toBe(`?sheet=${layer}`);
+      await userEvent.click(within(dialog).getByRole("button", { name: "Abbrechen" }));
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: title })).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: row })),
+      );
+    },
+  );
+
+  it.each([
+    [767, false],
+    [768, true],
+  ])(
+    "US-QS-19 at %i px the sections stand side by side: %s (one under the other below 768 px)",
+    (width, side) => {
+      setViewportWidth(width);
+      page();
+      const box = section("Lichtzonen (1)").parentElement;
+      expect(box?.contains(section("Standorte (1)"))).toBe(true);
+      expect(box?.className.split(" ").includes("flex-col")).toBe(!side);
+    },
+  );
+
+  it("US-QS-34 a sideways swipe changes nothing: the page has no sections to switch between", () => {
+    setViewportWidth(360);
+    page();
+    swipeSideways(section("Lichtzonen (1)"));
+    expect(search).toBe("");
+    expect(section("Standorte (1)")).toBeTruthy();
+  });
+
+  it("US-QS-32 · SG-STATE-01 an empty section is one line with at most one tinted step, and its create row stays", () => {
+    setViewportWidth(360);
+    page(empty);
+    expect(names("Lichtzonen (0)")).toEqual([
+      "Standard-Lichtzonen übernehmen",
+      "Lichtzone anlegen",
+    ]);
+    expect(names("Standorte (0)")).toEqual(["Standort anlegen"]);
+    expect(document.querySelectorAll("button.bg-accent")).toHaveLength(1);
+    expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
   });
 });
 

@@ -24,16 +24,9 @@ const rowOf = (page: Page, name: string | RegExp): Locator =>
 const undoOf = (page: Page, name: string): Locator =>
   page.getByRole("button", { name: `Rückgängig: Standort „${name}“`, exact: true });
 
-/** Shows the list of locations (the screen opens it; the segment exists only when the lights are listed too). */
-async function showLocationList(page: Page): Promise<void> {
-  const segment = page.getByRole("button", { name: /^Standorte \(\d+\)$/ });
-  if (await segment.isVisible().catch(() => false)) await segment.click();
-}
-
-/** Makes an empty location through "Neuer Standort" (no light zone: the location exists without one). */
+/** Makes an empty location through the row "Standort anlegen" (no light zone: the location exists without one). */
 async function createLocation(page: Page, name: string): Promise<void> {
-  await showLocationList(page);
-  await page.getByRole("button", { name: "Neuer Standort" }).click();
+  await page.getByRole("button", { name: "Standort anlegen", exact: true }).click();
   const form = page.getByRole("form", { name: "Standort anlegen" });
   await form.getByLabel("Name").fill(name);
   await page.locator("button[data-form-bar]", { hasText: "Anlegen" }).click();
@@ -129,7 +122,6 @@ function checkRefusal(ctx: FlowContext, sheet: Said, refusal: Said): void {
 /** A location that plants stand at is refused: the sheet says how many (Q-139), and the count is the one the sheet showed. */
 async function refusalCycle(ctx: FlowContext): Promise<void> {
   const { page } = ctx;
-  await showLocationList(page);
   const remove = await openLayer(page, BAD);
   const note = page.getByText(/^Gilt für \d+\s+Pflanzen? in „Bad“\.$/).first();
   const sheetSaid = await countIn(note);

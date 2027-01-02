@@ -32,13 +32,12 @@ function tapNeighbour(control: Element, step: SwipeStep): void {
  * The content under a section switch (`SegmentedControl`), which a sideways swipe moves through: the finger's way to what a
  * tap on the next or previous segment does (US-QS-34, SG-TOUCH-07, WCAG 2.5.1). Opt-in: only a switch between sections of a
  * page gets it, never a filter, a grouping, an order or a form value. It adds no box. The swipe counts on the whole page
- * below the switch, the free space under short or empty content included (`useAreaSwipe`). With `off` there is no swipe:
- * for a width from which the page hides its switch and shows the sections side by side.
+ * below the switch, the free space under short or empty content included (`useAreaSwipe`).
  */
-export function SectionSwipe({ children, off = false }: { children: ReactNode; off?: boolean }) {
+export function SectionSwipe({ children }: { children: ReactNode }) {
   const content = useRef<HTMLDivElement>(null);
   useAreaSwipe(content, {
-    active: (own) => !off && switchBefore(own) !== null,
+    active: (own) => switchBefore(own) !== null,
     accepts: (event, own) => {
       const control = switchBefore(own);
       // Only below the switch.

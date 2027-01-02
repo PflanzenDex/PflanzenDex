@@ -8,7 +8,8 @@ import {
   type HandOver,
 } from "@/app/destinations/collection-area/hand-over-routes/hand-over-routes";
 import { useSession, type State } from "../account";
-import { ImportPage, PotLabelPage, PrintLabelsPage, labelFormatProps } from "@/collection";
+import { PotLabelPage } from "@/collection";
+import { collectionSubRoutes } from "@/app/destinations/collection-area/collection-sub-routes/collection-sub-routes";
 import { AchievementNewsBanner } from "@/app/destinations/area-parts/lazy-news-banner/lazy-news-banner";
 import { anniversaryTile } from "@/app/destinations/area-parts/lazy-anniversaries/lazy-anniversaries";
 import { LockedPage, LockedTile } from "./flows/unlock/locked-rows";
@@ -40,8 +41,6 @@ import {
 import { topicRoutes } from "@/app/destinations/area-parts/simple-routes/topic-routes/topic-routes";
 import { legacyRoutes } from "@/app/legacy-routes/legacy-routes";
 import {
-  IMPORT_PATH,
-  LABELS_PATH,
   PATHS,
   type LinkTarget,
   type View,
@@ -49,28 +48,6 @@ import {
 import { destinationHeading } from "../shared/patterns/navigation/nav-item";
 type Token = () => Promise<string | undefined>;
 type SignedIn = Extract<State, { kind: "signedIn" }>["account"];
-/**
- * The sub-pages of the Sammlung that a keeper switch turns off (US-BES-17, US-BES-18): each page sends its address to the
- * collection while its switch is off (P-12), or shows the lock page of the function when it is locked.
- */
-function collectionSubRoutes(api: string, token: Token, locks: ReturnType<typeof useLockPages>) {
-  return (
-    <>
-      <Route
-        path={LABELS_PATH}
-        element={
-          locks.page("pot_labels") ?? (
-            <PrintLabelsPage api={api} token={token} {...labelFormatProps()} />
-          )
-        }
-      />
-      <Route
-        path={IMPORT_PATH}
-        element={locks.page("csv_import") ?? <ImportPage api={api} token={token} />}
-      />
-    </>
-  );
-}
 
 /**
  * "Heute" with the introduction around its sections (US-QS-16): the app wires the shell into the area, and while

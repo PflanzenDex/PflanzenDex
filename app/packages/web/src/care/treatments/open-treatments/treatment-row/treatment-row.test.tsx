@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactElement } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import type { TreatmentListRow } from "@pflanzendex/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { plain } from "@/shared/testing/plain-text";
@@ -12,6 +14,9 @@ import {
 } from "@/shared/patterns/elements/swipe-row/swipe-row.test-helpers";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 import { Row } from "./treatment-row";
+
+/** A row is a link to the page of its treatment (US-BEH-01), so it renders inside a router. */
+const render = (element: ReactElement) => renderBare(element, { wrapper: MemoryRouter });
 
 // jsdom has no layout and the global setup answers "reduce motion" with yes: the swipe tests set both themselves.
 beforeEach(() => {
@@ -242,5 +247,54 @@ describe("US-QS-15 SG-TYPE-05 the line 'reason · agent' of a treatment row brea
     const line = metaOf({ ...row, agent: null });
     expect(partsOf(line).map((p) => plain(p.textContent))).toEqual(["Wollläuse ·", "kein Mittel"]);
     expect(plain(line.textContent)).toBe("Wollläuse · kein Mittel");
+  });
+});
+
+describe("US-BEH-01 · SG-NAV-04 the text of an open treatment row leads to its page", () => {
+  const Address = () => <output>{useLocation().pathname}</output>;
+  const inRoutes = (element: ReactElement) =>
+    renderBare(
+      <MemoryRouter>
+        <Routes>
+          <Route path="*" element={element} />
+        </Routes>
+        <Address />
+      </MemoryRouter>,
+    );
+  const removedHeld = {
+    result: "Gelöscht",
+    subject: "Wollläuse bei Birkenfeige",
+    busy: false,
+    removed: true,
+    onUndo: vi.fn(),
+  };
+
+  it("US-BEH-01 a tap on the name opens the address of the treatment and ticks nothing off", async () => {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    inRoutes(<Row row={row} running={false} onDone={onDone} />);
+    await user.click(screen.getByRole("heading", { name: "Birkenfeige" }));
+    expect(screen.getByRole("status").textContent).toBe("/today/treatments/t1");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("US-BEH-01 a swipe over the text completes and does not follow the link", () => {
+    const onDone = vi.fn();
+    inRoutes(<Row row={row} running={false} onDone={onDone} />);
+    const heading = screen.getByRole("heading", { name: "Birkenfeige" });
+    finger.swipe(heading, 60, 220);
+    fireEvent.click(heading);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe("/");
+  });
+
+  it("US-BEH-01 a deleted row says 'Gelöscht' with its undo, without check mark and without link", () => {
+    const { container } = render(
+      <Row row={row} running={false} onDone={vi.fn()} held={removedHeld} />,
+    );
+    expect(screen.getByText("Gelöscht")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(container.querySelector("[data-swipe-row] svg.lucide-check")).toBeNull();
   });
 });

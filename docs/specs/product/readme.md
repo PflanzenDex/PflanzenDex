@@ -65,7 +65,7 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | Epic                             | Stories | ✅     | 🟨      | ⬜     | Requirements ✅ · 🟨 · ⬜ | Tried in the prototype | New     |
 | -------------------------------- | ------- | ------ | ------- | ------ | ------------------------- | ---------------------- | ------- |
 | ACC Accounts                     | 7       | 2      | 4       | 1      | 2 · 0 · 4                 | 0                      | 7       |
-| BES Collection                   | 19      | 2      | 17      | 0      | 5 · 9 · 14                | 8                      | 11      |
+| BES Collection                   | 20      | 3      | 17      | 0      | 5 · 9 · 14                | 8                      | 12      |
 | LIC Light and locations          | 6       | 6      | 0       | 0      | 2 · 5 · 0                 | 4                      | 2       |
 | PHA Care phases                  | 4       | 3      | 1       | 0      | 1 · 0 · 5                 | 4                      | 0       |
 | WAC Growth/photos                | 8       | 2      | 6       | 0      | 5 · 0 · 1                 | 6                      | 2       |
@@ -80,14 +80,14 @@ The table is generated from the spec files: `node app/tools/dev/agent/spec-statu
 | MIG Migration (dropped)          | 0       | 0      | 0       | 0      | 0 · 0 · 0                 | 0                      | 0       |
 | ENT Discover                     | 13      | 2      | 9       | 2      | 0 · 0 · 9                 | 0                      | 13      |
 | QG Quality gates                 | 10      | 3      | 7       | 0      | 15 · 10 · 2               | 0                      | 10      |
-| DEV Development process          | 13      | 4      | 9       | 0      | 1 · 3 · 6                 | 0                      | 13      |
+| DEV Development process          | 13      | 4      | 9       | 0      | 2 · 2 · 6                 | 0                      | 13      |
 | ACH Achievements                 | 8       | 5      | 3       | 0      | 0 · 0 · 0                 | 0                      | 8       |
 | TAU Swipe matching               | 7       | 5      | 2       | 0      | 2 · 5 · 3                 | 0                      | 7       |
 | ONB Introduction and unlocking   | 9       | 5      | 4       | 0      | 1 · 0 · 10                | 0                      | 9       |
 | VAR Variegated cultivars         | 8       | 2      | 3       | 3      | 0 · 5 · 4                 | 0                      | 8       |
 | SUB Substrate                    | 10      | 0      | 1       | 9      | 0 · 4 · 5                 | 0                      | 10      |
 | DEAL Shop offers and sale alerts | 6       | 0      | 0       | 6      | 0 · 0 · 10                | 0                      | 6       |
-| **Total**                        | **236** | **55** | **152** | **29** |                           | **50**                 | **186** |
+| **Total**                        | **237** | **56** | **152** | **29** |                           | **50**                 | **187** |
 
 <!-- spec-status:end -->
 

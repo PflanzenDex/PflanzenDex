@@ -10,6 +10,7 @@
   "purpose.variegation": "Halte bei panaschierten Sorten fest, wie sich die Blätter verändern.",
   "purpose.potLabels": "Drucke QR-Etiketten für deine Töpfe: ein Scan öffnet die Pflanze mit Gießen und Messen.",
   "purpose.csvImport": "Importiere Pflanzen aus einer CSV-Datei. Eine Vorschau zeigt jede Zeile, bevor etwas gespeichert wird.",
+  "purpose.batchActions": "Trage Gießen oder Düngen für mehrere Pflanzen in einem Schritt ein, etwa für einen Standort.",
   "purpose.repotPlanner": "Zeigt, wann eine Pflanze umgetopft werden sollte, und welche Töpfe du frei hast. Ein Hinweis ist ein Rat, keine Aufgabe.",
   "purpose.treatments": "Plane Behandlungen und hake sie ab, wenn sie erledigt sind.",
   "purpose.pokedex": "Zeigt, welche Arten du schon hast, und was dir noch fehlt.",

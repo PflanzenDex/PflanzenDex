@@ -4,7 +4,7 @@ import type { ACCOUNT_TOPICS } from "@/shared/patterns/navigation/navigation/acc
 import { useRequest } from "../../../shared/data";
 import type { AccountProfile } from "../../api/account-api";
 import { SETTINGS_LAYER } from "../../index";
-import { useHasKeyboard } from "@/shared/platform/device/keyboard/use-has-keyboard";
+import { useShowsShortcuts } from "@/shared/platform/device/keyboard/use-shows-shortcuts";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import {
   lightValue,
@@ -55,11 +55,11 @@ function useStyleValue(api: string, token: Token): ReactNode {
 export type SettingsLayer = { id: string; title: string; value: ReactNode; body: ReactNode };
 export type SettingsTopicName = (typeof ACCOUNT_TOPICS.settings)[number];
 
-/** The layer "Bedienung": the shortcuts only where there is a keyboard (Q16, SG-SYS-05), the motion everywhere. */
-function ControlBody(props: { saver: ProfileSaver; keyboard: boolean }) {
+/** The layer "Bedienung": the shortcuts everywhere but on touch devices (SG-SYS-05), the motion everywhere. */
+function ControlBody(props: { saver: ProfileSaver; shortcuts: boolean }) {
   return (
     <Stack>
-      {props.keyboard ? <ShortcutsGroup saver={props.saver} /> : null}
+      {props.shortcuts ? <ShortcutsGroup saver={props.saver} /> : null}
       <MotionGroup saver={props.saver} />
     </Stack>
   );
@@ -69,13 +69,13 @@ function ControlBody(props: { saver: ProfileSaver; keyboard: boolean }) {
 export function useSettingsRows(api: string, token: Token, profile: AccountProfile) {
   const saver = useProfileSaver(api, token, profile);
   const style = useStyleValue(api, token);
-  const keyboard = useHasKeyboard();
+  const shortcuts = useShowsShortcuts();
   const p = saver.saved;
   const values: Record<SettingsTopicName, ReactNode> = {
     notifications: notificationsValue,
     privacy: privacyValue(p),
     style,
-    control: controlValue(p, keyboard),
+    control: controlValue(p, shortcuts),
   };
   const layers: Record<"wishlist" | "light", SettingsLayer> = {
     wishlist: {
@@ -102,7 +102,7 @@ export function SettingsTopic(props: {
   topic: SettingsTopicName;
 }) {
   const saver = useProfileSaver(props.api, props.token, props.profile);
-  const keyboard = useHasKeyboard();
+  const shortcuts = useShowsShortcuts();
   switch (props.topic) {
     case "notifications":
       return <NotificationsGroup saver={saver} />;
@@ -111,6 +111,6 @@ export function SettingsTopic(props: {
     case "style":
       return <KeeperStyleSection api={props.api} token={props.token} />;
     case "control":
-      return <ControlBody saver={saver} keyboard={keyboard} />;
+      return <ControlBody saver={saver} shortcuts={shortcuts} />;
   }
 }

@@ -62,13 +62,16 @@ export function draftRoutes(
     );
     return r.ok ? imageBody(c, r.value, "no-store") : imageFailure(c, r.error);
   });
+  // The validator reads one body field: `content`, the keeper's changed content (`ai.adopt_draft`, US-KI-09).
   routes.post("/ai/drafts/:id/adopt", async (c) =>
     write(c, writes, aiAdoptDraft(deps, clock), {
-      input: { ...(await body(c)), id: c.req.param("id") },
+      input: await body(c, ["content"], { server: { id: c.req.param("id") } }),
     }),
   );
   routes.post("/ai/drafts/:id/discard", async (c) =>
-    write(c, writes, aiDiscardDraft(deps, clock), { input: { id: c.req.param("id") } }),
+    write(c, writes, aiDiscardDraft(deps, clock), {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

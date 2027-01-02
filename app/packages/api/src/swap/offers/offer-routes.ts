@@ -39,10 +39,12 @@ export function offerRoutes(pool: Pool, opt: { clock?: () => Date } = {}): Hono<
     ),
   );
   routes.post("/offers", async (c) =>
-    write(c, idem, create, { input: await body(c), success: 201 }),
+    write(c, idem, create, { input: await body(c, create), success: 201 }),
   );
   routes.post("/offers/:id/withdraw", async (c) =>
-    write(c, idem, withdraw, { input: { offerId: c.req.param("id") } }),
+    write(c, idem, withdraw, {
+      input: await body(c, [], { server: { offerId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

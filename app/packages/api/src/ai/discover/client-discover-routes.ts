@@ -13,7 +13,7 @@ import {
   type StreamRequest,
 } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
-import { errorBody, keyMissing, reply, statusFor, streamQuery } from "../../kernel";
+import { body, errorBody, keyMissing, reply, statusFor, streamQuery } from "../../kernel";
 import { textLimit } from "../guard/message-size";
 import {
   aiCall,
@@ -21,6 +21,9 @@ import {
   type AiEnv,
   type ClientGuardOptions,
 } from "../guard/client-auth";
+
+/** The decision's fields: `species`, `decision` and `timeZone` (core `discoverDecideSchema`, US-ENT-04, US-ENT-12). */
+const DECISION_FIELDS = ["species", "decision", "timeZone"] as const;
 
 const bad = (field: string) =>
   errorBody(appError("input.invalid", { details: [{ field, code: "input.invalid" }] }));
@@ -71,7 +74,8 @@ export function clientDiscoverRoutes(
     async (c) => {
       const key = c.req.header("idempotency-key");
       if (!key) return keyMissing(c);
-      const input: unknown = await c.req.json().catch(() => null);
+      // The fields of the swipe decision (core discoverDecideSchema, which the validator reads); others are refused (US-QS-32).
+      const input = await body(c, DECISION_FIELDS);
       const r = await aiDiscoverDecide(stores, {
         ...aiCall(c, clock()),
         input,

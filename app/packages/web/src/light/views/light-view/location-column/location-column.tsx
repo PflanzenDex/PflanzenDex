@@ -1,6 +1,7 @@
-import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
+import { useRef } from "react";
+import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
+import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
+import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld } from "@/shared/feedback/undo-row/use-undo";
 import type { LightData, LightLocation } from "../../../shared/light-api/light-api";
@@ -8,12 +9,12 @@ import { ErrorMessage } from "../../../shared/ui/message/message";
 import { kindText, zoneName } from "../../../shared/texts";
 import { locationLayerId } from "../../../zones/location-layer/location-layer";
 import { NEW_LOCATION } from "../light-layers/light-layers";
-import { ColumnHeader, column } from "../list-column/list-column";
-import { LIGHT_ROW_LIST, LightRow } from "../light-row/light-row";
+import { AddRow, LightRow } from "../light-row/light-row";
 import type { LocationResults } from "../location-results/use-location-results";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../../light.de.json";
+import { useLocationArrival } from "./use-location-arrival";
 
 const t = texts(table);
 
@@ -68,44 +69,35 @@ function LocationItem({
   );
 }
 
-/** The list of the locations: rows with their zone and kind, paged (US-QS-19). */
-export function LocationColumn(props: {
-  data: LightData;
-  active: boolean;
-  size: number;
-  results: LocationResults;
-}) {
+/**
+ * The section of the locations (US-QS-19): their rows with zone and kind and, as its last row, the way to a new location
+ * (SG-HEAD-05). Without a location one line says what one is for; the create row is its step (SG-STATE-01). The address
+ * `list=locations` opens the page here (`useLocationArrival`).
+ */
+export function LocationColumn(props: { data: LightData; results: LocationResults }) {
   const { data, results } = props;
+  const section = useRef<HTMLElement>(null);
+  useLocationArrival(section);
   // A deleted location keeps its place until its undo window ends, so the list never shows a gap or an empty state at once.
   const rows = placeHeld(data.locations, results.deleted, (s) => s.id);
   return (
-    <section aria-label={t("lists.locations")} className={column(props.active)}>
-      <Stack fill>
-        <ColumnHeader title={t("lists.locations")} kind="locations" />
-        {rows.length === 0 ? (
-          <LocationEmpty />
-        ) : (
-          <ScrollEntries
-            items={rows}
-            pageSize={props.size}
-            label={t("lists.locations")}
-            listClassName={LIGHT_ROW_LIST}
-            getKey={(s) => s.id}
-            renderItem={(s) => <LocationItem s={s} data={data} results={results} />}
-          />
-        )}
+    <GroupedList
+      free
+      ref={section}
+      label={t("lists.locationsCount", { count: data.locations.length })}
+      className="md:flex-1"
+    >
+      <Stack>
+        {rows.length === 0 && <EmptySection text={t("lists.locationsNone.description")} />}
+        <ul className={GROUP}>
+          {rows.map((s) => (
+            <li key={s.id} className={HAIRLINE}>
+              <LocationItem s={s} data={data} results={results} />
+            </li>
+          ))}
+          <AddRow layer={NEW_LOCATION} title={t("location.createLabel")} />
+        </ul>
       </Stack>
-    </section>
-  );
-}
-
-function LocationEmpty() {
-  const { openLayer } = useLayer(NEW_LOCATION);
-  return (
-    <EmptyState
-      title={t("lists.locationsNone.title")}
-      description={t("lists.locationsNone.description")}
-      action={{ label: t("lists.locationsNone.action"), onClick: () => openLayer() }}
-    />
+    </GroupedList>
   );
 }

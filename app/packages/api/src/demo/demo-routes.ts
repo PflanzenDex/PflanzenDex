@@ -1,4 +1,4 @@
-import { rateLimited, errorBody, statusFor } from "../kernel";
+import { body, rateLimited, errorBody, statusFor } from "../kernel";
 import { Hono } from "hono";
 import type { DemoReset } from "./demo-reset";
 import type { DemoTokens } from "./demo-tokens";
@@ -49,8 +49,11 @@ export function demoRoutes(demo: DemoOptions): Hono {
   const gate = sessionGate({ ...SESSION_LIMIT, ...demo.sessionLimit });
   routes.get("/demo", (c) => c.json({ enabled: true }));
   routes.post("/demo/session", async (c) => {
+    // The rate gate runs first, as on the sign-in routes; then the route takes no fields: an unknown one is refused
+    // before the reset runs (US-QS-32).
     const wait = gate();
     if (wait !== undefined) return rateLimited(c, wait);
+    await body(c, []);
     const ready = await demo.reset.ready();
     if (!ready.ok) return c.json(errorBody(ready.error), statusFor(ready.error));
     const session = await demo.tokens.issue();
