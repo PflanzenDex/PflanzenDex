@@ -6,8 +6,8 @@
 # It does not touch README.md: the statistics block changes with every merge into dev, so regenerating it per PR made
 # parallel PRs conflict (owner decision 2026-10-05). The block is regenerated once per release PR (skill release-checklist)
 # or by hand with `make repo-stats`.
-# Refuses, and changes nothing, on main/dev, a detached HEAD, a rebase/merge/cherry-pick/revert in progress or uncommitted
-# changes: what is pushed must be what was reviewed locally. Without PR=<n>, the open PR of the current branch is found over REST.
+# Refuses, and changes nothing, in the main checkout (issue 1764: a pull request lives in its own worktree), on main/dev, a
+# detached HEAD, a rebase/merge/cherry-pick/revert in progress or uncommitted changes: what is pushed must be what was reviewed locally. Without PR=<n>, the open PR of the current branch is found over REST.
 # A failed preflight pushes nothing and marks nothing. A failure after the push (no head on GitHub within PR_READY_HEAD_WAIT
 # seconds, a gh error, the GraphQL rate limit) leaves the branch pushed and the PR a draft, and says so. Running `make pr`
 # again is safe: the push and the mark can be repeated.
@@ -24,6 +24,21 @@ cd "$root"
 refuse() { echo "pr-ready: $1; nothing was changed" >&2; exit 1; }
 
 branch="$(git symbolic-ref --short -q HEAD || true)"
+
+# The main checkout (git dir = common dir) is never the place of a pull request (issue 1764). With PR=<n> the refusal reads the
+# branch of the PR and names its worktree; an unreadable PR only costs that hint.
+if [ "$(git rev-parse --path-format=absolute --git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ]; then
+  ref="$branch"
+  if [ -n "$pr" ]; then ref="$(gh api "repos/{owner}/{repo}/pulls/$pr" 2>/dev/null | jq -r '.head.ref // ""' 2>/dev/null || true)"; fi
+  place="$(git worktree list --porcelain | REF="refs/heads/$ref" awk '
+    /^worktree / { dir = substr($0, 10) }
+    /^branch / && substr($0, 8) == ENVIRON["REF"] { print dir }')"
+  if [ -n "$place" ] && [ "$place" != "$(git rev-parse --path-format=absolute --show-toplevel)" ]; then
+    refuse "this is the main checkout; run it from the worktree of the pull request: $place"
+  fi
+  refuse "this is the main checkout; run it from the worktree of the pull request (make worktree BRANCH=<branch>)"
+fi
+
 case "$branch" in
   "") refuse "detached HEAD" ;;
   main | dev) refuse "branch $branch takes no direct commits (E-13)" ;;
