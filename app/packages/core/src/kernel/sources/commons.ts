@@ -10,9 +10,13 @@ const FILE_PAGE = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:([^/?#@\s]+)$/
 const UPLOAD =
   /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\/([^/?#@\s]+)$/;
 
+// Wikipedia and Commons append a tracking query (`?utm_source=…`) to the address of an original (issue 3550). It names no
+// file, so an upload address is read and stored without it.
+const withoutQuery = (address: string): string => address.replace(/\?[^?#@\s]*$/, "");
+
 /** The Commons file title of an address, `File:Name with spaces.jpg`; `null` for anything that is not a Commons file. */
 export function commonsTitle(address: string): string | null {
-  const name = (FILE_PAGE.exec(address) ?? UPLOAD.exec(address))?.[1];
+  const name = (FILE_PAGE.exec(address) ?? UPLOAD.exec(withoutQuery(address)))?.[1];
   if (!name) return null;
   try {
     return `File:${decodeURIComponent(name).replaceAll("_", " ")}`;
@@ -36,7 +40,7 @@ export const commonsRequest = (title: string): SourceRequest => ({
 
 /** What the Commons API says about one file, as plain text; the license is the short name as Commons writes it. */
 export interface CommonsInfo {
-  /** Where the original is downloaded from (always on `upload.wikimedia.org`). */
+  /** Where the original is downloaded from (always on `upload.wikimedia.org`), without the query Commons appends. */
   readonly downloadUrl: string;
   /** The file page on Commons, the page that names author and license. */
   readonly filePageUrl: string;
@@ -95,7 +99,7 @@ export function commonsInfo(data: unknown): CommonsInfo | null {
   if (typeof descriptionurl !== "string" || descriptionurl === "") return null;
   const meta = info?.extmetadata ?? {};
   return {
-    downloadUrl: url,
+    downloadUrl: withoutQuery(url),
     filePageUrl: descriptionurl,
     license: text(meta, "LicenseShortName"),
     author: stripTags(text(meta, "Artist")),
