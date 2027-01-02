@@ -31,6 +31,6 @@ export function addSensorRoutes(
     ),
   );
   routes.post("/equipment/:id/sensor-target", async (c) =>
-    write(c, deps, assign, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, assign, { input: await body(c, assign, { server: { id: c.req.param("id") } }) }),
   );
 }

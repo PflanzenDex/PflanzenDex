@@ -37,12 +37,10 @@ function bindEntryMerge(
     const r = await catalogMergePreview({ reviews, species }, c.get("account").id, input);
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
-  routes.post("/review/merge-entries", async (c) =>
-    write(c, deps, catalogMergeEntries(reviews, species, entries), {
-      input: await body(c),
-      success: 200,
-    }),
-  );
+  routes.post("/review/merge-entries", async (c) => {
+    const merge = catalogMergeEntries(reviews, species, entries);
+    return write(c, deps, merge, { input: await body(c, merge), success: 200 });
+  });
 }
 
 /**
@@ -74,23 +72,26 @@ export function reviewRoutes(
     const r = await catalogDecided(review, c.get("account").id);
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });
-  routes.post("/review/:id/decide", async (c) =>
-    write(c, deps, catalogReview(review, species), {
-      input: { ...(await body(c)), id: c.req.param("id") },
+  routes.post("/review/:id/decide", async (c) => {
+    const decide = catalogReview(review, species);
+    return write(c, deps, decide, {
+      input: await body(c, decide, { server: { id: c.req.param("id") } }),
       success: 200,
-    }),
-  );
-  routes.post("/review/:id/merge", async (c) =>
-    write(c, deps, catalogMerge(review, species), {
-      input: { ...(await body(c)), proposalId: c.req.param("id") },
+    });
+  });
+  routes.post("/review/:id/merge", async (c) => {
+    const merge = catalogMerge(review, species);
+    return write(c, deps, merge, {
+      input: await body(c, merge, { server: { proposalId: c.req.param("id") } }),
       success: 200,
-    }),
-  );
-  routes.post("/review/:id/take-back", async (c) =>
-    write(c, deps, catalogTakeBack(review), {
-      input: { ...(await body(c)), id: c.req.param("id") },
+    });
+  });
+  routes.post("/review/:id/take-back", async (c) => {
+    const takeBack = catalogTakeBack(review);
+    return write(c, deps, takeBack, {
+      input: await body(c, takeBack, { server: { id: c.req.param("id") } }),
       success: 200,
-    }),
-  );
+    });
+  });
   return routes;
 }

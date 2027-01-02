@@ -7,7 +7,7 @@ import {
 import { AccessPostgres, DeletionQueuePostgres, IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { errorBody, statusFor, write, type AuthEnv } from "../../kernel";
+import { body, errorBody, statusFor, write, type AuthEnv } from "../../kernel";
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
@@ -50,7 +50,7 @@ export function operatorDeletionRoutes(
     return r.ok ? c.json(view(r.value)) : c.json(errorBody(r.error), statusFor(r.error));
   });
   routes.post("/operator/deletion-log/:id/identity-removed", async (c) =>
-    write(c, deps, mark, { input: { entryId: c.req.param("id") } }),
+    write(c, deps, mark, { input: await body(c, [], { server: { entryId: c.req.param("id") } }) }),
   );
   return routes;
 }

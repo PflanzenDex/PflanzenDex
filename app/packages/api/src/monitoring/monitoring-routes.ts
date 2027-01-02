@@ -39,7 +39,9 @@ export function monitoringRoutes(
   routes.get("/reminders/settings", async (c) =>
     c.json(await reminders.settings(c.get("account").id)),
   );
-  routes.put("/reminders/settings", async (c) => write(c, writes, save, { input: await body(c) }));
+  routes.put("/reminders/settings", async (c) =>
+    write(c, writes, save, { input: await body(c, save) }),
+  );
   // Endpoints only: the keys stay on the server (US-MON-08).
   routes.get("/reminders/subscriptions", async (c) =>
     c.json({
@@ -48,11 +50,15 @@ export function monitoringRoutes(
       })),
     }),
   );
+  // The push subscription: its endpoint and the two keys of the browser (the operation's validator names them).
   routes.post("/reminders/subscriptions", async (c) =>
-    write(c, writes, subscribe, { input: await body(c), success: 201 }),
+    write(c, writes, subscribe, {
+      input: await body(c, ["endpoint", "p256dh", "auth"]),
+      success: 201,
+    }),
   );
   routes.delete("/reminders/subscriptions", async (c) =>
-    write(c, writes, unsubscribe, { input: await body(c) }),
+    write(c, writes, unsubscribe, { input: await body(c, unsubscribe) }),
   );
   // The fertilizing log (US-MON-09): `POST /fertilizing` and `GET /specimens/:id/fertilizing`.
   routes.route("/", fertilizingRoutes(pool, clock));

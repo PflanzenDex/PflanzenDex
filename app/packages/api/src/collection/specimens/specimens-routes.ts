@@ -138,23 +138,27 @@ export function specimenRoutes(pool: Pool, opt: SpecimenOptions = {}): Hono<Auth
     return c.json({ ...e, notes: own?.notes ?? null });
   });
   routes.post("/specimens", async (c) =>
-    write(c, deps, create, { input: await body(c), success: 201 }),
+    write(c, deps, create, { input: await body(c, create), success: 201 }),
   );
   // US-BES-04: a cutting becomes a plant; only the status changes (P-03, with `Idempotency-Key`).
   // The answer is the plant as before (`id`, `status`, `repottedAt`) and the pot it sits in now (`pot`, null if none).
   routes.post("/specimens/:id/repot", async (c) =>
     write(c, deps, repot, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, repot, { server: { specimenId: c.req.param("id") } }),
       wrapper: (v) => ({ ...v.specimen, pot: v.pot }),
     }),
   );
   // US-BES-11: correct the catch date; only `caught_at` changes, same rules as on creation (P-03, `Idempotency-Key`).
   routes.post("/specimens/:id/catch-date", async (c) =>
-    write(c, deps, correct, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+    write(c, deps, correct, {
+      input: await body(c, correct, { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   // US-BES-18: set or clear the private notes (P-03, `Idempotency-Key`); an empty text clears them.
   routes.post("/specimens/:id/notes", async (c) =>
-    write(c, deps, setNotes, { input: { ...(await body(c)), specimenId: c.req.param("id") } }),
+    write(c, deps, setNotes, {
+      input: await body(c, setNotes, { server: { specimenId: c.req.param("id") } }),
+    }),
   );
   return routes;
 }

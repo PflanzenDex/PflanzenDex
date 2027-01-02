@@ -116,7 +116,7 @@ export function importRoutes(pool: Pool, opt: ImportOptions = {}): Hono<AuthEnv>
       },
     }),
     async (c) => {
-      const input = preview.schema(await body(c));
+      const input = preview.schema(await body(c, preview));
       if (!input.ok) return c.json(errorBody(input.error), statusFor(input.error));
       const r = await preview.run({ userId: c.get("account").id }, input.value);
       return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
@@ -134,7 +134,7 @@ export function importRoutes(pool: Pool, opt: ImportOptions = {}): Hono<AuthEnv>
         return c.json(errorBody(failure), statusFor(failure));
       },
     }),
-    async (c) => write(c, deps, confirm, { input: await body(c) }),
+    async (c) => write(c, deps, confirm, { input: await body(c, confirm) }),
   );
 
   return routes;

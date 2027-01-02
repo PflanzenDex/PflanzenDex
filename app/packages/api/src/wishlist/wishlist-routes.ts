@@ -77,7 +77,7 @@ export function wishRoutes(
   );
   routes.post("/wishes", async (c) =>
     write(c, deps, create, {
-      input: await body(c),
+      input: await body(c, create),
       success: 201,
       wrapper: (wish: WishRow) => ({ wish }),
     }),
@@ -89,19 +89,27 @@ export function wishRoutes(
     c.json(await wishDiscarded({ wishes }, c.get("account").id)),
   );
   routes.post("/wishes/:id/rename", async (c) =>
-    write(c, deps, rename, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, rename, {
+      input: await body(c, rename, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/remove-duplicate", async (c) =>
-    write(c, deps, removeDuplicate, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, removeDuplicate, {
+      input: await body(c, [], { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.get("/wishes/visible-to-friends", async (c) =>
     c.json(await wishVisibleList({ visibility }, c.get("account").id)),
   );
   routes.post("/wishes/:id/visibility", async (c) =>
-    write(c, deps, setVisible, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, setVisible, {
+      input: await body(c, setVisible, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/zone", async (c) =>
-    write(c, deps, setZone, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, setZone, {
+      input: await body(c, setZone, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   addOutcomeRoutes(routes, wishes, deps);
   if (image) addImageRoutes(routes, wishes, deps, image);
@@ -124,15 +132,17 @@ function addOutcomeRoutes(
   const reopen = wishReopen({ wishes });
   const link = wishLinkSpecimen({ wishes });
   routes.post("/wishes/:id/buy", async (c) =>
-    write(c, deps, buy, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, buy, { input: await body(c, [], { server: { wishId: c.req.param("id") } }) }),
   );
   routes.post("/wishes/:id/discard", async (c) =>
-    write(c, deps, discard, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, discard, {
+      input: await body(c, [], { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/reopen", async (c) =>
-    write(c, deps, reopen, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, reopen, { input: await body(c, [], { server: { wishId: c.req.param("id") } }) }),
   );
   routes.post("/wishes/:id/specimen", async (c) =>
-    write(c, deps, link, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, link, { input: await body(c, link, { server: { wishId: c.req.param("id") } }) }),
   );
 }

@@ -1,5 +1,7 @@
 import {
   AI_SCOPES,
+  CLIENT_WRITES,
+  type ClientWrite,
   aiStatus,
   aiDrafts,
   aiLog,
@@ -35,8 +37,26 @@ import { clientWriteRoutes } from "./drafts/client-write-routes";
 import { clientAuthentication, type AiEnv } from "./guard/client-auth";
 import type { AiAccessOptions } from "./ai-routes";
 import { mcpRoutes } from "./mcp/mcp-routes";
+import { MCP_TOOLS } from "./mcp/tools";
 
 export const WELL_KNOWN = "/.well-known/oauth-protected-resource";
+
+/**
+ * The argument names of each write tool, as its input schema declares them (US-QS-32). The REST write routes of the AI
+ * client refuse any other body field by name, the same rule the JSON-RPC tool call applies (`checkArguments`).
+ */
+function writeFieldsOf(): Readonly<Record<ClientWrite, readonly string[]>> {
+  const fields = {} as Record<ClientWrite, readonly string[]>;
+  for (const write of CLIENT_WRITES) {
+    const tool = MCP_TOOLS.find((t) => t.name === write);
+    if (!tool) throw new Error(`No MCP tool for the write ${write}`);
+    const schema = tool.inputSchema as { properties: Readonly<Record<string, unknown>> };
+    fields[write] = Object.keys(schema.properties);
+  }
+  return fields;
+}
+
+const WRITE_FIELDS = writeFieldsOf();
 
 /**
  * The address of the protected resource metadata next to the interface: `https://host/api/mcp` names
@@ -134,7 +154,7 @@ export function clientRoutes(pool: Pool, opt: AiAccessOptions, stores: ClientSto
   client.route("/", clientDiscoverRoutes(guard, { discover, drafts, log }, clock));
   client.route("/", clientReadRoutes(guard, readStores(stores, clock), clock));
   const idempotency = new IdempotencyPostgres(pool, { runningSeconds: WRITE_RUNS_SECONDS });
-  client.route("/", clientWriteRoutes(guard, { ...stores, idempotency }, clock));
+  client.route("/", clientWriteRoutes(guard, { ...stores, idempotency }, clock, WRITE_FIELDS));
   client.route("/", clientTaskRoutes(guard, { tasks, log }, opt.resource, clock));
   client.route("/", clientRulesRoutes(guard, { log }, stores.sources !== undefined, clock));
   // The MCP endpoint (E-04): JSON-RPC tools over the routes above, with the caller's token and the same guards.

@@ -9,8 +9,9 @@ import {
   type TaskStore,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { body, errorBody, keyMissing, statusFor } from "../../kernel";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
+import { textLimit } from "../guard/message-size";
 
 /**
  * Task routes of the AI client (AI token, US-KI-08): `GET /mcp/tasks` lists the open tasks (read right),
@@ -43,17 +44,25 @@ export function clientTaskRoutes(
     ["claim", aiClaimTask],
     ["decline", aiDeclineClientTask],
   ] as const)
-    client.post(`/mcp/tasks/:id/${path}`, clientAuthentication(guard, "drafts"), async (c) => {
-      if (!c.req.header("idempotency-key")) return keyMissing(c);
-      const { connection, rights } = c.get("ai");
-      const r = await op(stores, {
-        userId: c.get("account").id,
-        connectionId: connection.id,
-        rights,
-        id: c.req.param("id"),
-        now: clock(),
-      });
-      return r.ok ? c.json(view(r.value)) : c.json(errorBody(r.error), statusFor(r.error));
-    });
+    // The limit of a client message runs behind the sign-in guard, before the body is read (US-KI-14, NFR-12).
+    client.post(
+      `/mcp/tasks/:id/${path}`,
+      clientAuthentication(guard, "drafts"),
+      textLimit,
+      async (c) => {
+        if (!c.req.header("idempotency-key")) return keyMissing(c);
+        // The route takes no fields: an unknown one is refused before the write (US-QS-32).
+        await body(c, []);
+        const { connection, rights } = c.get("ai");
+        const r = await op(stores, {
+          userId: c.get("account").id,
+          connectionId: connection.id,
+          rights,
+          id: c.req.param("id"),
+          now: clock(),
+        });
+        return r.ok ? c.json(view(r.value)) : c.json(errorBody(r.error), statusFor(r.error));
+      },
+    );
   return client;
 }

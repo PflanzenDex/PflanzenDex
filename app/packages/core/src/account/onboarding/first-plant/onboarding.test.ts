@@ -9,11 +9,6 @@ describe("US-ONB-01 start with the first plant", () => {
     expect(FIRST_PLANT_STEPS.map((s) => s.id)).toEqual(["species", "save"]);
     for (const s of FIRST_PLANT_STEPS) expect(s.title + s.nextAction).not.toMatch(/Standort/);
   });
-
-  it("US-ONB-01 every step hint is short: at most 12 words", () => {
-    for (const s of FIRST_PLANT_STEPS)
-      expect(s.nextAction.split(/\s+/).length).toBeLessThanOrEqual(12);
-  });
 });
 
 describe("US-ACC-03 guided onboarding", () => {

@@ -240,12 +240,34 @@ describe("US-WAC-08 deletion and restore through the API", () => {
       timeZone: "Europe/Berlin",
     });
     expect(sameId.status).toBe(201);
+    // B names its own specimen in the snapshot: the body and the path agree (a different one is refused, see below).
     const foreign = await call(subB, "POST", `/specimens/${eB}/measurements/restore`, {
       ...snapshot,
+      specimenId: eB,
       timeZone: "Europe/Berlin",
     });
     expect(foreign).toMatchObject({ status: 409, body: { error: { code: "measurement.exists" } } });
     expect(await listed(subB, eB)).toEqual([]);
+  });
+
+  it("US-WAC-08 a restore whose snapshot names another specimen than its path is refused by name, nothing is written", async () => {
+    const e = await newSpecimen(subA, label("Andere"));
+    const eP = await newSpecimen(subA, label("Pfad"));
+    const id = (await measure(subA, e, { value: 10 })).body["id"] as string;
+    const snapshot = (await call(subA, "DELETE", rowPath(e, id))).body;
+    const r = await call(subA, "POST", `/specimens/${eP}/measurements/restore`, {
+      ...snapshot,
+      timeZone: "Europe/Berlin",
+    });
+    expect(r).toMatchObject({
+      status: 400,
+      body: {
+        error: { code: "input.invalid", details: [{ field: "specimenId", code: "input.invalid" }] },
+      },
+    });
+    expect(JSON.stringify(r.body)).not.toContain(e);
+    expect(await listed(subA, e)).toEqual([]);
+    expect(await listed(subA, eP)).toEqual([]);
   });
 
   it("US-WAC-08 a restore on a specimen of another account: 404 specimen.not_found", async () => {
@@ -301,6 +323,7 @@ describe("US-WAC-08 deletion and restore through the API", () => {
     const snapshot = (await call(subA, "DELETE", rowPath(e, id))).body;
     const foreign = await call(subB, "POST", `/specimens/${eB}/measurements/restore`, {
       ...snapshot,
+      specimenId: eB,
       timeZone: "Europe/Berlin",
     });
     expect(foreign).toMatchObject({

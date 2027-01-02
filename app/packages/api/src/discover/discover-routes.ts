@@ -71,10 +71,10 @@ export function discoverRoutes(
     );
   });
   routes.post("/discover/decisions", async (c) =>
-    write(c, writes, decide, { input: await body(c) }),
+    write(c, writes, decide, { input: await body(c, decide) }),
   );
   routes.post("/discover/decisions/undo", async (c) =>
-    write(c, writes, undo, { input: await body(c) }),
+    write(c, writes, undo, { input: await body(c, undo) }),
   );
   return routes;
 }

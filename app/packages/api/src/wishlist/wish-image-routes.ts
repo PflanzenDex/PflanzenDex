@@ -13,6 +13,7 @@ import { IdempotencyPostgres, WishesPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import { randomUUID } from "node:crypto";
 import {
+  body,
   imageBody,
   imageFailure,
   rateLimited,
@@ -50,6 +51,8 @@ export function addImageRoutes(
   // The weight is held only while the picture is fetched, decoded and stored (NFR-12, issue 3459): an unknown wish or a
   // Commons refusal reserves nothing. A refused weight answers 429 with Retry-After, as the other gates do.
   routes.post("/wishes/:id/image", async (c) => {
+    // The picture comes from the wish's own link, so the body names nothing; a field is refused before any weight is held.
+    const input = await body(c, [], { server: { wishId: c.req.param("id") } });
     const hold = pictureHold(image.download, gate, {
       account: c.get("account").id,
       signal: c.req.raw.signal,
@@ -63,7 +66,7 @@ export function addImageRoutes(
         storage: imageStorage(image.media),
         newName: randomUUID,
       });
-      const answer = await write(c, deps, store, { input: { wishId: c.req.param("id") } });
+      const answer = await write(c, deps, store, { input });
       const retryAfter = hold.refusedAfter();
       return retryAfter === undefined ? answer : rateLimited(c, retryAfter);
     } finally {

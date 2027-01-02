@@ -46,10 +46,17 @@ function addPhotoRoutes(
 }
 
 /**
+ * The body fields of the variegation operations that validate in code (no JSON Schema): the plant and the event come
+ * from the path, and an id in the body is refused by name (US-QS-32).
+ */
+const RECORD_FIELDS = ["timeZone", "date", "type", "note"] as const;
+const CORRECT_FIELDS = ["timeZone", "date", "type", "removePhoto", "confirmed", "note"] as const;
+
+/**
  * The variegation events of a plant (US-VAR-07): the history, logging, correcting and removing. Writes go only through
  * the variegation operations (P-03, `Idempotency-Key`); correcting and removing need `confirmed: true`. The path names
- * the target; ids in the body are not read. While the keeper switch is off the history stays readable (P-12, P-10) and
- * writes answer `onboarding.keeper_off`. A foreign or unknown plant answers 404 (P-04).
+ * the target; an id in the body is refused by name (US-QS-32). While the keeper switch is off the history stays readable
+ * (P-12, P-10) and writes answer `onboarding.keeper_off`. A foreign or unknown plant answers 404 (P-04).
  */
 export function variegationRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const ops = variegationOperations(pool, opt.clock ?? (() => new Date()));
@@ -60,24 +67,21 @@ export function variegationRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthE
     path: "/specimens/:id/variegation-events",
     view: (userId, specimenId) => variegationView(ops.ports, userId, specimenId),
     record: ops.record,
+    fields: RECORD_FIELDS,
     deps,
   });
   routes.put("/specimens/:id/variegation-events/:eventId", async (c) =>
     write(c, deps, ops.correct, {
-      input: {
-        ...(await body(c)),
-        specimenId: c.req.param("id"),
-        eventId: c.req.param("eventId"),
-      },
+      input: await body(c, CORRECT_FIELDS, {
+        server: { specimenId: c.req.param("id"), eventId: c.req.param("eventId") },
+      }),
     }),
   );
   routes.delete("/specimens/:id/variegation-events/:eventId", async (c) =>
     write(c, deps, ops.remove, {
-      input: {
-        ...(await body(c)),
-        specimenId: c.req.param("id"),
-        eventId: c.req.param("eventId"),
-      },
+      input: await body(c, ops.remove, {
+        server: { specimenId: c.req.param("id"), eventId: c.req.param("eventId") },
+      }),
     }),
   );
   addPhotoRoutes(routes, ops, deps, opt.media);

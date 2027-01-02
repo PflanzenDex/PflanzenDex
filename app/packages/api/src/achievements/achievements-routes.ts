@@ -74,14 +74,14 @@ export function achievementsRoutes(
     return growth ? c.json(growth) : c.json(errorBody(appError("specimen.not_found")), 404);
   });
   routes.post("/achievements/seen", async (c) =>
-    write(c, w.writeDeps, w.markSeen, { input: await body(c) }),
+    write(c, w.writeDeps, w.markSeen, { input: await body(c, w.markSeen) }),
   );
   pauseRoutes(routes, w);
   routes.get("/achievements/settings", async (c) =>
     c.json(await readAchievementSettings(w.settings, c.get("account").id)),
   );
   routes.put("/achievements/settings/calm-mode", async (c) =>
-    write(c, w.writeDeps, w.setCalmMode, { input: await body(c) }),
+    write(c, w.writeDeps, w.setCalmMode, { input: await body(c, w.setCalmMode) }),
   );
   return routes;
 }
@@ -89,9 +89,11 @@ export function achievementsRoutes(
 /** The explicit pauses of the care rhythm (US-ACH-04), written through validating operations (P-03). */
 function pauseRoutes(routes: Hono<AuthEnv>, w: ReturnType<typeof achievementsWiring>) {
   routes.post("/achievements/rhythm/pauses", async (c) =>
-    write(c, w.writeDeps, w.addPause, { input: await body(c), success: 201 }),
+    write(c, w.writeDeps, w.addPause, { input: await body(c, w.addPause), success: 201 }),
   );
   routes.delete("/achievements/rhythm/pauses/:id", async (c) =>
-    write(c, w.writeDeps, w.removePause, { input: { id: c.req.param("id") } }),
+    write(c, w.writeDeps, w.removePause, {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
   );
 }

@@ -3,7 +3,7 @@ import { generateKeyPair, SignJWT } from "jose";
 import type { Pool } from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTokenVerifier } from "../../account";
-import { failureAnswer } from "../../app-bindings";
+import { failureAnswer } from "../../failure-answer";
 import { clientAuthentication, type ClientGuardOptions } from "./client-auth";
 
 // Issue 3343: an AI client's request whose sign-in keys cannot be loaded is answered 503 `account.token_check_unavailable`,

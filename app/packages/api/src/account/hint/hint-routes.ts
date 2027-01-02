@@ -58,7 +58,8 @@ export function hintRoutes(
   });
   routes.put("/onboarding/hints/:occasion", async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
-    const input = await body(c);
+    // The two fields of the hint write; the occasion is the path's (US-ONB-07).
+    const input = await body(c, ["state", "timeZone"]);
     if (!isTimeZone(input["timeZone"])) return badZone(c);
     const state = input["state"];
     if (state !== "shown" && state !== "dismissed") {
