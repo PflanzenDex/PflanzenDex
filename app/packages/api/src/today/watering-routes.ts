@@ -17,8 +17,9 @@ function refuseZone(c: Context<AuthEnv>) {
  * the plants that are due today (derived on every request, nothing stored, P-01); `GET /watering/plan?timeZone=` lists the
  * plants of the page "Gießen", due now or within the next 7 days, with their name, species and photo (WL-2, WL-3); `POST /watering`
  * logs "watered" for one or several specimens (P-03, `Idempotency-Key`); `POST /watering/batch` does the same for several
- * and saves the others when one is refused (US-BES-20); `GET /specimens/:id/watering` says when one plant was watered
- * last, for its page (issue 3124, covered by the guard of `/specimens`). The guard is applied by the app.
+ * and saves the others when one is refused (US-BES-20), and answers `onboarding.keeper_off` while the switch
+ * `batch_actions` is off; `GET /specimens/:id/watering` says when one plant was watered last, for its page (issue 3124,
+ * covered by the guard of `/specimens`). The guard is applied by the app.
  */
 export function wateringRoutes(
   pool: Pool,

@@ -72,6 +72,7 @@ export { wateringOf } from "./watering/watering-of";
 export type { WateringReadDependencies, WateringView } from "./watering/watering-of";
 export { monitoringUnwater } from "./watering/unwater";
 // The same event for several plants at once, each one saved on its own (US-BES-20).
+export { BATCH_KEEPER_SWITCH } from "./watering/batch-switch";
 export { monitoringWaterBatch } from "./watering/water-batch";
 export { monitoringFertilizeBatch } from "./fertilizing/fertilize-batch";
 export type { FertilizedBatchDependencies } from "./fertilizing/fertilize-batch";

@@ -27,18 +27,21 @@ const specimens = {
 let idempotency: InMemoryIdempotencyStore;
 let fertilizing: InMemoryFertilizing;
 let counter = 0;
+/** Whether Anna switched the batch actions off. */
+let off = false;
+const keeperOff = async () => off;
 
 const run = <I, O>(op: Operation<I, O>, input: unknown, userId: string | null = "anna") =>
   execute(op, { idempotency }, { context: { userId }, input, idempotencyKey: `k${++counter}` });
 const fertilize = (specimenIds: string[], extra: object = {}) =>
-  run(monitoringFertilizeBatch({ specimens, fertilizing, clock }), {
+  run(monitoringFertilizeBatch({ specimens, fertilizing, clock, keeperOff }), {
     specimenIds,
     timeZone: "Europe/Berlin",
     ...extra,
   });
 const unfertilize = (specimenIds: string[], extra: object = {}, userId = "anna") =>
   run(
-    monitoringUnfertilize({ specimens, fertilizing, clock }),
+    monitoringUnfertilize({ specimens, fertilizing, clock, keeperOff }),
     { specimenIds, timeZone: "Europe/Berlin", ...extra },
     userId,
   );
@@ -52,6 +55,7 @@ beforeEach(() => {
   idempotency = new InMemoryIdempotencyStore();
   fertilizing = new InMemoryFertilizing();
   counter = 0;
+  off = false;
 });
 
 describe("US-BES-20 'Gedüngt' for several plants (monitoring.fertilize_batch)", () => {
@@ -137,8 +141,17 @@ describe("US-BES-20 undo of 'Gedüngt' (monitoring.unfertilize)", () => {
     expect(fertilizing.entries.size).toBe(1);
   });
 
+  it("US-BES-20 P-12 with the switch off neither the batch nor its undo writes", async () => {
+    fertilizing.entries.add(`anna|${SHELF[0]}|2026-10-11`);
+    off = true;
+    const refused = { ok: false, error: { code: "onboarding.keeper_off" } };
+    expect(await fertilize(SHELF)).toMatchObject(refused);
+    expect(await unfertilize([FIRST])).toMatchObject(refused);
+    expect([...fertilizing.entries]).toEqual([`anna|${SHELF[0]}|2026-10-11`]);
+  });
+
   it("US-BES-20 needs a signed-in account", async () => {
-    const op = monitoringUnfertilize({ specimens, fertilizing, clock });
+    const op = monitoringUnfertilize({ specimens, fertilizing, clock, keeperOff });
     const input = { specimenIds: [SHELF[0]], timeZone: "Europe/Berlin" };
     expect((await run(op, input, null)).ok).toBe(false);
   });

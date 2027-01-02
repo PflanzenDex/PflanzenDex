@@ -56,6 +56,38 @@ function refusedOf(sent: Sent, answer: BatchWriteResult): RefusedPlant[] {
   }));
 }
 
+/** What the page keeps of an answer besides the held result: it goes with the next write or when it is dismissed. */
+interface Outcome {
+  readonly refused: readonly RefusedPlant[];
+  /** Nothing at all was saved. */
+  readonly noneSaved: boolean;
+  /** How many had an entry already, when the short line has no room for it. */
+  readonly already: string | null;
+}
+
+const NO_OUTCOME: Outcome = { refused: [], noneSaved: false, already: null };
+
+/**
+ * The visible line ("12 gegossen.") and the rest of the outcome. The line holds two parts at most, so it keeps within the
+ * height of the undo button and nothing below moves (SG-FEED-05).
+ */
+function noteOf(sent: Sent, answer: BatchWriteResult): { note: string; outcome: Outcome } {
+  const created = answer.createdSpecimenIds.length;
+  const existing = answer.specimens.length - created;
+  const refused = refusedOf(sent, answer);
+  const full = refused.length > 0 && created > 0 && existing > 0;
+  const saved = full ? answer.specimens.length : created;
+  const note = [
+    saved > 0 ? ui(`note.${sent.event}`, { count: saved }) : null,
+    existing > 0 && !full ? plural.counted("note.already", existing) : null,
+    refused.length > 0 ? ui("note.refused", { count: refused.length }) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" ");
+  const already = full ? plural.counted("already", existing) : null;
+  return { note, outcome: { refused, noneSaved: answer.specimens.length === 0, already } };
+}
+
 function useReadAgain() {
   const monitoring = useInvalidate(MONITORING_KEY);
   const collection = useInvalidate(COLLECTION_KEY);
@@ -103,24 +135,25 @@ export function useBatchWrite(
   const again = useReadAgain();
   const undo = useUndo<Made>();
   const back = useBatchUndo(api, token, undo);
-  const [refused, setRefused] = useState<readonly RefusedPlant[]>([]);
+  const [outcome, setOutcome] = useState(NO_OUTCOME);
   const answer = useRef<{ sent: Sent; value: BatchWriteResult } | null>(null);
   const write = useWriteAction(token, again, (_message, kind) => {
     const done = answer.current;
     if (kind === "error" || done === null) return;
     const { sent, value } = done;
-    const result = resultText(sent.event, value);
+    const said = resultText(sent.event, value);
     const ids = value.createdSpecimenIds;
     const item = { event: sent.event, date: value.date, ids };
-    if (result !== "")
-      undo.hold([{ key: HELD, group: HELD, item, index: 0, undoable: ids.length > 0 }], result);
-    setRefused(refusedOf(sent, value));
+    const next = noteOf(sent, value);
+    const entry = { key: HELD, group: HELD, item, index: 0, undoable: ids.length > 0 };
+    if (said !== "") undo.hold([entry], next.note, said);
+    setOutcome(next.outcome);
     keep(value.refused.map((r) => r.specimenId));
   });
   const save = (sent: Sent) => {
     const specimenIds = sent.plants.map((p) => p.id);
     answer.current = null;
-    setRefused([]);
+    setOutcome(NO_OUTCOME);
     undo.release(HELD);
     void write.run(
       async (tok, options) => {
@@ -140,8 +173,8 @@ export function useBatchWrite(
     save,
     held: undo.held[0],
     takeBack: back.take,
-    refused,
-    dismissRefused: () => setRefused([]),
+    ...outcome,
+    dismissRefused: () => setOutcome(NO_OUTCOME),
     running: write.running || back.running,
     error: write.error ?? back.error,
   };

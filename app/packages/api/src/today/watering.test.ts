@@ -601,6 +601,28 @@ describe("US-BES-20 Gegossen for several plants (POST /watering/batch)", () => {
     });
   });
 
+  it("US-BES-20 P-12 with the batch switch off the batch write is refused, the single one and its undo are not", async () => {
+    at("2027-07-05");
+    const toggle = (enabled: boolean) =>
+      call(subA, "PUT", "/onboarding/switches/batch_actions", {
+        enabled,
+        timeZone: "Europe/Berlin",
+      });
+    await toggle(false);
+    expect(await batch(subA, shelf)).toMatchObject({
+      status: 409,
+      body: { error: { code: "onboarding.keeper_off" } },
+    });
+    expect((await call(subA, "GET", `/specimens/${shelf[0]}/watering`)).body).not.toEqual({
+      lastWateredOn: "2027-07-05",
+    });
+    const single = { specimenIds: [shelf[0]], timeZone: "Europe/Berlin" };
+    expect((await call(subA, "POST", "/watering", single)).status).toBe(200);
+    expect((await call(subA, "POST", "/watering/unwater", single)).status).toBe(200);
+    await toggle(true);
+    expect((await batch(subA, [shelf[0]])).status).toBe(200);
+  });
+
   it("US-BES-20 more than 100 plants are refused with 400 and nothing is written", async () => {
     const many = [...shelf, ...Array.from({ length: 99 }, () => randomUUID())];
     expect(await batch(subA, many)).toMatchObject({

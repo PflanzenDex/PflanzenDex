@@ -13,9 +13,10 @@ import {
 } from "../../kernel";
 import type { BatchWriteResult } from "../types";
 import type { FertilizingStore } from "./types";
+import { batchSwitchedOff, type BatchSwitchDependencies } from "../watering/batch-switch";
 import { MAX_WATERED } from "../watering/watering";
 
-export interface FertilizedBatchDependencies {
+export interface FertilizedBatchDependencies extends BatchSwitchDependencies {
   readonly specimens: Pick<SpecimenStore, "list">;
   readonly fertilizing: Pick<FertilizingStore, "record">;
   /** The clock comes from outside so that "today" is testable (NFR-08). */
@@ -33,12 +34,14 @@ const schema = shape({
  * `timeZone` (NFR-08), or on `date` for a write that waited on a device, never after today and at most 90 days back
  * (US-MON-09, US-QS-30). A foreign or unknown plant (`specimen.not_found`, the same for both, P-04) and an archived one
  * (`specimen.archived`) are listed in `refused`; every other plant gets its own entry. A repeat writes nothing new.
+ * With the keeper switch off nothing is written (`onboarding.keeper_off`).
  */
 export const monitoringFertilizeBatch = (deps: FertilizedBatchDependencies) =>
   defineOperation({
     name: "monitoring.fertilize_batch",
     schema,
     run: async ({ userId }, input) => {
+      if (await deps.keeperOff(userId)) return batchSwitchedOff();
       const day = recentWriteDay(deps.clock(), input);
       if (!day.ok) return day;
       const date = day.value;

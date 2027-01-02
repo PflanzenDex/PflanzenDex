@@ -231,6 +231,21 @@ describe("US-BES-20 Gedüngt for several plants (POST /fertilizing/batch and /fe
     expect(await lastOn(subA, shelf[0])).toBe("2027-03-02");
   });
 
+  it("US-BES-20 P-12 with the batch switch off batch and undo are refused, single fertilizing works", async () => {
+    at("2027-03-05");
+    const toggle = (enabled: boolean) =>
+      call(subA, "PUT", "/onboarding/switches/batch_actions", { enabled, ...zone });
+    await batch(subA, [shelf[1]]);
+    await toggle(false);
+    const off = { status: 409, body: { error: { code: "onboarding.keeper_off" } } };
+    expect(await batch(subA, shelf)).toMatchObject(off);
+    expect(await undo(subA, [shelf[1]])).toMatchObject(off);
+    expect(await lastOn(subA, shelf[1])).toBe("2027-03-05");
+    expect((await fertilize(subA, shelf[0])).status).toBe(200);
+    await toggle(true);
+    expect((await undo(subA, shelf)).body).toMatchObject({ removed: 2 });
+  });
+
   it("US-BES-20 an undo of any other day than today or yesterday is refused with 400", async () => {
     at("2027-03-10");
     expect(await undo(subA, shelf, { date: "2027-03-02" })).toMatchObject({

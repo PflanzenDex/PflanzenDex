@@ -215,7 +215,7 @@ describe("US-BES-20 choose the plants", () => {
     show();
     await ready();
     await user.click(screen.getByRole("checkbox", { name: "Alle auswählen" }));
-    expect(screen.getByText("Höchstens 100 Pflanzen auf einmal. Wähle weniger aus.")).toBeTruthy();
+    expect(screen.getByText("Höchstens 100 auf einmal.")).toBeTruthy();
     expect(save().disabled).toBe(true);
     await user.click(save());
     expect(writes).toHaveLength(0);
@@ -230,7 +230,10 @@ describe("US-BES-20 log the same event for all of them", () => {
     await ready();
     await user.selectOptions(select(), "location:Regal 2");
     await user.click(save());
-    expect(await screen.findByText("12 Pflanzen als gegossen eingetragen.")).toBeTruthy();
+    expect(await screen.findByText("12 gegossen.")).toBeTruthy();
+    // The line is the button's description and stands before the list, in the place of the hint (SG-FEED-05).
+    expect(save().getAttribute("aria-describedby")).toBe("batch-save-hint");
+    expect(document.getElementById("batch-save-hint")?.textContent).toBe("12 gegossen.");
     expect(writes).toHaveLength(1);
     expect(writes[0]?.path).toBe("/watering/batch");
     expect(writes[0]?.body.specimenIds).toEqual(SHELF.map((c) => c.id));
@@ -245,7 +248,7 @@ describe("US-BES-20 log the same event for all of them", () => {
     await user.click(screen.getByRole("button", { name: "Gedüngt" }));
     await user.selectOptions(select(), "location:Fensterbank");
     await user.click(save());
-    expect(await screen.findByText("2 Pflanzen als gedüngt eingetragen.")).toBeTruthy();
+    expect(await screen.findByText("2 gedüngt.")).toBeTruthy();
     expect(writes[0]?.path).toBe("/fertilizing/batch");
   });
 
@@ -256,12 +259,38 @@ describe("US-BES-20 log the same event for all of them", () => {
     await ready();
     await user.selectOptions(select(), "location:Regal 2");
     await user.click(save());
-    expect(await screen.findByText("11 Pflanzen als gegossen eingetragen.")).toBeTruthy();
+    expect(await screen.findByText("11 gegossen. 1 nicht, siehe unten.")).toBeTruthy();
     const notice = screen.getByText("1 Pflanze wurde nicht eingetragen").closest("[role]");
     expect(notice?.textContent).toContain("Aloe p3");
     expect(notice?.textContent).toContain("archiviert");
+    // The refusals stand below the list, so no row moves when they come or go (SG-FEED-05).
+    const list = screen.getByRole("grid", { name: "Pflanzen" });
+    expect(list.compareDocumentPosition(notice as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(ticked()).toHaveLength(1);
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: row("p3") }).checked).toBe(true);
+  });
+
+  it("US-BES-20 with new, logged and refused plants the alert says how many were logged already", async () => {
+    server({ had: ["q2"], refused: [{ specimenId: "q1", code: "specimen.archived" }] });
+    const user = userEvent.setup();
+    show();
+    await ready();
+    await user.click(screen.getByRole("checkbox", { name: "Alle auswählen" }));
+    await user.click(save());
+    expect(await screen.findByText("13 gegossen. 1 nicht, siehe unten.")).toBeTruthy();
+    expect(screen.getByText("1 Pflanze hatte heute schon einen Eintrag.")).toBeTruthy();
+  });
+
+  it("US-BES-20 nothing saved is said by the button, with the reasons below (P-10)", async () => {
+    server({ refused: [{ specimenId: "q1", code: "specimen.archived" }] });
+    const user = userEvent.setup();
+    show();
+    await ready();
+    await user.click(screen.getByRole("checkbox", { name: row("q1") }));
+    await user.click(save());
+    expect(await screen.findByText("Nichts eingetragen, siehe unten.")).toBeTruthy();
+    expect(screen.getByText("1 Pflanze wurde nicht eingetragen")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
   });
 
   it("US-BES-20 a failed write is said and the choice stays", async () => {
@@ -284,11 +313,7 @@ describe("US-BES-20 take it back", () => {
     await ready();
     await user.selectOptions(select(), "location:Fensterbank");
     await user.click(save());
-    expect(
-      await screen.findByText(
-        /1 Pflanze als gegossen eingetragen\. 1 Pflanze hatte heute schon einen Eintrag\./,
-      ),
-    ).toBeTruthy();
+    expect(await screen.findByText("1 gegossen. 1 war schon eingetragen.")).toBeTruthy();
     await user.click(await undo());
     await waitFor(() => expect(writes).toHaveLength(2));
     expect(writes[1]).toMatchObject({
@@ -321,8 +346,22 @@ describe("US-BES-20 take it back", () => {
     await ready();
     await user.selectOptions(select(), "location:Fensterbank");
     await user.click(save());
-    expect(await screen.findByText("2 Pflanzen hatten heute schon einen Eintrag.")).toBeTruthy();
+    expect(await screen.findByText("2 waren schon eingetragen.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Rückgängig/ })).toBeNull();
+  });
+
+  it("US-BES-20 the undo takes the focus of the switched-off button and stays when the keeper ticks again", async () => {
+    server();
+    const user = userEvent.setup();
+    show();
+    await ready();
+    await user.selectOptions(select(), "location:Fensterbank");
+    await user.click(save());
+    const back = await undo();
+    expect(document.activeElement).toBe(back);
+    await user.click(screen.getByRole("checkbox", { name: row("p1") }));
+    expect(screen.getByRole("button", { name: /^Rückgängig/ })).toBe(back);
+    expect(screen.getByText("2 gegossen.")).toBeTruthy();
   });
 });
 

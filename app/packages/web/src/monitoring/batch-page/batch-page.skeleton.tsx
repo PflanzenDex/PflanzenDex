@@ -6,8 +6,8 @@ import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
 /**
  * "Mehrere eintragen" while its plants load (US-BES-20, DS-52, DS-53): the intro (two lines on a phone), the choice of the
- * event, the preselection with its label, the button with its hint, "Alle auswählen" and a fixed plausible four plants as
- * rows. Shows after the delay (DS-57), at once inside a skeleton that is due.
+ * event, the preselection with its label, the button with the line below it at its fixed height, "Alle auswählen" and a
+ * fixed plausible four plants as rows. Shows after the delay (DS-57), at once inside a skeleton that is due.
  */
 export function BatchPageSkeleton({ label }: { label: string }) {
   return (
@@ -23,11 +23,15 @@ export function BatchPageSkeleton({ label }: { label: string }) {
             <SkeletonLine className="w-20 font-semibold" />
             <Skeleton data-skeleton="field" className="h-11 w-full rounded-control" />
           </Stack>
-          <Stack dense>
-            <Skeleton data-skeleton="action" className="h-12 w-full rounded-pill" />
-            <SkeletonLine className="w-3/4 text-sm" />
-          </Stack>
-          <GroupedRowSkeleton plain />
+          <div>
+            <Stack dense>
+              <Skeleton data-skeleton="action" className="h-11 w-full rounded-pill" />
+              <div className="min-h-11">
+                <SkeletonLine className="w-3/4 text-sm" />
+              </div>
+            </Stack>
+            <GroupedRowSkeleton plain />
+          </div>
           <GroupedRowSkeleton rows={4} lines={2} />
         </Stack>
       </SkeletonGroup>

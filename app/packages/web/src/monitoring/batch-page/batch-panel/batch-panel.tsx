@@ -1,5 +1,6 @@
 // The choice and the button of "Mehrere eintragen" (US-BES-20): the event, the preselection, the plants as check rows. The
-// button stands above the list (SG-LIST-02) and says why it is off (P-09, SG-BTN-05).
+// button stands above the list (SG-LIST-02) and says why it is off (P-09, SG-BTN-05). Below the button one line of a fixed
+// height holds the hint, then the result with its undo, so ticking and saving move no row (SG-FEED-05).
 import { useState } from "react";
 import { MAX_WATERED, type SpecimenCard } from "@pflanzendex/core";
 import { PlantRows } from "@/collection";
@@ -11,46 +12,80 @@ import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { plantNameText } from "@/shared/species-name/species-name";
 import { Button } from "@/shared/ui/button";
+import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import type { BatchEvent } from "../../api/batch-api";
 import { useDueIds } from "../../api/due-count/due-count";
 import table from "../batch-page.de.json";
 import { useBatchChoice } from "../use-batch-choice";
-import { useBatchWrite } from "../use-batch-write";
-import { BatchOutcome } from "../batch-outcome/batch-outcome";
+import { useBatchWrite, type BatchWrite } from "../use-batch-write";
+import { BatchError, BatchNote, BatchRefused } from "../batch-outcome/batch-outcome";
 import { PreselectionField } from "../preselection-field/preselection-field";
 
 const ui = texts(table);
 const plural = plurals(table);
 
 /** Why nothing can be sent, or `null` when it can. */
-function blockedBy(count: number): string | null {
-  if (count === 0) return ui("noPlant");
-  return count > MAX_WATERED ? ui("tooMany", { max: MAX_WATERED }) : null;
+function blockedBy(count: number): { text: string; limit: boolean } | null {
+  if (count === 0) return { text: ui("noPlant"), limit: false };
+  return count > MAX_WATERED ? { text: ui("tooMany", { max: MAX_WATERED }), limit: true } : null;
 }
 
-function SaveAction(props: { count: number; busy: boolean; onSave: () => void }) {
+function SaveAction(props: { count: number; write: BatchWrite; onSave: () => void }) {
   const blocked = blockedBy(props.count);
+  const busy = props.write.running;
   return (
     <Stack dense>
-      <Button
-        type="button"
-        size="lg"
-        needsNetwork
-        disabled={blocked !== null}
-        aria-disabled={props.busy || undefined}
-        aria-describedby="batch-save-hint"
-        onClick={() => {
-          if (!props.busy) props.onSave();
-        }}
-      >
-        {props.count > 0 ? plural.counted("saveCount", props.count) : ui("save")}
-      </Button>
-      <p id="batch-save-hint" className="text-sm text-muted-foreground">
-        {blocked ?? ui("ready")}
-      </p>
+      <NetworkSlot>
+        <Button
+          type="button"
+          needsNetwork
+          disabled={blocked !== null}
+          aria-disabled={busy || undefined}
+          aria-describedby="batch-save-hint"
+          onClick={() => {
+            if (!busy) props.onSave();
+          }}
+        >
+          {props.count > 0 ? plural.counted("saveCount", props.count) : ui("save")}
+        </Button>
+        <BatchNote write={props.write} blocked={blocked} />
+      </NetworkSlot>
     </Stack>
   );
 }
+
+/**
+ * The button with its line and "Alle auswählen". No gap between the two: the room of the line below the button is their
+ * distance (SG-SHAPE-09).
+ */
+function ChoiceHead(props: {
+  count: number;
+  total: number;
+  write: BatchWrite;
+  onSave: () => void;
+  onChooseAll: (on: boolean) => void;
+}) {
+  return (
+    <div>
+      <SaveAction count={props.count} write={props.write} onSave={props.onSave} />
+      <Stack dense>
+        <BatchError write={props.write} />
+        <ul className={GROUP}>
+          <CheckRow
+            plain
+            title={ui("all")}
+            checked={props.total > 0 && props.count === props.total}
+            disabled={props.write.running}
+            onChange={(e) => props.onChooseAll(e.target.checked)}
+          />
+        </ul>
+      </Stack>
+    </div>
+  );
+}
+
+const sentPlants = (cards: readonly SpecimenCard[]) =>
+  cards.map((c) => ({ id: c.id, name: plantNameText(c.name, c.speciesLatinName) }));
 
 export function BatchPanel(props: {
   api: string;
@@ -63,17 +98,9 @@ export function BatchPanel(props: {
   const choice = useBatchChoice(cards, due.ids);
   const write = useBatchWrite(api, token, choice.keep);
   const rows = useRowPageSize();
-  const save = () =>
-    write.save({
-      event,
-      plants: choice.chosen.map((c) => ({
-        id: c.id,
-        name: plantNameText(c.name, c.speciesLatinName),
-      })),
-    });
   return (
     <Stack>
-      <p className="text-sm">{ui("intro")}</p>
+      <p className="text-sm text-muted-foreground">{ui("intro")}</p>
       <SegmentedControl
         label={ui("event")}
         options={[
@@ -91,17 +118,13 @@ export function BatchPanel(props: {
         due={due}
         disabled={write.running}
       />
-      <SaveAction count={choice.chosen.length} busy={write.running} onSave={save} />
-      <BatchOutcome write={write} />
-      <ul className={GROUP}>
-        <CheckRow
-          plain
-          title={ui("all")}
-          checked={cards.length > 0 && choice.chosen.length === cards.length}
-          disabled={write.running}
-          onChange={(e) => choice.chooseAll(e.target.checked)}
-        />
-      </ul>
+      <ChoiceHead
+        count={choice.chosen.length}
+        total={cards.length}
+        write={write}
+        onSave={() => write.save({ event, plants: sentPlants(choice.chosen) })}
+        onChooseAll={choice.chooseAll}
+      />
       <PlantRows
         cards={cards}
         pageSize={rows}
@@ -109,6 +132,7 @@ export function BatchPanel(props: {
         onToggle={choice.toggle}
         disabled={write.running}
       />
+      <BatchRefused write={write} />
     </Stack>
   );
 }

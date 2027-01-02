@@ -28,10 +28,13 @@ const specimens = {
 let idempotency: InMemoryIdempotencyStore;
 let watering: InMemoryWatering;
 let counter = 0;
+/** The accounts that switched the batch actions off. */
+const off = new Set<string>();
+const keeperOff = async (userId: string) => off.has(userId);
 
 const water = (specimenIds: string[], extra: object = {}, key = `w${++counter}`) =>
   execute(
-    monitoringWaterBatch({ specimens, watering, clock }),
+    monitoringWaterBatch({ specimens, watering, clock, keeperOff }),
     { idempotency },
     {
       context: { userId: "anna" },
@@ -49,6 +52,7 @@ beforeEach(() => {
   idempotency = new InMemoryIdempotencyStore();
   watering = new InMemoryWatering();
   counter = 0;
+  off.clear();
 });
 
 describe("US-BES-20 'Gegossen' for several plants (monitoring.water_batch)", () => {
@@ -106,6 +110,18 @@ describe("US-BES-20 'Gegossen' for several plants (monitoring.water_batch)", () 
     const r = await water(many);
     expect(r).toMatchObject({ ok: false, error: { code: "input.invalid" } });
     expect(watering.entries.size).toBe(0);
+  });
+
+  it("US-BES-20 P-12 with the switch off nothing is written; another account's switch changes nothing", async () => {
+    off.add("anna");
+    expect(await water(SHELF)).toMatchObject({
+      ok: false,
+      error: { code: "onboarding.keeper_off", data: { id: "batch_actions" } },
+    });
+    expect(watering.entries.size).toBe(0);
+    off.clear();
+    off.add("bert");
+    expect(value(await water(SHELF)).createdSpecimenIds).toEqual(SHELF);
   });
 
   it("US-BES-20 NFR-08 a day after the keeper's today is refused, a queued earlier day is kept", async () => {
