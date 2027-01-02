@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MemoryRouter } from "react-router";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HINT_MAX_WORDS, HINT_OCCASIONS } from "@pflanzendex/core";
+import { GESTURE_HINT_MAX_WORDS, HINT_OCCASIONS } from "@pflanzendex/core";
 import { isNoteOccasion, type NoteOccasion } from "../hint-api";
 import table from "../hint.de.json";
 import { HintNote } from "./hint-note";
@@ -196,7 +196,7 @@ const GESTURE_OCCASIONS = ["deck_gestures", "match_gestures"] as const;
 const GONE_WHEN_SHORT = "[@media(max-height:780px)]:hidden";
 
 /**
- * The words of a sentence by the rule of the hint (at most `HINT_MAX_WORDS`): the name of a button is one word, as it is one
+ * The words of a sentence by the rule of the gesture note (at most `GESTURE_HINT_MAX_WORDS`): the name of a button is one word, as it is one
  * thing the keeper looks for ("Kein Interesse"), so the sentence of Entdecken stays within the limit.
  */
 const words = (text: string, buttons: readonly string[]) =>
@@ -212,7 +212,7 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
     const sentence = status.querySelector("p");
     expect(sentence?.textContent).toBe(deck.sentence);
     expect(table[deck.key]).toBe(deck.sentence);
-    expect(words(deck.sentence, deck.chips)).toBeLessThanOrEqual(HINT_MAX_WORDS);
+    expect(words(deck.sentence, deck.chips)).toBeLessThanOrEqual(GESTURE_HINT_MAX_WORDS);
   });
 
   it("US-ENT-01 · US-TAU-02 the note carries no plain Ja or Nein as a button word: only 'Hoch ist kein stärkeres Ja.' names the Yes", async () => {
@@ -245,7 +245,7 @@ describe.each(GESTURE_OCCASIONS)("US-ENT-01 · US-TAU-02 the gesture note %s", (
     const status = await screen.findByRole("status", { name: "Hinweis" });
     const short = screen.getByText(deck.short);
     expect(table[deck.shortKey]).toBe(deck.short);
-    expect(words(deck.short, deck.chips)).toBeLessThanOrEqual(HINT_MAX_WORDS);
+    expect(words(deck.short, deck.chips)).toBeLessThanOrEqual(GESTURE_HINT_MAX_WORDS);
     // Hidden at every height, shown only below 780 px: the media query switches the three parts, no script measures.
     expect(short.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(short.className).toContain("[@media(max-height:780px)]:block");
