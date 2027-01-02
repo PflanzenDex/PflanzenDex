@@ -84,19 +84,24 @@ function schemaOf(known: Known): Json {
 
 /**
  * Collects the paths of unknown fields below a value, by its JSON Schema: an object whose schema declares `properties` and
- * `additionalProperties: false` refuses keys it does not declare; arrays are checked item by item. Free maps (no
- * `additionalProperties: false`) are not checked. A name is looked up as an own property only, so `constructor`,
- * `toString` and `__proto__` are unknown when the schema does not declare them.
+ * `additionalProperties: false` refuses keys it does not declare; arrays are checked item by item, unless they are longer
+ * than their `maxItems` (the operation refuses that length, not this check). Free maps (no `additionalProperties: false`)
+ * are not checked. A name is looked up as an own property only, so `constructor`, `toString` and `__proto__` are unknown
+ * when the schema does not declare them. The walk stops once `MAX_REFUSED_FIELDS` names are collected.
  */
 function unknownBelow(value: unknown, schema: Json, path: string, out: string[]): void {
+  if (out.length >= MAX_REFUSED_FIELDS) return;
   if (Array.isArray(value)) {
     const items = schema["items"];
+    const maxItems = schema["maxItems"];
+    if (typeof maxItems === "number" && value.length > maxItems) return;
     if (isObject(items)) value.forEach((item, i) => unknownBelow(item, items, `${path}.${i}`, out));
     return;
   }
   const properties = schema["properties"];
   if (!isObject(value) || !isObject(properties)) return;
   for (const key of Object.keys(value)) {
+    if (out.length >= MAX_REFUSED_FIELDS) return;
     if (Object.hasOwn(properties, key)) {
       const child = properties[key];
       if (isObject(child)) unknownBelow(value[key], child, joined(path, key), out);
@@ -124,6 +129,7 @@ export function checkedBody(
   const unknown: string[] = [];
   const kept: Record<string, unknown> = {};
   for (const key of Object.keys(input)) {
+    if (unknown.length >= MAX_REFUSED_FIELDS) break;
     const answered = accepted.has(key);
     // A server value is never the client's to set. The same value passes when the route accepts the name; any other value is
     // refused by name, never replaced without a word (P-03, P-10).

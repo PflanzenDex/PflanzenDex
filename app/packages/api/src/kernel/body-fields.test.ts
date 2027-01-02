@@ -180,6 +180,44 @@ describe("US-QS-32 programmer errors and caps", () => {
     expect(refused?.failure.details).toHaveLength(MAX_REFUSED_FIELDS);
   });
 
+  it("US-QS-32 stops collecting at MAX_REFUSED_FIELDS, also below a nested object, and still refuses", () => {
+    const nested = Object.fromEntries(Array.from({ length: 5000 }, (_, i) => [`f${i}`, i]));
+    const top = refusalOf(nested, []);
+    expect(top).toBeInstanceOf(UnknownBodyFields);
+    expect(top?.failure.details).toHaveLength(MAX_REFUSED_FIELDS);
+    const strict = {
+      name: "strict.set",
+      schema: shape({
+        rows: raw({
+          type: "object",
+          properties: {},
+          additionalProperties: false,
+        }),
+      }),
+    };
+    const below = refusalOf({ rows: nested }, strict);
+    expect(below).toBeInstanceOf(UnknownBodyFields);
+    expect(below?.failure.details).toHaveLength(MAX_REFUSED_FIELDS);
+  });
+
+  it("US-QS-32 an array longer than its maxItems is not walked: the operation refuses its length, not this check", () => {
+    const rows = {
+      name: "rows.set",
+      schema: shape({
+        rows: raw({
+          type: "array",
+          maxItems: 2,
+          items: { type: "object", properties: { a: {} }, additionalProperties: false },
+        }),
+      }),
+    };
+    // The third item carries an unknown field, but the array is already too long: this check does not walk it.
+    expect(refusalOf({ rows: [{ a: 1 }, { a: 2 }, { a: 3, b: 4 }] }, rows)).toBeNull();
+    // Within maxItems the same unknown field is refused by name.
+    const refused = refusalOf({ rows: [{ a: 1 }, { a: 2, b: 4 }] }, rows);
+    expect(refused?.failure.details).toEqual([{ field: "rows.1.b", code: "input.invalid" }]);
+  });
+
   it("cuts a field name longer than MAX_FIELD_NAME and ends it with an ellipsis", () => {
     const refused = refusalOf({ [`x${"y".repeat(200)}`]: 1 }, []);
     const field = refused?.failure.details?.[0]?.field ?? "";
