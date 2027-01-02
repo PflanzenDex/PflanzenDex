@@ -1,0 +1,6 @@
+{
+  "title": "Unbekannte Felder werden abgelehnt",
+  "line": "Ein Entwurf deines KI-Clients mit einem Feld, das sein Typ nicht kennt, wird abgelehnt, und die Meldung nennt das Feld.",
+  "area": "Konto",
+  "kind": "fix"
+}

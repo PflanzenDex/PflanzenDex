@@ -94,4 +94,17 @@ describe("US-KI-07 MCP draft schemas list every field", () => {
     expect(check?.({ ...content, decision: "yes" }).ok).toBe(true);
     expect(check?.({ ...content, decision: "no" }).ok).toBe(true);
   });
+
+  it("US-KI-09 issue 3540 the tool and the content schema say that a field the type does not take is refused with input.invalid", () => {
+    const t = MCP_TOOLS.find((x) => x.name === "propose_draft");
+    if (!t) throw new Error("no propose_draft");
+    expect(describeTool(t).description).toContain("refused with input.invalid");
+    const content = (describeTool(t).inputSchema as Json)["properties"].content as Json;
+    expect(content["description"]).toContain("refused with input.invalid");
+  });
+
+  it("US-KI-09 issue 3540 the photo assessment lists no server-set field, aiSuggestion, to a client", () => {
+    const photo = listed()["photo_assessment"] as Json;
+    expect(Object.keys(photo["properties"])).not.toContain("aiSuggestion");
+  });
 });

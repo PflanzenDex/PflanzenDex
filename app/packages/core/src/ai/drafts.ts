@@ -86,6 +86,8 @@ export interface DraftType {
   readonly check?: (userId: string, content: unknown) => Promise<Result<unknown>>;
   /** Gives up what the stored content names outside the draft, once it is adopted or discarded (a photo, US-KI-14). */
   readonly release?: (userId: string, content: unknown) => Promise<void>;
+  /** Fields the server sets itself (US-KI-09); a client that delivers one is refused like an unknown field. */
+  readonly serverSet?: readonly string[];
 }
 export type DraftTypes = Readonly<Record<string, DraftType>>;
 

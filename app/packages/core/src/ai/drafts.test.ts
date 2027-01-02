@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appError, execute, failed, ok, shape, textField } from "../kernel";
+import { appError, canonical, execute, failed, ok, orNull, shape, textField } from "../kernel";
 import { InMemoryIdempotencyStore } from "../kernel/test-helpers";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts, type DraftTypes } from "./drafts";
 import { aiProposeDraft } from "./results/propose";
@@ -109,12 +109,99 @@ describe("US-KI-09 drafts instead of writing", () => {
     },
   );
 
-  it("US-KI-09 KI-R3 issue 3407 stores only the fields the operation knows, and a repeat with others is the same draft", async () => {
+  it("US-KI-09 P-03 issue 3540 refuses a field the type does not know, names it, and stores nothing", async () => {
+    adopted.length = 0;
     const s = setup();
     const r = await propose(s, { content: { name: "Aloe", note: "Zielzone 3" } });
+    expect(code(r)).toBe("input.invalid");
+    expect(!r.ok && r.error.details).toEqual([{ field: "note", code: "input.invalid" }]);
+    expect(s.drafts.rows).toEqual([]);
+    expect(adopted).toEqual([]);
+  });
+
+  it("US-KI-09 issue 3540 stores the delivered content, and a repeat of it is the same draft", async () => {
+    const s = setup();
+    const r = await propose(s, { content: { name: "Aloe" } });
     expect(r.ok && r.value.draft.content).toEqual({ name: "Aloe" });
-    const again = await propose(s, { content: { name: "Aloe", latinName: "Ficus" } });
+    const again = await propose(s, { content: { name: "Aloe" } });
     expect(again.ok && again.value.created).toBe(false);
+  });
+
+  it("US-KI-09 P-10 issue 3540 names at most 20 unknown fields, in the order delivered", async () => {
+    const s = setup();
+    const content: Record<string, unknown> = { name: "Aloe" };
+    for (let i = 0; i < 25; i += 1) content[`extra${i}`] = i;
+    const r = await propose(s, { content });
+    expect(!r.ok && r.error.details?.map((d) => d.field)).toEqual(
+      Array.from({ length: 20 }, (_, i) => `extra${i}`),
+    );
+    expect(s.drafts.rows).toEqual([]);
+  });
+
+  it.each([
+    ["a name of 100 characters", "x".repeat(100), "x".repeat(63) + "…"],
+    ["a hidden character in the name", "note\u202e", "note"],
+    ["a control character in the name", "Zielzone\u0000 3", "Zielzone 3"],
+  ])(
+    "US-KI-09 issue 3540 cuts and cleans the name of an unknown field: %s",
+    async (_, key, field) => {
+      const r = await propose(setup(), { content: { name: "Aloe", [key]: 1 } });
+      expect(code(r)).toBe("input.invalid");
+      expect(!r.ok && r.error.details).toEqual([{ field, code: "input.invalid" }]);
+    },
+  );
+
+  it("US-KI-09 issue 3540 refuses a field the server sets itself (serverSet) like an unknown one", async () => {
+    const s = setup();
+    const wish = s.types["wish"];
+    if (!wish) throw new Error("missing type");
+    const serverField = {
+      ...wish,
+      schema: shape({
+        name: textField("name", { min: 1, max: 50 }),
+        aiSuggestion: orNull(textField("aiSuggestion", { min: 1, max: 20 })),
+      }),
+      serverSet: ["aiSuggestion"],
+    };
+    const r = await propose(
+      { ...s, types: { wish: serverField } },
+      { content: { name: "Aloe", aiSuggestion: "ja" } },
+    );
+    expect(code(r)).toBe("input.invalid");
+    expect(!r.ok && r.error.details).toEqual([{ field: "aiSuggestion", code: "input.invalid" }]);
+    expect(s.drafts.rows).toEqual([]);
+  });
+
+  it("US-KI-09 issue 3540 a draft stored before the rule, with an unknown field, stays listed and adopts", async () => {
+    adopted.length = 0;
+    const s = setup();
+    const content = { name: "Aloe", note: "Zielzone 3" };
+    await s.drafts.create(
+      "anna",
+      {
+        connectionId: "c1",
+        type: "wish",
+        reference: null,
+        content,
+        contentKey: canonical(content),
+        source: "https://example.test/a",
+      },
+      now,
+    );
+    const [listed] = await aiDrafts(s, "anna", now);
+    expect(listed).toMatchObject({ type: "wish", status: "open" });
+    const id = listed?.id ?? "";
+    expect(
+      code(
+        await execute(
+          aiAdoptDraft(s, () => now),
+          { idempotency },
+          call("anna", { id }),
+        ),
+      ),
+    ).toBe("ok");
+    expect(adopted).toEqual([content]);
+    expect((await aiDrafts(s, "anna", now))[0]?.status).toBe("adopted");
   });
 
   it.each([

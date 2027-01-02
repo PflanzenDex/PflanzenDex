@@ -1,5 +1,5 @@
 // The text an AI client puts into a draft (US-KI-09, KI-R3): the keeper decides by reading it, so it carries no character
-// that hides or reorders what the inbox shows, and a draft stores only the fields that adopting writes.
+// that hides or reorders what the inbox shows, and a draft holds only the fields that adopting writes.
 import { appError, failed, ok, type Result } from "../../kernel";
 
 /** Control characters except tab and line break, line separators, and the marks that turn the reading direction. */
@@ -25,13 +25,44 @@ export function checkClientText(fields: Readonly<Record<string, unknown>>): Resu
     : failed(appError("input.invalid", { details: [{ field, code: "input.invalid" }] }));
 }
 
+/** The most field names one refusal names; more unknown fields are still refused, the answer stops listing them (API body check). */
+const MAX_REFUSED_FIELDS = 20;
+/** The longest field name a refusal repeats, in characters; a longer name is cut and ends with an ellipsis. */
+const MAX_FIELD_NAME = 64;
+
+/** A field name as the refusal repeats it: readable, and at most `MAX_FIELD_NAME` characters, the last one an ellipsis. */
+function shortName(name: string): string {
+  const chars = [...readableText(name)];
+  return chars.length > MAX_FIELD_NAME
+    ? `${chars.slice(0, MAX_FIELD_NAME - 1).join("")}…`
+    : chars.join("");
+}
+
 /**
- * The delivered content without the fields the operation does not know: `shape` drops them on adoption, so a stored one
- * would show the keeper a value that is never written. The known fields stay as delivered.
+ * Refuses a content with a field its type does not take (US-KI-09, issue 3540): a key the check does not declare, or a field
+ * the server sets itself (`serverSet`, such as `aiSuggestion`). `shape()` returns every declared field as a key, so the
+ * declared fields are the keys of the checked value. Nothing is dropped and nothing is stored (P-03); the refusal names the
+ * fields (P-10).
  */
-export function knownFields(raw: unknown, checked: unknown): Readonly<Record<string, unknown>> {
-  const known = (checked ?? {}) as object;
-  return Object.fromEntries(
-    Object.entries((raw ?? {}) as object).filter(([name]) => Object.hasOwn(known, name)),
+export function checkKnownFields(
+  raw: unknown,
+  checked: unknown,
+  serverSet: readonly string[] = [],
+): Result<null> {
+  const declared = new Set(
+    Object.keys((checked ?? {}) as object).filter((name) => !serverSet.includes(name)),
   );
+  const unknown =
+    typeof raw === "object" && raw !== null
+      ? Object.keys(raw).filter((name) => !declared.has(name))
+      : [];
+  return unknown.length === 0
+    ? ok(null)
+    : failed(
+        appError("input.invalid", {
+          details: unknown
+            .slice(0, MAX_REFUSED_FIELDS)
+            .map((field) => ({ field: shortName(field), code: "input.invalid" })),
+        }),
+      );
 }
