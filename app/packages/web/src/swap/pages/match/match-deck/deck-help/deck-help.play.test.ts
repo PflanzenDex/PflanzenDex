@@ -151,6 +151,14 @@ describe("US-QS-15 · the info button of the match deck: the play measures", () 
     expect(document.activeElement).toBe(button);
   });
 
+  it("US-TAU-06 the play judges the link to the lists by its accessible name (issue 3316)", async () => {
+    const { canvas, button } = deck();
+    const name = texts(table)("match.answers.title");
+    button.setAttribute("aria-label", name);
+    await expect(judgeInfoButton(canvas, "normal", name)).resolves.toBeUndefined();
+    expect(document.activeElement).toBe(button);
+  });
+
   it("US-QS-15 200 % text passes: the deck follows the large text size, the target and its ring are whole", async () => {
     const { canvas, button } = deck("large");
     await expect(judgeInfoButton(canvas, "large")).resolves.toBeUndefined();

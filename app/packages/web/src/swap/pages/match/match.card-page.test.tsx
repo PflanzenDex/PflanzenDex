@@ -10,7 +10,7 @@ import {
 import { MatchPage } from "./match";
 
 // US-TAU-01 · US-QS-32 (#2931): "Mehr" on the match card is a page of its own below the deck, and Back returns to the same card.
-// The deck stays mounted under the page, so its position and the "Rückgängig" of an answer survive; these tests walk that path.
+// The deck stays mounted under the page, so its position and the undo of a Yes survive; these tests walk that path.
 
 const response = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -38,7 +38,7 @@ const card = (n: number) => ({
   imageSourceUrl: null,
 });
 
-/** The deck of two offers; the paths of the writes are recorded, so a test sees what "Rückgängig" sent. */
+/** The deck of two offers; the paths of the writes are recorded, so a test sees what the undo of a Yes sent. */
 function server() {
   const loads: string[] = [];
   const answers: string[] = [];
@@ -56,6 +56,12 @@ function server() {
         return method === "DELETE"
           ? response(200, { undone: true })
           : response(200, { answeredOn: "2026-10-18" });
+      }
+      if (u.pathname.endsWith("/yes")) {
+        answers.push(`${method} ${u.pathname.split("/")[3]} yes`);
+        return method === "DELETE"
+          ? response(200, { undone: true })
+          : response(201, { outcome: "requested", swapId: "sw1" });
       }
       return response(404, {});
     }),
@@ -140,18 +146,19 @@ describe("US-TAU-01 · US-QS-32 'Mehr' on the match card opens a page, not a she
     expect(screen.getByText("Karte 2 von 2")).toBeTruthy();
   });
 
-  it("US-TAU-02 'Rückgängig' of the answer before survives the visit to the page of the next card", async () => {
+  it("US-TAU-02 the undo of the Yes before survives the visit to the page of the next card, and is no button of that page", async () => {
     const calls = server();
     open();
     await front();
-    await press(/^Ablehnen:/);
+    await press(/^Anfragen:/);
     await waitFor(async () => expect(await frontTitle()).toBe("Echte Aloe 2"));
     await press("Mehr: Echte Aloe 2");
     await screen.findByRole("heading", { level: 1, name: "Echte Aloe 2" });
+    expect(screen.queryByRole("button", { name: "Anfrage zurücknehmen" })).toBeNull();
     await press("System Back");
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     await waitFor(async () => expect(await frontTitle()).toBe("Echte Aloe 1"));
-    expect(calls.answers).toEqual(["PUT o1", "DELETE o1"]);
+    expect(calls.answers).toEqual(["POST o1 yes", "DELETE o1 yes"]);
   });
 
   it("US-QS-32 · SG-NAV-05 a page opened by a direct link loads the deck once; its chevron replaces the page by the deck, which starts on its first card", async () => {

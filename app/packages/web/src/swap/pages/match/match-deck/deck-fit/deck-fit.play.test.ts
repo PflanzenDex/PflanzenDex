@@ -4,7 +4,8 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import type { Box } from "@/shared/testing/story-frame/table-measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
-import { judgeDeckFit, judgeNoSidewaysOverflow, judgeShortWindow } from "./deck-fit.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeDeckFits, judgeRefusalFits } from "./deck-no-scroll.play";
 
 // US-QS-15, US-TAU-01 (issue 2637): the measures of the card play, run against the boxes this test sets. jsdom has no layout, so
 // the story test returns before the first measure (deck-fit.stories.test.tsx). Here `getBoundingClientRect` and
@@ -309,7 +310,7 @@ describe("US-QS-15 · US-TAU-01 · the card of the match deck: the play measures
     );
   });
 
-  it("US-TAU-02 SG-FEED-05 a row that is 161 px high (a result line inside it) fails: the line takes room", async () => {
+  it("US-TAU-02 SG-FEED-05 a row that is 161 px high (something more inside it) fails: the card loses room", async () => {
     const { canvas, row } = deck();
     boxes.set(row, at(368, 529));
     await expect(judgeDeckFit(canvas, "normal")).rejects.toThrow(
@@ -429,26 +430,121 @@ describe("US-QS-15 · US-QS-32 · F-0283 · a name of one long word stays in the
   });
 });
 
-describe("US-QS-15 · US-TAU-01 · a short phone window: the play of the match card (issue 3072)", () => {
-  it("US-QS-15 without layout (jsdom) the play returns before its first measure", async () => {
-    laidOut = false;
-    const { canvas } = deck();
-    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+describe("US-TAU-01 · the match deck on a phone: the fit plays measure (issue 3316)", () => {
+  /** The height of the page; the window is 640 px high. */
+  let pageHeight = 640;
+  /** What `document.elementFromPoint` answers: the element on top at a point of the card. */
+  let onTop: Element | null = null;
+
+  beforeEach(() => {
+    pageHeight = 640;
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      get: () => pageHeight,
+      configurable: true,
+    });
+    document.elementFromPoint = () => onTop;
   });
 
-  it("US-QS-15 the names above the decision row and a 4:3 picture pass; a byline under the row fails", async () => {
-    const { canvas, card, name, byline } = deck();
+  afterEach(() => {
+    Reflect.deleteProperty(document.documentElement, "scrollHeight");
+    Reflect.deleteProperty(document, "elementFromPoint");
+  });
+
+  /** The deck with its picture, in a frame 360 px wide; "Anfragen" brings the next card (another name) or the alert. */
+  function phone(options: { refused?: boolean; onYes?: () => void } = {}) {
+    const d = deck();
     const figure = document.createElement("figure");
     const picture = document.createElement("div");
+    const alert = document.createElement("p");
     figure.setAttribute("data-card-picture", "");
     figure.append(picture);
-    card.prepend(figure);
+    d.card.prepend(figure);
+    d.frame.setAttribute("data-page-frame", "");
+    d.name.textContent = "Echte Aloe";
+    alert.setAttribute("role", "alert");
     boxes.set(picture, { top: 70, bottom: 166, left: 116, right: 244 });
-    boxes.set(name, at(183, 210));
-    await expect(judgeShortWindow(canvas)).resolves.toBeUndefined();
+    boxes.set(alert, at(180, 240));
+    d.yes.addEventListener("click", () => {
+      if (options.refused) d.frame.append(alert);
+      else d.name.textContent = "Gummibaum";
+      options.onYes?.();
+    });
+    onTop = d.name;
+    return { ...d, alert };
+  }
+
+  it("US-TAU-01 without layout (jsdom) the plays return before their first measure and answer nothing", async () => {
+    laidOut = false;
+    const onYes = vi.fn();
+    const { canvas } = phone({ onYes });
+    await expect(judgeDeckFits(canvas, { width: 360 })).resolves.toBeUndefined();
+    await expect(judgeRefusalFits(canvas, { width: 360 })).resolves.toBeUndefined();
+    expect(onYes).not.toHaveBeenCalled();
+  });
+
+  it("US-TAU-01 a deck that fits before and after an answer passes", async () => {
+    const onYes = vi.fn();
+    const { canvas } = phone({ onYes });
+    await expect(judgeDeckFits(canvas, { width: 360 })).resolves.toBeUndefined();
+    expect(onYes).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-TAU-01 a story that runs at another width than it names fails", async () => {
+    const { canvas } = phone();
+    await expect(judgeDeckFits(canvas, { width: 390 })).rejects.toThrow(
+      "play: the story runs at 390 px wide, the page frame is 360 px wide",
+    );
+  });
+
+  it("US-TAU-01 a page that is higher than the window fails", async () => {
+    const { canvas } = phone();
+    pageHeight = 700;
+    await expect(judgeDeckFits(canvas)).rejects.toThrow(
+      "play: the page does not scroll before an answer: it is 60 px higher than the window of 640 px",
+    );
+  });
+
+  it("US-TAU-01 a page that scrolls only after the answer fails", async () => {
+    const { canvas } = phone({
+      onYes: () => {
+        pageHeight = 660;
+      },
+    });
+    await expect(judgeDeckFits(canvas)).rejects.toThrow("the page does not scroll after an answer");
+  });
+
+  it("US-TAU-02 something that lies over the card fails", async () => {
+    const { canvas } = phone();
+    onTop = document.createElement("div");
+    await expect(judgeDeckFits(canvas)).rejects.toThrow("nothing lies over the card");
+  });
+
+  it("US-TAU-01 a byline under the decision row fails", async () => {
+    const { canvas, byline } = phone();
     boxes.set(byline, at(360, 390));
-    await expect(judgeShortWindow(canvas)).rejects.toThrow(
-      "ends at 390 px, the row starts at 368 px",
+    await expect(judgeDeckFits(canvas)).rejects.toThrow("ends at 390 px, the row starts at 368 px");
+  });
+
+  it("US-TAU-06 a refusal card above its button, on a page that does not scroll, passes", async () => {
+    const { canvas } = phone({ refused: true });
+    await expect(judgeRefusalFits(canvas, { width: 360 })).resolves.toBeUndefined();
+  });
+
+  it("US-TAU-06 a page that scrolls with the refusal card fails", async () => {
+    const { canvas } = phone({
+      refused: true,
+      onYes: () => {
+        pageHeight = 690;
+      },
+    });
+    await expect(judgeRefusalFits(canvas)).rejects.toThrow("with the refusal card");
+  });
+
+  it("US-TAU-06 a reason that reaches under the button fails", async () => {
+    const { canvas, alert } = phone({ refused: true });
+    boxes.set(alert, at(300, 420));
+    await expect(judgeRefusalFits(canvas)).rejects.toThrow(
+      "the reason of the refusal stands above the button 'Weiter'",
     );
   });
 });

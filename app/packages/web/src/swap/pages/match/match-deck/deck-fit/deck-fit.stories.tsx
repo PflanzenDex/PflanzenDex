@@ -1,14 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
 import { atLargeText, FramedDeck } from "./deck-fit.frame";
-import { judgeDeckFit, judgeNoSidewaysOverflow, judgeShortWindow } from "./deck-fit.play";
-import { judgeResultOverCard } from "./result-over-card.play";
-import { judgeUndoError } from "./undo-error.play";
+import { judgeDeckFit, judgeNoSidewaysOverflow } from "./deck-fit.play";
+import { judgeDeckFits, judgeRefusalFits } from "./deck-no-scroll.play";
 
-// The card of the match deck in the frame of the phone, 360 x 640 px (US-QS-15, US-TAU-01, SG-TYPE-04, issue 2637): at the normal
-// text size the decision row stands 24 px under the card and is 113 px high, also with a result (issue 3072); at 200 % text the card
-// keeps the height of its content, the frame scrolls, and the buttons never lie over the card. The play measures the real boxes, so
-// the browser run (`make sb-test`, the conformance) judges it; jsdom has no layout and the play returns before its first measure.
+// The card of the match deck in the frame of a phone (US-QS-15, US-TAU-01, SG-TYPE-04, issues 2637, 3316): with the bars of the app
+// and two long names the page does not scroll, before and after an answer, also with the gesture note and with the refusal card;
+// at 200 % text the card keeps the height of its content and the page scrolls. The plays measure the real boxes, so the browser
+// run (`make sb-test`, the conformance) judges them; jsdom has no layout and a play returns before its first measure. The frame
+// of a story has the width itself (`width`), because the conformance opens every story in a window of 360 x 640 px; the viewport
+// of a story shows it at its size in the catalog and in the browser test run.
 const meta = {
   title: "swap/MatchDeck/DeckFit",
   component: FramedDeck,
@@ -17,6 +18,26 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** A phone of another size than the default 360 x 640 px. */
+const phone = (width: number, height: number) =>
+  ({
+    parameters: {
+      viewport: {
+        options: {
+          [`phone${width}`]: {
+            name: `Phone ${width}x${height}`,
+            styles: { width: `${width}px`, height: `${height}px` },
+            type: "mobile",
+          },
+        },
+      },
+    },
+    globals: { viewport: { value: `phone${width}`, isRotated: false } },
+  }) satisfies Story;
+
+/** The deck of the fit stories: the highest card front between the bars of the app, every answer saved. */
+const fits = { longest: true, app: true, answers: true, width: 360 };
 
 // At the normal text size: the card is as high as its content and the decision row stands 24 px below it.
 export const CardFillsFrame: Story = {
@@ -40,34 +61,41 @@ export const LongNameStaysInCardAtLargeText: Story = {
   play: async ({ canvasElement }) => judgeNoSidewaysOverflow(canvasElement),
 };
 
-// A short phone window, 360 x 640 px (US-QS-15, issue 3072): the picture is lower, so both names, one of them on two lines, the
-// friend, the reason and two facts stand above the pinned decision row without a scroll.
-export const ShortWindowLongestCard: Story = {
-  render: () => <FramedDeck longest />,
-  play: async ({ canvasElement }) => judgeShortWindow(canvasElement),
-};
-
 // The last card of a round (issue 3072): the same row, 24 px under the card.
 export const LastCardRowUnderCard: Story = {
   render: () => <FramedDeck single />,
   play: async ({ canvasElement }) => judgeDeckFit(canvasElement, "normal"),
 };
 
-// After "Anfragen" the line "Angefragt · Rückgängig" lies over the top of the next card; nothing moves (US-TAU-02, SG-FEED-05).
-export const ResultLineOverCard: Story = {
-  render: () => <FramedDeck answers />,
-  play: async ({ canvasElement }) => judgeResultOverCard(canvasElement, "yes"),
+export const FitsAt360x640: Story = {
+  args: fits,
+  play: async ({ canvasElement, args }) => judgeDeckFits(canvasElement, args),
 };
 
-// After "Ablehnen" the notice "Abgelehnt: …" and its "Rückgängig" lie over the top of the next card the same way; nothing moves
-// and nothing appears above the card (issue 3072).
-export const UndoOverCard: Story = {
-  render: () => <FramedDeck answers />,
-  play: async ({ canvasElement }) => judgeResultOverCard(canvasElement, "no"),
+export const FitsAt360x800: Story = {
+  ...phone(360, 800),
+  args: fits,
+  play: async ({ canvasElement, args }) => judgeDeckFits(canvasElement, args),
 };
 
-// The undo of a Yes is refused (US-TAU-06, US-TAU-02, issue 3238, P-10): the refusal card lies on the next card, as high as it, over a row with "Weiter" alone.
-export const UndoErrorIsVisible: Story = {
-  render: () => <FramedDeck undoFails />,
-  play: async ({ canvasElement }) => judgeUndoError(canvasElement),
+export const FitsAt390x844: Story = {
+  ...phone(390, 844),
+  args: { ...fits, width: 390 },
+  play: async ({ canvasElement, args }) => judgeDeckFits(canvasElement, args),
+};
+
+export const FitsAt412x915: Story = {
+  ...phone(412, 915),
+  args: { ...fits, width: 412 },
+  play: async ({ canvasElement, args }) => judgeDeckFits(canvasElement, args),
+};
+
+export const WithGestureNoteAt360x640: Story = {
+  args: { ...fits, note: true },
+  play: async ({ canvasElement, args }) => judgeDeckFits(canvasElement, args),
+};
+
+export const WithRefusalCardAt360x640: Story = {
+  args: { longest: true, app: true, refuse: true, width: 360 },
+  play: async ({ canvasElement, args }) => judgeRefusalFits(canvasElement, args),
 };

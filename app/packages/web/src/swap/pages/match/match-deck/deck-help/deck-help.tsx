@@ -1,11 +1,34 @@
-import { Info } from "lucide-react";
+import { History, Info } from "lucide-react";
 import { Link } from "react-router";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { MATCH_HELP_PATH } from "@/shared/patterns/navigation/navigation/friends-address";
+import {
+  MATCH_ANSWERS_PATH,
+  MATCH_HELP_PATH,
+} from "@/shared/patterns/navigation/navigation/friends-address";
 import { Button } from "@/shared/ui/button";
 import table from "../../../../swap.de.json";
 
 const t = texts(table);
+
+/**
+ * The way to the lists "Später ansehen" and "Abgelehnt" (US-TAU-06): a page below the deck, so the deck itself does not scroll
+ * (issue 3316, SG-NAV-04). It stands at the other end of the counter row from the help, as large as it (SG-TOUCH-01).
+ */
+export function AnswersLink() {
+  return (
+    <Button
+      asChild
+      variant="plain"
+      size="icon"
+      aria-label={t("match.answers.title")}
+      className="shrink-0"
+    >
+      <Link to={MATCH_ANSWERS_PATH}>
+        <History aria-hidden="true" className="size-5" />
+      </Link>
+    </Button>
+  );
+}
 
 /**
  * The help of the match deck behind an info link in the row of the counter (US-QS-15, US-QS-32, F-0279, issue 2769 item 8): what a

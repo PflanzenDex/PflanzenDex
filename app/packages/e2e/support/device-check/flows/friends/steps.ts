@@ -47,11 +47,8 @@ export async function sendFirstCard(page: Page): Promise<number> {
     .first()
     .click({ timeout: SHORT_MS });
   const sentAt = Date.now();
-  await page
-    .locator("[data-result-line]")
-    .first()
-    .getByRole("button", { name: "Rückgängig", exact: true })
-    .waitFor({ timeout: SHORT_MS });
+  // The request is written once the undo button of the top bar shows (US-TAU-02).
+  await page.getByRole("button", { name: "Anfrage zurücknehmen" }).waitFor({ timeout: SHORT_MS });
   return sentAt;
 }
 

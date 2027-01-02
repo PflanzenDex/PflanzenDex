@@ -60,6 +60,29 @@ describe("US-ENT-01 · US-TAU-01 · SG-PHOTO-01 a fitted deck can lower the pict
   });
 });
 
+describe("US-ENT-01 · US-TAU-01 · SG-PHOTO-03 a tight deck puts the credit beside the picture (issue 3316)", () => {
+  const partsWith = (credit?: string) => {
+    const { container } = render(<CardPicture src={null} alt="Bild" credit={credit} />);
+    const figure = container.querySelector("figure") as HTMLElement;
+    return { figure, box: figure.firstElementChild as HTMLElement };
+  };
+
+  it("US-TAU-01 with a credit the figure turns into one row in a tight deck, and the credit may wrap beside the box", () => {
+    const { figure, box } = partsWith("Bild: Wikipedia (CC BY-SA)");
+    expect(figure.className).toContain("group-data-[tight]/fit:flex-row");
+    expect(box.className).toContain("group-data-[tight]/fit:mx-0");
+    expect(figure.querySelector("figcaption")?.className).toContain(
+      "group-data-[tight]/fit:shrink",
+    );
+  });
+
+  it("US-TAU-01 without a credit the picture stays centred in a tight deck too", () => {
+    const { figure, box } = partsWith();
+    expect(figure.className).not.toContain("flex-row");
+    expect(box.className).not.toContain("mx-0");
+  });
+});
+
 describe("US-QS-32 a badge lies on the picture and costs the card no line of its own", () => {
   it("US-QS-32 the overlay sits inside the picture box, at its top left corner", () => {
     const { container } = render(

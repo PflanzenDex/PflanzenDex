@@ -82,8 +82,7 @@ function useFocusAfter(id: number | undefined, covered: { current: HTMLElement |
 /**
  * A card on top of a card stack that says why a write was refused (P-10, US-TAU-06, US-ENT-12, SG-FEED-05). It lies on the
  * card and is as high as it, so nothing moves and nothing lies over the card that follows; the card under it is inert and
- * hidden from assistive technology. Its top stays free for a line over the stack (`OverCard`, the "Rückgängig" of the last
- * decision), so the line does not cover the reason. It is an alert, read at once, and takes the focus when no control holds it (issue
+ * hidden from assistive technology. It is an alert, read at once, and takes the focus when no control holds it (issue
  * 3228); a second refusal is a new card. It decides nothing: "Weiter" (`RefusalRow`), a swipe, an arrow key or Escape
  * pass it.
  */
@@ -133,7 +132,7 @@ export function RefusalCard(props: {
             role="alert"
             tabIndex={REFUSAL.tabIndex}
             onKeyDown={keys}
-            className="flex flex-1 touch-pan-y flex-col justify-center break-words rounded-card border border-destructive bg-card px-3 pb-3 pt-20 text-center text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring forced-colors:border-[CanvasText]"
+            className="flex flex-1 touch-pan-y flex-col justify-center break-words rounded-card border border-destructive bg-card p-3 text-center text-card-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring forced-colors:border-[CanvasText]"
           >
             <Stack dense align="center">
               <OctagonAlert aria-hidden="true" className="size-6 text-destructive" />

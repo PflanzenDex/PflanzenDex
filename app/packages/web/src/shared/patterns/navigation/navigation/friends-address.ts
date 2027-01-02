@@ -27,10 +27,22 @@ const MATCH_BASE = `${PATHS.friends}/match`;
 export const MATCH_HELP_PATH = `${MATCH_BASE}/help`;
 
 /**
+ * The private lists "Später ansehen" and "Abgelehnt" of the deck are a page below it (US-TAU-06, SG-NAV-04), so the deck itself
+ * does not scroll. The page and the deck are one route element (`MatchPage`), which keeps the deck's answers and the undo.
+ */
+export const MATCH_ANSWERS_PATH = `${MATCH_BASE}/answers`;
+
+/** The titles of the two pages below the deck, keys of the navigation's message table (US-QS-09). */
+export const MATCH_PAGE_TITLES = {
+  [MATCH_HELP_PATH]: "title.matchHelp",
+  [MATCH_ANSWERS_PATH]: "title.matchAnswers",
+} as const;
+
+/**
  * The details of a match card ("Mehr") are a page pushed above the deck (US-TAU-01, US-QS-32, #2931, SG-NAV-04, HIG object
  * details): `/friends/match/card/<offerId>`, the id of the offer URI-encoded. Like the card pages of the tabs (`card-address.ts`)
  * it has its own address, but "Freunde" is no tab with a stack (`PageTab`), so the deck and the page are one route element
- * (`MatchPage`) that keeps the deck mounted while the page shows: the position in the deck and the undo of the last answer stay.
+ * (`MatchPage`) that keeps the deck mounted while the page shows: the position in the deck and the undo of a Yes stay.
  */
 export const MATCH_CARD_BASE = `${MATCH_BASE}/card`;
 export const MATCH_CARD_PATTERN = `${MATCH_CARD_BASE}/:offerId`;

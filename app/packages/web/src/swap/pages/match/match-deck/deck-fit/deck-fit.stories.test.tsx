@@ -6,11 +6,10 @@ import { unmountStoryRuns } from "@/shared/testing/story-teardown/story-teardown
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
 import * as stories from "./deck-fit.stories";
 
-// US-QS-15, US-TAU-01, US-TAU-02 · issues 2637, 3238: the stories of the card of the deck run with their play in jsdom, which has no layout: the
-// play returns before its first measure. The browser run (`make sb-test STORY=swap-matchdeck-deckfit--card-keeps-content-at-large-text`,
-// the conformance) judges the real boxes at 360 x 640 px: at 200 % text the card keeps the height of its content and the buttons
-// stand below it; at the normal size the card takes the free height. The refusal of an undone Yes (`UndoErrorIsVisible`,
-// `make sb-test STORY=swap-matchdeck-deckfit--undo-error-is-visible`) is a card on the card.
+// US-QS-15, US-TAU-01, US-TAU-02, US-TAU-06 · issues 2637, 3316: the stories of the card of the deck run with their play in jsdom,
+// which has no layout: the play returns before its first measure. The browser run
+// (`make sb-test STORY=swap-matchdeck-deckfit--fits-at-360-x-640`, the conformance) judges the real boxes: on a phone the page does
+// not scroll; at 200 % text the card keeps the height of its content and the buttons stand below it.
 setProjectAnnotations([preview]);
 const catalog = composeStories(stories);
 

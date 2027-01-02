@@ -1,6 +1,6 @@
-import type { CSSProperties, ReactNode } from "react";
 import type { MatchCard } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { PhoneFrame } from "@/shared/testing/story-frame/story-frame";
 import { MatchDeck } from "../match-deck";
 
 // The match deck in the frame of the page, for the stories that judge its boxes in the browser (US-QS-15, US-TAU-01): the info
@@ -43,10 +43,11 @@ const LONG: MatchCard = {
   ownerName: "Annemarie",
 };
 
-/** The highest card front of a match: a long name, the friend, the reason and two facts, with a picture and its credit. */
+/** The highest card front of a match: two long names, the friend, the reason and two facts, with a picture and its credit. */
 const LONGEST: MatchCard = {
   ...CARD,
   speciesGerman: "Mexikanische Zwerg-Palmlilie Rotblatt Sorten Xl",
+  speciesLatin: "Philodendron hederaceum var. oxycardium",
   mode: "give_away",
   reasons: [
     {
@@ -63,20 +64,33 @@ const LONGEST: MatchCard = {
     "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 3'/%3E",
   imageSourceUrl: "https://de.wikipedia.org/wiki/Aloe_vera",
 };
-/** The bars of the app on a phone, which this frame does not build: the top bar with the title, and the tab bar. */
+/** The card that comes after the highest one: as high, with other names. */
+const LONGEST_NEXT: MatchCard = {
+  ...LONGEST,
+  offerId: "o4",
+  specimenId: "s4",
+  speciesGerman: "Kleine Gummibaum-Feige Variegata Tricolor Sorte",
+  speciesLatin: "Euphorbia pulcherrima subsp. pulcherrima",
+};
+/** The top bar with the title of the app on a phone, which this frame does not build. */
 const TOP_BAR = "h-[45px]";
-const TAB_BAR = "58px";
+/** The room the gesture note of the app takes above the stack: 141 px, 46 px in a window of at most 780 px (US-ONB-07). */
+const NOTE = "h-[141px] [@media(max-height:780px)]:h-[46px]";
 
 const never = <T,>() => new Promise<T>(() => undefined);
 
-/** A Yes that is written at once, and an undo that the server refuses (US-TAU-02, issue 3002). */
+/** A Yes that is written at once. */
 const answered = () =>
   Promise.resolve({ ok: true as const, value: { outcome: "requested" as const } } as never);
+/** A Yes that the server refuses, so the refusal card lies on the card. */
 const refused = () =>
   Promise.resolve({
     ok: false as const,
-    error: { code: "swap.not_found", message: "x" },
+    error: { code: "system.unexpected", message: "x" },
   } as never);
+/** A No or a Later that is stored at once. */
+const stored = () =>
+  Promise.resolve({ ok: true as const, value: { answeredOn: "2026-10-09" } } as never);
 
 /** The root text size of 200 % while a story runs, set before the deck mounts and put back afterwards (`beforeEach` of a story). */
 export function atLargeText() {
@@ -85,62 +99,49 @@ export function atLargeText() {
   return () => root.style.removeProperty("font-size");
 }
 
-/**
- * The page frame of the phone, as `AppShell` and `MatchPage` build it (US-QS-32, DS-58): the shell, `main` with its padding and
- * the section of the deck. The page flows in it and scrolls as one view. The bar with the title is not here: below 768 px the
- * header of the page is in the bar, so the counter row is the first line of the frame, as in the app. `app` leaves the room of
- * that bar and of the tab bar.
- */
-function PageFrame(props: { children: ReactNode; app?: boolean | undefined }) {
-  return (
-    <div
-      style={props.app === true ? ({ "--bar-height": TAB_BAR } as CSSProperties) : undefined}
-      className="mx-auto flex min-h-dvh w-full max-w-480 flex-col overflow-x-clip bg-background text-foreground lg:flex-row"
-    >
-      <div className="flex min-w-0 flex-1 flex-col">
-        {props.app === true && <div aria-hidden="true" className={TOP_BAR} />}
-        <main className="flex-1 px-4 pb-4 pt-4 md:px-6 md:pb-6 md:pt-6 xl:px-10 tall-window:pb-[var(--bar-reserve,calc(5rem+env(safe-area-inset-bottom)))]">
-          <div className="mx-auto w-full max-w-180">
-            <div className="flex min-w-0 flex-col">
-              <section className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <Stack fill>{props.children}</Stack>
-              </section>
-            </div>
-          </div>
-        </main>
-      </div>
-    </div>
-  );
+export interface FramedDeckProps {
+  /** The card with the long word in front. */
+  long?: boolean;
+  /** One card only (the last of a round). */
+  single?: boolean;
+  /** Every answer is saved at once. */
+  answers?: boolean;
+  /** A Yes is refused by the server. */
+  refuse?: boolean;
+  /** The highest card front. */
+  longest?: boolean;
+  /** The room of the gesture note above the stack. */
+  note?: boolean;
+  /** The room of the bars of the app above and below the deck. */
+  app?: boolean;
+  width?: number;
 }
 
-/** A No or a Later that is stored at once. */
-const stored = () =>
-  Promise.resolve({ ok: true as const, value: { answeredOn: "2026-10-09" } } as never);
-
 /**
- * The deck with two cards in the frame of the page; no answer arrives unless `answers` is set (or the undo is refused). `long`
- * puts the card with the long word in front, `single` shows one card only (the last of a round), `longest` the highest card
- * front with the bars of the app around the deck.
+ * The deck with two cards in the frame of the page, as `MatchPage` builds it; no answer arrives unless `answers` or `refuse`
+ * is set. The bar with the title is not here: below 768 px the header of the page is in the bar, so the counter row is the
+ * first line of the frame, as in the app. `app` leaves the room of that bar and of the tab bar.
  */
-export function FramedDeck(props: {
-  long?: boolean;
-  single?: boolean;
-  answers?: boolean;
-  undoFails?: boolean;
-  longest?: boolean;
-}) {
+export function FramedDeck(props: FramedDeckProps) {
   const front = props.longest === true ? LONGEST : props.long === true ? LONG : CARD;
-  const yes = props.answers === true || props.undoFails === true;
+  const next = props.longest === true ? LONGEST_NEXT : SECOND;
+  const yes = props.refuse === true ? refused : props.answers === true ? answered : never;
+  const bar = <div aria-hidden="true" className={TOP_BAR} />;
   return (
-    <PageFrame app={props.longest}>
-      <MatchDeck
-        cards={props.single === true ? [front] : [front, SECOND]}
-        entries={[]}
-        onYes={yes ? answered : never}
-        onAnswer={props.answers === true ? stored : never}
-        onUndo={never}
-        onUndoYes={props.undoFails === true ? refused : never}
-      />
-    </PageFrame>
+    <PhoneFrame app={props.app} width={props.width} top={props.app === true ? bar : undefined}>
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <Stack fill>
+          <MatchDeck
+            cards={props.single === true ? [front] : [front, next]}
+            entries={[]}
+            note={props.note === true ? <div aria-hidden="true" className={NOTE} /> : undefined}
+            onYes={yes}
+            onAnswer={props.answers === true ? stored : never}
+            onUndo={never}
+            onUndoYes={never}
+          />
+        </Stack>
+      </section>
+    </PhoneFrame>
   );
 }

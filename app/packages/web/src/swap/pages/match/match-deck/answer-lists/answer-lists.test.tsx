@@ -28,12 +28,11 @@ const entry = (extra: Partial<MatchEntry> = {}): MatchEntry =>
     ...extra,
   }) as MatchEntry;
 
-const show = (entries: MatchEntry[], laterAction = true) =>
+const show = (entries: MatchEntry[]) =>
   render(
     <MemoryRouter>
       <AnswerLists
         entries={entries}
-        laterAction={laterAction}
         busy={false}
         onShowLater={vi.fn()}
         onReconsider={vi.fn()}
@@ -139,13 +138,6 @@ describe("US-QS-32 issue 2769 item 7 the cards for later have one action under o
     const region = within(screen.getByRole("region", { name: /^Später ansehen/ }));
     expect(region.getByRole("button", { name: "Diese Karten jetzt ansehen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Später ansehen/ })).toBeNull();
-  });
-
-  it("US-QS-32 SG-STATE-01 the list leaves its button out where the end card carries the same action, and keeps the rows", () => {
-    show([withCard], false);
-    expect(screen.queryByRole("button", { name: "Diese Karten jetzt ansehen" })).toBeNull();
-    expect(screen.getByRole("region", { name: /^Später ansehen/ })).toBeTruthy();
-    expect(screen.getByRole("listitem")).toBeTruthy();
   });
 
   it("US-QS-32 issue 2769 item 2 the heading of the declined list is no focus target any more: no button leads to it", () => {

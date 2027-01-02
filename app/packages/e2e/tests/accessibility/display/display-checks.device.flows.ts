@@ -36,7 +36,7 @@ const FLOW_NAMES = [
   "label-measure-back",
   "location-delete-undo",
   "match-card-more-back",
-  "match-yes-line",
+  "match-yes-undo",
   "measurement-row-sheet",
   "news-dialog-highlights",
   "offline-layer",

@@ -47,14 +47,7 @@ function show(props: {
   const s = { ...start, error: props.error ?? null };
   const view = render(
     <MemoryRouter>
-      <End
-        calm={props.calm ?? false}
-        s={s}
-        undo={vi.fn()}
-        lists={<h2>Abgelehnt · {props.declined ?? 0} Angebote</h2>}
-        dispatch={dispatch}
-        heading={null}
-      />
+      <End calm={props.calm ?? false} s={s} dispatch={dispatch} heading={null} />
     </MemoryRouter>,
   );
   return { dispatch, ...view };
@@ -128,7 +121,8 @@ describe("US-TAU-02 · F-0283 the end card: title, one meta line, one action, on
   it("US-TAU-07 US-ACH-08 calm mode shows no counts, whatever they are, and keeps title, description and action", () => {
     const { container } = show({ requested: 2, later: 1, declined: 3, calm: true });
     expect(metaLine(container)).toBeNull();
-    expect(document.body.textContent).not.toMatch(/angefragt|für später|abgelehnt/);
+    // The link "Später und abgelehnt" stays: a name, not a count.
+    expect(document.body.textContent).not.toMatch(/\d\s*(angefragt|für später|abgelehnt)/);
     expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(screen.getByText("Neue Angebote erscheinen hier von selbst.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Anfragen ansehen" })).toBeTruthy();
@@ -156,16 +150,33 @@ describe("US-TAU-02 · F-0283 the one filled action follows the counts", () => {
     expect(dispatch).toHaveBeenCalledExactlyOnceWith({ type: "again" });
   });
 
-  it("US-QS-32 issue 2769 item 2 with only declined offers the card has no button: the list is below it and holds the next step (P-09)", () => {
+  it("US-TAU-06 P-09 with only declined offers the action is the link 'Abgelehnte ansehen' to their page, and no second link names it", () => {
     const { container } = show({ declined: 2 });
+    const action = screen.getByRole("link", { name: "Abgelehnte ansehen" });
+    expect(action.getAttribute("href")).toBe("/friends/match/answers");
+    expect(filledIn(container)).toEqual([action]);
+    expect(screen.getAllByRole("link")).toEqual([action]);
     expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(filledIn(container)).toEqual([]);
-    expect(screen.queryByRole("button", { name: "Abgelehnte ansehen" })).toBeNull();
-    // What the card says stays: the title, the count and the line that new offers come by themselves.
-    expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(plain(metaLine(container)?.textContent)).toBe("2 abgelehnt");
     expect(screen.getByText("Neue Angebote erscheinen hier von selbst.")).toBeTruthy();
+  });
+
+  it.each([
+    ["a request", { requested: 1, declined: 1 }],
+    ["cards for later", { later: 2 }],
+  ])(
+    "US-TAU-06 issue 3316 with %s the lists are one link 'Später und abgelehnt' under the card, never on this page",
+    (_case, counts) => {
+      show(counts);
+      const link = screen.getByRole("link", { name: "Später und abgelehnt" });
+      expect(link.getAttribute("href")).toBe("/friends/match/answers");
+      expect(screen.queryByRole("region", { name: /^(Abgelehnt|Später)/ })).toBeNull();
+    },
+  );
+
+  it("US-TAU-06 with nothing in the lists the end card has no link to them", () => {
+    show({ requested: 1 });
+    expect(screen.queryByRole("link", { name: "Später und abgelehnt" })).toBeNull();
   });
 
   it("US-TAU-02 P-09 with nothing at all the card still says what to do next: the link to the requests", () => {
@@ -188,15 +199,13 @@ describe("US-TAU-02 · P-10 a refused write at the end of the deck shows its rea
     scrolled.mockReset();
   });
 
-  it("US-TAU-02 P-10 the error is one alert under the end card, above the lists, and comes into view", () => {
+  it("US-TAU-02 P-10 the error is one alert under the end card and comes into view", () => {
     Element.prototype.scrollIntoView = scrolled;
     show({ declined: 1, error: "Das hat nicht geklappt." });
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("Das hat nicht geklappt.");
     const title = screen.getByRole("heading", { name: "Für jetzt durch" });
-    const lists = screen.getByRole("heading", { name: /^Abgelehnt/ });
     expect(title.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(alert.compareDocumentPosition(lists) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(scrolled).toHaveBeenCalledExactlyOnceWith({ block: "nearest" });
     expect(scrolled.mock.contexts[0]).toBe(alert);
   });

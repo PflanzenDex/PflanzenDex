@@ -11,6 +11,13 @@ const PICTURE_MAX = "--picture-max";
 export const TIGHT_NAME = "group-data-[tight]/fit:line-clamp-1";
 /** For a card with a least height inside a fitted root: in a tight deck it is only as high as its content. */
 export const TIGHT_CARD = "group-data-[tight]/fit:min-h-0";
+/** For a card picture with a credit: in a tight deck the credit stands beside the picture, which costs no line. */
+export const TIGHT_CREDIT = {
+  figure:
+    "group-data-[tight]/fit:flex-row group-data-[tight]/fit:items-center group-data-[tight]/fit:justify-center group-data-[tight]/fit:gap-2",
+  box: "group-data-[tight]/fit:mx-0",
+  caption: "group-data-[tight]/fit:min-w-0 group-data-[tight]/fit:shrink",
+} as const;
 
 /** The part of the page that stands below the window; the layout height, so a card that flies off does not count. */
 const overflow = () => document.body.offsetHeight - window.innerHeight;
@@ -25,9 +32,9 @@ function shrinkPicture(root: HTMLElement): void {
 }
 
 /**
- * Makes a swipe deck fit the window of a phone, so its page does not scroll: first the picture gets smaller, then long names
- * end with "…" (the page of "Mehr" has them whole). Where even that is not enough (very large text, a very low window) the
- * page scrolls and the names stay whole (WCAG 1.4.10).
+ * Makes a swipe deck fit the window of a phone, so its page does not scroll: first the picture gets smaller, then the deck
+ * turns tight, so long names end with "…" (the page of "Mehr" has them whole) and the credit moves beside the picture.
+ * Where even that is not enough (very large text, a very low window) the page scrolls and the names stay whole (WCAG 1.4.10).
  */
 export function fitScreen(root: HTMLElement): void {
   root.removeAttribute("data-tight");

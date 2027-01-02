@@ -48,6 +48,8 @@ function fakeServer(answer = 200, yes = 201) {
         return answer === 200
           ? response(200, { answeredOn: "2026-10-18" })
           : response(answer, { error: { code: "server.unknown", text: "x" } });
+      if (init?.method === "DELETE" && u.pathname.endsWith("/yes"))
+        return response(200, { undone: true });
       if (init?.method === "POST")
         return yes === 201
           ? response(201, { outcome: "requested", swapId: "sw1" })
@@ -82,16 +84,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
-});
-
-describe("US-TAU-02 · US-QS-15 the match deck keeps its room while the gesture note shows", () => {
-  it("US-TAU-02 · US-QS-32 the answers flow in the page: their list is no scroll region of its own, so the note and the deck scroll as one view", async () => {
-    open(hostWith(vi.fn()));
-    await current();
-    const region = screen.getByRole("region", { name: "Deine Antworten auf Angebote" });
-    expect(region.closest("[data-scroll-region]")).toBeNull();
-    expect(region.className).not.toContain("min-h-16");
-  });
 });
 
 describe("US-TAU-02 the gesture note stands above the card stack of the match deck", () => {
@@ -181,14 +173,14 @@ describe("US-TAU-02 the first answered card counts as the dismissal of the note"
     expect(screen.getByText("Hinweis: Wischen")).toBeTruthy();
   });
 
-  it("US-TAU-02 taking an answer back (Rückgängig) is no decision", async () => {
+  it("US-TAU-02 taking a Yes back is no decision", async () => {
     const decided = vi.fn();
     open(hostWith(decided));
     await current();
-    await press(/^Ablehnen:/);
+    await press(/^Anfragen/);
     await waitFor(() => expect(decided).toHaveBeenCalledOnce());
-    // The undo line is committed after the answer: wait for its button before the press.
-    await userEvent.click(await screen.findByRole("button", { name: "Rückgängig" }));
+    // The button in the header is committed after the answer: wait for it before the press.
+    await userEvent.click(await screen.findByRole("button", { name: "Anfrage zurücknehmen" }));
     await screen.findByText("Karte 1 von 3");
     expect(decided).toHaveBeenCalledOnce();
   });

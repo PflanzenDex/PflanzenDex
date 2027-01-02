@@ -7,6 +7,7 @@ import { deckReducer, initialDeck, type DeckAction } from "./deck-state";
 import {
   askFor,
   counterOf,
+  saidOf,
   settled,
   storeAnswer,
   useRequestHold,
@@ -15,7 +16,7 @@ import {
   type OnYes,
 } from "./answer-writes";
 import type { Answer } from "./match-actions/match-actions";
-import { useDeckFocus } from "./result-line/use-deck-focus";
+import { useDeckFocus } from "./use-deck-focus";
 
 /** A button answers the way its swipe would fly the card, so a button and a gesture show the same flight (US-TAU-02). */
 const FLIGHT: Record<Answer, SwipeDirection> = { no: "left", yes: "right", later: "up" };
@@ -48,12 +49,14 @@ interface DeckProps {
   onUndo: OnUndo;
   /** Takes a request back while its undo window is open (DELETE …/yes, US-TAU-02). */
   onUndoYes: OnUndo;
+  /** The page of the lists is shown in the place of the deck (US-TAU-06). */
+  answersOpen?: boolean;
 }
 
 /**
  * The writes of the deck (US-TAU-02, US-TAU-03, US-TAU-06): the deck moves on only when the write succeeded, a refusal
- * stays visible (P-10). "Ablehnen" and "Später" are stored privately; `takeBack` removes a stored answer (undo, "Wieder
- * ansehen", "Aus der Liste entfernen").
+ * stays visible (P-10). "Ablehnen" and "Später" are stored privately; `takeBack` removes a stored answer ("Wieder ansehen",
+ * "Aus der Liste entfernen"), `undoYes` takes a request back inside its 8 s.
  */
 export function useDeck(props: DeckProps) {
   const [s, dispatch] = useReducer(deckReducer, undefined, () =>
@@ -62,12 +65,13 @@ export function useDeck(props: DeckProps) {
   const [busy, setBusy] = useState(false);
   /** The direction the card flies to while its answer is written; `null` while it rests in its place. */
   const [exit, setExit] = useState<SwipeDirection | null>(null);
-  // The focus follows the deck: a new request puts it on the badge of its line, every other move on a heading (SG-BASE-01).
-  const { heading, badge, toBadge } = useDeckFocus(s);
-  const request = useRequestHold(toBadge);
+  // The focus follows the deck to the heading of the card in front or of the end card (SG-BASE-01).
+  const { heading, undoRef } = useDeckFocus(s, props.answersOpen ?? false);
+  const request = useRequestHold();
   const current = s.round[s.pos];
+  const announce = useAnnounce()?.announce;
   // An answer is written at once, so a swipe without a network decides nothing and says why (US-QS-30).
-  const onlineOnly = useOnlineOnly(useAnnounce()?.announce);
+  const onlineOnly = useOnlineOnly(announce);
   const run = (write: () => Promise<DeckAction>, after?: (action: DeckAction) => void) => {
     setBusy(true);
     // The flight ends with the write: a refusal brings the card back with its error, a success moves on (P-10).
@@ -76,6 +80,9 @@ export function useDeck(props: DeckProps) {
       dispatch(action);
       setExit(null);
       after?.(action);
+      // No line lies over a card, so screen readers hear the result of an answer (SG-FEED-04, US-TAU-02).
+      const said = saidOf(action);
+      if (said !== null) announce?.(said);
       if (ANSWERED.has(action.type)) props.onDecided?.();
     });
   };
@@ -94,29 +101,28 @@ export function useDeck(props: DeckProps) {
     if (a === "yes") ask(current);
     else run(() => storeAnswer(current, a, props.onAnswer));
   };
-  const takeBack = (offerId: string, done: DeckAction, write: OnUndo = props.onUndo) => {
-    if (!busy) run(() => write(offerId).then(settled(done)));
+  const takeBack = (offerId: string, done: DeckAction) => {
+    if (!busy) run(() => props.onUndo(offerId).then(settled(done)));
   };
-  const last = s.round[s.pos - 1];
-  /** Takes the last answer back: a Yes withdraws its request, a No or Later its stored answer (US-TAU-02). */
-  const undo = () =>
-    last &&
-    takeBack(last.offerId, { type: "undo" }, s.last === "yes" ? props.onUndoYes : props.onUndo);
-  /** The line "Angefragt · Rückgängig" is open: the last answer is a request and its window has not ended (US-TAU-02). */
-  const yesOpen = s.last === "yes" && request.open;
+  const yesCard = request.card;
+  /** The button in the bar takes the request of the open window back; the card returns in front (US-TAU-02). */
+  const undoYes = () => {
+    if (yesCard && !busy && exit === null) run(request.takeBack(yesCard, props.onUndoYes));
+  };
   return {
     s,
     dispatch,
     busy,
     current,
     heading,
-    badge,
     answer,
     swipe,
     finish,
     exit,
-    undo,
     takeBack,
-    yesOpen,
+    undoYes,
+    /** The window of a Yes is open: the bar of the page carries its undo. */
+    undoOpen: yesCard !== undefined,
+    undoRef,
   };
 }
