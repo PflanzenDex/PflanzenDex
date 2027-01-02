@@ -2,7 +2,6 @@
   "routes": [
     "DELETE /account/deletion",
     "DELETE /achievements/rhythm/pauses/:id",
-    "DELETE /exchange/match/:offerId/answer",
     "DELETE /light-zones/:id",
     "DELETE /reminders/subscriptions",
     "GET /account/deletion",
@@ -73,7 +72,6 @@
     "PUT /achievements/settings/calm-mode",
     "PUT /ai/connections/:id/rights",
     "PUT /equipment/:id/sharing",
-    "PUT /exchange/match/:offerId/answer",
     "PUT /light-zones/:id",
     "PUT /reminders/settings"
   ],
@@ -119,8 +117,6 @@
     "privacy.cancel_deletion",
     "privacy.request_deletion",
     "species.propose",
-    "swap.match_answer",
-    "swap.match_undo",
     "treatment.plan",
     "wish.set_visible_to_friends"
   ],
