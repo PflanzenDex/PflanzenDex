@@ -19,7 +19,7 @@ import {
   watchWrite,
   type LastWateredPort,
 } from "./write-state";
-import type { TreatmentPort } from "./treatment-ref";
+import type { TreatmentPort } from "./refs/treatment-ref";
 import { writeOnce } from "./write-once";
 import { preparedDraft, type ClientWriteSource } from "./write-runner";
 
@@ -155,7 +155,10 @@ async function draftOf(
   const { input, targetId } = resolved.value;
   const given = draftContentOf(write, input, call.now);
   const form = deps.writes[write].draft;
-  const prepared = await preparedDraft(deps.writes[write], call.userId, { content: given, judged });
+  const prepared = await preparedDraft(deps.writes[write], call.userId, {
+    content: given,
+    check: judged || WRITE_SPECS[write].checksDraft === true,
+  });
   if (!prepared.ok) {
     await record(`refused: ${prepared.error.code}`);
     return prepared;

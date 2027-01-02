@@ -1,10 +1,16 @@
 // What a write of the care shows before and after (US-KI-14, FR-KI-19): the planned treatments, the treatment as it was and
-// is, the moved plants with their locations, or the measurement that got the photo.
+// is, the moved plants with their locations, the measurement that got the photo, or a corrected one as it was and is.
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import type { CollectionReadSource } from "../reads/types";
 import type { ResolvedWrite } from "./resolve-write";
-import { COMPLETE_WRITE, MOVE_WRITE, type CareWrite } from "./specs/care-write-specs";
-import type { TreatmentPort } from "./treatment-ref";
+import { measurementsOf } from "./refs/measurement-ref";
+import type { TreatmentPort } from "./refs/treatment-ref";
+import {
+  COMPLETE_WRITE,
+  CORRECT_WRITE,
+  MOVE_WRITE,
+  type CareWrite,
+} from "./specs/care-write-specs";
 
 const PLANNED = ["reason", "agent"].map((field) => `treatments[].${field}`);
 const PLACED = ["name", "marker", "location.name", "lightZone.name"];
@@ -20,6 +26,7 @@ export const CARE_DATA: Readonly<Record<CareWrite, readonly string[]>> = {
   ]),
   confirm_care_phase_move: both(PLACED),
   attach_measurement_photo: [],
+  correct_measurement: ["result.note", "before.note", "after.note"],
 };
 
 export interface CareStateDependencies {
@@ -47,6 +54,11 @@ export async function watchCare(
   if (write === COMPLETE_WRITE) {
     const [before = null] = await deps.treatments.findMany(userId, [String(input["id"])]);
     return async (result) => ({ before, after: (result as { treatment: unknown }).treatment });
+  }
+  if (write === CORRECT_WRITE) {
+    const rows = await measurementsOf(deps.source, userId, String(input["specimenId"]));
+    const before = rows.find((m) => m.id === input["measurementId"]) ?? null;
+    return async (result) => ({ before, after: result });
   }
   // A plan adds treatments and a photo is attached only where none is, so there is nothing before.
   return async (result) => ({ before: null, after: result });

@@ -6,7 +6,8 @@ import { resolveSpecimen } from "../reads/collection/collection-reads";
 import { named, referenceError, resolveName, resolveZone } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import { isLightWrite } from "./specs/light-write-specs";
-import { treatmentRef, type TreatmentPort } from "./treatment-ref";
+import { measurementRef, measurementsOf } from "./refs/measurement-ref";
+import { treatmentRef, type TreatmentPort } from "./refs/treatment-ref";
 import { REFERENCE_LENGTH, type Ref, type RefKind } from "./specs/write-refs";
 import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
 
@@ -16,6 +17,7 @@ const NOT_FOUND = {
   location: "location.not_found",
   lightZone: "light_zone.not_found",
   treatment: "treatment.not_found",
+  measurement: "measurement.not_found",
 } as const;
 
 const notOwn = (field: string, kind: RefKind) =>
@@ -37,6 +39,8 @@ interface Scope {
   readonly deps: ResolveDependencies;
   readonly userId: string;
   readonly view: CollectionView;
+  /** The operation's input as far as it is resolved: a measurement is looked up at the specimen before it. */
+  readonly input: Readonly<Record<string, unknown>>;
 }
 
 /** A visible species; a foreign proposal's id answers `not_found` like an unknown one (P-04). */
@@ -70,6 +74,31 @@ function placeRef(
   return own.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
 }
 
+/** A measurement of the specimen the call names; without a specimen there is none to look at (US-WAC-08). */
+async function measurementOf(scope: Scope, field: string, value: string): Promise<Result<string>> {
+  const specimenId = scope.input["specimenId"];
+  if (typeof specimenId !== "string") return failed(invalidOf("specimen"));
+  const items = await measurementsOf(scope.deps.source, scope.userId, specimenId);
+  return measurementRef(items, field, value);
+}
+
+type Resolver = (
+  scope: Scope,
+  field: string,
+  value: string,
+) => Result<string> | Promise<Result<string>>;
+
+/** How a text of each kind is resolved. */
+const RESOLVERS: Readonly<Record<RefKind, Resolver>> = {
+  species: speciesRef,
+  specimen: (scope, field, value) => specimenRef(scope.view, field, value),
+  location: (scope, field, value) => placeRef(scope.view, field, "location", value),
+  lightZone: (scope, field, value) => placeRef(scope.view, field, "lightZone", value),
+  treatment: ({ deps, userId, view }, field, value) =>
+    treatmentRef({ treatments: deps.treatments, userId, rows: view.rows }, field, value),
+  measurement: measurementOf,
+};
+
 /** One reference argument: missing stays missing (`null` result), `null` clears, a text is resolved (FR-KI-15). */
 async function refValue(
   scope: Scope,
@@ -81,14 +110,7 @@ async function refValue(
   if (value === null) return ok(null);
   if (typeof value !== "string" || value.trim() === "" || value.length > REFERENCE_LENGTH.max)
     return failed(invalidOf(field));
-  if (kind === "species") return speciesRef(scope, field, value);
-  if (kind === "specimen") return specimenRef(scope.view, field, value);
-  if (kind === "location" || kind === "lightZone") return placeRef(scope.view, field, kind, value);
-  return treatmentRef(
-    { treatments: scope.deps.treatments, userId: scope.userId, rows: scope.view.rows },
-    field,
-    value,
-  );
+  return RESOLVERS[kind](scope, field, value);
 }
 
 /**
@@ -142,7 +164,7 @@ export async function resolveWrite(
   const { refs, pass } = WRITE_SPECS[write];
   const input: Record<string, unknown> = {};
   for (const k of pass) if (raw[k] !== undefined) input[k] = raw[k];
-  const scope = { deps, userId, view };
+  const scope = { deps, userId, view, input };
   for (const [field, ref] of Object.entries(refs)) {
     const r = ref.list
       ? await listValue(scope, field, ref, raw[field])

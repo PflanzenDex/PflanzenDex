@@ -3,10 +3,15 @@ import { idField, isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
 import { withAddedLocation, withAssessed, type AddedNameSource } from "./added-draft-names";
-import { draftedTreatments, withMoveTargets, type CareNameSource } from "./care-draft-names";
-import { COMPLETE_WRITE, MOVE_WRITE, PHOTO_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
+import {
+  draftedTreatments,
+  withCorrected,
+  withMoveTargets,
+  type CareNameSource,
+} from "./care-draft-names";
+import type { TreatmentItem } from "./refs/treatment-ref";
+import { CARE_WRITES, COMPLETE_WRITE, MOVE_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
-import type { TreatmentItem } from "./treatment-ref";
 import {
   CREATE_WRITE,
   REPOT_WRITE,
@@ -34,10 +39,7 @@ const storedId = (value: unknown) => {
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
 const PLANT_CHANGES: ReadonlySet<string> = new Set([
   ...SPECIMEN_WRITES.filter((write) => write !== CREATE_WRITE),
-  PLAN_WRITE,
-  COMPLETE_WRITE,
-  MOVE_WRITE,
-  PHOTO_WRITE,
+  ...CARE_WRITES,
 ]);
 
 /** The writes that take a list of plants. */
@@ -172,7 +174,7 @@ async function withPlaceNames(source: DraftNameSource, userId: string, drafts: D
 
 /**
  * The drafts with the names of what they change, set and add: plants, the species of a new plant, locations, light zones,
- * pots and the measurement of a photo assessment. Only what the account may see is read, so a foreign one stays unnamed (P-04), and only if such a draft is in the
+ * pots and the measurement of a photo assessment or a correction. Only what the account may see is read, so a foreign one stays unnamed (P-04), and only if such a draft is in the
  * list.
  */
 export async function withDraftNames(source: DraftNameSource, userId: string, drafts: Drafts) {
@@ -180,6 +182,7 @@ export async function withDraftNames(source: DraftNameSource, userId: string, dr
   const species = await withSpeciesNames(source, userId, plants);
   const placed = await withPlaceNames(source, userId, species);
   const moved = await withMoveTargets(source, userId, placed, storedId);
-  const assessed = await withAssessed(source, userId, moved, storedId);
+  const corrected = await withCorrected(source, userId, moved, storedId);
+  const assessed = await withAssessed(source, userId, corrected, storedId);
   return withAddedLocation(source, userId, assessed);
 }

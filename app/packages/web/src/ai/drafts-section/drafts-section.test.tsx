@@ -696,6 +696,13 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
       ...PLANTS,
       content: { ...TWO, reason: "Wollläuse", date: "2026-11-05", ...content },
     });
+  const correction = (over: object) =>
+    row({
+      type: "correct_measurement",
+      plantName: "Aloe – blau",
+      content: { specimenId: "1", measurementId: "m1", date: "2026-11-02", value: 12.5 },
+      ...over,
+    });
   const ticked = (treatment: object | null) =>
     row({
       type: "complete_treatment",
@@ -736,6 +743,16 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
       "Behandlung erledigt: unbekannte Pflanze, unbekannte Behandlung, erledigt am 06.11.2026",
     ],
     [
+      "an open correction: what stands there and what adopting writes",
+      correction({ measurement: { date: "2026-11-01", value: 12 } }),
+      "Messung korrigieren: Aloe – blau, bisher 12 cm am 01.11.2026, neu 12,5 cm am 02.11.2026",
+    ],
+    [
+      "a correction whose measurement is unknown",
+      correction({ measurement: null }),
+      "Messung korrigieren: Aloe – blau, unbekannte Messung, neu 12,5 cm am 02.11.2026",
+    ],
+    [
       "a move",
       row({
         type: "confirm_care_phase_move",
@@ -773,6 +790,16 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
       );
     expect(described(move)).toBe("Aloe – blau → FlurKaktus → unbekannter Standort");
     expect(described(planned)).toBe("Pflanzen: Aloe – blau, Kaktus");
+  });
+
+  it("US-WAC-08 P-08 a decided correction names only what it wrote", async () => {
+    fakeServer([correction({ status: "adopted" })]);
+    show();
+    await waitFor(() =>
+      expect(plain(document.body.textContent ?? "")).toContain(
+        "Messung korrigieren: Aloe – blau, neu 12,5 cm am 02.11.2026",
+      ),
+    );
   });
 
   const photo = (over: object = {}) =>
