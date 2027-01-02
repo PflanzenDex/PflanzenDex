@@ -72,6 +72,35 @@ describe("architecture boundaries (US-QG-03)", () => {
     );
     assert.match(v[0] ?? "", /^AB-1 .*leaves core/);
   });
+  it("AB-1: a module path that ends in import is no import statement (issue 1660)", () => {
+    for (const from of ["./import", "../import", "./bulk-import", "./bulk.import"]) {
+      const files = {
+        ...clean,
+        "packages/core/src/meta/x.ts": `export { a } from "${from}";\nexport const b = "c";\n`,
+      };
+      assert.deepEqual(checkProject(project(files)), [], from);
+    }
+    const nested = 'import { y } from "../import/z";\nexport const b = y + "c";\n';
+    assert.deepEqual(
+      checkProject(project({ ...clean, "packages/core/src/meta/x.ts": nested })),
+      [],
+    );
+  });
+  it("AB-1: a side-effect import still counts wherever the statement starts (issue 1660)", () => {
+    for (const before of [
+      "",
+      "  ",
+      "const a = 1;",
+      "{}",
+      "/* note */",
+      'export * from "./import";',
+    ]) {
+      const source = `${before}import "node:fs";\n`;
+      const v = checkProject(project({ ...clean, "packages/core/src/meta/x.ts": source }));
+      assert.equal(v.length, 1, source);
+      assert.match(v[0], /^AB-1 .*node:fs/);
+    }
+  });
   it("AB-1: test files in core may import vitest, nothing else", () => {
     assert.deepEqual(
       checkProject(

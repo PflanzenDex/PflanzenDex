@@ -140,12 +140,17 @@ test("US-DEV-10: tree numbers come from the index, and README.md never counts it
   assert.match(stats(dir, "--print").out, /\| 7 files · 14 lines/);
 });
 
-/** The fixture with an `origin` to push to and a fake `gh` that records its arguments. */
+/** The fixture with an `origin` to push to and a fake `gh` that records its arguments, in a linked worktree: `make pr` refuses in the main checkout (issue 1764). */
 function prFixture(t) {
-  const dir = fixture(t);
+  const main = fixture(t);
   const origin = mkdtempSync(path.join(tmpdir(), "repo-stats-origin-"));
   const bin = mkdtempSync(path.join(tmpdir(), "repo-stats-bin-"));
+  const trees = mkdtempSync(path.join(tmpdir(), "repo-stats-trees-"));
+  const dir = path.join(trees, "feat-abc-02-growth");
+  git(main, "switch", "-q", "--detach");
+  git(main, "worktree", "add", "-q", dir, "feat/abc-02-growth");
   t.after(() => {
+    rmSync(trees, { recursive: true, force: true });
     rmSync(origin, { recursive: true, force: true });
     rmSync(bin, { recursive: true, force: true });
   });
@@ -269,7 +274,8 @@ test("US-DEV-13: make pr refuses with uncommitted changes or while a merge is in
   assert.equal(dirty.code, 1);
   assert.match(dirty.err, /uncommitted changes/);
   rmSync(path.join(dir, "notes.txt"));
-  writeFileSync(path.join(dir, ".git/MERGE_HEAD"), git(dir, "rev-parse", "HEAD"));
+  const mergeHead = path.resolve(dir, git(dir, "rev-parse", "--git-path", "MERGE_HEAD").trim());
+  writeFileSync(mergeHead, git(dir, "rev-parse", "HEAD"));
   const merging = run();
   assert.equal(merging.code, 1);
   assert.match(merging.err, /MERGE_HEAD in progress/);

@@ -130,10 +130,14 @@ function setup({
     writeFileSync(path.join(bin, name), text);
     chmodSync(path.join(bin, name), 0o755);
   }
+  // The branch lives in a linked worktree next to the main checkout, as `make worktree` sets it up (issue 1764).
+  const main = path.join(dir, "main");
   const repo = path.join(dir, "repo");
   const origin = path.join(dir, "origin.git");
   git(dir, ["init", "--bare", "-q", origin]);
-  git(dir, ["init", "-q", "-b", branch, repo]);
+  git(dir, ["init", "-q", "-b", "start", main]);
+  git(main, ["commit", "-q", "--allow-empty", "-m", "start"]);
+  git(main, ["worktree", "add", "-q", "-b", branch, repo]);
   // The Lessons check (US-DEV-05) runs from the repository root, so the throwaway checkout carries its module.
   const lessonsCheck = "app/tools/check/docs/agents/pr/pr-lessons.mjs";
   mkdirSync(path.dirname(path.join(repo, lessonsCheck)), { recursive: true });
@@ -176,6 +180,7 @@ function setup({
     branch,
     dir,
     bin,
+    main,
     repo,
     origin,
     hook,
@@ -525,6 +530,24 @@ test("US-DEV-13 (issue 1608): without PR=<n> the open PR of the branch is found 
   );
   assert.ok(out.calls.includes(PULL_READ), out.calls.join("\n"));
   assert.deepEqual(readyCalls(out), ["pr ready 7"]);
+});
+
+test("US-DEV-13 (issue 1764): make pr refuses in the main checkout and names the worktree of the PR", () => {
+  const ctx = setup({ unpushed: 1 });
+  const oldRemote = remoteHead(ctx);
+  const out = runScript({ ...ctx, repo: ctx.main });
+  assert.equal(out.status, 1, out.stderr);
+  assert.match(out.stderr, /this is the main checkout/);
+  assert.ok(out.stderr.includes(ctx.repo), out.stderr);
+  assert.match(out.stderr, /nothing was changed/);
+  assert.deepEqual(out.calls, [PULL_READ], "the pull request is only read");
+  assert.equal(remoteHead(ctx), oldRemote, "the remote head is unchanged");
+});
+
+test("US-DEV-13 (issue 1764): without PR=<n> the main checkout is refused too and points to make worktree", () => {
+  const ctx = setup({ unpushed: 1 });
+  const out = runScript({ ...ctx, repo: ctx.main }, { args: [] });
+  assertRefused(ctx, out, /main checkout.*make worktree BRANCH=/, remoteHead(ctx));
 });
 
 test("US-DEV-13 (#1547): make pr refuses on main and changes nothing", () => {
