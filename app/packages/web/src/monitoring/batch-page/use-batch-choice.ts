@@ -46,5 +46,3 @@ export function useBatchChoice(
     keep: byHand,
   };
 }
-
-export type BatchChoice = ReturnType<typeof useBatchChoice>;
