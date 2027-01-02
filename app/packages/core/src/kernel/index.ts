@@ -28,7 +28,7 @@ export { defineOperation, execute } from "./operation";
 export type { Dependencies, Call, Operation } from "./operation";
 export { canonical, normalizeName } from "./input";
 export { oldestFirst } from "./store-order";
-export { writeDay, recentWriteDay, refusedDate } from "./input/write-day";
+export { MAX_DAYS_BACK, writeDay, recentWriteDay, refusedDate } from "./input/write-day";
 export type {
   SignedInContext,
   Begin,

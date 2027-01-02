@@ -1,6 +1,7 @@
 import {
   MEASUREMENT_PURGE_JOB,
   measurementCorrect,
+  measurementCorrectCheck,
   measurementDelete,
   measurementPurgeJob,
   measurementRecord,
@@ -31,13 +32,15 @@ export function measurementRecordFor(pool: Pool, clock: () => Date) {
 /**
  * The edit operations of a measurement (US-WAC-08): correction, deletion and the restore of a deletion. Built once per
  * app, with the same clock as the record operation, so the date rules are the same everywhere. The deletion orders the
- * purge job of the deleted row (`measurementPurgeHandlers`).
+ * purge job of the deleted row (`measurementPurgeHandlers`). The AI client's write tool runs the same correction; its `check`
+ * is what it would refuse, asked before a draft is stored (US-KI-14).
  */
 export function measurementEditFor(pool: Pool, clock: () => Date) {
   const measurements = new MeasurementsPostgres(pool);
   const specimens = new SpecimenPostgres(pool);
+  const edit = { measurements, specimens, clock };
   return {
-    correct: measurementCorrect({ measurements, specimens, clock }),
+    correct: { ...measurementCorrect(edit), check: measurementCorrectCheck(edit) },
     remove: measurementDelete({ measurements, specimens, queue: new JobsPostgres(pool), clock }),
     restore: measurementRestore({ measurements, specimens, clock }),
   };

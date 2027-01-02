@@ -111,6 +111,8 @@ export const AI_OPERATION_CLASSES: Readonly<Record<string, OperationClass>> = {
   complete_treatment: "write",
   confirm_care_phase_move: "write",
   attach_measurement_photo: "write",
+  // Value and day of a measurement (US-WAC-08): a second correction takes it back. Deleting one waits for `confirm` (US-KI-16).
+  correct_measurement: "write",
   // Keeping the locations and light zones (US-KI-15, US-LIC-05); deleting one waits for the class `confirm` (US-KI-16).
   create_location: "write",
   update_location: "write",

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { appError, failed, idField, ok, shape, timeZoneField, type Result } from "../../kernel";
+import {
+  appError,
+  calendarDateField,
+  failed,
+  idField,
+  ok,
+  orNull,
+  shape,
+  timeZoneField,
+  type Result,
+} from "../../kernel";
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts } from "../drafts";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
@@ -8,7 +18,7 @@ import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
 import { DONE_ON, InMemoryTreatmentPort, NO_CARE_NAMES } from "./test-helpers";
 import { CARE_WRITES } from "./specs/care-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
-import type { TreatmentItem } from "./treatment-ref";
+import type { TreatmentItem } from "./refs/treatment-ref";
 import { aiClientWrite } from "./write-call";
 import type { ClientWriteSource, DraftForm, WriteRunner } from "./write-runner";
 import { writeInputSchema } from "./write-schema";
@@ -110,10 +120,14 @@ describe("US-KI-14 the care writes in core", () => {
     for (const w of CARE_WRITES) expect([w, AI_OPERATION_CLASSES[w]]).toEqual([w, "write"]);
   });
 
-  it("US-KI-14 FR-KI-17 a tick-off takes the treatment by reference and no date", () => {
-    const check = shape({ id: idField("id"), timeZone: timeZoneField("timeZone") });
+  it("US-KI-14 FR-KI-17 a tick-off takes the treatment by reference and, optionally, the day it was done", () => {
+    const check = shape({
+      id: idField("id"),
+      timeZone: timeZoneField("timeZone"),
+      date: orNull(calendarDateField("date")),
+    });
     const json = writeInputSchema("complete_treatment", check);
-    expect(Object.keys(json["properties"] as object)).toEqual(["treatment", "timeZone"]);
+    expect(Object.keys(json["properties"] as object)).toEqual(["treatment", "timeZone", "date"]);
     expect(json["required"]).toEqual(["treatment", "timeZone"]);
   });
 

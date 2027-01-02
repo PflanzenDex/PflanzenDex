@@ -1,8 +1,8 @@
 // A treatment named by id or by its readable name (FR-KI-15): "<plant>: <reason>, <due date>". The ai module names this port
 // itself: it reaches the treatments of `care` only through the app's wiring, not by import (AB-7).
-import { failed, isId, ok, type Result } from "../../kernel";
-import { normalizeName, referenceError, resolveName, type Named } from "../reads/naming";
-import type { SpecimenItem } from "../reads/types";
+import { failed, isId, ok, type Result } from "../../../kernel";
+import { normalizeName, referenceError, resolveName, type Named } from "../../reads/naming";
+import type { SpecimenItem } from "../../reads/types";
 
 export interface TreatmentItem {
   readonly id: string;

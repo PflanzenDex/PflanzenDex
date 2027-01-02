@@ -3,7 +3,7 @@ import { execute } from "../../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
 import { measurementView } from "../../index";
 import { SpecimenStub, InMemoryMeasurements, speciesStub } from "../../shared/test-helpers";
-import { measurementCorrect } from "./correct";
+import { measurementCorrect, measurementCorrectCheck } from "./correct";
 
 const E1 = "00000000-0000-4000-8000-000000000001";
 const E2 = "00000000-0000-4000-8000-000000000002";
@@ -184,6 +184,24 @@ describe("US-WAC-08 measurement.correct: access and refusals", () => {
     const again = await correct(edit(), anna, "same-key");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(again).toEqual(first);
+  });
+});
+
+describe("US-KI-14 what a correction would refuse, asked before a draft is stored", () => {
+  it.each([
+    ["a correction it takes", {}, [], "ok"],
+    ["a day after today", { date: "2026-10-04" }, [], "input.invalid"],
+    ["a value off the grid", { value: 1.3 }, [], "input.invalid"],
+    ["another specimen's measurement", { specimenId: E3 }, [], "measurement.not_found"],
+    ["a plant in the archive", {}, [E1], "specimen.archived"],
+  ])("US-KI-14 %s, and nothing is written", async (_what, extra, archived, code) => {
+    MEASURED = await seed();
+    const before = measurements.rows.map((m) => ({ ...m }));
+    const specimens = new SpecimenStub(ownership, archived);
+    const check = measurementCorrectCheck({ measurements, specimens, clock: () => NOW });
+    const r = await check("anna", edit(extra));
+    expect(r.ok ? "ok" : r.error.code).toBe(code);
+    expect(measurements.rows).toEqual(before);
   });
 });
 
