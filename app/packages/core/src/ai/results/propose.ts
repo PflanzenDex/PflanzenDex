@@ -12,7 +12,7 @@ import {
 } from "../../kernel";
 import type { AiDraft, DraftDependencies, DraftType, DraftTypes } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
-import { checkClientText, knownFields } from "./client-text";
+import { checkClientText, checkKnownFields } from "./client-text";
 import type { AiLogStore } from "../status";
 import { TASK_DRAFT_TYPE, type AiTask, type TaskStore } from "../tasks/model";
 import { CLIENT_WRITES } from "../writes/specs/write-specs";
@@ -83,8 +83,9 @@ async function completeTask(
 }
 
 /**
- * The content to store: it passes the schema of the target operation, its text and the type's own check (US-KI-11: no
- * duplicate species). Fields the operation does not know are left out (`knownFields`, issue 3407).
+ * The content to store: it passes the schema of the target operation, holds no field the type does not take (US-KI-09,
+ * issue 3540), its text is readable and the type's own check passes (US-KI-11: no duplicate species). The delivered
+ * content is stored as it is.
  */
 async function contentOf(
   type: DraftType,
@@ -93,18 +94,20 @@ async function contentOf(
 ): Promise<Result<unknown>> {
   const checked = type.schema(content);
   if (!checked.ok) return checked;
-  const known = knownFields(content, checked.value);
-  const readable = checkClientText(known);
+  const fields = checkKnownFields(content, checked.value, type.serverSet);
+  if (!fields.ok) return fields;
+  const readable = checkClientText(content as Readonly<Record<string, unknown>>);
   if (!readable.ok) return readable;
-  const allowed = (await type.check?.(userId, known)) ?? ok(null);
-  return allowed.ok ? ok(known) : allowed;
+  const allowed = (await type.check?.(userId, content)) ?? ok(null);
+  return allowed.ok ? ok(content) : allowed;
 }
 
 /**
  * Stores a draft from the client (KI-R3, KI-R8): the right "create drafts" is checked here again, the type must be
  * known and not a change of the collection (such a draft comes only from its write tool, US-KI-14), the source is
- * mandatory, and the content must pass the schema of the target operation, otherwise nothing is stored and the refusal
- * names the fields. With a task id the first draft completes the task. The call is logged with type only (P-10).
+ * mandatory, and the content must pass the schema of the target operation and hold no field that operation does not
+ * take (US-KI-09, issue 3540). Otherwise nothing is stored and the refusal names the fields. With a task id the first
+ * draft completes the task. The call is logged with type only (P-10).
  */
 export async function aiProposeDraft(
   deps: DraftDependencies & { readonly log: AiLogStore; readonly tasks?: TaskStore },
@@ -128,7 +131,7 @@ export async function aiProposeDraft(
       connectionId: call.connectionId,
       type: head.value.type,
       reference: head.value.reference,
-      // The known fields are stored as delivered: adopting runs the operation on the same input as the form.
+      // The delivered content is stored: adopting runs the operation on the same input as the form.
       content: content.value,
       contentKey: canonical(content.value),
       source: head.value.source,

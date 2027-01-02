@@ -267,6 +267,31 @@ describe("US-KI-08 tasks from the app to the AI client", () => {
     expect(s.drafts.rows).toEqual([]);
   });
 
+  it("US-KI-09 issue 3540 a draft refused for an unknown field leaves its task open; the next draft completes it", async () => {
+    const s = await setup();
+    const created = await run(
+      aiCreateTask(s, () => now),
+      "anna",
+      species,
+    );
+    const id = created.ok ? created.value.task.id : "";
+    const send = (content: Record<string, unknown>) =>
+      aiProposeDraft(
+        { ...s, types },
+        {
+          ...client(),
+          input: { type: "species", source: "https://example.test/a", taskId: id, content },
+        },
+      );
+    expect(code(await send({ name: "Aloe", note: "Zielzone 3" }))).toBe("input.invalid");
+    expect((await aiTasks(s, "anna", now)).tasks[0]).toMatchObject({
+      status: "open",
+      draftId: null,
+    });
+    expect(code(await send({ name: "Aloe" }))).toBe("ok");
+    expect((await aiTasks(s, "anna", now)).tasks[0]).toMatchObject({ status: "done" });
+  });
+
   it("US-KI-08 the prompt names id, type, reference, operations and the draft note, and no credentials", () => {
     const text = taskPrompt(
       { id: "t1", type: "photo_assessment", reference: "m1", label: "Aloe, 10.10." },

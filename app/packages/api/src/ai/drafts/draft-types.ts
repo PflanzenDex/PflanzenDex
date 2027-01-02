@@ -21,6 +21,9 @@ import {
 } from "@pflanzendex/db";
 import type { Pool } from "pg";
 
+/** The fields the server sets on a photo assessment: a client never sends them (US-KI-09, issue 3540). */
+export const PHOTO_ASSESSMENT_SERVER_SET: readonly string[] = ["aiSuggestion"];
+
 /**
  * The kinds of draft the AI interface accepts (KI-R3). Each one names the validating operation of the form that checks
  * the content when it is delivered and runs again when the keeper adopts it (KI-R1, P-03). Later stories add the species
@@ -78,6 +81,7 @@ export function draftTypes(
       },
     },
     photo_assessment: {
+      serverSet: PHOTO_ASSESSMENT_SERVER_SET,
       schema: (input) => assess.schema(asSuggestion(input)),
       adopt: (userId, content, key) =>
         execute(assess, writes, {

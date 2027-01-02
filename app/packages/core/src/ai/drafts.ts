@@ -1,22 +1,16 @@
 // Drafts of the AI client (US-KI-09, DM-KI-03, KI-R3): content results are proposals. The client delivers them with the
 // right "create drafts"; nothing counts until the keeper adopts it, and adopting runs through the same validating
 // operation as the form (KI-R1, P-03). Incomplete content is never stored (US-KI-03).
-import {
-  appError,
-  defineOperation,
-  failed,
-  idField,
-  ok,
-  shape,
-  type Result,
-  type Schema,
-} from "../kernel";
+import { appError, defineOperation, failed, idField, ok, shape } from "../kernel";
 import {
   withDecisionPreviews,
   type DecisionPreview,
   type DecisionPreviewSource,
 } from "./results/decision-preview";
+import type { DraftTypes } from "./results/draft-type";
 import { withDraftNames, type DraftNameSource } from "./writes/draft-names";
+
+export type { DraftType, DraftTypes } from "./results/draft-type";
 
 export type DraftStatus = "open" | "adopted" | "discarded" | "expired";
 
@@ -76,21 +70,6 @@ export interface AiDraft {
   /** Only in the inbox, only for an open Discover draft: what adopting it writes today (issue 3450). */
   readonly decisionPreview?: DecisionPreview;
 }
-
-/** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
-export interface DraftType {
-  readonly schema: Schema<unknown>;
-  /** Runs the validating operation of the form as the keeper; the key makes a repeat write once. */
-  readonly adopt: (userId: string, content: unknown, key: string) => Promise<Result<unknown>>;
-  /**
-   * A refusal the operation would give anyway, checked before the draft is stored (species: `species.duplicate` with
-   * the existing species, US-KI-11), so the client learns it at once instead of the keeper on adoption.
-   */
-  readonly check?: (userId: string, content: unknown) => Promise<Result<unknown>>;
-  /** Gives up what the stored content names outside the draft, once it is adopted or discarded (a photo, US-KI-14). */
-  readonly release?: (userId: string, content: unknown) => Promise<void>;
-}
-export type DraftTypes = Readonly<Record<string, DraftType>>;
 
 /** Port: drafts of the own account only (P-04). */
 export interface DraftStore {

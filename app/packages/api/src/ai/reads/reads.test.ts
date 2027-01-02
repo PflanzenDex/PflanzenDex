@@ -175,7 +175,19 @@ describe("US-KI-11 the catalog through the AI client", () => {
       {
         type: "species",
         source: "https://de.wikipedia.org/wiki/Test",
-        content: { ...A.species, source: "https://de.wikipedia.org/wiki/Test" },
+        // The species profile only: the read answer carries server fields, which a client may not deliver (US-KI-09).
+        content: {
+          latinName: `Kiread${tag}anna vera`,
+          germanName: `Leseprobe ${tag} anna`,
+          synonyms: [`Kisyn${tag}anna alba`],
+          difficulty: 2,
+          standardLevel: 3,
+          lightDemandLux: 40000,
+          growthMeasure: "rosette_diameter",
+          etiolationSigns: "Rosette streckt sich.",
+          successCriteria: "Dichte, flache Rosette.",
+          source: "https://de.wikipedia.org/wiki/Test",
+        },
         idempotencyKey: randomUUID(),
       },
       "pflanzen:draft",

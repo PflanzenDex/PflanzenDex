@@ -10,6 +10,7 @@ import {
   wishCreateSchema,
   type JsonSchema,
 } from "@pflanzendex/core";
+import { PHOTO_ASSESSMENT_SERVER_SET } from "../../drafts/draft-types";
 
 interface DraftContent {
   /** The check of the operation that validates the content and runs again on adoption. */
@@ -85,7 +86,7 @@ const PHOTO_ASSESSMENT: DraftContent = {
     note: `Short note on what is visible. ${TEXT}`,
     aiSuggestion: "Set by the server.",
   },
-  serverSet: ["aiSuggestion"],
+  serverSet: PHOTO_ASSESSMENT_SERVER_SET,
 };
 
 const WISH: DraftContent = {
@@ -155,6 +156,7 @@ export const DRAFT_CONTENT_SCHEMA: JsonSchema = {
   type: "object",
   description:
     "The fields of the target form for this draft type; the branch whose title equals `type` applies. " +
-    "Optional fields may be omitted or null when unknown.",
+    "Optional fields may be omitted or null when unknown. The content takes only the fields of that branch: any " +
+    "other field is refused with input.invalid, which names it, and nothing is stored.",
   anyOf: Object.entries(DRAFT_CONTENTS).map(([type, c]) => draftContentSchema(type, c)),
 };

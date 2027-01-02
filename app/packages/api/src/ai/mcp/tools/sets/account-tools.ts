@@ -86,8 +86,9 @@ export const ACCOUNT_TOOLS: readonly McpTool[] = [
     title: "Deliver a draft",
     description:
       "Delivers a content result (species profile, photo assessment, wish candidate, ...) as a draft. Nothing counts " +
-      "until the keeper adopts it in the app. The content must pass the schema of the target form; a source is " +
-      "mandatory. Pass taskId when the draft answers a task.",
+      "until the keeper adopts it in the app. The content must pass the schema of the target form and takes only " +
+      "that form's fields: any other field is refused with input.invalid, which names it. A source is mandatory. " +
+      "Pass taskId when the draft answers a task.",
     operation: "propose_draft",
     inputSchema: object(
       {
