@@ -2,13 +2,18 @@ import { axeReport } from "../support/axe";
 import {
   addLocation,
   expectAnnounced,
+  layerOf,
   listRow,
   openLocations,
-  showLocations,
+  openPlant,
+  proposeSpecies,
+  signIn,
   signInAtLight,
+  uniqueLatin,
   expect,
   test,
 } from "../support/fixtures";
+import { saveNewPlant } from "../support/new-plant";
 
 // Core flow R1: set up locations and light zones (US-LIC-05), signed in, against the real API and database.
 test.describe("US-LIC-05 locations and light zones", () => {
@@ -17,12 +22,15 @@ test.describe("US-LIC-05 locations and light zones", () => {
     account,
   }, info) => {
     await signInAtLight(page, account);
-    await expect(page.getByRole("heading", { name: "Noch keine Lichtzonen" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Lichtzonen (0)" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Standorte (0)" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }),
     ).toBeVisible();
-    await showLocations(page);
-    await expect(page.getByRole("heading", { name: "Noch keine Standorte" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Lichtzone anlegen", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Standort anlegen", exact: true })).toBeVisible();
     await axeReport(page, info, "light-empty");
   });
 
@@ -52,7 +60,6 @@ test.describe("US-LIC-05 locations and light zones", () => {
     // Nothing is lost silently (P-10): after reloading the data from the database is there again.
     await page.reload();
     await openLocations(page);
-    await showLocations(page);
     await expect(listRow(page, "Balkon")).toBeVisible();
   });
 
@@ -73,14 +80,40 @@ test.describe("US-LIC-05 locations and light zones", () => {
   });
 });
 
+test.describe("US-PHA-03 the way from a plant to the locations", () => {
+  test("US-PHA-03 'Standorte verwalten' on a plant page opens at the section Standorte, and Back returns to the plant", async ({
+    page,
+    account,
+  }) => {
+    const latin = uniqueLatin("Standortia");
+    await signIn(page, account);
+    await proposeSpecies(page, latin);
+    await saveNewPlant(page);
+    await openPlant(page, latin);
+
+    // Without any location the tab "Standort" of the plant offers the management (US-PHA-03); the page arrives at the
+    // locations (US-QS-19).
+    await page.getByRole("tab", { name: "Standort" }).click();
+    const manage = page.getByRole("button", { name: "Standorte verwalten" });
+    await manage.click();
+    const heading = page.getByRole("heading", { level: 2, name: "Standorte (0)" });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+
+    await page.goBack();
+    await expect(page.getByRole("tab", { name: "Standort", selected: true })).toBeVisible();
+    await expect(manage).toBeVisible();
+  });
+});
+
 test.describe("US-LIC-05 own light zones", () => {
   test("US-LIC-05 create own light zone", async ({ page, account }) => {
     await signInAtLight(page, account);
-    await page.getByRole("button", { name: "Neue Lichtzone" }).click();
+    await page.getByRole("button", { name: "Lichtzone anlegen", exact: true }).click();
     const form = page.getByRole("form", { name: "Lichtzone anlegen" });
     await form.getByLabel("Name").fill("Fensterbank");
     await form.getByLabel("Lux-Obergrenze").fill("8000");
-    await page.getByRole("button", { name: "Lichtzone anlegen" }).click();
+    await layerOf(page, "Lichtzone").getByRole("button", { name: "Lichtzone anlegen" }).click();
     await expect(listRow(page, "Fensterbank")).toBeVisible();
     await expect(page.getByText("bis 8.000 Lux")).toBeVisible();
   });

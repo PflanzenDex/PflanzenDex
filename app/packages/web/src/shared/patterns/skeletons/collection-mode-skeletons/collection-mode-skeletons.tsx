@@ -2,7 +2,9 @@ import { GROUP, HAIRLINE } from "@/shared/lists/grouped-list/group-classes";
 import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
 import { ObjectRowsSkeleton } from "@/shared/lists/object-row-skeleton/object-row-skeleton";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
+import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { SkeletonLine } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 
@@ -45,26 +47,34 @@ export function CarePhasesSkeleton({ label }: { label: string }) {
 }
 
 /**
- * The locations and light zones: the choice of the list with its "+" as the loaded head has them on a phone (the lists
- * stand side by side from `md`, each under its heading), zone cards, a form and the reference row below (issue 2252).
+ * The locations and light zones: the section of the zones and the one of the locations, each a heading and its group of rows
+ * (side by side from `md`, as the loaded page has them), and the reference row below (issue 2252). The zones have the rows
+ * of the four standard zones and the create row.
  */
 export function LightPageSkeleton({ label }: { label: string }) {
+  const wide = useIsMd();
   return (
     <SkeletonGroup label={label} className="min-w-0">
-      <Stack>
-        <div className="md:hidden">
-          <ControlRow nowrap>
-            <Skeleton className="h-[52px] min-w-0 flex-1 rounded-full" />
-            <Skeleton className="size-11 shrink-0 rounded-full" />
-          </ControlRow>
-        </div>
-        <Skeleton className="hidden h-8 w-2/3 max-w-xs md:block" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-12 w-full" />
-      </Stack>
+      <PageSections>
+        <PageSections side={wide}>
+          <LightSectionSkeleton rows={5} />
+          <LightSectionSkeleton rows={3} />
+        </PageSections>
+        <GroupedRowSkeleton plain />
+      </PageSections>
     </SkeletonGroup>
+  );
+}
+
+/** One section of that page: the line of its heading above its rows. */
+function LightSectionSkeleton({ rows }: { rows: number }) {
+  return (
+    <div className="min-w-0 md:flex-1">
+      <Stack dense>
+        <SkeletonLine className="w-1/3 font-semibold" />
+        <GroupedRowSkeleton rows={rows} />
+      </Stack>
+    </div>
   );
 }
 

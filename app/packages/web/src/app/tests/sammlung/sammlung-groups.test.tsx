@@ -399,7 +399,7 @@ describe("US-QS-19 Standorte und Lichtzonen verwalten opens the management in th
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
-    expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Standorte/ })).toBeTruthy();
     expect(screen.getByTestId("address").textContent).toBe(
       "/collection?view=plants&group=location&manage=locations",
     );

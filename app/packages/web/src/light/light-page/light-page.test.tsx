@@ -156,10 +156,11 @@ afterEach(() => {
 
 beforeEach(() => setViewportWidth(1024));
 
-/** The first button of that name: from 768 px the "+" of a list is in the column header and in the segment row (hidden on a desktop). */
-const pressFirst = (name: string) =>
-  userEvent.click(screen.getAllByRole("button", { name })[0] as HTMLElement);
+/** A press on the only button of that name: the row that creates a zone or a location stands at the end of its section. */
+const press = (name: string) => userEvent.click(screen.getByRole("button", { name }));
 const REFERENCE = "Lichtbedarf und Einstufung";
+/** The zones of a new account are there once their empty section offers the defaults (SG-STATE-01). */
+const noZonesYet = () => screen.findByRole("button", { name: "Standard-Lichtzonen übernehmen" });
 
 describe("US-LIC-05 page locations and light zones", () => {
   it("US-QS-19 · US-QS-32 the page heading comes first; the reference is a page of its own, not a column below the lists", async () => {
@@ -223,8 +224,8 @@ describe("US-LIC-05 page locations and light zones", () => {
   it("creates a zone: sends with Idempotency-Key and reloads afterwards", async () => {
     const { calls } = fakeServer();
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByText("Noch keine Lichtzonen", { exact: false });
-    await pressFirst("Neue Lichtzone");
+    await noZonesYet();
+    await press("Lichtzone anlegen");
     // The first layer of a run loads its sheet, so the field is awaited.
     await userEvent.type(
       await screen.findByLabelText("Name", {
@@ -246,23 +247,25 @@ describe("US-LIC-05 page locations and light zones", () => {
     expect(post?.key).toBeTruthy();
   });
 
-  it("US-LIC-05 · SG-SHEET-10 · issue 3272 the sheet of a new zone is titled 'Lichtzone', which fits its bar; the '+' keeps its name", async () => {
+  it("US-LIC-05 · SG-SHEET-10 · issue 3272 the sheet of a new zone is titled 'Lichtzone', which fits its bar; the row and the confirming action name what they make", async () => {
     fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await pressFirst("Neue Lichtzone");
+    await press("Lichtzone anlegen");
     const sheet = await screen.findByRole("dialog", { name: "Lichtzone" });
     expect(await within(sheet).findByRole("button", { name: "Lichtzone anlegen" })).toBeTruthy();
     expect(screen.queryByRole("dialog", { name: "Neue Lichtzone" })).toBeNull();
   });
 
-  it("US-QS-32 · SG-BTN-01 the '+' of a list is a tinted icon button without a border, and the page has no filled button (FX-39 sweep 3)", async () => {
+  it("US-QS-19 · US-QS-32 · SG-HEAD-05 · SG-BTN-01 the page has no '+' button and no filled or tinted button once it has entries (issue 2212)", async () => {
     fakeServer({ zones: [zone], locations: [location] });
     const { container } = render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    for (const name of ["Neue Lichtzone", "Neuer Standort"]) {
-      const add = screen.getAllByRole("button", { name })[0] as HTMLElement;
-      expect(isTinted(add), name).toBe(true);
+    for (const name of ["Neue Lichtzone", "Neuer Standort"])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of ["Lichtzone anlegen", "Standort anlegen"]) {
+      const add = screen.getByRole("button", { name });
+      expect(isTinted(add), name).toBe(false);
       expect(hasOwnBorder(add), name).toBe(false);
     }
     expect(filledIn(container)).toEqual([]);
@@ -272,7 +275,7 @@ describe("US-LIC-05 page locations and light zones", () => {
     const { calls } = fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await pressFirst("Neuer Standort");
+    await press("Standort anlegen");
     await userEvent.type(
       screen.getByLabelText("Name", { selector: "form[aria-label='Standort anlegen'] input" }),
       "Fensterbank",
@@ -377,8 +380,8 @@ describe("US-QS-03 · P-10 a key conflict of a new zone or location can be dismi
   it("US-QS-03 a key conflict of a new zone offers Hinweis schließen: it clears the note, keeps the input, returns the focus and frees the key", async () => {
     const { calls } = fakeServer({ conflicts: ["POST /light-zones"] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByText("Noch keine Lichtzonen", { exact: false });
-    await pressFirst("Neue Lichtzone");
+    await noZonesYet();
+    await press("Lichtzone anlegen");
     const form = screen.getByRole("form", { name: "Lichtzone anlegen" });
     await userEvent.type(within(form).getByLabelText("Name"), "Fensterbank");
     await userEvent.type(within(form).getByLabelText("Lux-Obergrenze"), "8000");
@@ -404,7 +407,7 @@ describe("US-QS-03 · P-10 a key conflict of a new zone or location can be dismi
     const { calls } = fakeServer({ zones: [zone], conflicts: ["POST /locations"] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await pressFirst("Neuer Standort");
+    await press("Standort anlegen");
     const form = screen.getByRole("form", { name: "Standort anlegen" });
     await userEvent.type(within(form).getByLabelText("Name"), "Fensterbank");
     const submit = screen.getByRole("button", { name: "Standort anlegen" });
@@ -545,8 +548,8 @@ describe("US-LIC-05 · DS-48 forms and refusals", () => {
   it("an invalid zone form sends nothing, focuses the first invalid field and links its German message", async () => {
     const { calls } = fakeServer();
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByText("Noch keine Lichtzonen", { exact: false });
-    await pressFirst("Neue Lichtzone");
+    await noZonesYet();
+    await press("Lichtzone anlegen");
     await userEvent.click(screen.getByRole("button", { name: "Lichtzone anlegen" }));
     const name = screen.getByLabelText("Name", {
       selector: "form[aria-label='Lichtzone anlegen'] input",
@@ -569,8 +572,8 @@ describe("US-LIC-05 · DS-48 forms and refusals", () => {
         },
       });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByText("Noch keine Lichtzonen", { exact: false });
-    await pressFirst("Neue Lichtzone");
+    await noZonesYet();
+    await press("Lichtzone anlegen");
     const name = screen.getByLabelText("Name", {
       selector: "form[aria-label='Lichtzone anlegen'] input",
     });
@@ -583,10 +586,15 @@ describe("US-LIC-05 · DS-48 forms and refusals", () => {
     expect((name as HTMLInputElement).value).toBe("Zone 2");
   });
 
-  it("no locations yet: the empty state offers to create the first one and moves the focus to its name", async () => {
+  it("US-QS-19 · SG-STATE-01 no locations yet: one line says what to do, and the row 'Standort anlegen' opens the form", async () => {
     fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Ersten Standort anlegen" }));
+    expect(
+      await screen.findByText(
+        "Lege einen Platz an, z. B. „Fensterbank“, und ordne ihm eine Lichtzone zu.",
+      ),
+    ).toBeTruthy();
+    await press("Standort anlegen");
     expect(screen.getByRole("heading", { name: "Neuer Standort" })).toBeTruthy();
     expect(
       screen.getByLabelText("Name", { selector: "form[aria-label='Standort anlegen'] input" }),
@@ -594,17 +602,7 @@ describe("US-LIC-05 · DS-48 forms and refusals", () => {
   });
 });
 
-describe("US-QS-19 management on one screen", () => {
-  it("US-QS-19 · issue 1155 the zones and the locations page by the free height of the view", async () => {
-    setViewportWidth(1024);
-    fakeServer({ zones: [zone], locations: [location] });
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    for (const name of ["Lichtzonen", "Standorte"]) {
-      const list = await screen.findByRole("grid", { name });
-      expect(list.hasAttribute("data-page-fit")).toBe(false);
-    }
-  });
-
+describe("US-QS-19 management on one page", () => {
   const locationsSeven = Array.from({ length: 7 }, (_, i) => ({
     id: `s${i + 1}`,
     name: `Standort ${i + 1}`,
@@ -612,30 +610,16 @@ describe("US-QS-19 management on one screen", () => {
     kind: "indoor" as const,
   }));
 
-  it("US-QS-19 on a phone the zones and the locations are two segments with their counts; one list at a time", async () => {
-    setViewportWidth(360);
-    fakeServer({ zones: [zone], locations: [location] });
-    render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByRole("button", { name: /^Zone 2\b/ });
-    expect(
-      screen.getByRole("button", { name: "Lichtzonen (1)" }).getAttribute("aria-pressed"),
-    ).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "Standorte (1)" }));
-    expect(screen.getByRole("button", { name: "Standorte (1)" }).getAttribute("aria-pressed")).toBe(
-      "true",
-    );
-    expect(screen.getByRole("region", { name: "Lichtzonen" }).className).toContain("hidden");
-    expect(screen.getByRole("region", { name: "Standorte" }).className).not.toContain("hidden");
-  });
-
-  it("US-QS-19 · US-QS-32 a phone lists the locations in one scrolling list of compact rows: all seven, and no page is turned", async () => {
+  it("US-QS-19 · US-QS-32 a phone lists zones and locations on one page: all seven locations, then the create row, and no page is turned", async () => {
     setViewportWidth(360);
     fakeServer({ zones: [zone], locations: locationsSeven });
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await userEvent.click(await screen.findByRole("button", { name: "Standorte (7)" }));
-    const list = screen.getByRole("grid", { name: "Standorte" });
-    expect(within(list).getAllByRole("row")).toHaveLength(7);
+    const list = await screen.findByRole("region", { name: "Standorte (7)" });
+    expect(screen.getByRole("region", { name: "Lichtzonen (1)" })).toBeTruthy();
+    // Seven locations and the row that creates one.
+    expect(within(list).getAllByRole("listitem")).toHaveLength(8);
     expect(within(list).getByText("Standort 7")).toBeTruthy();
+    expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.queryByText(/^Seite \d+ von \d+$/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Weiter" })).toBeNull();
   });
@@ -764,20 +748,8 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
   it("US-QS-32 Lichtzone anlegen: typed name and Escape asks", async () => {
     fakeServer();
     render(<LightPage api="http://api" token={async () => "tok"} />);
-    await screen.findByText("Noch keine Lichtzonen", { exact: false });
-    await pressFirst("Neue Lichtzone");
-    console.log(
-      "DBG",
-      screen
-        .queryAllByRole("button", { name: "Neue Lichtzone" })
-        .map((b) => b.outerHTML.slice(0, 200))
-        .join("|"),
-      "PATH",
-      route.pathname,
-      route.search,
-      document.body.innerHTML.length,
-      [...document.querySelectorAll("form")].map((f) => f.getAttribute("aria-label")),
-    );
+    await noZonesYet();
+    await press("Lichtzone anlegen");
     await userEvent.type(
       screen.getByLabelText("Name", { selector: "form[aria-label='Lichtzone anlegen'] input" }),
       "Fensterbank",
@@ -790,7 +762,7 @@ describe("US-QS-32 the light layers ask before they discard typed input", () => 
     fakeServer({ zones: [zone] });
     render(<LightPage api="http://api" token={async () => "tok"} />);
     await screen.findByRole("button", { name: /^Zone 2\b/ });
-    await pressFirst("Neuer Standort");
+    await press("Standort anlegen");
     await userEvent.type(
       screen.getByLabelText("Name", { selector: "form[aria-label='Standort anlegen'] input" }),
       "Fensterbank",

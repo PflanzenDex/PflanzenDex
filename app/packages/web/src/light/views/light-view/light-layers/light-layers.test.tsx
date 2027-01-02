@@ -54,22 +54,10 @@ function Probe() {
 
 /** The four sheets of the zones and locations with a form: how each opens and what its field holds. */
 const SHEETS = [
-  { what: "new zone", list: "zones", opener: /Neue Lichtzone/, title: "Lichtzone", typed: "" },
-  { what: "edit zone", list: "zones", opener: /Zone 2/, title: "Lichtzone", typed: "Zone 2" },
-  {
-    what: "new location",
-    list: "locations",
-    opener: /Neuer Standort/,
-    title: "Neuer Standort",
-    typed: "",
-  },
-  {
-    what: "edit location",
-    list: "locations",
-    opener: /Balkon/,
-    title: "Standort",
-    typed: "Balkon",
-  },
+  { what: "new zone", opener: /Lichtzone anlegen/, title: "Lichtzone", typed: "" },
+  { what: "edit zone", opener: /^Zone 2/, title: "Lichtzone", typed: "Zone 2" },
+  { what: "new location", opener: /Standort anlegen/, title: "Neuer Standort", typed: "" },
+  { what: "edit location", opener: /Balkon/, title: "Standort", typed: "Balkon" },
 ] as const;
 
 const QUESTION = { name: "Eingabe verwerfen?" };
@@ -77,7 +65,7 @@ const QUESTION = { name: "Eingabe verwerfen?" };
 async function open(sheet: (typeof SHEETS)[number]) {
   setViewportWidth(360);
   render(
-    <MemoryRouter initialEntries={[`/light?list=${sheet.list}`]}>
+    <MemoryRouter initialEntries={["/light"]}>
       <Probe />
       <LayerHost>
         <LightView data={{ zones: [zone], locations: [location] }} actions={actions} />
