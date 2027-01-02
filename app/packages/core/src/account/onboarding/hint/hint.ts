@@ -43,7 +43,10 @@ export const FIRST_PLANT_GUIDE = "first_plant_guide";
 export const HINT_RECORD_IDS: readonly string[] = [...HINT_OCCASIONS, FIRST_PLANT_GUIDE];
 
 /** Starting values (assumptions, decided by the PO, P-08). */
-export const HINT_MAX_WORDS = 12;
+/** A hint is one line at 360 px (SG-COPY-05). */
+export const HINT_MAX_CHARS = 35;
+/** The exception: the gesture notes of the two decks; the name of a button counts as one word (US-ENT-01, US-TAU-02). */
+export const GESTURE_HINT_MAX_WORDS = 12;
 export const HINT_VISIBLE_DAYS = 7;
 
 /** What is stored for one occasion; dates are local calendar dates (NFR-08). */
