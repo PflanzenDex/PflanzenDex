@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { EXCEPTIONS, RETIRED_WORDS, THREE_DOTS } from "./term-table";
+import { EXCEPTIONS, RENAME_LINES, RETIRED_WORDS, THREE_DOTS } from "./term-table";
 
 const root = new URL("../../../", import.meta.url).pathname;
 
@@ -16,31 +16,73 @@ const sources = files(root)
   .map((f) => relative(root, f))
   .filter((f) => /\.(tsx?|json)$/.test(f))
   .filter((f) => !/\.(test|stories)\.tsx?$/.test(f) && !f.endsWith(".fixtures.tsx"))
-  .filter((f) => !f.endsWith(".json") || f.endsWith(".de.json"));
+  .filter((f) => !f.endsWith(".json") || f.endsWith(".de.json") || isNewsFragment(f));
+
+/** A news line no version holds yet (FR-QG-26): one file per line, without `.de` in its name. */
+function isNewsFragment(file: string): boolean {
+  return /^news\/unreleased\/[^/]+\.json$/.test(file);
+}
+
+const read = (file: string) => readFileSync(join(root, file), "utf8");
 
 /** The lines that are text, not comments. */
-const lines = (file: string) =>
-  readFileSync(join(root, file), "utf8")
+const lines = (src: string) =>
+  src
     .split("\n")
     .map((text, i) => ({ text, n: i + 1 }))
     .filter(({ text }) => !/^\s*(\/\/|\/?\*)/.test(text));
 
+/** The news file without its released versions: they are history and keep their old words (issue 1814). */
+const openNews = (src: string) =>
+  JSON.stringify({ unreleased: (JSON.parse(src) as { unreleased: unknown }).unreleased }, null, 2);
+
+/** The places of a file that use a retired word; a line that announces the new name is allowed by its whole text. */
+function retiredHits(file: string, src: string, renames: typeof RENAME_LINES): string[] {
+  const text = file === "news/news.de.json" ? openNews(src) : src;
+  const isNews = file.startsWith("news/");
+  return lines(text)
+    .filter((l) => !(isNews && renames.some((r) => l.text.includes(JSON.stringify(r.line)))))
+    .flatMap((l) =>
+      RETIRED_WORDS.filter((w) => w.pattern.test(l.text)).map(
+        (w) => `${file}:${l.n} says "${w.concept}" differently, use "${w.use}"`,
+      ),
+    );
+}
+
 describe("US-QS-24 one word per concept", () => {
   it("US-QS-24 no retired word appears in a UI text", () => {
     expect(sources.length).toBeGreaterThan(100);
-    const hits: string[] = [];
-    for (const file of sources) {
-      if (EXCEPTIONS.some((e) => e.file.test(file))) continue;
-      for (const { text, n } of lines(file))
-        for (const w of RETIRED_WORDS)
-          if (w.pattern.test(text))
-            hits.push(`${file}:${n} says "${w.concept}" differently, use "${w.use}"`);
-    }
+    const hits = sources
+      .filter((file) => !EXCEPTIONS.some((e) => e.file.test(file)))
+      .flatMap((file) => retiredHits(file, read(file), RENAME_LINES));
     expect(hits).toEqual([]);
   });
 
+  it("US-QS-24 FR-QG-26 a retired word in a news fragment or an unreleased line fails, the released versions keep theirs", () => {
+    expect(sources).toContain("news/news.de.json");
+    expect(isNewsFragment("news/unreleased/1-a.json")).toBe(true);
+    const old = { title: "Neuer Bestand", line: "Dein Bestand ist da." };
+    const fragment = JSON.stringify(old, null, 2);
+    expect(retiredHits("news/unreleased/1-a.json", fragment, [])).toHaveLength(2);
+    const file = (unreleased: unknown[], released: unknown[]) =>
+      JSON.stringify({ unreleased, versions: [{ version: "0.1.0", lines: released }] }, null, 2);
+    expect(retiredHits("news/news.de.json", file([old], []), [])).toHaveLength(2);
+    expect(retiredHits("news/news.de.json", file([], [old]), [])).toEqual([]);
+  });
+
+  it("US-QS-24 FR-QG-26 a news line that announces a new name keeps the old word by its whole text only", () => {
+    const line = 'Aus "Bestand" wird "Sammlung".';
+    const allowed = [{ line, reason: "announces the new name of the collection" }];
+    const fragment = (text: string) => JSON.stringify({ line: text }, null, 2);
+    expect(retiredHits("news/unreleased/1-a.json", fragment(line), allowed)).toEqual([]);
+    expect(retiredHits("news/unreleased/1-a.json", fragment(`${line} Neu.`), allowed)).toHaveLength(
+      1,
+    );
+    expect(retiredHits("home/home.de.json", fragment(line), allowed)).toHaveLength(1);
+  });
+
   it("US-QS-24 every exception names a reason", () => {
-    for (const e of EXCEPTIONS) expect(e.reason.length).toBeGreaterThan(10);
+    for (const e of [...EXCEPTIONS, ...RENAME_LINES]) expect(e.reason.length).toBeGreaterThan(10);
   });
 
   it("US-QS-24 the term table catches a retired word", () => {
@@ -61,7 +103,8 @@ describe("US-QS-24 one word per concept", () => {
   it("US-QS-24 a text with an omission uses the ellipsis character, not three dots", () => {
     const hits: string[] = [];
     for (const file of sources)
-      for (const { text, n } of lines(file)) if (THREE_DOTS.test(text)) hits.push(`${file}:${n}`);
+      for (const { text, n } of lines(read(file)))
+        if (THREE_DOTS.test(text)) hits.push(`${file}:${n}`);
     expect(hits).toEqual([]);
     expect(THREE_DOTS.test("Lädt...")).toBe(true);
     expect(THREE_DOTS.test("Lädt …")).toBe(false);
@@ -208,9 +251,10 @@ describe("US-QS-32 copy rules (SG-COPY-01, SG-COPY-04)", () => {
 
   it("US-QS-32 SG-COPY-04 an omission has a space before the ellipsis, in a text or a message table", () => {
     const hits: string[] = [];
-    // The dated release notes are history and keep their texts (EXCEPTIONS in term-table.ts).
+    // The dated release notes are history and keep their texts.
     for (const file of sources.filter((f) => !/(^|\/)news\/news\.de\.json$/.test(f)))
-      for (const { text, n } of lines(file)) if (/\p{L}…/u.test(text)) hits.push(`${file}:${n}`);
+      for (const { text, n } of lines(read(file)))
+        if (/\p{L}…/u.test(text)) hits.push(`${file}:${n}`);
     expect(hits).toEqual([]);
     expect(/\p{L}…/u.test("Laden…")).toBe(true);
     expect(/\p{L}…/u.test("Lädt …")).toBe(false);
