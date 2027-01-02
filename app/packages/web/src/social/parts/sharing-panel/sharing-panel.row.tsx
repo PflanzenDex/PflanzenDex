@@ -84,7 +84,7 @@ export function PlantRows(props: {
           }
           {...(meta === undefined ? {} : { help: meta })}
           checked={shared}
-          busy={props.busy}
+          writing={props.busy}
           onCheckedChange={(share) => props.onSet(row.id, share)}
         />
         <SwitchRow
@@ -93,7 +93,8 @@ export function PlantRows(props: {
           label={tx("sharing.photo", { name: row.name })}
           {...(shared ? {} : { help: tx("sharing.photoNeedsShare") })}
           checked={shared && props.photoShared}
-          busy={props.busy || !shared}
+          writing={props.busy}
+          inactive={!shared}
           onCheckedChange={(photos) => props.onSetPhotos(row.id, photos)}
         />
       </div>

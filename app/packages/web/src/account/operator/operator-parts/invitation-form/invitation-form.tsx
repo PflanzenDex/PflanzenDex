@@ -1,10 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { MutableRefObject } from "react";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
-import { BUSY_LOOK } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DAYS, invitationDaysSchema, type InvitationDaysFields } from "../../../schemas";
 import partsTable from "../operator-parts.de.json";
@@ -46,14 +45,7 @@ export function InvitationForm(props: {
             min={DAYS.min}
             max={DAYS.max}
           />
-          <Button
-            type="submit"
-            size="touch"
-            needsNetwork
-            aria-disabled={props.running || undefined}
-            aria-busy={props.running || undefined}
-            className={BUSY_LOOK}
-          >
+          <Button type="submit" size="touch" needsNetwork writing={props.running}>
             {t("code.create")}
           </Button>
         </Stack>

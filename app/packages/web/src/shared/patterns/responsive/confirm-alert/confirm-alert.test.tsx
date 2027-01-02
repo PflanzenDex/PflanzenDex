@@ -84,22 +84,29 @@ describe("US-QS-32 · SG-SHEET-05 the alert before a step", () => {
   });
 
   it("US-QS-32 · P-10 a refusal stays in the alert as an alert text, and a running step waits", () => {
-    render(
+    const onConfirm = vi.fn();
+    const alert = (busy: boolean) => (
       <ConfirmAlert
         open
-        busy
+        busy={busy}
         title="t"
         text="x"
         confirmLabel="Verb"
         error="Das ging nicht."
-        onConfirm={vi.fn()}
+        onConfirm={onConfirm}
         onCancel={vi.fn()}
-      />,
+      />
     );
+    const view = render(alert(false));
     expect(screen.getByRole("alert").textContent).toBe("Das ging nicht.");
     const verb = screen.getByRole("button", { name: "Verb" }) as HTMLButtonElement;
+    fireEvent.click(verb);
+    view.rerender(alert(true));
     expect(verb.getAttribute("aria-disabled")).toBe("true");
+    expect(verb.getAttribute("aria-busy")).toBe("true");
     expect(verb.disabled).toBe(false);
+    fireEvent.click(verb);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-32 · SG-STATE-03 a refusal is the shared error form with its own mark, not a hand-made red box", () => {

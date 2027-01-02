@@ -8,7 +8,7 @@ import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-secti
 import { PLANTS_MODE_ADDRESS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { locationText } from "../../shared/text";
@@ -55,7 +55,7 @@ export function Groups(props: {
             type="button"
             variant="secondary"
             size="touch"
-            disabled={props.busy}
+            writing={props.busy}
             onClick={() =>
               props.onConfirm(
                 g.rows.map((z) => z.specimenId),

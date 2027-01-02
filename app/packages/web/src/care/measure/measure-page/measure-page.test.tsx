@@ -701,9 +701,9 @@ describe("US-WAC-05 photo in the form", () => {
     await vi.waitFor(() =>
       expect(screen.getByText("Letzte Messung").nextElementSibling?.textContent).toContain("12,5"),
     );
-    expect(screen.getByRole("button", { name: "Sichert …" }).getAttribute("aria-disabled")).toBe(
-      "true",
-    );
+    // US-QS-32, SG-BTN-04: the label stays; the spinner beside it says "Sichert …" to a screen reader.
+    const busy = screen.getByRole("button", { name: /Sichert … ?Sichern/ });
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
     held.release(response(201, { photo: "p.webp" }));
   });
 

@@ -79,3 +79,27 @@ describe("US-QS-32 a layer that a form took over still returns the focus to its 
     await waitFor(() => expect(document.activeElement).toBe(opener));
   });
 });
+
+// US-QS-32, US-QS-08: a layer opened by its address has no control to return to; the focus must not fall to the body.
+describe("US-QS-32 a layer opened by its address gives the focus to the start of the view when it closes", () => {
+  it("US-QS-32 the close of such a layer puts the focus on the heading of the view", async () => {
+    setViewportWidth(360);
+    render(
+      <MemoryRouter initialEntries={["/?sheet=plant"]}>
+        <main id="inhalt" tabIndex={-1}>
+          <h1>Sammlung</h1>
+          <LayerHost>
+            <LayerSheet id="plant" title="Pflanze">
+              <p>Überblick</p>
+            </LayerSheet>
+          </LayerHost>
+        </main>
+      </MemoryRouter>,
+    );
+    await screen.findByRole("dialog", { name: "Pflanze" });
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Pflanze" })).toBeNull());
+    const heading = screen.getByRole("heading", { name: "Sammlung" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+});

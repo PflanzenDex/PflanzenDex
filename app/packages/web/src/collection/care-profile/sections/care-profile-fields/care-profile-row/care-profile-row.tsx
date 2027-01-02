@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Quiet } from "../../../../specimens/cards/parts/parts";
 import table from "./care-profile-row.de.json";
@@ -32,7 +32,7 @@ export function Row(props: {
               type="button"
               variant="plain"
               size="sm"
-              disabled={props.busy}
+              writing={props.busy}
               aria-label={t("resetLabel", { label: props.label, species: props.species })}
               onClick={props.onReset}
             >

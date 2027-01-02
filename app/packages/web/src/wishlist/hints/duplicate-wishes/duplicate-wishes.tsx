@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { WISH_LIMITS, type CandidateList, type DuplicateWish } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -72,7 +72,7 @@ function Confirm(props: { w: DuplicateWish; repair: Repair; onCancel: () => void
           type="button"
           variant="destructive"
           size="touch"
-          disabled={repair.running}
+          writing={repair.running}
           aria-label={t("dup.deleteLabel", { title: w.title })}
           onClick={() => repair.remove(w)}
         >
@@ -124,7 +124,7 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
           type="button"
           variant="tinted"
           size="touch"
-          disabled={repair.running}
+          writing={repair.running}
           aria-label={t("dup.renameLabel", { title: w.title })}
           onClick={send}
         >
@@ -137,7 +137,7 @@ function Repairs({ w, repair }: { w: DuplicateWish; repair: Repair }) {
             type="button"
             variant="destructive-plain"
             size="touch"
-            disabled={repair.running}
+            writing={repair.running}
             aria-label={t("dup.deleteLabel", { title: w.title })}
             onClick={() => setAsking(true)}
           >

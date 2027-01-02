@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Candidate, ZoneStock } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
@@ -98,7 +98,7 @@ function WishButtons(props: { busy: boolean; onBuy: () => void; onDiscard: () =>
         type="button"
         variant="tinted"
         size="touch"
-        disabled={props.busy}
+        writing={props.busy}
         onClick={props.onBuy}
       >
         {t("card.buy")}
@@ -107,7 +107,7 @@ function WishButtons(props: { busy: boolean; onBuy: () => void; onDiscard: () =>
         type="button"
         variant="destructive-plain"
         size="touch"
-        disabled={props.busy}
+        writing={props.busy}
         onClick={props.onDiscard}
       >
         {t("wish.discard")}

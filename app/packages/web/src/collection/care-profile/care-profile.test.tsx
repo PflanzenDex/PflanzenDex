@@ -324,7 +324,7 @@ describe("US-BES-09 change my deviation", () => {
     const fetchFn = fakeServer(state);
     open();
     const save = await screen.findByRole("button", { name: "Sichern: Bogenhanf" });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     await userEvent.selectOptions(
       screen.getByLabelText("Soll-Standort Wachstumsphase für „Bogenhanf“"),
       "l1",
@@ -627,13 +627,13 @@ describe("US-BES-09 change my deviation", () => {
     fakeServer({ entries: [entry()] });
     open();
     const save = await screen.findByRole("button", { name: "Sichern: Bogenhanf" });
-    expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
     await userEvent.selectOptions(
       screen.getByLabelText("Soll-Standort Wachstumsphase für „Bogenhanf“"),
       "l1",
     );
     const enabled = screen.getByRole("button", { name: "Sichern: Bogenhanf" });
-    expect((enabled as HTMLButtonElement).disabled).toBe(false);
+    expect(enabled.getAttribute("aria-disabled")).toBeNull();
     const classes = enabled.className.split(/\s+/);
     expect(classes).toContain("bg-primary");
     expect(classes).toContain("text-primary-foreground");
@@ -728,7 +728,7 @@ describe("US-BES-09 'Auf Katalog zurücksetzen' keeps what I typed elsewhere (SG
     await screen.findByText(SAVED);
     await vi.waitFor(() => expect(growth().value).toBe(""));
     const save = screen.getByRole<HTMLButtonElement>("button", { name: "Sichern: Bogenhanf" });
-    expect(save.disabled).toBe(true);
+    expect(save.getAttribute("aria-disabled")).toBe("true");
   });
 });
 

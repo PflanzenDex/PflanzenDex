@@ -137,7 +137,8 @@ describe("US-PHA-03 set the location from the hint 'location missing' (BES-08)",
     ).toEqual(["Standort wählen …", "Regal Süd", "Flur"]);
     expect(screen.queryByRole("textbox")).toBeNull();
     const button = screen.getByRole("button", { name: "Standort setzen: Bogenhanf" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    // `blocked`, not `disabled`: the focus stays on the button when the choice is taken back after a save (US-QS-32).
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(button);
     expect(posts(fetchFn)).toHaveLength(0);
   });

@@ -3,6 +3,8 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { Link, MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
+import { RouteFocus } from "@/shared/platform/routing/route-focus/route-focus";
 import type { UnlockEntry } from "../model/unlock-api";
 import { UnlocksProvider } from "../model/unlocks/unlocks";
 import { useLockPages } from "../lock-pages/lock-pages";
@@ -204,6 +206,35 @@ describe("US-ONB-05 lock page", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.queryByText(/ist jetzt freigeschaltet/)).toBeNull();
     expect(screen.queryByRole("link", { name: "Freunde öffnen" })).toBeNull();
+  });
+
+  it("US-ONB-05 US-QS-32 the unlock on a lock page loaded by its address puts the focus on the heading of the function, not on the body", async () => {
+    let unlocked = false;
+    server(
+      () => [unlocked ? open("friends") : friends()],
+      async () => {
+        unlocked = true;
+        return response(201, {});
+      },
+    );
+    render(
+      <AnnouncerProvider>
+        <MemoryRouter initialEntries={["/unlock/friends"]}>
+          <main id="inhalt" tabIndex={-1}>
+            <RouteFocus titleOf={() => "Freunde"} />
+            <UnlocksProvider api="http://api" token={token}>
+              <Routes>
+                <Route path="/unlock/:id" element={<UnlockPage api="http://api" token={token} />} />
+                <Route path="/friends" element={<h1>Freunde-Seite</h1>} />
+              </Routes>
+            </UnlocksProvider>
+          </main>
+        </MemoryRouter>
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Jetzt freischalten" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: "Freunde-Seite" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 
   it("US-ONB-05 · US-QS-32 F-0336 the same unlock from the lock page at /friends itself turns it into the page and stays at that address", async () => {

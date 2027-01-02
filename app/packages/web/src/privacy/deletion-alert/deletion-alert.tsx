@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import { keepTogether } from "@/shared/lib/format";
@@ -93,11 +93,11 @@ export function DeletionAlert(props: {
             type="button"
             variant="destructive-plain"
             size="touch"
-            disabled={act.running}
+            writing={act.running}
             needsNetwork
             onClick={() => void confirm()}
           >
-            {act.running ? t("alert.running") : keepTogether(t("alert.confirm"))}
+            {keepTogether(t("alert.confirm"))}
           </Button>
         </ControlRow>
       </DialogContent>

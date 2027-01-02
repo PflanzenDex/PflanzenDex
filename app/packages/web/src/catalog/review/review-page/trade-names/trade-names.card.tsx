@@ -8,7 +8,7 @@ import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { nameInText, namedSpecies, SCIENTIFIC } from "@/shared/species-name/species-name";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { entityKey, useInvalidate, useWriteAction } from "../../../../shared/data";
 import { ReasonField } from "../../review-case/case-decide/case-decide";
 import { REVIEW_KEY } from "../../review-case/use-case-actions";
@@ -116,7 +116,7 @@ export function TradeNameCard(props: TradeNameCardProps) {
             type="button"
             variant="tinted"
             size="touch"
-            disabled={running}
+            writing={running}
             onClick={() => decide()}
           >
             {t("approve")}
@@ -125,7 +125,8 @@ export function TradeNameCard(props: TradeNameCardProps) {
             type="button"
             variant="plain"
             size="touch"
-            disabled={running || reason.trim() === ""}
+            disabled={reason.trim() === ""}
+            writing={running}
             onClick={() => decide(reason.trim())}
           >
             {t("reject")}

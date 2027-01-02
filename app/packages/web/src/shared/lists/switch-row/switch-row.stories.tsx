@@ -64,7 +64,7 @@ export const WithError: Story = {
   args: { error: "Das hat nicht geklappt. Die Einstellung ist noch wie vorher." },
 };
 
-export const Busy: Story = { args: { busy: true } };
+export const Inactive: Story = { args: { inactive: true } };
 
 export const WithThumbnail: Story = {
   args: {

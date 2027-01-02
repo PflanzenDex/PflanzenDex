@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { OfferMode } from "@pflanzendex/core";
 import { OFFER_LIMITS, OFFER_MODE_SWAP } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
-import { BUSY_LOOK } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button.with-write";
 import { FormRoot } from "@/shared/ui/form";
 import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { Select } from "@/shared/ui/select";
@@ -74,8 +73,8 @@ function useCounterInput(initialText: string) {
  * for both, the caller names it (`label`, `submit`) and may start it with the text of the stored counter-offer. For the mode
  * swap the requester may attach one own specimen that is shared with friends as the counter-offer and/or write what is
  * offered in return, or leave the return open; a gift has nothing to attach. The server decides again (P-03); a refusal is
- * shown by the parent and keeps the form (P-10). While a request goes out the button is `aria-disabled`, not `disabled`,
- * and a second press sends nothing: a disabled button drops the focus to the body (F-0094, issue 2464).
+ * shown by the parent and keeps the form (P-10). While a request goes out the button keeps the focus and a second press
+ * sends nothing (`writing`, US-QS-32): a disabled button drops the focus to the body (F-0094, issue 2464).
  */
 export function RequestForm(props: {
   mode: OfferMode;
@@ -118,12 +117,7 @@ export function RequestForm(props: {
           />
         )}
         <ControlRow>
-          <Button
-            type="submit"
-            size="touch"
-            aria-disabled={props.busy || undefined}
-            className={BUSY_LOOK}
-          >
+          <Button type="submit" size="touch" writing={props.busy}>
             {props.submit}
           </Button>
           <Button

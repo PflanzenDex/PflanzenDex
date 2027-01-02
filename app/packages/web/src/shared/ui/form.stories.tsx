@@ -62,9 +62,10 @@ function Demo({ submitEmpty, serverError, pending }: DemoProps) {
           )}
         />
         <FormMessage name="root.server" />
-        {/* DS-50 pattern: while the write runs (formState.isSubmitting) the button is disabled and says so; one tap sends one write. */}
-        <Button type="submit" disabled={pending || form.formState.isSubmitting}>
-          {pending || form.formState.isSubmitting ? "Sichert …" : "Sichern"}
+        {/* DS-50 pattern: while the write runs (formState.isSubmitting) the button shows the spinner beside its label, keeps
+            the focus and one tap sends one write (US-QS-32, SG-BTN-04). */}
+        <Button type="submit" pending={pending || form.formState.isSubmitting}>
+          Sichern
         </Button>
       </FormRoot>
     </Form>

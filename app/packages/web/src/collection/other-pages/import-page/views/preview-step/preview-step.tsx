@@ -3,7 +3,7 @@
 // "importieren".
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ImportPreview } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { useRowPageSize } from "@/shared/patterns/responsive/entry-list/row-page-size";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
@@ -71,8 +71,8 @@ function ImportAction(props: { view: ImportFlow; counts: Counts; markers: number
       <Hints counts={counts} markers={props.markers} />
       <Button
         type="button"
-        pending={busy}
-        disabled={counts.ready === 0 || busy}
+        writing={busy}
+        disabled={counts.ready === 0}
         needsNetwork
         onClick={() => void view.confirm()}
       >

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
@@ -71,6 +71,7 @@ function LocationSheet(props: {
   zones: readonly LightZone[];
   onUpdate: Save;
   onDelete: () => Promise<ApiError | null>;
+  deleting: boolean;
   loadUsers: () => Promise<Response<readonly ZoneUser[]>>;
   close: () => void;
 }) {
@@ -100,6 +101,7 @@ function LocationSheet(props: {
       <Button
         type="button"
         variant="destructive-plain"
+        writing={props.deleting}
         needsNetwork
         onClick={() => {
           setError(null);
@@ -140,7 +142,8 @@ export function LocationLayer(props: {
         location={location}
         zones={props.zones}
         onUpdate={props.onUpdate}
-        onDelete={remove}
+        onDelete={remove.remove}
+        deleting={remove.running}
         loadUsers={props.loadUsers}
         close={closeLayer}
       />

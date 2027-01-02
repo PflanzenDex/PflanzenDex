@@ -39,12 +39,13 @@ type PlaceChoices = ReturnType<typeof usePlaces>;
 function StepBar(props: { f: Plant; species: Species | null }) {
   const { f } = props;
   if (f.index === 0 || !props.species) return null;
-  const blocked = f.saving || f.zones === null || f.marker.rule === null;
+  const waiting = f.zones === null || f.marker.rule === null;
   return (
     <FormBar
-      onConfirm={() => (blocked ? undefined : void f.save())}
-      inactive={blocked}
-      busy={blocked && !f.zonesError}
+      onConfirm={() => (f.saving || waiting ? undefined : void f.save())}
+      inactive={waiting}
+      busy={waiting && !f.zonesError}
+      pending={f.saving}
       needsNetwork
     >
       {ui("create")}

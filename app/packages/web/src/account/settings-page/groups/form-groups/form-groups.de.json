@@ -6,7 +6,6 @@
   "replenishBuffer.refused": "Gib eine ganze Zahl von {min} bis {max} ein.",
   "positionThresholds.refused": "Gib vier ganze Lux-Werte von {min} bis {max} ein, jeder kleiner als der Wert darüber.",
   "invalid": "Prüfe die markierten Felder.",
-  "saving": "Sichert …",
   "save": "Sichern",
   "profile.label": "Profil",
   "wishlist.label": "Wunschliste",

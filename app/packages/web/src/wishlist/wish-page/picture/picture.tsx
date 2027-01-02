@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { Candidate } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { cn } from "@/shared/lib/utils";
 import { DelayedSkeleton, useHeldLoader } from "@/shared/ui/skeleton.delayed";
 import { usePhotoViewer } from "@/shared/patterns/display/photo-viewer/photo-viewer.state";
@@ -125,7 +125,7 @@ export function Picture(props: {
           type="button"
           variant="plain"
           size="touch"
-          disabled={props.busy}
+          writing={props.busy}
           aria-label={t("picture.storeLabel", { title: c.title })}
           onClick={() => onStoreImage(c)}
         >

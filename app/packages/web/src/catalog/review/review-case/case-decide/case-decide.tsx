@@ -8,7 +8,7 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { SCIENTIFIC } from "@/shared/species-name/species-name";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import type { ApiError } from "../../../../shared/data";
@@ -139,7 +139,8 @@ export function CaseDecide(props: { entry: ReviewEntry; actions: CaseActions }) 
             <Button
               type="button"
               size="touch"
-              disabled={actions.running || entry.issues.length > 0}
+              disabled={entry.issues.length > 0}
+              writing={actions.running}
               aria-describedby={readiness}
               onClick={() => actions.approve(id)}
             >
@@ -149,7 +150,8 @@ export function CaseDecide(props: { entry: ReviewEntry; actions: CaseActions }) 
               type="button"
               variant="plain"
               size="touch"
-              disabled={actions.running || reason.trim() === ""}
+              disabled={reason.trim() === ""}
+              writing={actions.running}
               onClick={() => actions.reject(id, reason.trim())}
             >
               {t("reject")}
@@ -161,7 +163,7 @@ export function CaseDecide(props: { entry: ReviewEntry; actions: CaseActions }) 
                 variant="tinted"
                 size="touch"
                 className="h-auto whitespace-normal py-2"
-                disabled={actions.running}
+                writing={actions.running}
                 onClick={() => actions.merge(id, target.id)}
               >
                 {t("merge", { name: target.name })}

@@ -1,7 +1,7 @@
 import { forwardRef, useId, useRef, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { MAX_PAUSE_DAYS } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { DateField } from "@/shared/ui/input.date-field";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -168,7 +168,7 @@ export function RhythmPauses(props: { api: string; token: Token; pauses: RhythmP
             onChange={setUntil}
             onLeave={() => setUntilLeft(true)}
           />
-          <Button type="button" onClick={submit} disabled={write.running} className="self-start">
+          <Button type="button" onClick={submit} writing={write.running} className="self-start">
             {ui("add")}
           </Button>
         </Stack>

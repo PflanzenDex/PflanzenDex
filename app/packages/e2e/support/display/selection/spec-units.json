@@ -145,5 +145,16 @@
   "tests/tab-resume.spec.ts": {
     "units": ["app/destinations/collection-area", "app/destinations/today-area", "catalog"],
     "core": true
+  },
+  "tests/write-focus.spec.ts": {
+    "units": [
+      "care",
+      "monitoring",
+      "collection",
+      "social",
+      "wishlist",
+      "app/flows",
+      "app/destinations/collection-area"
+    ]
   }
 }

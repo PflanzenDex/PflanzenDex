@@ -1,4 +1,6 @@
 import { Select } from "@/shared/ui/select";
+import { Spinner } from "@/shared/ui/button.spinner";
+import { useTappedWrite } from "@/shared/ui/button.writing";
 import { NetworkReason, useNetworkGate, type NetworkGate } from "@/shared/ui/button.network-gate";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 
@@ -11,6 +13,11 @@ type ChoiceRowProps<V extends string> = {
   options: readonly Choice<V>[];
   value: V;
   onPick: (value: V) => void;
+  /**
+   * A save of the settings runs (US-QS-32, SG-BTN-04): the choice that was picked shows the spinner beside its name and is
+   * `aria-disabled`; the others stay as they look. None takes a change.
+   */
+  writing?: boolean;
   /**
    * The choice writes at once (US-QS-30): offline it keeps its value, is shown inactive, and the reason stands below the
    * help line (a row stands alone, so it has its own line).
@@ -26,20 +33,28 @@ type ChoiceRowProps<V extends string> = {
 function ChoiceRowBase<V extends string>(props: ChoiceRowProps<V> & { gate?: NetworkGate }) {
   const { gate } = props;
   const offline = gate?.offline === true;
+  const write = useTappedWrite(props.writing === true);
   return (
     <TextPair>
       <label className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <span className="font-semibold">{props.label}</span>
+        <span className="font-semibold">
+          {props.label}
+          {write.tapped ? <Spinner className="ml-2 inline-block align-middle" /> : null}
+        </span>
         <Select
           name={props.name}
           className="w-auto max-w-full aria-disabled:opacity-50"
           value={props.value}
-          aria-disabled={offline || undefined}
+          aria-disabled={offline || write.tapped || undefined}
+          aria-busy={write.tapped || undefined}
           aria-describedby={gate?.describedBy}
           onChange={(e) => {
-            if (offline) return;
+            if (offline || props.writing) return;
             const picked = props.options.find((o) => o.value === e.target.value);
-            if (picked && picked.value !== props.value) props.onPick(picked.value);
+            if (picked && picked.value !== props.value) {
+              write.press();
+              props.onPick(picked.value);
+            }
           }}
         >
           {props.options.map((o) => (

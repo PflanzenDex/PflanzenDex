@@ -95,10 +95,14 @@ describe("US-QS-32 · #1889 F-0042 the location select starts on the current loc
     };
   };
 
-  it("US-QS-32 · F-0042 a plant that stands at 'Regal Süd' shows it selected, and the button says why it waits", () => {
-    const { select, button } = show("Regal Süd");
+  it("US-QS-32 · F-0042 a plant that stands at 'Regal Süd' shows it selected, and the button says why it waits", async () => {
+    const { select, button, onLocate } = show("Regal Süd");
     expect(select.value).toBe("s1");
-    expect(button.disabled).toBe(true);
+    // It waits, but it keeps the focus: a button that turns `disabled` after the write would drop it to the body.
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
+    await userEvent.click(button);
+    expect(onLocate).not.toHaveBeenCalled();
     const reason = screen.getByText("Wähle einen anderen Standort.");
     expect(button.getAttribute("aria-describedby")).toBe(reason.id);
   });
@@ -111,7 +115,7 @@ describe("US-QS-32 · #1889 F-0042 the location select starts on the current loc
   it("US-QS-32 · F-0042 choosing another location enables the button, the reason goes, and the write is sent", async () => {
     const { select, button, onLocate } = show("Regal Süd");
     await userEvent.selectOptions(select, "s2");
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     expect(screen.queryByText("Wähle einen anderen Standort.")).toBeNull();
     await userEvent.click(button);
     expect(onLocate).toHaveBeenCalledWith("s2", expect.stringContaining("Flur"));
@@ -120,14 +124,14 @@ describe("US-QS-32 · #1889 F-0042 the location select starts on the current loc
   it("US-QS-32 · F-0042 · SG-FORM-04 with exactly one location and none set the only choice is preselected and the button enabled", () => {
     const { select, button } = show(null, [SHELF]);
     expect(select.value).toBe("s1");
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     expect(screen.queryByText(/^Wähle einen/)).toBeNull();
   });
 
   it("US-QS-32 · F-0042 with several locations and none set nothing is preselected, and the button says what to do", () => {
     const { select, button } = show(null);
     expect(select.value).toBe("");
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("Wähle einen Standort.").id).toBe(
       button.getAttribute("aria-describedby"),
     );
@@ -176,9 +180,9 @@ describe("US-QS-32 · #1889 F-0042 the select follows the plant, compares by id,
       name: "Standort setzen: Birkenfeige",
     });
     expect(select.value).toBe("s1");
-    expect(button.disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
     await userEvent.selectOptions(select, "s3");
-    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
     await userEvent.click(button);
     expect(onLocate).toHaveBeenCalledWith("s3", expect.any(String));
   });
@@ -192,8 +196,8 @@ describe("US-QS-32 · #1889 F-0042 the select follows the plant, compares by id,
     rerender(view("Flur", [SHELF, HALL]));
     expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("s2");
     expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: /^Standort setzen/ }).disabled,
-    ).toBe(true);
+      screen.getByRole("button", { name: /^Standort setzen/ }).getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(screen.getByText("Wähle einen anderen Standort.")).toBeTruthy();
     // A later change of the card from outside (another device) moves the start, not a stale choice.
     rerender(view("Regal Süd", [SHELF, HALL]));

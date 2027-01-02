@@ -1,4 +1,5 @@
 import type { TreatmentListRow } from "@pflanzendex/core";
+import { useRef } from "react";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { RoundCheck } from "@/shared/ui/round-check";
 import { SwipeRow } from "@/shared/patterns/elements/swipe-row/swipe-row";
@@ -16,14 +17,21 @@ const ui = texts(table);
  */
 export function OpenRow(props: { row: TreatmentListRow; busy: boolean; onDone: () => void }) {
   const { row } = props;
+  const check = useRef<HTMLButtonElement>(null);
   const done = () => {
     if (!props.busy) props.onDone();
   };
   return (
-    <SwipeRow rowClassName="py-2 pl-2 pr-4" disabled={props.busy} onSwipe={done}>
+    // The swipe presses the check, so the write shows its pending look there (US-QS-32, SG-BTN-04).
+    <SwipeRow
+      rowClassName="py-2 pl-2 pr-4"
+      disabled={props.busy}
+      onSwipe={() => check.current?.click()}
+    >
       <ControlRow nowrap>
         <RoundCheck
-          busy={props.busy}
+          ref={check}
+          writing={props.busy}
           aria-label={ui("checkLabel", { reason: row.reason, name: row.specimenName })}
           onClick={done}
         />

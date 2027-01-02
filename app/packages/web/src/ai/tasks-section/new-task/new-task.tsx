@@ -3,7 +3,7 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TASK_WISH_CANDIDATES } from "@pflanzendex/core";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { copyText } from "@/shared/platform/browser/clipboard";
@@ -31,7 +31,12 @@ function useTaskInput() {
   const [reference, setReference] = useState("");
   const sent = useBufferedInput(`${type} ${reference}`);
   useUnsavedInput((type !== FIRST_TYPE || reference.trim() !== "") && !sent.buffered);
-  return { type, setType, reference, setReference, onBuffered: sent.onBuffered };
+  // A task for wish candidates asks for a number, which starts at two.
+  const pickType = (next: AiTaskType) => {
+    setType(next);
+    setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
+  };
+  return { type, pickType, reference, setReference, onBuffered: sent.onBuffered };
 }
 
 function TextBox(props: { text: string; onCopy: () => void }) {
@@ -86,12 +91,22 @@ function Messages(props: {
   );
 }
 
-function Actions(props: { disabled: boolean; onCreate: () => void; onShow: () => void }) {
+function Actions(props: {
+  disabled: boolean;
+  writing: boolean;
+  onCreate: () => void;
+  onShow: () => void;
+}) {
   // Creating a task is kept until it can be sent; the text of the task is asked of the server at once (US-QS-30).
   return (
     <NetworkSlot>
       <ControlRow>
-        <Button type="button" disabled={props.disabled} onClick={props.onCreate}>
+        <Button
+          type="button"
+          disabled={props.disabled}
+          writing={props.writing}
+          onClick={props.onCreate}
+        >
           {ui("newTask.create")}
         </Button>
         <Button type="button" variant="tinted" needsNetwork onClick={props.onShow}>
@@ -113,7 +128,7 @@ export function NewTask(props: {
   onCreated: () => void;
   onSaved?: (() => void) | undefined;
 }) {
-  const { type, setType, reference, setReference, onBuffered } = useTaskInput();
+  const { type, pickType, reference, setReference, onBuffered } = useTaskInput();
   const [text, setText] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -142,15 +157,15 @@ export function NewTask(props: {
           type={type}
           reference={reference}
           onType={(next) => {
-            setType(next);
-            setReference(next === TASK_WISH_CANDIDATES ? "2" : "");
+            pickType(next);
             setText(null);
           }}
           onReference={setReference}
         />
         {!props.connected && <NoClientStep />}
         <Actions
-          disabled={!props.connected || write.running}
+          disabled={!props.connected}
+          writing={write.running}
           onCreate={() =>
             void write.run(
               (t, opts) => createTask(props.api, t, { type, reference }, opts),

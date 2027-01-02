@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/shared/lib/utils";
 import { NetworkReason, useNetworkGate, type NetworkGate } from "@/shared/ui/button.network-gate";
+import { useTappedWrite } from "@/shared/ui/button.writing";
 import { Switch } from "@/shared/ui/switch";
 import { HAIRLINE } from "../grouped-list/group-classes";
 
@@ -11,13 +12,19 @@ export type SwitchRowProps = {
   help?: ReactNode;
   /** The stored state. The row is controlled: a refused save leaves it where it was (P-10). */
   checked: boolean;
-  /** The keeper turns the switch; the caller saves at once (SG-CTRL-02). Not called while the row is `busy` or offline. */
+  /** The keeper turns the switch; the caller saves at once (SG-CTRL-02). Not called while `writing`, `inactive` or offline. */
   onCheckedChange: (checked: boolean) => void;
   name?: string | undefined;
   /** A picture or an icon at the leading edge, for example the 56 px thumbnail of a plant (SG-LIST-03). */
   leading?: ReactNode;
-  /** A save runs: the switch is `aria-disabled`, not `disabled`, so it keeps the focus (issue 2317); a change meanwhile is dropped. */
-  busy?: boolean | undefined;
+  /**
+   * A save of this list or form runs (US-QS-32, SG-BTN-04). The switch the keeper turned shows a spinner in its thumb and
+   * is `aria-disabled` (never `disabled`, so it keeps the focus, issue 2317); every other row stays as it looks. A change
+   * meanwhile is dropped.
+   */
+  writing?: boolean | undefined;
+  /** The setting cannot be changed now (another setting decides): `aria-disabled` and drawn inactive; a change is dropped. */
+  inactive?: boolean | undefined;
   /** The text of a refused save, shown at the row and linked to the switch (P-10, SG-FEED-02). */
   error?: ReactNode;
   /**
@@ -70,13 +77,20 @@ function RowNotes(props: { errorId: string; error: ReactNode; gate: NetworkGate 
 const describedBy = (ids: readonly (string | undefined)[]) =>
   ids.filter(Boolean).join(" ") || undefined;
 
+/** An inactive or offline setting is drawn inactive; it and a running write drop a change (US-QS-32). */
+function useRowState(props: SwitchRowProps, offline: boolean | undefined) {
+  const write = useTappedWrite(props.writing === true);
+  const inert = props.inactive === true || offline === true;
+  return { write, inert, frozen: inert || props.writing === true };
+}
+
 function SwitchRowBase(props: SwitchRowProps & { gate?: NetworkGate | undefined }) {
   const { gate, leading } = props;
   const id = useId();
   const labelId = `${id}-label`;
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
-  const frozen = props.busy === true || gate?.offline === true;
+  const { write, inert, frozen } = useRowState(props, gate?.offline);
   const hasHelp = props.help !== undefined;
   const hasError = props.error !== undefined;
   const Root = props.bare ? "div" : "li";
@@ -104,8 +118,10 @@ function SwitchRowBase(props: SwitchRowProps & { gate?: NetworkGate | undefined 
             hasError ? errorId : undefined,
             gate?.describedBy,
           ])}
-          aria-disabled={frozen || undefined}
+          aria-disabled={inert || write.tapped || undefined}
+          pending={write.tapped}
           invalid={hasError}
+          onClick={frozen ? undefined : write.then()}
           onCheckedChange={(next) => {
             if (!frozen) props.onCheckedChange(next);
           }}
@@ -126,7 +142,7 @@ function NetworkSwitchRow(props: SwitchRowProps) {
  * A setting that takes effect at once (US-QS-32, SG-CTRL-02, SG-CTRL-05): a full-width row with the label at the leading
  * edge, one secondary line under it and the switch at the trailing edge. The row is the target (44 px high at least); the
  * label wraps at 200 % text and the switch keeps its size. It is controlled: a refused save leaves the switch where it was and
- * `error` says why at the row (P-10). The switch is `aria-disabled` while `busy`, so it keeps the focus.
+ * `error` says why at the row (P-10). The switch is `aria-disabled` while its write runs, so it keeps the focus.
  */
 export function SwitchRow(props: SwitchRowProps) {
   return props.needsNetwork ? <NetworkSwitchRow {...props} /> : <SwitchRowBase {...props} />;

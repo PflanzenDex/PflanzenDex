@@ -24,9 +24,7 @@ const t = texts(table);
 /**
  * A switch saves at once (US-QS-17): the whole stored profile with this one change goes out. The switch itself is the
  * result (SG-FEED-01): a refused save leaves it where it was and says why at its row (P-10); a saved one is said by the
- * announcer, with no box in the page (SG-FEED-04): "Gesichert.", or what changed for friends (`said`, F-0310). While a save
- * runs the switches are `aria-disabled`, not `disabled`: a focused control that becomes disabled loses the focus
- * (US-QS-32, issue 2317). A press meanwhile sends nothing (the saver answers `null` while busy).
+ * announcer, with no box in the page (SG-FEED-04): "Gesichert.", or what changed for friends (`said`, F-0310).
  */
 function useSwitchSave(saver: ProfileSaver, onSaved?: (profile: AccountProfile) => void) {
   const [failed, setFailed] = useState<{ row: string; error: ApiError } | null>(null);
@@ -71,7 +69,7 @@ export function NotificationsGroup({ saver }: { saver: ProfileSaver }) {
             label={OCCASION_TEXT[o]}
             help={OCCASION_HELP[o]}
             checked={saver.saved.notifications[o]}
-            busy={saver.saving}
+            writing={saver.saving}
             error={errorOf(o)}
             needsNetwork
             onCheckedChange={(on) =>
@@ -128,7 +126,7 @@ export function PrivacyGroup({ saver }: { saver: ProfileSaver }) {
               label={r.label}
               help={r.help}
               checked={r.checked}
-              busy={saver.saving}
+              writing={saver.saving}
               error={errorOf(r.row)}
               needsNetwork
               onCheckedChange={(on) => void change(r.row, r.patch(on), r.said?.(on))}
@@ -164,6 +162,7 @@ export function ShortcutsGroup({ saver }: { saver: ProfileSaver }) {
         help={t("shortcuts.help")}
         options={CHOICES}
         needsNetwork
+        writing={saver.saving}
         value={saver.saved.keyboardShortcuts}
         onPick={(keyboardShortcuts) => void change("keyboardShortcuts", { keyboardShortcuts })}
       />
@@ -191,6 +190,7 @@ export function MotionGroup({ saver }: { saver: ProfileSaver }) {
         help={t("motion.help")}
         options={MOTION_CHOICES}
         needsNetwork
+        writing={saver.saving}
         value={saver.saved.motion}
         onPick={(motion) => void change("motion", { motion })}
       />

@@ -3,7 +3,7 @@ import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { PHASE_TEXT, dateText, locationText } from "../../../shared/text";
@@ -79,7 +79,7 @@ export function PhaseRow(props: {
           <Button
             type="button"
             variant="tinted"
-            disabled={props.busy}
+            writing={props.busy}
             aria-label={list("switchLabel", { name: row.name })}
             onClick={() => props.onConfirm?.([row.specimenId], switchedText([row], locations))}
           >

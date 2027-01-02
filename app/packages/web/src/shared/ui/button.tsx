@@ -6,6 +6,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { barShapeVariants } from "./button.bar-shape";
 import { disabledVariants } from "./button.disabled";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
+import { Spinner } from "./button.spinner";
 import table from "./button.de.json";
 
 const t = texts(table);
@@ -61,7 +62,7 @@ type ButtonBaseProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "aria
   Pick<ButtonVariants, "variant"> & {
     /** Renders the single child element instead of a `<button>` (for links). Not with `needsNetwork` (see below). */
     asChild?: boolean;
-    /** Shows a spinner next to the label, sets `aria-busy` and blocks the press like `blocked`. Not combined with `asChild`. */
+    /** A spinner beside the label (in the icon's place), `aria-busy` and the press held as with `blocked`. Not with `asChild`. */
     pending?: boolean;
     /** Like `pending` without the spinner: the focus stays (`aria-disabled`), press and submit do nothing. Not with `asChild`. */
     blocked?: boolean | undefined;
@@ -96,10 +97,7 @@ function holdPress(event: React.MouseEvent<HTMLButtonElement>) {
 function PendingSign(props: { label: string }) {
   return (
     <>
-      <span
-        aria-hidden="true"
-        className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
-      />
+      <Spinner />
       <span className="sr-only">{props.label}</span>
     </>
   );
@@ -117,7 +115,7 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
       asChild = false,
       pending = false,
       blocked = false,
-      pendingLabel = t("pending"),
+      pendingLabel,
       disabled,
       onClick,
       "aria-describedby": describedBy,
@@ -147,7 +145,7 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
     return (
       <button
         ref={ref}
-        className={classes}
+        className={cn(classes, pending && "[&>svg]:hidden")}
         disabled={disabled}
         aria-busy={pending || undefined}
         {...props}
@@ -155,7 +153,10 @@ const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(
         aria-describedby={describedBy}
         onClick={held ? holdPress : onClick}
       >
-        {pending ? <PendingSign label={pendingLabel} /> : null}
+        {pending ? (
+          // A submit sends something; any other wait loads (SG-COPY).
+          <PendingSign label={pendingLabel ?? t(props.type === "submit" ? "writing" : "pending")} />
+        ) : null}
         {children}
       </button>
     );

@@ -449,8 +449,10 @@ describe("US-SOZ-01 US-SOZ-02 page Freunde", () => {
     await userEvent.type(await screen.findByLabelText("Freundescode"), "ABCD-EFGH");
     const send = screen.getByRole("button", { name: "Anfrage senden" });
     await userEvent.click(send);
-    const sending = await screen.findByRole("button", { name: "Sendet …" });
+    // US-QS-32, SG-BTN-04: the label stays; the spinner beside it says "Sichert …" to a screen reader.
+    const sending = await screen.findByRole("button", { name: /^Sichert … ?Anfrage senden$/ });
     expect(sending).toBe(send);
+    expect(sending.getAttribute("aria-busy")).toBe("true");
     expect(sending.getAttribute("aria-disabled")).toBe("true");
     expect(sending.hasAttribute("disabled")).toBe(false);
     expect(document.activeElement).toBe(sending);

@@ -196,7 +196,7 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
     expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
   });
 
-  it("US-PHA-03 a double tap sends one request: the button is blocked while it runs", async () => {
+  it("US-PHA-03 US-QS-32 a double tap sends one request: the button is blocked while it runs", async () => {
     let release: (r: Response) => void = () => undefined;
     const state = {
       phases: [row("e1", "Bogenhanf", "s1", "s2")],
@@ -207,9 +207,11 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
     const button = await screen.findByRole("button", { name: "Umstellen: Bogenhanf" });
     await userEvent.dblClick(button);
     await vi.waitFor(() => expect(posts(fetchFn)).toHaveLength(1));
-    expect((button as HTMLButtonElement).disabled).toBe(true);
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect((button as HTMLButtonElement).disabled).toBe(false);
     release(new Response(JSON.stringify({ specimens: [] }), { status: 200 }));
-    await vi.waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+    await vi.waitFor(() => expect(button.getAttribute("aria-disabled")).toBeNull());
     expect(posts(fetchFn)).toHaveLength(1);
   });
 

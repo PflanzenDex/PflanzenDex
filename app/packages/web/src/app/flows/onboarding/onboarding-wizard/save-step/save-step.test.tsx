@@ -121,7 +121,8 @@ async function toSave() {
   await userEvent.click(await screen.findByRole("button", { name: /Monstera deliciosa/ }));
 }
 
-const saveButton = () => screen.getByRole("button", { name: "Pflanze sichern" });
+// The pattern also covers the announced wait beside the label (SG-BTN-04).
+const saveButton = () => screen.getByRole("button", { name: /Pflanze sichern/ });
 
 /** The save button is usable once the light need and the marker rule of the species are known (issue 1638, US-QS-03). */
 async function untilSaveEnabled() {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { zoneLabel, type LightLocation, type LightZone } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { errorText, refusalText } from "@/shared/lib/error-text";
@@ -186,7 +186,7 @@ function StepActions(props: { saving: boolean; onSave: () => void; onLater: () =
   return (
     <NetworkSlot>
       <ControlRow stack>
-        <Button type="button" disabled={props.saving} needsNetwork onClick={props.onSave}>
+        <Button type="button" writing={props.saving} needsNetwork onClick={props.onSave}>
           {ui("save")}
         </Button>
         <Button type="button" variant="ghost" onClick={props.onLater}>

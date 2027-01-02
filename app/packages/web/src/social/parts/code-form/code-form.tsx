@@ -2,9 +2,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef, useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { BUSY_LOOK } from "@/shared/lib/utils";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { TextField } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -81,17 +80,12 @@ function ConflictNote(props: { refusal: ApiError; onDismiss: () => void }) {
   );
 }
 
-/** The one button of the form; why it is `aria-disabled` while it sends is in the comment of `CodeForm`. */
+/** The one button of the form; it keeps the focus and shows the spinner while it sends (US-QS-32, see `CodeForm`). */
 function SendButton(props: { pending: boolean }) {
   return (
     <div>
-      <Button
-        type="submit"
-        size="touch"
-        aria-disabled={props.pending || undefined}
-        className={BUSY_LOOK}
-      >
-        {props.pending ? tx("code.sending") : tx("code.send")}
+      <Button type="submit" size="touch" writing={props.pending}>
+        {tx("code.send")}
       </Button>
     </div>
   );
@@ -101,9 +95,9 @@ function SendButton(props: { pending: boolean }) {
  * "Code eingeben", the second tab of the layer "Freund hinzufügen" (US-SOZ-01, US-QS-20): sends a friendship request with the code someone passed on. A refused code (unknown,
  * used, expired, own, already linked) stays visible at the field with its German text and the focus returns to it (P-10).
  * `onSend` resolves with what became of the send (`SendOutcome`); a sent request closes the layer, so the form shows no result
- * of its own (US-SOZ-02 SR-7). While the request goes out the button is `aria-disabled`, not
- * `disabled`, and a second press sends nothing: a disabled button that holds the focus drops it to the body (F-0094,
- * issue 2464, SG-BASE-01), so the focus stays on the button. A key conflict (US-QS-03) names no field: it is an alert above
+ * of its own (US-SOZ-02 SR-7). While the request goes out the button keeps the focus and a second press sends nothing
+ * (`writing`, US-QS-32): a disabled button that holds the focus drops it to the body (F-0094,
+ * issue 2464, SG-BASE-01). A key conflict (US-QS-03) names no field: it is an alert above
  * the field with its one control, "Hinweis schließen" (`onDismiss`), which frees the key of the request.
  */
 export function CodeForm(props: {

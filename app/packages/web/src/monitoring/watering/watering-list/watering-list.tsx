@@ -1,7 +1,7 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { Droplet } from "lucide-react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -84,15 +84,7 @@ function Refusal(props: { error: ApiError }) {
 /** "Alle n eintragen" (WL-5): one button for every plant due now; a press while a write runs does nothing. */
 function AllButton(props: { count: number; busy: boolean; onAll: () => void }) {
   return (
-    <Button
-      type="button"
-      variant="tinted"
-      size="sm"
-      aria-disabled={props.busy || undefined}
-      onClick={() => {
-        if (!props.busy) props.onAll();
-      }}
-    >
+    <Button type="button" variant="tinted" size="sm" writing={props.busy} onClick={props.onAll}>
       {ui("all", { count: props.count })}
     </Button>
   );

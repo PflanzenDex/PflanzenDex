@@ -32,7 +32,7 @@ export function RegistrationSwitch(props: {
       label={t("label")}
       help={t("help")}
       checked={props.invitationOnly}
-      busy={props.running}
+      writing={props.running}
       needsNetwork
       error={
         props.error ? (

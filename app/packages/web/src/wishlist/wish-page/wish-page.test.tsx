@@ -205,11 +205,13 @@ describe("US-QS-32 · F-0163 the facts of the wish are one flat group of rows", 
     expect(props.back.onBack).not.toHaveBeenCalled();
   });
 
-  it("US-WUN-01 · US-QS-32 the zone row is inactive while a write of the page runs, like the two actions", () => {
-    render({ busy: true });
-    expect(
-      screen.getByRole("combobox", { name: "Ziel-Lichtzone" }).getAttribute("aria-disabled"),
-    ).toBe("true");
+  it("US-WUN-01 · US-QS-32 the zone row takes no pick while a write of the page runs, and looks as before", async () => {
+    const { props } = render({ busy: true });
+    const zone = screen.getByRole("combobox", { name: "Ziel-Lichtzone" });
+    expect(zone.getAttribute("aria-disabled")).toBeNull();
+    expect(zone.getAttribute("aria-busy")).toBeNull();
+    await userEvent.selectOptions(zone, "z2");
+    expect(props.zone.onPick).not.toHaveBeenCalled();
   });
 
   it("US-QS-32 one line says why the wish stands where it stands", () => {
@@ -290,14 +292,12 @@ describe("US-QS-32 · SG-BTN the actions of the page: 'Gekauft' tinted, 'Wunsch 
     expect(props.back.onBack).not.toHaveBeenCalled();
   });
 
-  it("US-QS-32 while a write runs both actions are off, so a second tap cannot write twice", () => {
-    render({ busy: true });
-    expect((screen.getByRole("button", { name: "Gekauft" }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
-    expect(
-      (screen.getByRole("button", { name: "Wunsch verwerfen" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+  it("US-QS-32 while a write runs both actions take no press, so a second tap cannot write twice", async () => {
+    const { props } = render({ busy: true });
+    await userEvent.click(screen.getByRole("button", { name: "Gekauft" }));
+    await userEvent.click(screen.getByRole("button", { name: "Wunsch verwerfen" }));
+    expect(props.onBuy).not.toHaveBeenCalled();
+    expect(props.onDiscard).not.toHaveBeenCalled();
   });
 
   it("US-QS-32 the actions are reached by keyboard and run on Enter", async () => {

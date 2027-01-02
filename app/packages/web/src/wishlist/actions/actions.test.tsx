@@ -331,7 +331,7 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
     expect(screen.getByRole("grid", { name: "Verworfene Wünsche" })).toBeTruthy();
   });
 
-  it("US-WUN-03 · DS-50 'Wieder offen' is disabled while the write runs, so a double tap writes once", async () => {
+  it("US-WUN-03 · US-QS-32 'Wieder offen' shows the write and keeps the focus, so a double tap writes once", async () => {
     let release: (r: Response) => void = () => {};
     const fetchFn = vi.fn<typeof fetch>(async (url, init) => {
       const path = new URL(String(url)).pathname;
@@ -347,7 +347,10 @@ describe("US-WUN-03 'Wieder offen' brings a bought or discarded wish back", () =
       name: `Wieder offen: ${candidate.title}`,
     })) as HTMLButtonElement;
     await userEvent.click(button);
-    await vi.waitFor(() => expect(button.disabled).toBe(true));
+    await vi.waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
+    expect(document.activeElement).toBe(button);
     await userEvent.click(button);
     release(
       new Response(

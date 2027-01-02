@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { RESULT_SAID } from "@/shared/platform/routing/route-focus/quiet-steps";
 import type { UnlockEntry } from "../model/unlock-api";
 import { functionAddress, isShownLocked } from "../model/unlock-texts";
 
@@ -30,7 +31,11 @@ export function useLandOnFunction(
   const lands = landsOnFunction(id);
   const opened = message !== null && entry !== undefined && !isShownLocked(entry);
   useEffect(() => {
-    if (opened && lands && pathname !== target) navigate(target, { replace: true });
+    // The tapped button goes with the lock page: the state moves the focus to the heading of the function, also on a lock
+    // page that was loaded by its address (a plain replace there counts as a redirect and moves none). The focused heading
+    // names the function, so no title is announced on top (US-QS-32).
+    if (opened && lands && pathname !== target)
+      navigate(target, { replace: true, state: RESULT_SAID });
   }, [opened, lands, pathname, target, navigate]);
   return lands && message !== null;
 }

@@ -9,7 +9,7 @@ import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/r
 import { focusModalTitle } from "@/shared/patterns/responsive/responsive-modal/responsive-modal.focus";
 import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import { useSay } from "@/shared/platform/announcer/use-say";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { RefusalAlert } from "../../../../shared/notices/notices";
 import { dateText, valueText } from "../../../../shared/text";
@@ -37,10 +37,8 @@ function ReadingActions(props: {
           variant="destructive-plain"
           size="touch"
           needsNetwork
-          aria-disabled={props.busy || undefined}
-          onClick={() => {
-            if (!props.busy) props.onDelete();
-          }}
+          writing={props.busy}
+          onClick={props.onDelete}
         >
           {t("delete")}
         </Button>

@@ -60,6 +60,12 @@ export function swallowNextClick(g: Gesture): void {
   }, 0);
 }
 
+/** A swipe may press the row's own control, which then shows the write (US-QS-32): that click goes through. */
+export function fireSwipe(g: Gesture, onSwipe: () => void): void {
+  g.swallowClick = false;
+  onSwipe();
+}
+
 const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
 
 /** The press that a touch starts in the middle of the screen; `null` for a mouse and for the edge strips. */

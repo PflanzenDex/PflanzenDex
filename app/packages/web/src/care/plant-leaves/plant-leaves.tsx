@@ -5,7 +5,7 @@ import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { localToday } from "@pflanzendex/core";
 import { currentTimeZone, useFeature, useInvalidate, type ApiError } from "@/shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { GuardedSheet } from "../shared/guarded-sheet/guarded-sheet";
 import { RefusalAlert } from "../shared/notices/notices";
@@ -62,7 +62,7 @@ function NewLeafButtons(props: { busy: boolean; onQuick: () => void; onDetails: 
           type="button"
           variant="tinted"
           size="touch"
-          disabled={props.busy}
+          writing={props.busy}
           needsNetwork
           onClick={props.onQuick}
         >

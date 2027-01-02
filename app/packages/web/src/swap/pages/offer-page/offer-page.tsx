@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { OfferView } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -36,7 +36,7 @@ function OfferBody(props: { offer: OfferView; api: string; token: Token; onWritt
               type="button"
               variant="plain"
               size="touch"
-              disabled={write.running}
+              writing={write.running}
               onClick={() =>
                 void write.run(
                   (tk, opts) => withdrawOffer(props.api, tk, o.id, opts),

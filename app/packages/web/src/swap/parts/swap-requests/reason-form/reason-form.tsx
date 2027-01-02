@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { Textarea } from "@/shared/ui/textarea";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -45,7 +45,7 @@ export function ReasonForm(props: {
         <Button
           type="button"
           size="touch"
-          disabled={props.busy}
+          writing={props.busy}
           onClick={() => {
             const typed = text.trim();
             if (props.required && !typed) return setMissing(true);

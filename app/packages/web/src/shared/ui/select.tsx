@@ -1,9 +1,20 @@
 import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
+import { Spinner } from "./button.spinner";
+import { useTappedWrite } from "./button.writing";
 import { fieldClasses, type FieldInvalidProps } from "./input";
 
-type SelectBase = React.SelectHTMLAttributes<HTMLSelectElement> & FieldInvalidProps;
+type SelectBase = React.SelectHTMLAttributes<HTMLSelectElement> &
+  FieldInvalidProps & {
+    /**
+     * A write of a select that saves at once runs (US-QS-32, SG-BTN-04): it takes no second choice and keeps the focus, and
+     * the one that was changed shows the spinner beside it.
+     */
+    writing?: boolean | undefined;
+    /** Classes of the row that holds the select and the spinner, for a select with `writing` that is not full width. */
+    rowClassName?: string | undefined;
+  };
 
 /**
  * A select that saves at once (US-QS-30, SG-BTN-05) must be controlled, as a box that does (`Checkbox`): offline it shows the
@@ -18,16 +29,41 @@ export type SelectProps =
  * native arrow sits in the field's right padding, so the ellipsis stops before it.
  */
 const SelectControl = React.forwardRef<HTMLSelectElement, SelectBase>(
-  ({ className, invalid, children, ...props }, ref) => (
-    <select
-      ref={ref}
-      aria-invalid={invalid || props["aria-invalid"] || undefined}
-      className={cn(fieldClasses, "min-h-[44px] truncate py-2 aria-disabled:opacity-50", className)}
-      {...props}
-    >
-      {children}
-    </select>
-  ),
+  ({ className, rowClassName, invalid, children, writing, onChange, ...props }, ref) => {
+    const write = useTappedWrite(writing === true);
+    const change = (event: React.ChangeEvent<HTMLSelectElement>) => {
+      // A second choice while the write runs is not taken; React then restores the value of a controlled select.
+      if (writing) return;
+      write.press();
+      onChange?.(event);
+    };
+    const select = (
+      <select
+        ref={ref}
+        aria-invalid={invalid || props["aria-invalid"] || undefined}
+        className={cn(
+          fieldClasses,
+          "min-h-[44px] truncate py-2 aria-disabled:opacity-50",
+          className,
+        )}
+        {...props}
+        {...(write.tapped ? { "aria-disabled": true, "aria-busy": true } : {})}
+        onChange={writing === undefined ? onChange : change}
+      >
+        {children}
+      </select>
+    );
+    // The wrapper stays while nothing runs: a select that moved into it would lose the focus. It is inline-level as the
+    // select itself is, so nothing around it moves at rest.
+    return writing === undefined ? (
+      select
+    ) : (
+      <span className={cn("inline-flex w-full min-w-0 items-center gap-2", rowClassName)}>
+        {select}
+        {write.tapped ? <Spinner /> : null}
+      </span>
+    );
+  },
 );
 SelectControl.displayName = "SelectControl";
 

@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { useRef, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Form, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { SIGN_IN, type ApiError } from "../../shared/data";
@@ -110,7 +110,7 @@ function InvitationButtons(props: { pending: boolean; onSignOut: () => void }) {
         <Button
           type="submit"
           size="touch"
-          disabled={props.pending}
+          writing={props.pending}
           className="sm:flex-1"
           needsNetwork
         >

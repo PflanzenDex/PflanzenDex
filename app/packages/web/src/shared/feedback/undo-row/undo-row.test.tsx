@@ -44,12 +44,18 @@ describe("US-QS-32 UndoRow shows the result in place with its undo", () => {
 
   it("US-QS-32 while the undo runs it is aria-disabled, not disabled, and a second tap does nothing", async () => {
     const onUndo = vi.fn();
-    render(<UndoRow result="Gegossen" subject="Ficus" onUndo={onUndo} busy />);
+    const row = (busy: boolean) => (
+      <UndoRow result="Gegossen" subject="Ficus" onUndo={onUndo} busy={busy} />
+    );
+    const view = render(row(false));
     const undo = screen.getByRole("button", { name: "Rückgängig: Ficus" });
+    await userEvent.click(undo);
+    view.rerender(row(true));
     expect(undo.getAttribute("aria-disabled")).toBe("true");
+    expect(undo.getAttribute("aria-busy")).toBe("true");
     expect(undo.hasAttribute("disabled")).toBe(false);
     await userEvent.click(undo);
-    expect(onUndo).not.toHaveBeenCalled();
+    expect(onUndo).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-32 when the row turns into the undo row, the undo takes the focus if nothing else has it (no focus loss)", () => {

@@ -152,7 +152,9 @@ describe("US-WUN-03 · US-QS-32 'Gekauft' on the page of the wish", () => {
     view(page(), WISH);
     const button = (await screen.findByRole("button", { name: "Gekauft" })) as HTMLButtonElement;
     await userEvent.click(button);
-    await vi.waitFor(() => expect(button.disabled).toBe(true));
+    await vi.waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
     await userEvent.click(button);
     release(
       new Response(JSON.stringify({ changed: true, wish: { id: "w1" }, hint: BOUGHT_HINT }), {
@@ -471,7 +473,9 @@ describe("FR-WUN-06 #303 · US-QS-32 repair of duplicate wish names on the page 
       name: "Umbenennen: Cafe",
     })) as HTMLButtonElement;
     await userEvent.click(button);
-    await vi.waitFor(() => expect(button.disabled).toBe(true));
+    await vi.waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.disabled).toBe(false);
     await userEvent.click(button);
     release(
       new Response(JSON.stringify({ wish: {}, hint: { text: "ok", nextAction: "" } }), {

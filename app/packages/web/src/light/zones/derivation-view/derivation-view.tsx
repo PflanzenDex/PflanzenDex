@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Control } from "react-hook-form";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { CheckboxField } from "@/shared/ui/checkbox";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Form, FormRoot } from "@/shared/ui/form";
@@ -89,7 +89,7 @@ export function DerivationForm({ onDerive }: { onDerive: Derive }) {
             </div>
           )}
           <div>
-            <Button type="submit" disabled={sent.running}>
+            <Button type="submit" writing={sent.running}>
               {ui("derive.form")}
             </Button>
           </div>

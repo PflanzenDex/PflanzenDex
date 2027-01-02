@@ -20,18 +20,19 @@ export type FormBarProps = {
   /**
    * The accessible name of the confirming action: it keeps the full label while the visible word is one (SG-SHEET-10), so
    * it must contain the visible word ("Kennzeichen sichern" for "Sichern", WCAG 2.5.3). While the write runs the name is
-   * the visible pending text.
+   * the visible label with the announced pending text.
    */
   confirmName?: string;
   /** Not usable now: the browser disables the button. */
   disabled?: boolean;
   /** Not usable now, but it keeps the focus (`aria-disabled`, PF-045): the form's own submit guard does the refusing. */
   inactive?: boolean;
-  /** The write runs: the pending text shows, the button keeps the focus (`aria-disabled`) and cannot be pressed twice. */
+  /**
+   * The write runs: the pending look of every write (a spinner beside the unchanged label, US-QS-32), the button keeps the
+   * focus (`aria-disabled`) and cannot be pressed twice.
+   */
   pending?: boolean;
-  /** The text while `pending`; the German "Sichert …" by default. */
-  pendingText?: string;
-  /** `aria-busy` without holding the press (a button that stays `inactive` while its write runs). */
+  /** `aria-busy` for a wait that is no write (the data the action needs still loads): no spinner, the form's guard refuses. */
   busy?: boolean;
   /** The action writes at once and cannot wait for the network (US-QS-30). */
   needsNetwork?: boolean;
@@ -80,7 +81,6 @@ export function CancelButton(props: { onPress: () => void }) {
 /** The confirming action: the one filled button of the view; it submits the form it names, or calls `onConfirm`. */
 export function ConfirmButton(props: FormBarProps) {
   const { children, pending = false } = props;
-  const pendingText = props.pendingText ?? t("pending");
   // The press keeps the field focus (below); the click then gives it to the button, as a submit gets it (`focusSend`).
   const press = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (event.detail > 0) event.currentTarget.focus();
@@ -99,16 +99,20 @@ export function ConfirmButton(props: FormBarProps) {
         onMouseDown={keepFieldWhilePressed}
         variant={props.destructive ? "destructive" : "default"}
         disabled={props.disabled}
-        blocked={pending}
+        pending={pending}
+        pendingLabel={t("pending")}
+        data-pending={pending || undefined}
         {...(props.confirmName !== undefined && !pending
           ? { "aria-label": props.confirmName }
           : {})}
         {...(inactive ? { "aria-disabled": true } : {})}
-        {...(pending || props.busy ? { "aria-busy": true } : {})}
+        {...(props.busy ? { "aria-busy": true } : {})}
         {...(props.needsNetwork ? { needsNetwork: true } : {})}
-        className={cn("ml-auto h-auto max-w-full whitespace-normal", BUSY_LOOK)}
+        // While pending the spinner takes its 24 px from the padding (20 px to 8 px a side): the button keeps its width, so
+        // the title of the top bar does not move to another row while the write runs (SG-SHEET-04).
+        className={cn("ml-auto h-auto max-w-full whitespace-normal data-[pending]:px-2", BUSY_LOOK)}
       >
-        {pending ? pendingText : children}
+        {children}
       </Button>
     </NetworkSlot>
   );

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextList } from "@/shared/patterns/layout/text-list/text-list";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Label } from "@/shared/ui/label";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { FileField } from "@/shared/ui/input.file-field";
@@ -97,8 +97,8 @@ export function ChooseStep(props: { view: ImportFlow; moved: boolean }) {
         <Stack dense>
           <Button
             type="button"
-            pending={flow.busy}
-            disabled={!picked || flow.busy}
+            writing={flow.busy}
+            disabled={!picked}
             aria-describedby="import-review-hint"
             needsNetwork
             onClick={view.review}

@@ -1,7 +1,7 @@
 import type { CaughtSpecies } from "@pflanzendex/core";
 import { newlyCaught } from "@pflanzendex/core";
 import { useCallback, useEffect, useRef } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { errorText } from "@/shared/lib/error-text";
 import { useInvalidate, useRequest, useWriteAction } from "../../../shared/data";
 import { loadSeen, markSeen } from "../seen-api";
@@ -70,8 +70,7 @@ export function NewlyCaught(props: {
         {write.error && <Banner variant="error">{errorText(write.error.code)}</Banner>}
         <Button
           variant="tinted"
-          pending={write.running}
-          pendingLabel={ui("newlyCaught.pending")}
+          writing={write.running}
           onClick={() =>
             // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
             void write.runSilent((t, opts) => markSeen(api, t, names, opts), "")

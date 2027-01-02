@@ -36,7 +36,11 @@ function focusWhatTookItsPlace(places: { parent: Element; index: number }[]) {
   const active = document.activeElement;
   if (active !== null && active !== document.body) return;
   for (const { parent, index } of places) {
-    if (!parent.isConnected) continue;
+    if (!parent.isConnected) {
+      // A layer that closed gives the focus back itself: nothing behind it is picked here.
+      if (parent.matches("[role='dialog'], [role='alertdialog']")) return;
+      continue;
+    }
     const target =
       firstControl(parent.children[index] ?? parent.lastElementChild) ?? firstControl(parent);
     if (target) return target.focus({ preventScroll: true });

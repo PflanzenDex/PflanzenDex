@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Dialog, DialogContent } from "@/shared/ui/dialog";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -82,7 +82,7 @@ export function ConfirmAlert(props: {
             type="button"
             size="touch"
             variant={props.destructive ? "destructive-plain" : "default"}
-            blocked={props.busy === true}
+            writing={props.busy === true}
             onClick={props.onConfirm}
           >
             {props.confirmLabel}

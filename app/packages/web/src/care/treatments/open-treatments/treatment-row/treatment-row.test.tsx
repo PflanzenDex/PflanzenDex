@@ -143,12 +143,26 @@ describe("US-QS-18 a treatment row has a round check and a swipe, no button 'Abh
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it("US-QS-18 a press while a write runs is ignored, and the check stays focusable", async () => {
+  it("US-QS-18 US-QS-32 a pressed check shows the write, stays focusable and takes no second press", async () => {
+    const onDone = vi.fn();
+    const user = userEvent.setup();
+    const view = render(<Row row={row} running={false} onDone={onDone} />);
+    const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
+    await user.click(check);
+    view.rerender(<Row row={row} running onDone={onDone} />);
+    expect(check.getAttribute("aria-disabled")).toBe("true");
+    expect((check as HTMLButtonElement).disabled).toBe(false);
+    await user.click(check);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-32 a write that another row started shows nothing here and a press writes nothing", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
     render(<Row row={row} running onDone={onDone} />);
     const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
-    expect(check.getAttribute("aria-disabled")).toBe("true");
+    expect(check.getAttribute("aria-disabled")).toBeNull();
+    expect(check.getAttribute("aria-busy")).toBeNull();
     await user.click(check);
     expect(onDone).not.toHaveBeenCalled();
   });

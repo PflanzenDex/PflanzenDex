@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { RoundCheck } from "./round-check";
 
-// Catalog of the round check states (TE-18, issue 2434): rest, focus, busy and in a row beside a text. Its hit area is 44 px.
+// Catalog of the round check states (TE-18, issue 2434): rest, focus, pending and in a row beside a text. Its hit area is 44 px.
 const meta = {
   title: "ui/RoundCheck",
   component: RoundCheck,
@@ -27,10 +27,10 @@ export const Focus: Story = {
   ),
 };
 
-export const Busy: Story = {
+export const Pending: Story = {
   render: (args) => (
     <div className="p-4">
-      <RoundCheck {...args} busy />
+      <RoundCheck {...args} pending />
     </div>
   ),
 };

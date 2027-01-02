@@ -187,7 +187,7 @@ describe("US-ONB-03 · US-QS-32 · F-0313 the switch to many offers its undo (SG
     expect(api.undos).toHaveLength(0);
   });
 
-  it("US-ONB-03 a double tap on Rückgängig sends one request", async () => {
+  it("US-ONB-03 US-QS-32 a double tap on Rückgängig sends one request and dims only the tapped button", async () => {
     let answer: () => void = () => undefined;
     const api = fakeServer({
       style: "few",
@@ -203,7 +203,12 @@ describe("US-ONB-03 · US-QS-32 · F-0313 the switch to many offers its undo (SG
     await user.click(button);
     await waitFor(() => expect(api.undos).toHaveLength(1));
     expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(select().getAttribute("aria-disabled")).toBe("true");
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    // The select was not tapped: it is not dimmed, and it takes no other choice while the undo runs.
+    expect(select().getAttribute("aria-disabled")).toBeNull();
+    await user.selectOptions(select(), "few");
+    expect(api.puts).toHaveLength(1);
+    expect(select().value).toBe("many");
     await act(async () => answer());
     await waitFor(() => expect(select().value).toBe("few"));
     expect(api.undos).toHaveLength(1);

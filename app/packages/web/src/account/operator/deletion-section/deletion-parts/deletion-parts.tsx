@@ -1,11 +1,10 @@
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import type { DeletionEntry } from "../../../api/access-api";
-import { BUSY_LOOK } from "@/shared/lib/utils";
 import table from "../deletion-section.de.json";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 
@@ -65,12 +64,8 @@ function IdentityRow(props: {
           size="touch"
           needsNetwork
           aria-label={t("identity.markFor", { subject: entry.subject ?? "" })}
-          aria-disabled={running || undefined}
-          aria-busy={running || undefined}
-          className={BUSY_LOOK}
-          onClick={() => {
-            if (!running) onMark(id);
-          }}
+          writing={running}
+          onClick={() => onMark(id)}
         >
           {t("identity.mark")}
         </Button>

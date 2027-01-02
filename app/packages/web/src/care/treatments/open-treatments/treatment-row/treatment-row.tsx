@@ -1,4 +1,5 @@
 import type { TreatmentListRow } from "@pflanzendex/core";
+import { useRef, type RefObject } from "react";
 import { Link } from "react-router";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
@@ -57,6 +58,7 @@ function Leading(props: {
   row: TreatmentListRow;
   running: boolean;
   held: HeldRowState | undefined;
+  check: RefObject<HTMLButtonElement | null>;
   onDone: () => void;
 }) {
   // A deleted date was not done: its place stays empty, so the text does not move (US-BEH-01).
@@ -65,7 +67,8 @@ function Leading(props: {
   const { reason, specimenName: name } = props.row;
   return (
     <RoundCheck
-      busy={props.running}
+      ref={props.check}
+      writing={props.running}
       aria-label={ui("checkLabel", { reason, name })}
       onClick={props.onDone}
     />
@@ -107,6 +110,7 @@ export function Row(props: {
   held?: HeldRowState | undefined;
 }) {
   const { row, held } = props;
+  const check = useRef<HTMLButtonElement>(null);
   const done = () => {
     if (!props.running) props.onDone();
   };
@@ -114,12 +118,13 @@ export function Row(props: {
     <SwipeRow
       rowClassName="min-w-0 py-2 pl-2 pr-4 [overflow-wrap:anywhere]"
       disabled={props.running || held !== undefined}
-      onSwipe={done}
+      // The swipe presses the check, so the write shows its pending look there (US-QS-32, SG-BTN-04).
+      onSwipe={() => check.current?.click()}
     >
       <ControlRow>
         <div className="min-w-0 grow basis-52">
           <ControlRow nowrap>
-            <Leading row={row} running={props.running} held={held} onDone={done} />
+            <Leading row={row} running={props.running} held={held} check={check} onDone={done} />
             <Opens row={row} held={held !== undefined} />
           </ControlRow>
         </div>

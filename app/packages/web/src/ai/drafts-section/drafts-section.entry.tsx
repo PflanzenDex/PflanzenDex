@@ -4,7 +4,7 @@ import { readableText } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -40,7 +40,7 @@ function Decisions({ api, row, busy, run, described }: EntryProps & { described?
     <ControlRow>
       <Button
         size="sm"
-        disabled={busy}
+        writing={busy}
         aria-label={ui("drafts.adoptLabel", { title: title(row) })}
         aria-describedby={described}
         onClick={() =>
@@ -56,7 +56,7 @@ function Decisions({ api, row, busy, run, described }: EntryProps & { described?
       <Button
         variant="plain"
         size="sm"
-        disabled={busy}
+        writing={busy}
         aria-label={ui("drafts.discardLabel", { title: title(row) })}
         onClick={() =>
           void run(

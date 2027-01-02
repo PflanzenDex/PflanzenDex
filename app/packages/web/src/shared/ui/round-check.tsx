@@ -1,6 +1,8 @@
 import * as React from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import { Spinner } from "./button.spinner";
+import { useKeptFocus, useTappedWrite } from "./button.writing";
 
 /** The name is required by type: the circle has no text (DS-17). It says what the check writes and for which object. */
 export type RoundCheckProps = Omit<
@@ -8,8 +10,13 @@ export type RoundCheckProps = Omit<
   "aria-label" | "children" | "type"
 > & {
   "aria-label": string;
-  /** A write runs: the check stays focusable and says so (`aria-disabled`, SC 2.4.3), and a press does nothing. */
-  busy?: boolean;
+  /**
+   * A write that a check of this kind starts is running (US-QS-32): the check that was pressed turns its circle into the
+   * spinner, stays focusable and says it is busy (`aria-disabled`, SC 2.4.3); the others look as before. None writes again.
+   */
+  writing?: boolean;
+  /** This check's own write is running: the pending look, whoever started it (the catalog of states shows it). */
+  pending?: boolean;
 };
 
 /**
@@ -20,35 +27,43 @@ export type RoundCheckProps = Omit<
  * only the shortcut for it (`SwipeRow`, SG-TOUCH-03).
  */
 export const RoundCheck = React.forwardRef<HTMLButtonElement, RoundCheckProps>(
-  ({ className, busy = false, onClick, ...props }, ref) => (
-    <button
-      ref={ref}
-      type="button"
-      {...props}
-      aria-disabled={busy || props["aria-disabled"] || undefined}
-      className={cn(
-        "group inline-flex size-11 shrink-0 items-center justify-center rounded-full " +
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-          "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
-        className,
-      )}
-      onClick={(event) => {
-        if (!busy) onClick?.(event);
-      }}
-    >
-      <span
-        aria-hidden="true"
-        className={
-          "flex size-6 items-center justify-center rounded-full border-2 border-input text-transparent " +
-          "transition-[color,background-color,border-color] duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none " +
-          "group-hover:text-primary group-active:border-primary group-active:bg-primary group-active:text-primary-foreground " +
-          "forced-colors:border-[ButtonText] forced-colors:group-hover:text-[ButtonText]"
-        }
+  ({ className, writing = false, pending = false, onClick, ...props }, ref) => {
+    const write = useTappedWrite(writing);
+    const kept = useKeptFocus(ref, true);
+    const busy = pending || write.tapped;
+    return (
+      <button
+        ref={kept}
+        type="button"
+        {...props}
+        aria-busy={busy || undefined}
+        aria-disabled={busy || props["aria-disabled"] || undefined}
+        className={cn(
+          "group inline-flex size-11 shrink-0 items-center justify-center rounded-full " +
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+            "aria-disabled:cursor-not-allowed",
+          className,
+        )}
+        onClick={writing || pending ? undefined : write.then(onClick)}
       >
-        <Check className="size-4" strokeWidth={3} />
-      </span>
-    </button>
-  ),
+        {busy ? (
+          <Spinner className="size-6 text-primary" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={
+              "flex size-6 items-center justify-center rounded-full border-2 border-input text-transparent " +
+              "transition-[color,background-color,border-color] duration-(--motion-fast) ease-(--ease-enter) motion-reduce:transition-none " +
+              "group-hover:text-primary group-active:border-primary group-active:bg-primary group-active:text-primary-foreground " +
+              "forced-colors:border-[ButtonText] forced-colors:group-hover:text-[ButtonText]"
+            }
+          >
+            <Check className="size-4" strokeWidth={3} />
+          </span>
+        )}
+      </button>
+    );
+  },
 );
 RoundCheck.displayName = "RoundCheck";
 

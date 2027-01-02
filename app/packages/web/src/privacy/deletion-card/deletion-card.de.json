@@ -9,7 +9,6 @@
   "alert.text": "Dein Konto und alle Daten werden am {date} gelöscht. Bis dahin kannst du es zurücknehmen.",
   "alert.cancel": "Abbrechen",
   "alert.confirm": "Konto in 7 Tagen löschen",
-  "alert.running": "Wird vorgemerkt …",
   "alert.more": "Mehr erfahren",
   "alert.sent": "Die Löschung ist vorgemerkt.",
   "what.goes": "Das wird gelöscht:",

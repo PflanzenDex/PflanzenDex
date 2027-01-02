@@ -154,9 +154,10 @@ describe("US-WUN-01 · US-QS-32 the zone row of the wish page changes the target
     expect(select().closest("label")?.className).toContain("flex-wrap");
   });
 
-  it("US-WUN-01 US-QS-08 while a write of the page runs the select is inactive but keeps the focus, and a pick is ignored", async () => {
+  it("US-WUN-01 US-QS-32 while a write of the page runs a pick is ignored and the select looks as before", async () => {
     const { onPick } = row({ busy: true });
-    expect(select().getAttribute("aria-disabled")).toBe("true");
+    expect(select().getAttribute("aria-disabled")).toBeNull();
+    expect(select().getAttribute("aria-busy")).toBeNull();
     expect(select().disabled).toBe(false);
     await userEvent.selectOptions(select(), "z2");
     expect(onPick).not.toHaveBeenCalled();

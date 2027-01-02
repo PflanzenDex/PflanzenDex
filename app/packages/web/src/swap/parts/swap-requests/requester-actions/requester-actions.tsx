@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { OFFER_MODE_SWAP, type SwapSide } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { keepFieldWhilePressed } from "@/shared/ui/form.keep-focus";
 import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
 import { useLayerLeave } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -106,7 +106,7 @@ export function RequesterActions(props: {
             variant="tinted"
             className="w-full sm:w-auto"
             aria-expanded={open}
-            aria-disabled={props.busy || undefined}
+            writing={props.busy}
             aria-label={t("swap.counterChangeAria", { title })}
             onMouseDown={keepFieldWhilePressed}
             onClick={toggle}
@@ -119,7 +119,7 @@ export function RequesterActions(props: {
             type="button"
             variant="plain"
             className="w-full sm:w-auto"
-            disabled={props.busy}
+            writing={props.busy}
             aria-label={t("swap.withdrawAria", { title })}
             onClick={props.onWithdraw}
           >

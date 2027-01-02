@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { SwapSide } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Input } from "@/shared/ui/input";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -129,7 +129,7 @@ export function HandoverBox(props: {
         <Button
           type="button"
           size="touch"
-          disabled={props.busy}
+          writing={props.busy}
           aria-label={t(recipient ? "handover.aria.receipt" : "handover.aria.handover", { title })}
           onClick={() =>
             props.onConfirm(recipient && marker.trim() ? marker.trim() : null, sent.onBuffered)

@@ -95,7 +95,7 @@ export function CareProfileCard(props: {
                   formId={formId}
                   confirmName={ui("confirm", { name })}
                   pending={busy}
-                  disabled={!changed}
+                  inactive={!changed}
                   {...(props.onCancel ? { onCancel: props.onCancel } : {})}
                 >
                   {ui("save")}

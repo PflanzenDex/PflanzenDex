@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { UnlockFunctionId } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
 import {
@@ -87,7 +87,7 @@ function LockedActions(props: { entry: UnlockEntry; running: boolean; onUnlock: 
       <Button
         type="button"
         variant={firstPlant ? "plain" : "default"}
-        disabled={props.running}
+        writing={props.running}
         onClick={props.onUnlock}
       >
         {ui("unlockNow")}

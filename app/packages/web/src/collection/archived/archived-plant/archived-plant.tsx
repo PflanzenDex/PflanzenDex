@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { ArchivedEntry } from "@pflanzendex/core";
 import type { ApiError } from "@/shared/data";
 import { refusalText } from "@/shared/lib/error-text";
@@ -12,7 +12,7 @@ import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Photo } from "../../specimens/cards/photo/photo";
 import { dateText } from "../../specimens/model/text";
@@ -77,6 +77,25 @@ function barItems(steps: ReactNode, more: ReactNode): PageActions | undefined {
   return more ? [more] : undefined;
 }
 
+/** The restore of the page: one write for any number of taps (P-03), which the button shows; a success leaves the page. */
+function useRestore(onRestore: () => Promise<boolean>, onBack: () => void) {
+  const running = useRef(false);
+  const [restoring, setRestoring] = useState(false);
+  const restore = async () => {
+    // A second tap while the write runs sends no second write, not even before the button shows it.
+    if (running.current) return;
+    running.current = true;
+    setRestoring(true);
+    try {
+      if (await onRestore()) onBack();
+    } finally {
+      running.current = false;
+      setRestoring(false);
+    }
+  };
+  return { restoring, restore };
+}
+
 /**
  * The page of an archived plant (US-QS-32, F-0128, SG-NAV-04, owner answer Q-85): the row of the Archiv layer opens it at
  * `/collection/plant/<id>`. It is read-only except for what an archived plant can still do. The own name is its one heading
@@ -116,17 +135,7 @@ export function ArchivedPlantPage(props: {
       />
     ) : null,
   );
-  const running = useRef(false);
-  const restore = async () => {
-    // A second tap while the write runs sends no second write (P-03).
-    if (running.current) return;
-    running.current = true;
-    try {
-      if (await props.onRestore()) onBack();
-    } finally {
-      running.current = false;
-    }
-  };
+  const { restoring, restore } = useRestore(props.onRestore, onBack);
   return (
     <FullView
       title={plantNameText(titleOf(entry), entry.speciesLatinName)}
@@ -143,6 +152,7 @@ export function ArchivedPlantPage(props: {
           variant="tinted"
           size="touch"
           needsNetwork
+          writing={restoring}
           onClick={() => void restore()}
         >
           {t("restore")}

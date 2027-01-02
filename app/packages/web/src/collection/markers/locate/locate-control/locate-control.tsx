@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from "react";
 import type { LightLocation } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Label } from "@/shared/ui/label";
 import { Select } from "@/shared/ui/select";
 import { Banner } from "@/shared/patterns/states/banner/banner";
@@ -143,7 +143,8 @@ export function LocateControl(props: {
         <Button
           type="button"
           {...(props.variant === "tinted" ? { variant: "tinted" as const } : {})}
-          disabled={reason !== null || props.busy}
+          blocked={reason !== null}
+          writing={props.busy}
           {...(reason === null ? {} : { "aria-describedby": reasonId })}
           aria-label={t("setLabel", { name })}
           onClick={() => {

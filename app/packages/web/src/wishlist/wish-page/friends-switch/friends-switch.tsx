@@ -79,7 +79,7 @@ export default function FriendsSwitch(props: {
         }
         help={t("help")}
         checked={shown}
-        busy={write.running}
+        writing={write.running}
         error={write.error ? <RefusalLine error={write.error} /> : undefined}
         onCheckedChange={(visible) => {
           setWanted(visible);

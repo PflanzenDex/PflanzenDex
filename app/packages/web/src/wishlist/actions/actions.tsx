@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { errorText } from "@/shared/lib/error-text";
 import { useSay } from "@/shared/platform/announcer/use-say";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -80,7 +80,7 @@ export function ReopenButton(props: {
       type="button"
       variant={props.variant ?? "tinted"}
       size="touch"
-      disabled={props.busy}
+      writing={props.busy}
       aria-label={t("reopen.label", { title: props.wish.title })}
       onClick={() => props.onReopen(props.wish)}
     >

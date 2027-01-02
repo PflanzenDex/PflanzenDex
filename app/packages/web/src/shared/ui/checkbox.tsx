@@ -3,12 +3,19 @@ import type { Control, FieldPath, FieldValues } from "react-hook-form";
 import { FormControl, FormDescription, FormField, FormItem } from "./form";
 import { cn } from "@/shared/lib/utils";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
+import { Spinner } from "./button.spinner";
+import { useTappedWrite } from "./button.writing";
 import type { FieldInvalidProps } from "./input";
 
 type CheckboxBase = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> &
   FieldInvalidProps & {
     /** Classes for the surrounding row (the 44 px target); `className` goes to the box itself. */
     rowClassName?: string;
+    /**
+     * A write that a change of this box starts is running (US-QS-32, SG-BTN-04): the box changed shows a spinner after its
+     * label and is `aria-disabled`; the other boxes stay as they look. None takes a change.
+     */
+    writing?: boolean | undefined;
   };
 
 /**
@@ -22,29 +29,41 @@ export type CheckboxProps =
 
 /** The styled row: the whole label row is the 44 px hit area, the children are the label text. */
 const CheckboxControl = React.forwardRef<HTMLInputElement, CheckboxBase>(
-  ({ className, rowClassName, invalid, children, ...props }, ref) => (
-    <label
-      className={cn(
-        "flex min-h-[44px] cursor-pointer items-center gap-3 text-base has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
-        rowClassName,
-      )}
-    >
-      <input
-        ref={ref}
-        type="checkbox"
-        aria-invalid={invalid || props["aria-invalid"] || undefined}
+  ({ className, rowClassName, invalid, children, writing, onChange, ...props }, ref) => {
+    const write = useTappedWrite(writing === true);
+    const change = (event: React.ChangeEvent<HTMLInputElement>) => {
+      // A second change while the write runs is not taken; React then restores the stored state of a controlled box.
+      if (writing) return;
+      write.press();
+      onChange?.(event);
+    };
+    return (
+      <label
         className={cn(
-          "size-5 shrink-0 rounded-sm accent-primary " +
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-            "aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-destructive " +
-            "aria-disabled:opacity-50 disabled:pointer-events-none",
-          className,
+          "flex min-h-[44px] cursor-pointer items-center gap-3 text-base has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50",
+          rowClassName,
         )}
-        {...props}
-      />
-      <span>{children}</span>
-    </label>
-  ),
+      >
+        <input
+          ref={ref}
+          type="checkbox"
+          aria-invalid={invalid || props["aria-invalid"] || undefined}
+          className={cn(
+            "size-5 shrink-0 rounded-sm accent-primary " +
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
+              "aria-invalid:outline aria-invalid:outline-2 aria-invalid:outline-destructive " +
+              "aria-disabled:opacity-50 disabled:pointer-events-none",
+            className,
+          )}
+          {...props}
+          {...(write.tapped ? { "aria-disabled": true, "aria-busy": true } : {})}
+          onChange={writing === undefined ? onChange : change}
+        />
+        <span>{children}</span>
+        {write.tapped ? <Spinner /> : null}
+      </label>
+    );
+  },
 );
 CheckboxControl.displayName = "CheckboxControl";
 

@@ -34,7 +34,8 @@ function flow(over: {
 type Flow = Parameters<typeof SaveButton>[0]["f"];
 const show = (f: ReturnType<typeof flow>) =>
   render(<SaveButton f={f as unknown as Flow}>Pflanze sichern</SaveButton>);
-const button = () => screen.getByRole("button", { name: "Pflanze sichern" });
+// The pattern also covers the announced wait beside the label (SG-BTN-04).
+const button = () => screen.getByRole("button", { name: /Pflanze sichern/ });
 
 describe("US-QS-03 · the save button shows what it waits for and drops a press while it waits (P-10, PF-045)", () => {
   it("US-QS-03 with the zones and the rule read it is usable, and a press saves", async () => {

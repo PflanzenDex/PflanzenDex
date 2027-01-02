@@ -3,7 +3,7 @@ import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { VARIEGATION_TYPE_NAME } from "../../../shared/text";
@@ -29,9 +29,11 @@ function Actions(props: { row: VariegationEventRow; actions: RowActions }) {
         variant="plain"
         size="sm"
         className="w-auto"
-        disabled={actions.busy}
         aria-label={t("editLabel", names)}
-        onClick={() => actions.onEdit(row)}
+        // It writes nothing: while a removal runs the press is dropped, and the button stays as it looks (US-QS-32).
+        onClick={() => {
+          if (!actions.busy) actions.onEdit(row);
+        }}
       >
         {t("edit")}
       </Button>
@@ -40,7 +42,7 @@ function Actions(props: { row: VariegationEventRow; actions: RowActions }) {
         variant="destructive-plain"
         size="sm"
         className="w-auto"
-        disabled={actions.busy}
+        writing={actions.busy}
         needsNetwork
         aria-label={t("removeLabel", names)}
         onClick={() => actions.onRemove(row)}

@@ -5,7 +5,7 @@ import { localToday, TREATMENT_LIMITS } from "@pflanzendex/core";
 import { Columns } from "@/shared/patterns/layout/columns/columns";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { useUnsavedInput } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { Form, FormField, FormItem, FormRoot, useFieldForm } from "@/shared/ui/form";
 import { Input } from "@/shared/ui/input";
@@ -188,7 +188,7 @@ export function TreatmentForm(props: {
           <Button
             type="submit"
             size="touch"
-            disabled={props.running || form.formState.isSubmitting}
+            writing={props.running || form.formState.isSubmitting}
             needsNetwork
           >
             {isCourse ? ui("submitCourse") : ui("submit")}

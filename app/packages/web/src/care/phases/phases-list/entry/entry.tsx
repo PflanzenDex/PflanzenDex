@@ -7,7 +7,7 @@ import {
 } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
 import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
@@ -122,7 +122,7 @@ function CompactEntry(props: {
       type="button"
       variant="secondary"
       className="shrink-0 px-3"
-      disabled={props.busy}
+      writing={props.busy}
       aria-label={ui("switchLabel", { name: z.name })}
       onClick={() => props.onConfirm?.([z.specimenId], switchedText([z], locations))}
     >

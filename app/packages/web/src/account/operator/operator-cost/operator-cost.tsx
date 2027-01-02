@@ -140,13 +140,7 @@ export function CostForm(props: {
           />
           <MonthRow control={form.control} max={thisMonth()} />
           {/* The save stands after the last field with "Abbrechen", in the bar of the layer "Monatliche Kosten", never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-          <FormBar
-            formId={formId}
-            confirmName={t("saveName")}
-            inactive={props.running}
-            busy={props.running}
-            needsNetwork
-          >
+          <FormBar formId={formId} confirmName={t("saveName")} pending={props.running} needsNetwork>
             {t("save")}
           </FormBar>
         </Stack>

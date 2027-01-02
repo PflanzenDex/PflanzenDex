@@ -161,12 +161,14 @@ describe("US-QS-32 · SG-FEED-03 a change stays in place with its undo", () => {
     expect(UNDO_MS).toBe(8000);
   });
 
-  it("US-QS-32 · F-0094 while a write runs the undo stays focusable (aria-disabled) and a tap does nothing", async () => {
+  it("US-QS-32 · F-0094 while a write runs the undo stays focusable, looks as before and a tap does nothing", async () => {
     const revert = vi.fn(async () => true);
     render(<Item revert={revert} busy />);
     await userEvent.setup().click(control());
-    expect(undo().getAttribute("aria-disabled")).toBe("true");
-    await userEvent.setup().click(undo());
+    const button = undo() as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute("aria-disabled")).toBeNull();
+    await userEvent.setup().click(button);
     expect(revert).not.toHaveBeenCalled();
   });
 

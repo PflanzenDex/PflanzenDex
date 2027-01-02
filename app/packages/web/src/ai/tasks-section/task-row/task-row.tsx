@@ -1,7 +1,7 @@
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DisclosureSummary } from "@/shared/ui/more-help.disclosure-summary";
 import type { AiTaskRow } from "../../api/connections-api";
@@ -58,7 +58,7 @@ export function TaskRow(props: {
               <Button
                 variant="plain"
                 size="sm"
-                disabled={props.busy}
+                writing={props.busy}
                 aria-label={ui("tasks.cancelLabel", { name })}
                 onClick={props.onCancel}
               >

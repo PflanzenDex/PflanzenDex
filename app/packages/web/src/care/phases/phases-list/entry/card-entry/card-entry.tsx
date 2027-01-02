@@ -1,7 +1,7 @@
 import { phaseStatus, type LightLocation, type PhasesRow } from "@pflanzendex/core";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { plantNameText } from "@/shared/species-name/species-name";
 import { CARD_CLASSES, WARNING_CLASSES } from "../../../../shared/notices/notices";
@@ -26,7 +26,7 @@ function SwitchAction(props: {
       <Button
         type="button"
         size="touch"
-        disabled={props.busy}
+        writing={props.busy}
         aria-label={ui("switchLabel", { name: z.name })}
         onClick={() => props.onConfirm([z.specimenId], switchedText([z], props.locations))}
       >

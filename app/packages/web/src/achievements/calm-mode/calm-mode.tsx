@@ -72,7 +72,7 @@ function CalmModeSwitch(props: { api: string; token: Token; settings: Achievemen
       label={t("label")}
       help={t("help")}
       checked={calm}
-      busy={saving}
+      writing={saving}
       error={error ? refusalText(error) : undefined}
       needsNetwork
       onCheckedChange={(on) => void change(on)}

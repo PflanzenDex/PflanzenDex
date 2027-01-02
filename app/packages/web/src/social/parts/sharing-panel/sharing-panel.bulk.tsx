@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { ConfirmAlert } from "@/shared/patterns/responsive/confirm-alert/confirm-alert";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
@@ -32,7 +32,7 @@ export function BulkActions(props: {
             type="button"
             size="sm"
             variant="plain"
-            disabled={props.busy}
+            writing={props.busy}
             onClick={() => setAsk(true)}
           >
             {tx("sharing.bulk.share")}
@@ -43,7 +43,7 @@ export function BulkActions(props: {
             type="button"
             size="sm"
             variant="plain"
-            disabled={props.busy}
+            writing={props.busy}
             onClick={() => props.onSetAll(false)}
           >
             {tx("sharing.bulk.withdraw")}

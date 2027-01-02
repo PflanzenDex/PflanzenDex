@@ -44,18 +44,36 @@ describe("US-QS-18 the round check completes one task of a row (issue 2434, SG-C
     expect(onClick).toHaveBeenCalledTimes(3);
   });
 
-  it("US-QS-18 while it is busy it stays focusable, says so, and a press does nothing", async () => {
+  it("US-QS-32 the tapped check shows the spinner in its circle and keeps the focus; another one stays as it is", async () => {
     const onClick = vi.fn();
     const user = userEvent.setup();
-    render(<RoundCheck aria-label="Ficus als gegossen eintragen" busy onClick={onClick} />);
-    const check = screen.getByRole("button");
-    expect(check.getAttribute("aria-disabled")).toBe("true");
-    expect(check.hasAttribute("disabled")).toBe(false);
-    check.focus();
-    expect(document.activeElement).toBe(check);
-    await user.click(check);
+    const checks = (writing: boolean) => (
+      <>
+        <RoundCheck aria-label="Ficus als gegossen eintragen" writing={writing} onClick={onClick} />
+        <RoundCheck
+          aria-label="Monstera als gegossen eintragen"
+          writing={writing}
+          onClick={onClick}
+        />
+      </>
+    );
+    const { rerender } = render(checks(false));
+    const ficus = screen.getByRole("button", { name: "Ficus als gegossen eintragen" });
+    const monstera = screen.getByRole("button", { name: "Monstera als gegossen eintragen" });
+    await user.click(ficus);
+    rerender(checks(true));
+    expect(ficus.getAttribute("aria-busy")).toBe("true");
+    expect(ficus.getAttribute("aria-disabled")).toBe("true");
+    expect(ficus.hasAttribute("disabled")).toBe(false);
+    expect(ficus.querySelector(".animate-spin")).not.toBeNull();
+    expect(document.activeElement).toBe(ficus);
+    expect(monstera.hasAttribute("aria-disabled")).toBe(false);
+    expect(monstera.hasAttribute("aria-busy")).toBe(false);
+    expect(monstera.querySelector(".animate-spin")).toBeNull();
+    await user.click(monstera);
+    await user.click(ficus);
     await user.keyboard("{Enter}");
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-18 · DS-37 it shows the focus ring and forwards its ref; caller classes win", () => {

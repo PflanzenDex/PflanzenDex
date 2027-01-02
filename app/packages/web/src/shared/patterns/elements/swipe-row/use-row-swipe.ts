@@ -4,6 +4,7 @@ import {
   LONG_PRESS_MS,
   cancelPress,
   fireLongPress,
+  fireSwipe,
   movePress,
   newGesture,
   releasePress,
@@ -68,8 +69,8 @@ export function useRowSwipe(options: RowSwipeOptions) {
     if (!press || press.id !== e.pointerId) return;
     const ended = releasePress(press, e);
     if (ended === "tap") return;
+    if (ended === "swipe") fireSwipe(g.current, latest.current.onSwipe);
     swallowNextClick(g.current);
-    if (ended === "swipe") latest.current.onSwipe();
   };
   const handlers = {
     onPointerDown: down,

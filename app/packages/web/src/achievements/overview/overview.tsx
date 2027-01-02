@@ -3,7 +3,7 @@ import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { SkeletonGroup } from "@/shared/ui/skeleton";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { AccountTopicRow } from "@/shared/patterns/navigation/account-topic-row/account-topic-row";
 import { LayerPartGroup } from "@/shared/patterns/responsive/layer-sheet/layer-part/layer-part.group";
 import { GroupedRowSkeleton } from "@/shared/lists/grouped-list/grouped-row-skeleton/grouped-row-skeleton";
@@ -34,8 +34,7 @@ function NewNotice(props: { api: string; token: Token; ids: string[] }) {
           </p>
           <Button
             variant="tinted"
-            pending={write.running}
-            pendingLabel={text("new.pending")}
+            writing={write.running}
             // A seen mark: a background write with its own key, it frees no held key (US-QS-03).
             onClick={() => void write.runSilent((t, opts) => markSeen(api, t, ids, opts), "")}
           >

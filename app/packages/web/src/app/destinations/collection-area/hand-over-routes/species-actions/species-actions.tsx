@@ -22,7 +22,7 @@ import {
 } from "@/shared/species-name/species-name";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { useRequest } from "@/shared/request/use-request";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import table from "./species-actions.de.json";
 
@@ -152,7 +152,7 @@ export function SpeciesActions(props: {
             type="button"
             variant="tinted"
             className="min-w-fit flex-1 px-4"
-            disabled={write.running}
+            writing={write.running}
             onClick={wish}
           >
             {ui("wish.add")}

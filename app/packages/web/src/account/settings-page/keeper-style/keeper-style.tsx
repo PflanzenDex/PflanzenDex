@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { FieldLegend, FieldSet } from "@/shared/ui/field.set";
 import { MoreHelp } from "@/shared/ui/more-help";
@@ -96,7 +96,7 @@ function Question(props: { api: string; token: Token; onDone: (s: KeeperStyleSta
             <Button
               type="button"
               variant="secondary"
-              blocked={saving}
+              writing={saving}
               needsNetwork
               onClick={() => void save("few")}
             >

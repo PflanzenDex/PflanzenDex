@@ -1,7 +1,7 @@
 import { useRef, useState, type Ref } from "react";
 import { SWAP_ACTION_DECLINE, SWAP_ACTION_PROPOSE, type SwapSide } from "@pflanzendex/core";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { useReturnFocus } from "@/shared/feedback/undo-row/use-undo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ScientificLine } from "@/shared/species-name/species-name";
@@ -34,7 +34,7 @@ function OpenButtons(props: {
       <Button
         type="button"
         className="flex-1"
-        disabled={props.busy}
+        writing={props.busy}
         aria-label={t("swap.acceptAria", { title })}
         onClick={props.onAccept}
       >
@@ -117,7 +117,7 @@ function GiverActions(props: { s: SwapSide; busy: boolean; onAnswer: (a: AnswerI
         type="button"
         variant="plain"
         className="w-full sm:w-auto"
-        disabled={props.busy}
+        writing={props.busy}
         aria-label={t("swap.cancelAria", { title })}
         onClick={() => send({ action: "cancel" })}
       >

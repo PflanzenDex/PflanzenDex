@@ -362,13 +362,14 @@ describe("US-QS-32 · SG-BASE-01 the row stays focusable while an assignment sav
     expect(document.activeElement).toBe(undo);
   });
 
-  it("US-QS-32 · SG-BASE-01 while the undo writes it is aria-disabled and a second tap sends nothing", async () => {
+  it("US-QS-32 · SG-BASE-01 while a write runs the undo stays focusable, looks as before and a tap sends nothing", async () => {
     const onTarget = vi.fn(async () => true);
     const { rerender } = render(<SensorsView view={view()} actions={{ busy: false, onTarget }} />);
     await pick("Aloe");
     const undo = await screen.findByRole("button", { name: /^Rückgängig/ });
     rerender(<SensorsView view={view()} actions={{ busy: true, onTarget }} />);
-    expect(undo.getAttribute("aria-disabled")).toBe("true");
+    expect((undo as HTMLButtonElement).disabled).toBe(false);
+    expect(undo.getAttribute("aria-disabled")).toBeNull();
     await userEvent.setup().click(undo);
     expect(onTarget).toHaveBeenCalledTimes(1);
   });

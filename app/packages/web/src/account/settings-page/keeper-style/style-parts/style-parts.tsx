@@ -1,11 +1,10 @@
 import { useRef, useState, type RefObject } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Select } from "@/shared/ui/select";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { refusalText } from "@/shared/lib/error-text";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { BUSY_LOOK } from "@/shared/lib/utils";
 import { accountKey, SIGN_IN, type ApiError, useRepeatKey } from "../../../../shared/data";
 import { saveKeeperStyle, type KeeperStyle, type KeeperStyleSaved } from "../keeper-style-api";
 import table from "../keeper-style.de.json";
@@ -105,8 +104,8 @@ export function StyleResult(props: {
 
 /**
  * The profile choice: a select with the two answers. The hint of the current answer sits behind the parent's "Mehr erfahren".
- * While a pick saves (`busy`) the select stays focusable and says so with `aria-disabled`: a control that becomes disabled
- * loses the focus (US-QS-32, issue 2317). A pick meanwhile is not taken, and React keeps the stored style on the select.
+ * While a pick saves (`busy`) the select stays focusable and shows it (US-QS-32, issue 2317). A pick meanwhile is not
+ * taken, and React keeps the stored style on the select.
  */
 export function StyleSelect(props: {
   value: KeeperStyle;
@@ -120,13 +119,9 @@ export function StyleSelect(props: {
       ref={props.selectRef}
       needsNetwork
       aria-label={ui("question")}
-      className={BUSY_LOOK}
       value={props.value}
-      aria-disabled={props.busy || undefined}
-      onChange={(e) => {
-        if (props.busy) return;
-        props.onPick(e.target.value === "many" ? "many" : "few");
-      }}
+      writing={props.busy}
+      onChange={(e) => props.onPick(e.target.value === "many" ? "many" : "few")}
     >
       {KEEPER_STYLE_CHOICES.map((c) => (
         <option key={c.style} value={c.style}>
@@ -137,7 +132,7 @@ export function StyleSelect(props: {
   );
 }
 
-/** The question after the first plant: one button per answer, equally weighted. While a pick saves (`busy`) both keep the focus. */
+/** The question after the first plant: one button per answer, equally weighted. While a pick saves (`busy`) the tapped one shows it. */
 export function StyleButtons(props: { busy: boolean; onPick: (s: KeeperStyle) => void }) {
   return (
     <ControlRow stack>
@@ -146,7 +141,7 @@ export function StyleButtons(props: { busy: boolean; onPick: (s: KeeperStyle) =>
           key={c.style}
           type="button"
           variant="secondary"
-          blocked={props.busy}
+          writing={props.busy}
           needsNetwork
           onClick={() => props.onPick(c.style)}
         >

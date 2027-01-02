@@ -7,7 +7,7 @@ import { LayerSheet } from "@/shared/patterns/responsive/layer-sheet/layer-sheet
 import { layerOpenerId, useLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer";
 import { useCloseAfterSave } from "@/shared/patterns/responsive/layer-sheet/use-layer.close-after-save";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { Skeleton, SkeletonGroup } from "@/shared/ui/skeleton";
 import { loadOverview } from "../../api/access-api";
@@ -99,10 +99,8 @@ function RemoveAmount(props: { overview: OperatorOverview; actions: Actions; und
       variant="destructive-plain"
       className="self-start"
       needsNetwork
-      aria-disabled={actions.running || undefined}
-      onClick={() => {
-        if (!actions.running) void undo.removeCost();
-      }}
+      writing={actions.running}
+      onClick={() => void undo.removeCost()}
     >
       {t("remove")}
     </Button>

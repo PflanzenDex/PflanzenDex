@@ -4,7 +4,7 @@ import { GroupedList } from "@/shared/lists/grouped-list/grouped-list";
 import { refusalText } from "@/shared/lib/error-text";
 import { plurals, texts } from "@/shared/lib/text-rules/texts";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Label } from "@/shared/ui/label";
 import { Textarea } from "@/shared/ui/textarea";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
@@ -72,7 +72,8 @@ function TakeBack(props: { caseId: string; actions: CaseActions }) {
         type="button"
         variant="plain"
         size="touch"
-        disabled={actions.running || reason.trim() === ""}
+        disabled={reason.trim() === ""}
+        writing={actions.running}
         onClick={() => actions.takeBack(caseId, reason.trim())}
       >
         {t("action")}

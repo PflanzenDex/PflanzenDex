@@ -122,14 +122,15 @@ export function holdOpener(): void {
 /**
  * Gives the focus back to the element that opened the layer, once the layer is closed (US-QS-15). When that element is
  * already gone because the layer holding it was replaced by the layer it opened, its id is kept for `keptOpener`. An
- * opener without an id that is gone (an empty state that the first saved entry replaced, issue 1696) gives the focus to
- * the start of the view, so it does not stay on the page's body (US-QS-08).
+ * opener without an id that is gone (an empty state that the first saved entry replaced, issue 1696), and a layer that
+ * was opened by its address and has no opener, give the focus to the start of the view: it never stays on the page's body
+ * (US-QS-08, US-QS-32).
  */
 export function restoreFocus(): void {
   const target = opener ?? held;
   if (opener) opener = null;
   else held = null;
-  if (!target) return;
+  if (!target || target === document.body) return focusViewStart();
   if (target.isConnected) target.focus();
   else if (target.id) returnTo = target.id;
   else focusViewStart();

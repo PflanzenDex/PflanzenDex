@@ -1,5 +1,5 @@
 import { CARE_PHASE_DORMANCY, type OfferPreview } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { MoreHelp } from "@/shared/ui/more-help";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -31,7 +31,7 @@ export function OfferNotices(props: {
             type="button"
             size="touch"
             variant="tinted"
-            disabled={props.busy}
+            writing={props.busy}
             onClick={props.onShare}
           >
             {t("offerNotices.share")}

@@ -8,7 +8,7 @@ import { placeHeld, useReturnFocus, type Held } from "@/shared/feedback/undo-row
 import { metaParts } from "@/shared/lists/grouped-list/row-parts/row-parts.meta";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { errorText } from "@/shared/lib/error-text";
@@ -78,10 +78,8 @@ function InvitationRow(props: {
               className="-ml-3"
               needsNetwork
               aria-label={ui("withdrawFor", { date: created })}
-              aria-disabled={props.running || undefined}
-              onClick={() => {
-                if (!props.running) void undo.withdraw(i, props.index);
-              }}
+              writing={props.running}
+              onClick={() => void undo.withdraw(i, props.index)}
             >
               {ui("withdraw")}
             </Button>

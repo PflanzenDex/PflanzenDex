@@ -1,4 +1,5 @@
 {
   "offline": "Du bist offline. Das geht erst wieder mit Verbindung.",
-  "pending": "Lädt …"
+  "pending": "Lädt …",
+  "writing": "Sichert …"
 }

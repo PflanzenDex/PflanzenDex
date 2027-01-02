@@ -1,8 +1,7 @@
 import type { CreatedFriendCode } from "@pflanzendex/core";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { refusalText } from "@/shared/lib/error-text";
-import { BUSY_LOOK } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { ApiError } from "../../../shared/data";
@@ -39,15 +38,11 @@ export function InviteCard(props: {
             type="button"
             size="touch"
             variant={created ? "tinted" : "default"}
-            aria-disabled={props.running || undefined}
-            className={BUSY_LOOK}
+            writing={props.running}
             needsNetwork
-            onClick={() => {
-              // Not `disabled`: a disabled button that holds the focus drops it to the body (F-0094, SG-BASE-01).
-              if (!props.running) props.onCreate();
-            }}
+            onClick={props.onCreate}
           >
-            {props.running ? tx("invite.creating") : tx("invite.create")}
+            {tx("invite.create")}
           </Button>
         </Stack>
         {props.error && (

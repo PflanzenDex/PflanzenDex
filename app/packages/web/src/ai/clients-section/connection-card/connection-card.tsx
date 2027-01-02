@@ -2,7 +2,7 @@ import type { AiConnection, AiRights } from "@pflanzendex/core";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { MetaLine } from "@/shared/patterns/layout/meta-line/meta-line";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Select } from "@/shared/ui/select";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { entityKey, useWriteAction } from "../../../shared/data";
@@ -36,7 +36,7 @@ function Request({ api, row, busy, run }: RowProps) {
         <span>{ui("request.text", { name: row.clientName, right: SHORT[wanted] })}</span>
         <Button
           size="sm"
-          disabled={busy}
+          writing={busy}
           aria-label={ui("request.allowLabel", { right: SHORT[wanted], name: row.clientName })}
           onClick={() =>
             void run(
@@ -62,7 +62,7 @@ function Controls({ api, row, busy, run }: RowProps) {
         <span className="shrink-0">{ui("controls.right")}</span>
         <Select
           value={row.rights}
-          disabled={busy}
+          writing={busy}
           aria-label={ui("controls.rightFor", { name })}
           onChange={(e) => {
             const rights = e.target.value as AiRights;
@@ -81,7 +81,7 @@ function Controls({ api, row, busy, run }: RowProps) {
       <Button
         variant="tinted"
         size="sm"
-        disabled={busy}
+        writing={busy}
         aria-label={ui("controls.revokeLabel", { name })}
         onClick={() =>
           void run(
@@ -123,7 +123,7 @@ export function Connection(props: RowProps) {
             variant="tinted"
             size="sm"
             className="self-start"
-            disabled={busy}
+            writing={busy}
             aria-label={ui("connection.allowAgainLabel", { name })}
             onClick={() =>
               void run(

@@ -23,8 +23,8 @@ const storedValue = (c: Candidate): string =>
  * The row "Ziel-Lichtzone" of the wish page (US-WUN-01, US-QS-32): the name beside a native select (SG-CTRL-04; the OS picker,
  * ADR 0007) with "unbekannt" and the zones 2 to 4 with their stock, as the form of a wish names them. A pick goes to the
  * page at once (`onPick` resolves with whether the write worked); the select shows it until the reload brings the stored
- * zone, and a refusal puts the stored zone back (P-10, the text stands above the page). While another write runs the
- * select is inactive (`aria-disabled`), not disabled, so the keyboard focus stays on it.
+ * zone, and a refusal puts the stored zone back (P-10, the text stands above the page). While a write runs the select takes
+ * no choice and keeps the focus; the one that saves shows the spinner (`writing`, US-QS-32).
  */
 export function ZoneRow(props: {
   c: Candidate;
@@ -38,7 +38,7 @@ export function ZoneRow(props: {
   const [picked, setPicked] = useState<{ from: string; to: string } | null>(null);
   const shown = picked && picked.from === stored ? picked.to : stored;
   const pick = async (to: string) => {
-    if (busy || to === shown) return;
+    if (to === shown) return;
     setPicked({ from: stored, to });
     if (!(await onPick(c, to === UNKNOWN ? null : to))) setPicked(null);
   };
@@ -47,9 +47,10 @@ export function ZoneRow(props: {
       <label className={cn(ROW, "flex-wrap justify-between gap-y-1")}>
         <span>{t("wish.zone")}</span>
         <Select
-          className="w-auto max-w-full aria-disabled:opacity-50"
+          className="w-auto max-w-full"
+          rowClassName="w-auto max-w-full"
           value={shown}
-          aria-disabled={busy || undefined}
+          writing={busy}
           onChange={(e) => void pick(e.target.value)}
         >
           <option value={UNKNOWN}>{t("wish.zoneUnknown")}</option>

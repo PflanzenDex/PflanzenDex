@@ -67,15 +67,40 @@ describe("US-QS-32 SwitchRow: a setting that applies at once is a switch in a fu
     expect(label.className).not.toContain("truncate");
   });
 
-  it("US-QS-32 a busy row keeps the focus (aria-disabled, not disabled) and drops a press", async () => {
+  it("US-QS-32 an inactive row keeps the focus (aria-disabled, not disabled) and drops a press", async () => {
     const onCheckedChange = vi.fn();
-    render(<Row busy onCheckedChange={onCheckedChange} />);
+    render(<Row inactive onCheckedChange={onCheckedChange} />);
     const toggle = screen.getByRole<HTMLButtonElement>("switch");
     expect(toggle.disabled).toBe(false);
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
     await userEvent.click(toggle);
     expect(onCheckedChange).not.toHaveBeenCalled();
     expect(toggle.getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("US-QS-32 the tapped switch shows the spinner while it saves; another row stays as it is", async () => {
+    const onCheckedChange = vi.fn();
+    const rows = (writing: boolean) => (
+      <>
+        <Row label="Nord" writing={writing} onCheckedChange={onCheckedChange} />
+        <Row label="Ost" writing={writing} onCheckedChange={onCheckedChange} />
+      </>
+    );
+    const { rerender } = render(rows(false));
+    const nord = screen.getByRole<HTMLButtonElement>("switch", { name: "Nord" });
+    const ost = screen.getByRole<HTMLButtonElement>("switch", { name: "Ost" });
+    await userEvent.click(nord);
+    rerender(rows(true));
+    expect(nord.getAttribute("aria-busy")).toBe("true");
+    expect(nord.getAttribute("aria-disabled")).toBe("true");
+    expect(nord.disabled).toBe(false);
+    expect(nord.querySelector(".animate-spin")).not.toBeNull();
+    expect(document.activeElement).toBe(nord);
+    expect(ost.hasAttribute("aria-disabled")).toBe(false);
+    expect(ost.querySelector(".animate-spin")).toBeNull();
+    await userEvent.click(ost);
+    await userEvent.click(nord);
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-32 · P-10 an error stands at the row, is an alert and is linked to the switch", () => {

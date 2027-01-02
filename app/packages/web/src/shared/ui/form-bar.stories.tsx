@@ -27,7 +27,7 @@ export const Default: Story = {};
 export const Disabled: Story = { args: { disabled: true } };
 
 /** The write runs: the pending text shows and the action cannot be pressed twice. */
-export const Pending: Story = { args: { pending: true, pendingText: "Sichert …" } };
+export const Pending: Story = { args: { pending: true } };
 
 /** The action deletes: the destructive look, a verb and its object (SG-BTN-03). */
 export const Destructive: Story = {

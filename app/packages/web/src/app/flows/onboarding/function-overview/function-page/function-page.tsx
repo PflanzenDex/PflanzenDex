@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router";
 import { Banner } from "@/shared/patterns/states/banner/banner";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { Checkbox } from "@/shared/ui/checkbox";
 import { lockPageState } from "@/shared/patterns/navigation/pushed-page/lock-page-state";
 import { errorText } from "@/shared/lib/error-text";
@@ -51,7 +51,7 @@ export const STATE_WORD: Record<OverviewState, string> = {
 function KeeperSwitch(props: {
   feature: string;
   off: boolean;
-  disabled: boolean;
+  writing: boolean;
   onChange: (enabled: boolean) => void;
 }) {
   return (
@@ -59,7 +59,7 @@ function KeeperSwitch(props: {
       <Checkbox
         name={`keeper-${props.feature}`}
         checked={!props.off}
-        disabled={props.disabled}
+        writing={props.writing}
         onChange={(e) => props.onChange(e.target.checked)}
       >
         {t("keeper.label")}
@@ -98,7 +98,7 @@ function SwitchPart(props: {
   entry: UnlockEntry;
   state: OverviewState;
   name: string;
-  disabled: boolean;
+  writing: boolean;
   onKeeper: (feature: string, enabled: boolean, name: string) => void;
 }) {
   const feature = props.entry.keeperSwitch;
@@ -112,7 +112,7 @@ function SwitchPart(props: {
     <KeeperSwitch
       feature={feature}
       off={props.state === "ausgeschaltet"}
-      disabled={props.disabled}
+      writing={props.writing}
       onChange={(enabled) => props.onKeeper(feature, enabled, props.name)}
     />
   );
@@ -143,7 +143,7 @@ export function FunctionPage(props: {
         entry={entry}
         state={state}
         name={name}
-        disabled={write.running}
+        writing={write.running}
         onKeeper={props.onKeeper}
       />
       {locked && entry.ways.length > 0 && (
@@ -154,7 +154,7 @@ export function FunctionPage(props: {
           type="button"
           className="self-start"
           aria-label={t("unlock.buttonAria", { name })}
-          blocked={write.running}
+          writing={write.running}
           onClick={() => props.onUnlock(entry.id)}
         >
           {t("unlock.button")}

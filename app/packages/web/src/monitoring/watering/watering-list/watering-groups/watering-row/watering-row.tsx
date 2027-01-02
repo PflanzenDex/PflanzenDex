@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useRef, type ReactNode } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import type { Held } from "@/shared/feedback/undo-row/use-undo";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
@@ -63,10 +63,8 @@ const WaterButton = forwardRef<
       variant="tinted"
       size="sm"
       aria-label={ui("waterOne", { name: props.name })}
-      aria-disabled={props.busy || undefined}
-      onClick={() => {
-        if (!props.busy) props.onWater();
-      }}
+      writing={props.busy}
+      onClick={props.onWater}
     >
       {ui("water")}
     </Button>

@@ -57,7 +57,7 @@ function useGroupForm(
 
   // A group has nothing to save while its form is clean (the device's zone counts as to be saved).
   const nothingToSave = !(form.formState.isDirty || fromDevice);
-  const inactive = saver.saving || nothingToSave;
+  const held = saver.saving || nothingToSave;
 
   const submit = form.handleSubmit(
     async (values) => {
@@ -76,10 +76,10 @@ function useGroupForm(
     () => announce?.announce(t("invalid")),
   );
   const send = (event: FormEvent<HTMLFormElement>) => {
-    if (inactive) return;
+    if (held) return;
     return submit(event);
   };
-  return { form, alertText, alertRef, send, inactive };
+  return { form, alertText, alertRef, send, nothingToSave };
 }
 
 /**
@@ -100,7 +100,7 @@ function GroupForm(props: {
   const { saver, keys } = props;
   const formId = useId();
   const fromDevice = props.fromDevice === true;
-  const { form, alertText, alertRef, send, inactive } = useGroupForm(
+  const { form, alertText, alertRef, send, nothingToSave } = useGroupForm(
     saver,
     keys,
     props.layerId,
@@ -120,8 +120,8 @@ function GroupForm(props: {
             </Banner>
           )}
           {/* "Abbrechen" and "Sichern" stand after the last field, in the bar of a phone sheet, never in a sticky footer (US-QS-32, SG-SHEET-04). */}
-          <FormBar formId={formId} inactive={inactive} needsNetwork>
-            {saver.saving ? t("saving") : t("save")}
+          <FormBar formId={formId} inactive={nothingToSave} pending={saver.saving} needsNetwork>
+            {t("save")}
           </FormBar>
         </Stack>
       </FormRoot>

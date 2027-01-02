@@ -6,7 +6,7 @@ import { markFertilized, markWatered } from "@/monitoring";
 import { dailyRun, type useWriteAction } from "@/shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { LastFertilized } from "../../last-fertilized/last-fertilized";
 import table from "../../pot-label-page.de.json";
 import { LastMeasured, LastWatered } from "../state-lines/state-lines";
@@ -56,7 +56,7 @@ export function ActionPairs(props: {
           type="button"
           size="touch"
           variant={due === "water" ? "default" : "tinted"}
-          blocked={write.running}
+          writing={write.running}
           onClick={daily.water}
         >
           {ui("water")}
@@ -68,7 +68,7 @@ export function ActionPairs(props: {
           type="button"
           size="touch"
           variant="plain"
-          blocked={write.running}
+          writing={write.running}
           onClick={daily.fertilize}
         >
           {ui("fertilize")}

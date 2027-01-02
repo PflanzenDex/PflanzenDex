@@ -7,7 +7,7 @@ import {
   type Ref,
   type RefObject,
 } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { NetworkSlot, useInNetworkSlot } from "@/shared/ui/button.network-gate";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { mergeRefs } from "@/shared/lib/utils";
@@ -23,7 +23,7 @@ export function UndoWord() {
 
 /**
  * The undo itself (SG-FEED-03): a real button whose name starts with the visible word (2.5.3). While a write of the undo runs
- * it stays focusable (`aria-disabled`, F-0094) and a tap does nothing. When it goes away while it holds the focus, the
+ * it stays focusable (F-0094), the tapped one shows the spinner and a tap does nothing (US-QS-32). When it goes away while it holds the focus, the
  * focus goes to the row or control it belonged to (`useFocusNear`, US-QS-15), unless the caller moves it itself
  * (`ownsFocus`). Its place and size are the caller's: at the end of a result line (`UndoRow`) or alone at the end of a
  * label row (`ChangeLine`).
@@ -50,11 +50,9 @@ export function UndoButton(props: {
       size="sm"
       className={props.className}
       needsNetwork={props.needsNetwork === true}
-      aria-disabled={props.busy || undefined}
+      {...(props.busy === undefined ? {} : { writing: props.busy })}
       aria-label={ui("undoLabel", { subject: props.subject })}
-      onClick={() => {
-        if (!props.busy) props.onUndo();
-      }}
+      onClick={props.onUndo}
     >
       {props.children ?? <UndoWord />}
     </Button>

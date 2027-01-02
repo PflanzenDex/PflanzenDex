@@ -1,7 +1,7 @@
 import type { FriendRequest, OpenRequests } from "@pflanzendex/core";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { EmptySection } from "@/shared/patterns/elements/empty-state/empty-section/empty-section";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { placeHeld, type Held } from "@/shared/feedback/undo-row/use-undo";
@@ -38,7 +38,7 @@ function Incoming(props: {
             type="button"
             size="touch"
             variant="tinted"
-            disabled={props.busy}
+            writing={props.busy}
             aria-label={tx("incoming.acceptLabel", { name: who })}
             onClick={() => props.onAnswer(r.id, "accept")}
           >
@@ -48,7 +48,7 @@ function Incoming(props: {
             type="button"
             size="touch"
             variant="plain"
-            disabled={props.busy}
+            writing={props.busy}
             aria-label={tx("incoming.declineLabel", { name: who })}
             onClick={() => props.onAnswer(r.id, "decline")}
           >
@@ -62,8 +62,8 @@ function Incoming(props: {
 
 /**
  * A request I sent (US-SOZ-02 SR-10): the name of the other side, its state and, while it is open, the plain button that
- * takes it back. A declined request shows "Nicht angenommen" and no button. `aria-disabled` (not `disabled`) keeps the focus
- * on the button while a withdraw goes out (F-0094).
+ * takes it back. A declined request shows "Nicht angenommen" and no button. The button keeps the focus while a withdraw goes
+ * out (`writing`, US-QS-32, F-0094).
  */
 function Outgoing(props: {
   request: FriendRequest;
@@ -87,11 +87,9 @@ function Outgoing(props: {
               type="button"
               size="touch"
               variant="plain"
-              aria-disabled={props.busy || undefined}
+              writing={props.busy}
               aria-label={tx("outgoing.withdrawLabel", { name: who })}
-              onClick={() => {
-                if (!props.busy) props.onWithdraw(r, props.index);
-              }}
+              onClick={() => props.onWithdraw(r, props.index)}
             >
               {tx("outgoing.withdraw")}
             </Button>

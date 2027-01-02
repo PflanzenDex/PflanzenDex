@@ -117,17 +117,19 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
     }
   });
 
-  it("US-QS-32 · SG-SHEET-04 · US-QS-15 a pending action shows its pending text, keeps the focus and cannot be pressed twice", async () => {
+  it("US-QS-32 · SG-SHEET-04 · US-QS-15 a pending action shows the spinner beside its label, keeps the focus and cannot be pressed twice", async () => {
     const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
     render(
       <>
         <form id="f" onSubmit={onSubmit} />
-        <FormBar formId="f" pending pendingText="Speichert …" onCancel={() => undefined}>
+        <FormBar formId="f" pending onCancel={() => undefined}>
           Sichern
         </FormBar>
       </>,
     );
-    const busy = screen.getByRole("button", { name: "Speichert …" }) as HTMLButtonElement;
+    const busy = screen.getByRole("button", { name: /Sichern$/ }) as HTMLButtonElement;
+    expect(busy.textContent).toBe("Sichert …Sichern");
+    expect(busy.querySelector(".animate-spin")).not.toBeNull();
     expect(busy.disabled).toBe(false);
     expect(busy.getAttribute("aria-disabled")).toBe("true");
     expect(busy.getAttribute("aria-busy")).toBe("true");
@@ -136,7 +138,7 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("US-QS-32 · SG-SHEET-10 the full name of a one-word action gives way to the visible pending text", () => {
+  it("US-QS-32 · SG-SHEET-10 while pending the full name of a one-word action gives way to the announced pending text", () => {
     const bar = (pending: boolean) => (
       <FormBar formId="f" confirmName="Kennzeichen sichern" pending={pending}>
         Sichern
@@ -145,7 +147,9 @@ describe("US-QS-32 · SG-SHEET-04 the form bar: Abbrechen leading, the confirmin
     const { rerender } = render(bar(false));
     expect(screen.getByRole("button", { name: "Kennzeichen sichern" }).textContent).toBe("Sichern");
     rerender(bar(true));
-    expect(screen.getByRole("button", { name: "Sichert …" }).textContent).toBe("Sichert …");
+    const busy = screen.getByRole("button", { name: /Sichert …/ });
+    expect(busy.getAttribute("aria-label")).toBeNull();
+    expect(busy.textContent).toBe("Sichert …Sichern");
   });
 
   it("US-QS-32 · SG-SHEET-04 a disabled action is disabled, an inactive one keeps its focus (aria-disabled)", () => {

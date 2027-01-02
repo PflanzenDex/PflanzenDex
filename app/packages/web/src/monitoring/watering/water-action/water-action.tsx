@@ -1,7 +1,7 @@
 import type { WateringView } from "@pflanzendex/core";
 import { createPortal } from "react-dom";
-import { Button } from "@/shared/ui/button";
-import { BUSY_LOOK, cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button.with-write";
+import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { summaryDate } from "@/shared/lib/format";
 import { refusalText } from "@/shared/lib/error-text";
@@ -52,8 +52,8 @@ function lastLine(read: Request<WateringView>): string {
  * When the write made the entry, the same button reads "Rückgängig" for 8 s and takes it back (SG-FEED-03, issue 3069,
  * owner decision 2026-12-22), then it reads "Gießen" again: nothing under the finger moves and the focus stays on it
  * (SG-FEED-05). A second click of a double tap does nothing, so it cannot take back what the first one wrote; nor does a
- * held Enter, whose key repeats would click again. While a write runs the button is `aria-disabled`, not `disabled`
- * (F-0094). The result is said once, by the shared live region (`useUndo`, `useSay`, SG-FEED-04). "Zuletzt gegossen" goes
+ * held Enter, whose key repeats would click again. While a write runs the button keeps the focus and shows the spinner
+ * (F-0094, US-QS-32). The result is said once, by the shared live region (`useUndo`, `useSay`, SG-FEED-04). "Zuletzt gegossen" goes
  * into `lastHost`, the place in "Überblick" beside the plant photo (issues 3110, 3124): it stands there from the opening of
  * the page and shows the server's latest watering, read again after every answered write; without that place (another
  * tab) no line is drawn. A refused write or undo goes into `resultHost`, right below the quick actions (or next to the button without
@@ -83,8 +83,7 @@ export function WaterAction(props: {
       <Button
         type="button"
         variant="tinted"
-        aria-disabled={write.running || restore.running || undefined}
-        className={BUSY_LOOK}
+        writing={write.running || restore.running}
         aria-label={t(held ? "undoLabel" : "label", { name: specimen.name })}
         onKeyDown={(event) => {
           // A repeated Enter clicks with `detail` 0, which the check below cannot tell apart. Only Enter: a held Tab moves on.

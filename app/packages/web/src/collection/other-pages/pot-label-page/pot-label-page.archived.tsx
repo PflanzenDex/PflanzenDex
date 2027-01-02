@@ -10,7 +10,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import type { PageBack } from "@/shared/patterns/navigation/page-header/header-row/header-row";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { ArchiveReasonSelect } from "../../archived/archive-reason-select/archive-reason-select";
 import { reasonText } from "../../archived/archive-reason-select/archive-reason-text";
 import { restoreSpecimen } from "../../archived/archived-api";
@@ -34,7 +34,7 @@ function RestoreButton(props: { busy: boolean; onRestore: () => void }) {
       type="button"
       size="touch"
       variant="tinted"
-      blocked={props.busy}
+      writing={props.busy}
       onClick={props.onRestore}
     >
       {ui("restore")}

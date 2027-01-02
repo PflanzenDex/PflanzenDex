@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { accountKey, useInvalidate, useWriteAction } from "../../../shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { loadSubscriptions, removeSubscription } from "../../api/reminders-api";
@@ -41,7 +41,7 @@ function List(props: { api: string; token: Token; endpoints: readonly string[] }
                 <Button
                   variant="tinted"
                   size="sm"
-                  disabled={write.running}
+                  writing={write.running}
                   aria-label={ui("subscriptions.removeLabel", { host: host(endpoint) })}
                   onClick={() =>
                     void write.run(

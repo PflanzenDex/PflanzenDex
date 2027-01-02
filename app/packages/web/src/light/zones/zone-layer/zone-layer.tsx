@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { texts } from "@/shared/lib/text-rules/texts";
@@ -27,6 +27,7 @@ function ZoneSheet(props: {
   zone: LightZone;
   onUpdate: Save;
   onDelete: () => Promise<ApiError | null>;
+  deleting: boolean;
   loadUsers: () => Promise<Response<readonly ZoneUser[]>>;
   close: () => void;
 }) {
@@ -50,6 +51,7 @@ function ZoneSheet(props: {
         type="button"
         variant="destructive-plain"
         disabled={inUse}
+        writing={props.deleting}
         needsNetwork
         aria-describedby={inUse ? reason : undefined}
         onClick={() => {
@@ -90,7 +92,8 @@ export function ZoneLayer(props: {
       <ZoneSheet
         zone={zone}
         onUpdate={props.onUpdate}
-        onDelete={remove}
+        onDelete={remove.remove}
+        deleting={remove.running}
         loadUsers={props.loadUsers}
         close={closeLayer}
       />

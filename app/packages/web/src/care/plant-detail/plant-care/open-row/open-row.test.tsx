@@ -83,15 +83,31 @@ describe("US-QS-18 · US-BEH-02 an open treatment in the care part of a plant ha
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("US-QS-18 while a write runs the check is aria-disabled and a press or a swipe does nothing", async () => {
+  it("US-QS-18 US-QS-32 a pressed check shows the write and takes no second press or swipe", async () => {
     const onDone = vi.fn();
     const user = userEvent.setup();
-    render(<OpenRow row={row} busy onDone={onDone} />);
+    const view = render(<OpenRow row={row} busy={false} onDone={onDone} />);
     const check = screen.getByRole("button", { name: /als erledigt abhaken/ });
+    await user.click(check);
+    view.rerender(<OpenRow row={row} busy onDone={onDone} />);
     expect(check.getAttribute("aria-disabled")).toBe("true");
+    expect(check.getAttribute("aria-busy")).toBe("true");
     await user.click(check);
     finger.swipe(swipeRow(), 60, 220);
-    expect(onDone).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("US-QS-18 US-QS-32 a swipe shows the write on the check; a write that another row started shows nothing here", () => {
+    const onDone = vi.fn();
+    const view = render(<OpenRow row={row} busy={false} onDone={onDone} />);
+    const check = () => screen.getByRole("button", { name: /als erledigt abhaken/ });
+    view.rerender(<OpenRow row={row} busy onDone={onDone} />);
+    expect(check().getAttribute("aria-disabled")).toBeNull();
+    view.rerender(<OpenRow row={row} busy={false} onDone={onDone} />);
+    finger.swipe(swipeRow(), 60, 220);
+    view.rerender(<OpenRow row={row} busy onDone={onDone} />);
+    expect(check().getAttribute("aria-busy")).toBe("true");
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it("US-QS-18 under reduced motion the row stays in its place and the swipe ticks it off the same", () => {

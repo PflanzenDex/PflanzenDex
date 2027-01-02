@@ -70,7 +70,7 @@ export function Observations(props: {
             <Checkbox
               key={sign}
               checked={hints.some((h) => h.reason === sign)}
-              disabled={busy !== null}
+              writing={busy !== null}
               needsNetwork
               onChange={(e) => void change(sign, e.currentTarget.checked)}
             >

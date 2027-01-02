@@ -29,13 +29,17 @@ export function ArchiveReasonSelect(props: {
 }) {
   const id = useId();
   const [pick, setPick] = useState<Pick | null>(null);
+  const [saving, setSaving] = useState(false);
   const stored = props.value?.trim() ? props.value : null;
   const shown = pick && pick.from === stored ? pick.to : stored;
   const options = shown !== null && !REASON_OPTIONS.some((o) => o === shown) ? [shown] : [];
   const choose = async (value: string) => {
     const to = value === "" ? null : value;
     setPick({ from: stored, to });
-    if (!(await props.onChange(to))) setPick(null);
+    setSaving(true);
+    const saved = await props.onChange(to);
+    setSaving(false);
+    if (!saved) setPick(null);
   };
   return (
     <Stack dense>
@@ -44,6 +48,7 @@ export function ArchiveReasonSelect(props: {
         id={id}
         value={shown ?? ""}
         needsNetwork
+        writing={saving}
         {...(props.subject === undefined
           ? {}
           : { "aria-label": t("labelFor", { name: props.subject }) })}

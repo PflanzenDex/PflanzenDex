@@ -8,7 +8,6 @@
   "filterDone": "Fertig",
   "newlyCaught.label": "Neu gefangen",
   "newlyCaught.text": "Neu gefangen: {names}",
-  "newlyCaught.pending": "Sichert …",
   "newlyCaught.action": "Als gesehen markieren",
   "species.one": "{count} Art",
   "species.other": "{count} Arten",

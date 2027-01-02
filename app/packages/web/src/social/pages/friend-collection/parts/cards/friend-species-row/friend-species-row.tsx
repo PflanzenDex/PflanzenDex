@@ -8,7 +8,7 @@ import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-ord
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Badge } from "@/shared/ui/badge";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { dateText } from "../../../../../parts/invite-card/invite-card";
 import table from "../../../../../social.de.json";
 
@@ -138,7 +138,7 @@ export function FriendSpeciesRow(props: {
             type="button"
             size="sm"
             variant="tinted"
-            disabled={props.busy}
+            writing={props.busy}
             aria-label={tx("friendRow.wishLabel", { name: card.speciesLatin })}
             onClick={() => props.onWish(card)}
           >

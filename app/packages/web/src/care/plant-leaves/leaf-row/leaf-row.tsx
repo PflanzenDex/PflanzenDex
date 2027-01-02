@@ -8,7 +8,7 @@ import type { ApiError } from "@/shared/data";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
-import { Button } from "@/shared/ui/button";
+import { Button } from "@/shared/ui/button.with-write";
 import { UndoRow } from "@/shared/feedback/undo-row/undo-row";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { dateText, withUnit } from "@/shared/lib/format";
@@ -113,7 +113,7 @@ export function LeafRow(props: {
               variant="destructive-plain"
               size="sm"
               className="w-auto shrink-0 px-2"
-              disabled={props.busy}
+              writing={props.busy}
               needsNetwork
               aria-label={t("removeLabel", { date })}
               onClick={() => props.onRemove(row)}
