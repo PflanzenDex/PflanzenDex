@@ -942,6 +942,21 @@ describe("US-QS-30 the confirmation of the import writes at once (US-BES-18)", (
     await waitFor(() => expect(sentTo(sent, "/specimens/import")).toHaveLength(1));
   });
 
+  it("US-QS-30 · offline 'Vorschau ansehen' says why and keeps the file; online it asks for the preview", async () => {
+    const sent = server();
+    show();
+    const u = user();
+    await u.upload(screen.getByLabelText("Datei wählen"), fileOf(CSV));
+    await waitFor(() => expect(isDisabled(reviewButton())).toBe(false));
+    goOffline();
+    expectInactiveOffline(reviewButton());
+    await u.click(reviewButton());
+    expect(sent).toEqual([]);
+    goOnline();
+    await u.click(reviewButton());
+    await screen.findByRole("heading", { name: "Vorschau" });
+  });
+
   it("US-QS-30 · offline the retry of a failed confirmation is inactive too", async () => {
     const sent = server({ confirmFails: 1 });
     show();

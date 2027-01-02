@@ -9,7 +9,7 @@ import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { AddPlant, TodayIntro } from "@/app/flows";
 import { CollectionPage, HintsPage } from "@/collection";
 import { DiscoverPage } from "@/discover";
-import { PlanLayer, TreatmentsPage, TreatmentStack } from "@/care";
+import { MeasurePage, PlanLayer, TreatmentsPage, TreatmentStack } from "@/care";
 import { WateringList } from "@/monitoring";
 import { TodayPage } from "@/today";
 import { FriendsBanner, FriendsNewsTile, FriendsPage } from "@/social";
@@ -43,8 +43,12 @@ export const WhatsNewHint = lazyPage(() =>
 /** "Freunde" in the calm mode of its settings (US-TAU-07, US-QS-20): its own lazy part (DS-08, QG-U6, see `calm-gate.tsx`). */
 export const CalmGate = lazyPage(() => import("./simple-routes/calm-gate/calm-gate"));
 
-/** The destinations of the bottom bar with the pages they render on a first visit, and the new-plant form (issue 1645). */
-type PreloadKey = "today" | "collection" | "discover" | "friends" | "account" | "addPlant";
+/**
+ * The destinations of the bottom bar with the pages they render on a first visit, the new-plant form (issue 1645) and
+ * the sheet "Messen", which opens without a network although it was never opened before (US-QS-30, issue 3317).
+ */
+type PreloadKey =
+  "today" | "collection" | "discover" | "friends" | "account" | "addPlant" | "measure";
 
 /**
  * The pages each destination renders on its first visit, in the order they are wanted. A function, so the list is read
@@ -70,6 +74,7 @@ function destinationPages(): Record<PreloadKey, readonly Preloadable[]> {
     friends: [CalmGate, FriendsPage],
     account: [AccountArea],
     addPlant: [AddPlant],
+    measure: [MeasurePage],
   };
 }
 
