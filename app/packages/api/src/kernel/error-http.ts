@@ -52,6 +52,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "specimen.not_found": 404,
   "treatment.not_found": 404,
   "treatment.not_reopenable": 409,
+  "treatment.already_done": 409,
   "media.not_found": 404,
   "media.too_large": 413,
   "media.type_unsupported": 415,

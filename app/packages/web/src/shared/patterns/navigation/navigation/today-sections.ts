@@ -1,4 +1,4 @@
-import { PATHS } from "./paths";
+import { PATHS, idAfterBase } from "./paths";
 
 /**
  * The lists of "Heute" are pages pushed in its stack (US-QS-18, DS-58, SG-NAV-04): `/today/<section>`, e.g. `/today/watering`.
@@ -27,6 +27,16 @@ export function todaySectionOf(pathname: string): TodaySection | null {
   if (!path.startsWith(prefix)) return null;
   const name = path.slice(prefix.length);
   return TODAY_SECTIONS.find((section) => section === name) ?? null;
+}
+
+/** The page of one open treatment lies below the list "Behandlungen" (US-BEH-01, US-QS-32): `/today/treatments/<id>`. */
+const TREATMENT_BASE = todayAddress(TODAY_SECTION.treatments);
+export const treatmentAddress = (id: string) => `${TREATMENT_BASE}/${encodeURIComponent(id)}`;
+/** The id of the treatment whose page the path names (a trailing slash is ignored), decoded; `null` for every other path. */
+export function treatmentIdOf(pathname: string): string | null {
+  const path = bare(pathname);
+  const deeper = path.slice(TREATMENT_BASE.length + 1).includes("/");
+  return deeper ? null : idAfterBase(TREATMENT_BASE, path);
 }
 
 /** The former anchors of the sections of "Heute" (US-QS-14): `/today#behandlungen` and the like. */

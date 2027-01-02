@@ -2,7 +2,7 @@ import { Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { LayerHost, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { HintsPage } from "@/collection";
-import { PlanLayer, TreatmentsPage } from "@/care";
+import { PlanLayer, TreatmentsPage, TreatmentStack } from "@/care";
 import { WateringList } from "@/monitoring";
 import { SourceLink } from "@/pokedex";
 import { SourceLinkContext } from "@/shared/patterns/elements/source-links/source-link-context";
@@ -11,7 +11,9 @@ import { OPENS, TodayPage, TodaySkeleton, type TodayDestination } from "@/today"
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
 import {
   formerTodayAddress,
+  TODAY_SECTION,
   todaySectionOf,
+  treatmentIdOf,
   type LinkTarget,
   type TodaySection,
 } from "@/shared/patterns/navigation/navigation/navigation";
@@ -85,10 +87,13 @@ export function TodayArea(props: {
   const { pathname, search, hash } = useLocation();
   const wide = useIsLg();
   const former = formerTodayAddress(pathname, search, hash);
-  const section = todaySectionOf(pathname);
+  const treatment = treatmentIdOf(pathname);
+  // The page of one treatment belongs to "Behandlungen" (US-BEH-01, DS-58).
+  const section = treatment === null ? todaySectionOf(pathname) : TODAY_SECTION.treatments;
   if (former !== null) return <Navigate to={former} replace state={{ keepFocus: true }} />;
   const page = section ? (
     <TodaySectionPage
+      treatment={treatment}
       section={section}
       api={props.api}
       token={props.token}
@@ -124,6 +129,7 @@ function usePreloadParts() {
   useEffect(() => {
     void Promise.all([
       TreatmentsPage.load(),
+      TreatmentStack.load(),
       WateringList.load(),
       HintsPage.load(),
       TodayPage.load(),

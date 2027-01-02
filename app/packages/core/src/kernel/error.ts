@@ -53,6 +53,8 @@ export const ERROR_TEXTS = {
     "Diese Pflanze ist archiviert. Stelle sie zuerst wieder her, dann kannst du damit arbeiten.",
   "treatment.not_found": "Diese Behandlung gibt es nicht.",
   "treatment.not_reopenable": "Nur heute erledigte Behandlungen lassen sich wieder öffnen.",
+  "treatment.already_done":
+    "Diese Behandlung ist schon erledigt und lässt sich nicht mehr ändern. Du findest sie unter „Erledigt“.",
   "friend.unknown_code":
     "Diesen Freundescode gibt es nicht. Prüfe die Eingabe oder bitte um einen neuen Code.",
   "friend.code_used": "Dieser Freundescode wurde schon benutzt. Bitte um einen neuen Code.",

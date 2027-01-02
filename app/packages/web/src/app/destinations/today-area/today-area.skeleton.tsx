@@ -1,5 +1,5 @@
 import { HintsPageSkeleton } from "@/collection";
-import { OpenTreatmentsSkeleton } from "@/care";
+import { OpenTreatmentsSkeleton, TreatmentPageSkeleton } from "@/care";
 import { WateringListSkeleton } from "@/monitoring";
 import { TodaySkeleton } from "@/today";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
@@ -7,6 +7,7 @@ import {
   TODAY_SECTION,
   todaySectionOf,
   todaySectionTitle,
+  treatmentIdOf,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { useTodayBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
@@ -64,16 +65,9 @@ const SECTION_LAYER = {
 
 type ListSection = keyof typeof SECTION_LAYER;
 
-/** The page of a list until the area's code is there: as `TodayArea` shows it, below `lg` alone, from `lg` beside "Heute". */
-function SectionPageWaiting({ section }: { section: ListSection }) {
+/** A page of "Heute" until the area's code is there: as `TodayArea` shows it, below `lg` alone, from `lg` beside "Heute". */
+function PageWaiting({ page }: { page: ReactNode }) {
   const wide = useIsLg();
-  const back = useTodayBack();
-  const Layer = SECTION_LAYER[section];
-  const page = (
-    <FullView fallback title={todaySectionTitle(section)} back={back}>
-      <Layer />
-    </FullView>
-  );
   return (
     <LayerHost placeholder className="min-h-0" {...(wide ? { page } : {})}>
       <Stack fill>{wide ? <TodaySkeleton /> : page}</Stack>
@@ -81,11 +75,27 @@ function SectionPageWaiting({ section }: { section: ListSection }) {
   );
 }
 
+function SectionPageWaiting({ section }: { section: ListSection }) {
+  const back = useTodayBack();
+  const Layer = SECTION_LAYER[section];
+  return (
+    <PageWaiting
+      page={
+        <FullView fallback title={todaySectionTitle(section)} back={back}>
+          <Layer />
+        </FullView>
+      }
+    />
+  );
+}
+
 /**
  * The route's fallback of the page of a list of "Heute" (`/today/<section>`, US-QS-18, US-QS-14, issue 1697): its h1, its way
- * back and the skeleton of its list. `undefined` for a section that is no list of the area, and for any other address.
+ * back and the skeleton of its list; and that of the page of one treatment (US-BEH-01). `undefined` for a section that is no
+ * list of the area, and for any other address.
  */
 export function todaySectionFallback(pathname: string): ReactNode | undefined {
+  if (treatmentIdOf(pathname) !== null) return <PageWaiting page={<TreatmentPageSkeleton />} />;
   const section = todaySectionOf(pathname);
   if (section === null || !(section in SECTION_LAYER)) return undefined;
   return <SectionPageWaiting section={section as ListSection} />;

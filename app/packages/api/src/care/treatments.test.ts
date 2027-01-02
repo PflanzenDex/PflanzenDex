@@ -525,6 +525,110 @@ describe("US-QS-32 undo of Erledigt (POST /treatments/:id/reopen)", () => {
   });
 });
 
+const move = (sub: string | null, id: string, body: unknown, key?: string | null) =>
+  call(sub, "PUT", `/treatments/${id}/date`, body, key);
+const remove = (sub: string | null, id: string, key?: string | null) =>
+  call(sub, "DELETE", `/treatments/${id}`, undefined, key);
+/** Two dates of one course for a new plant of the account: the IDs, the earlier one first. */
+async function twoDates(sub: string): Promise<{ specimen: string; ids: [string, string] }> {
+  const specimen = await newSpecimen(sub);
+  const [a, b] = await planned(sub, specimen, { count: 2, intervalDays: 7, date: "2026-10-10" });
+  return { specimen, ids: [(a as { id: string }).id, (b as { id: string }).id] };
+}
+const datesOf = async (sub: string, specimenId: string) =>
+  (await listed(sub)).filter((t) => t.specimenId === specimenId).map((t) => [t.id, t.dueAt]);
+
+describe("US-BEH-01 move the date of one planned treatment (PUT /treatments/:id/date)", () => {
+  it("US-BEH-01 without token: 401; without Idempotency-Key: 400 and the date stays", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    expect((await move(null, ids[0], { date: "2026-10-12" })).status).toBe(401);
+    expect(await move(subA, ids[0], { date: "2026-10-12" }, null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    expect((await datesOf(subA, specimen))[0]).toEqual([ids[0], "2026-10-10"]);
+  });
+
+  it("US-BEH-01 moves only this date of the course; a past day is allowed", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    expect(await move(subA, ids[0], { date: "2026-10-01" })).toMatchObject({
+      status: 200,
+      body: { treatment: { id: ids[0], dueAt: "2026-10-01", done: false } },
+    });
+    expect(await datesOf(subA, specimen)).toEqual([
+      [ids[0], "2026-10-01"],
+      [ids[1], "2026-10-17"],
+    ]);
+  });
+
+  it("US-BEH-01 an invalid date is refused (400, field date) and nothing changes", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    const r = await move(subA, ids[0], { date: "2026-02-30" });
+    expect(r).toMatchObject({ status: 400, body: { error: { code: "input.invalid" } } });
+    expect(r.body["error"].details.map((d: { field: string }) => d.field)).toEqual(["date"]);
+    expect((await datesOf(subA, specimen))[0]).toEqual([ids[0], "2026-10-10"]);
+  });
+});
+
+describe("US-BEH-01 delete one planned treatment (DELETE /treatments/:id)", () => {
+  it("US-BEH-01 without token: 401; without Idempotency-Key: 400 and it stays", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    expect((await remove(null, ids[0])).status).toBe(401);
+    expect(await remove(subA, ids[0], null)).toMatchObject({
+      status: 400,
+      body: { error: { code: "idempotency.key_missing" } },
+    });
+    expect(await datesOf(subA, specimen)).toHaveLength(2);
+  });
+
+  it("US-BEH-01 deletes only this date; the same key answers alike, a new one 404", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    const key = randomUUID();
+    const first = await remove(subA, ids[0], key);
+    expect(first).toEqual({ status: 200, body: { treatmentId: ids[0] } });
+    expect(await remove(subA, ids[0], key)).toEqual(first);
+    expect(await datesOf(subA, specimen)).toEqual([[ids[1], "2026-10-17"]]);
+    expect(await remove(subA, ids[0])).toMatchObject({
+      status: 404,
+      body: { error: { code: "treatment.not_found" } },
+    });
+  });
+});
+
+describe("US-BEH-01 moving and deleting are refused", () => {
+  const both = async (sub: string, id: string) => [
+    await move(sub, id, { date: "2026-10-20" }),
+    await remove(sub, id),
+  ];
+  const refused = (status: number, code: string) =>
+    Array(2).fill({ status, body: { error: expect.objectContaining({ code }) } });
+
+  it("US-BEH-01 P-04 a foreign treatment looks unknown (404) and stays as it was", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    expect(await both(subB, ids[0])).toEqual(refused(404, "treatment.not_found"));
+    expect((await datesOf(subA, specimen))[0]).toEqual([ids[0], "2026-10-10"]);
+  });
+
+  it("US-BEH-01 an unknown id: 404", async () => {
+    expect(await both(subA, randomUUID())).toEqual(refused(404, "treatment.not_found"));
+  });
+
+  it("US-BEH-01 a ticked-off treatment: 409 treatment.already_done", async () => {
+    const { ids } = await twoDates(subA);
+    await complete(subA, ids[0]);
+    expect(await both(subA, ids[0])).toEqual(refused(409, "treatment.already_done"));
+  });
+
+  it("US-BEH-01 a treatment of an archived plant: 409 specimen.archived", async () => {
+    const { specimen, ids } = await twoDates(subA);
+    await call(subA, "POST", `/specimens/${specimen}/archive`, {
+      reason: "eingegangen",
+      timeZone: "Europe/Berlin",
+    });
+    expect(await both(subA, ids[0])).toEqual(refused(409, "specimen.archived"));
+  });
+});
+
 describe("US-QS-32 the tick-off and the reopen answer whether they changed the treatment", () => {
   it("US-QS-32 a repeat tick-off answers 200 with changed false, the first one changed true", async () => {
     const e = await newSpecimen(subA);

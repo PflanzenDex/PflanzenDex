@@ -66,6 +66,13 @@ export interface TreatmentStore {
     id: string,
     doneOn: string,
   ): Promise<TreatmentRow | "unknown" | "not_reopenable">;
+  /**
+   * Moves the date of one open treatment of the account (US-BEH-01). `"done"` for one that was ticked off: it stays as
+   * it is. `"unknown"` for a foreign or unknown ID.
+   */
+  reschedule(userId: string, id: string, dueAt: string): Promise<TreatmentRow | "unknown" | "done">;
+  /** Deletes one open treatment of the account, not the other dates of its course. Answers as `reschedule` does. */
+  remove(userId: string, id: string): Promise<"removed" | "unknown" | "done">;
   /** Done treatments of one specimen of the account, latest done date first (history, US-BEH-03). */
   done(userId: string, specimenId: string): Promise<readonly TreatmentRow[]>;
   /**

@@ -316,6 +316,7 @@ beforeAll(async () => {
   await Promise.all([
     import("@/today/today-page/today-page"),
     import("@/care/treatments/treatments-page/treatments-page"),
+    import("@/care/treatments/treatment-stack/treatment-stack"),
     import("@/collection/other-pages/hints-page/hints-page"),
     import("@/monitoring/watering/watering-list/watering-list"),
     import("@/achievements"),
@@ -1437,5 +1438,21 @@ describe("US-QS-18 the page Gießen inside its real stack (DS-58, SG-NAV-05)", (
     expect(await screen.findByRole("button", { name: "Alle 2 eintragen" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mehrere auswählen" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+});
+
+describe("US-BEH-01 the page of a treatment in the stack of Heute", () => {
+  it("US-BEH-01 · SG-NAV-04 a row of Behandlungen opens the treatment's page, and its chevron returns to the list", async () => {
+    fakeServer({ treatments: [treatment("a", "Aloe", "overdue", "überfällig seit 3 Tagen")] });
+    const user = userEvent.setup();
+    show("/today/treatments");
+    const list = within(await page("Behandlungen"));
+    await user.click(await list.findByRole("link", { name: /Aloe/ }));
+    const detail = within(await page("Behandlung"));
+    expect(address()).toBe("/today/treatments/a");
+    expect(await detail.findByText("Grund a")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Zurück zu Behandlungen" }));
+    expect(await page("Behandlungen")).toBeTruthy();
+    expect(address()).toBe("/today/treatments");
   });
 });

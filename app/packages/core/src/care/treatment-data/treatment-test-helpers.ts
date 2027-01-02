@@ -63,6 +63,30 @@ export class InMemoryTreatments implements TreatmentStore {
     return bare(this.rows[index] as typeof found);
   }
 
+  async reschedule(
+    userId: string,
+    id: string,
+    dueAt: string,
+  ): Promise<TreatmentRow | "unknown" | "done"> {
+    const index = this.rows.findIndex((r) => r.userId === userId && r.id === id);
+    const found = this.rows[index];
+    if (!found) return "unknown";
+    if (found.done) return "done";
+    this.writes += 1;
+    this.rows[index] = { ...found, dueAt };
+    return bare(this.rows[index] as typeof found);
+  }
+
+  async remove(userId: string, id: string): Promise<"removed" | "unknown" | "done"> {
+    const index = this.rows.findIndex((r) => r.userId === userId && r.id === id);
+    const found = this.rows[index];
+    if (!found) return "unknown";
+    if (found.done) return "done";
+    this.writes += 1;
+    this.rows.splice(index, 1);
+    return "removed";
+  }
+
   async done(userId: string, specimenId: string): Promise<readonly TreatmentRow[]> {
     return this.rows
       .filter((r) => r.userId === userId && r.specimenId === specimenId && r.done)
