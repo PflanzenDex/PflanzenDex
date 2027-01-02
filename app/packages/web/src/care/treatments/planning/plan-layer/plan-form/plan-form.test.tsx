@@ -122,6 +122,18 @@ describe("US-BEH-01 · US-QS-32 the chosen plants by name (Q-62)", () => {
     for (const name of [/^Farn/, /^Ginkgo/]) await userEvent.click(box(name));
     expect(line("Gewählt: Aloe, Monstera und 3 weitere")).toBeTruthy();
   });
+
+  it("US-BEH-01 long names that do not fit one line: one is named and the rest counted, so no chosen plant is cut away", async () => {
+    const long = ["Adiantum raddianum", "Aglaonema commutatum", "Echinocactus grusonii"].map(
+      (name, i) => ({ id: `l${i}`, name, location: "Bad" }),
+    );
+    show(long);
+    await userEvent.click(box(/^Adiantum/));
+    await userEvent.click(box(/^Aglaonema/));
+    expect(line("Gewählt: Adiantum raddianum und 1 weitere")).toBeTruthy();
+    await userEvent.click(box(/^Echinocactus/));
+    expect(line("Gewählt: Adiantum raddianum und 2 weitere")).toBeTruthy();
+  });
 });
 
 describe("US-BEH-01 · F-0101 the plan form with one plant", () => {
