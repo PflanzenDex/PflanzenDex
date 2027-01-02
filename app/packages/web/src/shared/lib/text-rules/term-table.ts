@@ -33,11 +33,13 @@ export const EXCEPTIONS: ReadonlyArray<{ file: RegExp; reason: string }> = [
     file: /(^|\/)lib\/text-rules\//,
     reason: "the term table and its test name the retired words on purpose",
   },
-  {
-    file: /(^|\/)news\/news\.de\.json$/,
-    reason: "dated release notes are history and are not rewritten",
-  },
 ];
+
+/**
+ * News lines that may keep a retired word because they announce its new name, each with the reason (issue 1814).
+ * `line` is the whole text of the title or the line. The released versions need no row: they are history.
+ */
+export const RENAME_LINES: ReadonlyArray<{ line: string; reason: string }> = [];
 
 /** Three dots in a text where the ellipsis character belongs (US-QS-24); a spread `...x` is code and not matched. */
 export const THREE_DOTS = /[\p{L}\d] ?\.\.\.(?![\p{L}\d.{([$_,)\]}])/u;
