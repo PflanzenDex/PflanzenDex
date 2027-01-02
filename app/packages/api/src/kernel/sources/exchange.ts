@@ -92,9 +92,18 @@ export async function finish(
     await deps.cache.set(call.key, outcome, SOURCE_POLICY.notFoundTtlMs);
     return ok(outcome);
   }
+  let text: string;
+  try {
+    text = await response.text();
+  } catch (e) {
+    // The source stalled or broke off while it sent the body: that says nothing about the form of its answer.
+    return isTimeout(e)
+      ? fail("source.timeout", call, attempts, "timeout")
+      : fail("source.unavailable", call, attempts, "network");
+  }
   let data: unknown;
   try {
-    data = JSON.parse(await response.text());
+    data = JSON.parse(text);
   } catch {
     return fail("source.response_invalid", call, attempts, response.status);
   }

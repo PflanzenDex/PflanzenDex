@@ -1,0 +1,63 @@
+# Routine (US-DEV-03, NFR-17, issue 1672): weekly check that the external sources still answer in the form the app reads.
+# About ten requests, one after the other, through the app's own source client (throttle, retry, user agent). It reads
+# only and never touches the catalog. Report only: the tests of a PR keep using fakes and never call a source.
+# Owner: maintainers. Output: one open issue labelled `source-drift`, updated each week while a field is changed; closed
+# when every source answers as read. A source that is down is a warning of the run and never opens or closes the issue.
+# Scheduled workflows only run from the default branch, `dev` since 2026-11-29 (issue 2696).
+name: Source drift check
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
+          persist-credentials: false
+      # Node, pnpm and `make setup` (pnpm comes from the `packageManager` field of app/package.json).
+      - uses: ./.github/actions/setup-app
+      - run: make source-drift
+      - run: cat app/.cache/source-drift.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Open, update or close the source-drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report=app/.cache/source-drift.md
+          if grep -q '^## Not reachable' "$report"; then
+            echo "::warning title=Source not reachable::A source was down or slow, see the summary of this run."
+          fi
+          nr="$(gh issue list --label source-drift --state open --json number --jq '.[0].number')"
+          if ! grep -q '^## Format changes' "$report"; then
+            if [ -n "$nr" ] && ! grep -q '^## ' "$report"; then
+              gh issue close "$nr" --comment "All sources answer in the form the app reads: $RUN_URL"
+            fi
+            exit 0
+          fi
+          {
+            echo "Weekly check (NFR-17, US-DEV-03): a source no longer answers in the form the app reads."
+            echo "For each finding: adapt the reader and the check in \`app/packages/api/src/pokedex/source-drift/checks.ts\`."
+            echo "Run: $RUN_URL. Reproduce locally with \`make source-drift\`."
+            echo
+            head -c 60000 "$report"
+          } > body.md
+          gh label create source-drift --color F9D0C4 --description "Weekly check of the external sources (NFR-17)" --force
+          if [ -n "$nr" ]; then
+            gh issue edit "$nr" --body-file body.md
+            gh issue comment "$nr" --body "Updated: $RUN_URL"
+          else
+            gh issue create --label source-drift --title "An external source changed its answer format" --body-file body.md
+          fi
