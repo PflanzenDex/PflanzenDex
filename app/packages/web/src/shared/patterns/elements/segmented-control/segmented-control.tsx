@@ -10,8 +10,8 @@ export type SegmentedOption<V extends string> = {
    * before the segments stack. The accessible name keeps the full label.
    */
   shortLabel?: string | undefined;
-  /** The keyboard shortcut of this choice (US-QS-11): shown on desktop, announced with the choice. */
-  keyHint?: { visible: string; aria: string } | undefined;
+  /** The keyboard shortcut of this choice (US-QS-11): shown on desktop (`visible`), announced with the choice. */
+  keyHint?: { visible?: string; aria: string } | undefined;
 };
 
 export type SegmentedControlProps<V extends string> = {
@@ -115,7 +115,7 @@ export function SegmentedControl<V extends string>(props: SegmentedControlProps<
             )}
           >
             <SegmentText label={o.label} short={fit === "short" ? o.shortLabel : undefined} />
-            {o.keyHint ? (
+            {o.keyHint?.visible ? (
               <kbd aria-hidden="true" className="hidden font-mono text-xs font-normal md:inline">
                 {o.keyHint.visible}
               </kbd>

@@ -5,8 +5,8 @@ import { openView } from "../../../support/display/display";
 // US-QS-08 (issue 1573): in a real browser, Escape in the shortcut overview returns the focus to what opened it. The
 // phone opens the overview as a sheet and the desktop as a dialog; both projects run these tests.
 
-// The button "Tastenkürzel anzeigen" shows on a device with a keyboard only, told by `any-pointer: fine` (SG-SYS-05): a
-// touch-only phone hides it. So the phone project runs these two with a fine pointer, as a phone with a mouse or trackpad.
+// The button "Tastenkürzel anzeigen" is hidden on a touch device (`(hover: none) and (pointer: coarse)`, SG-SYS-05). So
+// the phone project runs these tests without touch, where the button shows at phone width.
 test.describe("US-QS-08 the shortcut overview returns the focus to its button (DS-40)", () => {
   test.use({ hasTouch: false });
 
