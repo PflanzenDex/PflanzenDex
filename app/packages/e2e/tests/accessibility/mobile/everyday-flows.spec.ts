@@ -152,12 +152,12 @@ async function tickOffTreatment(page: Page): Promise<void> {
   await expectFitsWidth(page, "Behandlungen");
   await page.getByRole("button", { name: "Behandlung planen" }).first().click();
   const plan = page.getByRole("form", { name: /Behandlung planen/ });
-  await plan.getByRole("checkbox").first().check({ force: true });
-  await plan
-    .getByRole("group", { name: "Teile der Behandlung" })
-    .getByRole("button", { name: "Termin" })
-    .click();
   await plan.getByLabel(/^Grund/).fill("Wollläuse");
+  await plan
+    .getByRole("grid", { name: "Pflanzen" })
+    .getByRole("checkbox")
+    .first()
+    .check({ force: true });
   await page.getByRole("button", { name: "Behandlung sichern" }).click();
   // Not in the lower-half check: the page "Behandlungen" opens from the top, its first row ("Abhaken") lies in the upper half.
   await page.getByRole("button", { name: /^Wollläuse bei .* als erledigt abhaken$/ }).click();

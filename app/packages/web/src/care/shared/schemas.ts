@@ -77,21 +77,25 @@ export const treatmentSchema = z
     count: z.string(),
     intervalDays: z.string(),
   })
-  .superRefine((f, ctx) => {
-    if (!f.isCourse) return;
-    if (whole(f.count, COUNT) === null)
-      ctx.addIssue({
-        code: "custom",
-        path: ["count"],
-        message: ui("schema.count", { min: COUNT.min, max: COUNT.max }),
-      });
-    if (whole(f.intervalDays, INTERVAL) === null)
-      ctx.addIssue({
-        code: "custom",
-        path: ["intervalDays"],
-        message: ui("schema.interval", { min: INTERVAL.min, max: INTERVAL.max }),
-      });
-  });
+  .superRefine(
+    (f, ctx) => {
+      if (!f.isCourse) return;
+      if (whole(f.count, COUNT) === null)
+        ctx.addIssue({
+          code: "custom",
+          path: ["count"],
+          message: ui("schema.count", { min: COUNT.min, max: COUNT.max }),
+        });
+      if (whole(f.intervalDays, INTERVAL) === null)
+        ctx.addIssue({
+          code: "custom",
+          path: ["intervalDays"],
+          message: ui("schema.interval", { min: INTERVAL.min, max: INTERVAL.max }),
+        });
+    },
+    // Also while a field above is wrong: a refused send marks every field in the same round (SG-FORM-05, Q-61).
+    { when: () => true },
+  );
 export type TreatmentFields = z.infer<typeof treatmentSchema>;
 
 export const treatmentDefaults = (today: string): TreatmentFields => ({

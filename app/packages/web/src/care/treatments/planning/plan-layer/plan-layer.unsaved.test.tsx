@@ -39,7 +39,8 @@ async function open() {
         ? new Response(JSON.stringify({ treatments: [{ id: "t1", specimenId: "s1" }] }), {
             status: 201,
           })
-        : new Response(JSON.stringify({ specimens: SPECIMENS }), { status: 200 }),
+        : // The plants, and no earlier treatments to suggest words from.
+          new Response(JSON.stringify({ specimens: SPECIMENS, treatments: [] }), { status: 200 }),
     ),
   );
   render(
@@ -59,9 +60,8 @@ async function open() {
   return { dialog, plant };
 }
 
-/** The reason of the second view, the one typed field of the plan. */
+/** The reason, the one typed field of the plan. */
 async function typeReason(dialog: HTMLElement) {
-  await userEvent.click(within(dialog).getByRole("button", { name: "Termin" }));
   const reason = within(dialog).getByLabelText(/Grund/) as HTMLInputElement;
   await userEvent.type(reason, "Läuse");
   return reason;

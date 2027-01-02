@@ -8,6 +8,10 @@
   "pick.unknownPlace": "Standort unbekannt",
   "pick.none": "Keine Pflanze passt. Ändere die Suche oder den Standort.",
   "pick.label": "Pflanzen",
+  "pick.chosenNone": "Noch keine Pflanze gewählt",
+  "pick.chosen": "Gewählt: {names}",
+  "pick.chosenPair": "{names} und {last}",
+  "pick.chosenMore": "und {count} weitere",
   "layerTitle": "Behandlung",
   "loading": "Pflanzen werden geladen …"
 }
