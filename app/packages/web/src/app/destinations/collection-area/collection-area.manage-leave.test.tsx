@@ -83,7 +83,9 @@ describe("US-PHA-03 · SG-FORM-06 the management asks before it leaves a page wi
 
       await open();
       await discardInput();
-      await waitFor(() => expect(seen).toBe("/collection?view=plants&manage=locations"));
+      await waitFor(() =>
+        expect(seen).toBe("/collection?view=plants&manage=locations&list=locations"),
+      );
     },
   );
 });

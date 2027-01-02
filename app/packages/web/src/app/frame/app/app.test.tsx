@@ -553,7 +553,7 @@ describe("US-ACC-01 App", () => {
     await userEvent.click(
       await screen.findByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
-    expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Standorte/ })).toBeTruthy();
 
     await userEvent.click(tab("Konto"));
     expect(await screen.findByRole("heading", { level: 1, name: "Konto" })).toBeTruthy();
@@ -615,7 +615,7 @@ describe("US-ACC-01 App", () => {
     fakeServer();
     mgr.getUser.mockResolvedValue(KEEPER);
     renderApp("/light");
-    expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Standorte/ })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(queryTab("Standorte und Licht")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Zurück zur Sammlung" }));
@@ -654,7 +654,7 @@ describe("US-ACC-01 App", () => {
     expect(await screen.findByText(SPECIMEN_HINTS[0]?.text ?? "")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Fehlt noch" })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Standorte verwalten" }));
-    expect(await screen.findByRole("heading", { name: "Standorte" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: /^Standorte/ })).toBeTruthy();
     expect(tab("Sammlung").getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });

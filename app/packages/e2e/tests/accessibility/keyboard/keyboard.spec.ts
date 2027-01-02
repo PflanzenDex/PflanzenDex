@@ -1,4 +1,4 @@
-import { expect, expectAnnounced, listRow, showLocations, test } from "../../../support/fixtures";
+import { expect, expectAnnounced, listRow, test } from "../../../support/fixtures";
 import {
   chooseOption,
   keyboardWalk,
@@ -93,8 +93,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: light and measuring", () =
     await locationsByKeyboard(page);
     await press(page, page.getByRole("button", { name: "Standard-Lichtzonen übernehmen" }));
     await expect(listRow(page, "Zone 2")).toBeVisible();
-    await showLocations(page);
-    await press(page, page.getByRole("button", { name: "Neuer Standort" }));
+    await press(page, page.getByRole("button", { name: "Standort anlegen", exact: true }));
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Fensterbank");
     await chooseOption(page, form.getByLabel("Lichtzone"), 2);
@@ -164,8 +163,7 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     test.setTimeout(120_000);
     await signInByKeyboard(page, account);
     await locationsByKeyboard(page);
-    await showLocations(page);
-    await press(page, page.getByRole("button", { name: "Neuer Standort" }));
+    await press(page, page.getByRole("button", { name: "Standort anlegen", exact: true }));
     const form = page.getByRole("form", { name: "Standort anlegen" });
     await typeInto(page, form.getByLabel("Name"), "Regal");
     await press(page, page.locator("button[data-form-bar]", { hasText: "Anlegen" }));

@@ -1127,7 +1127,7 @@
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations&list=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Neuer Standort"
+    "title": "Standort"
   },
   {
     "id": "light-location-edit",
