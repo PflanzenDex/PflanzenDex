@@ -565,7 +565,7 @@ Rule: one word for one thing, no paragraphs above the content, no number split f
 
 Acceptance criteria:
 
-- Given any view, then each concept has one German UI word from the term table; a test fails when a retired word appears in a UI text (it also catches "Lampe <n>" used as a zone label; it scans the string literals of the `.ts` and `.tsx` files and the `.de.json` files of the web package; an explicit, commented exception list is allowed only for quoted prototype or legal texts and for dated release notes).
+- Given any view, then each concept has one German UI word from the term table; a test fails when a retired word appears in a UI text (it also catches "Lampe <n>" used as a zone label; it scans the string literals of the `.ts` and `.tsx` files and the `.de.json` files of the web package and the news fragments; an explicit, commented exception list is allowed only for quoted prototype or legal texts and for a news line that announces a new name; the released versions of the news are history and are not scanned, the unreleased lines are).
 - Given a page or a sheet, then help text is at most one line; a longer explanation opens behind "Mehr erfahren" (SG-COPY-05).
 - Given a form, then its optional fields sit behind the one disclosure "Mehr Angaben" (not "Weitere Angaben" or another name), closed by default and open while one of them holds a value or a refusal (SG-FORM-04, DS-66).
 - Given a number with a unit (cm, Lux, Tage, %, kB, ...) or a date range, then they never break apart (a non-breaking space through the shared helper `keepTogether`/`withUnit`), and counts, measurements, dates and money use tabular digits (SG-TYPE-07).
