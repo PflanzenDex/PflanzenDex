@@ -69,6 +69,63 @@ describe("US-BEH-01 · F-0101 · F-0109 the pick list of the plan", () => {
   });
 });
 
+const names = (latin: string, german: string) => ({
+  speciesName: german,
+  speciesLatinName: latin,
+  speciesGermanName: german,
+});
+const titled: TreatableSpecimen[] = [
+  {
+    id: "o1",
+    name: "Aloe vera – Fred",
+    marker: "Fred",
+    location: "Bad",
+    ...names("Aloe vera", "Echte Aloe"),
+  },
+  {
+    id: "o2",
+    name: "Monstera deliciosa",
+    marker: null,
+    location: "Bad",
+    ...names("Monstera deliciosa", "Fensterblatt"),
+  },
+  ...specimens,
+];
+const rowOf = (name: RegExp) =>
+  screen.getByRole("checkbox", { name }).closest("label") as HTMLElement;
+
+describe("US-BEH-01 · SG-TYPE-08 a plant is titled as in the Sammlung", () => {
+  it("US-BEH-01 · SG-TYPE-08 an own name is the title and the species stands on the meta line before the location", () => {
+    render(<Harness list={titled} />);
+    expect(screen.getByText("Fred")).toBeTruthy();
+    expect(rowOf(/Fred/).textContent).toContain("Echte Aloe · Bad");
+    expect(rowOf(/Fred/).textContent).not.toContain("Aloe vera – Fred");
+  });
+
+  it("US-BEH-01 · SG-TYPE-08 a plant without an own name shows its name once, the scientific one in italics", () => {
+    render(<Harness list={titled} />);
+    const row = rowOf(/Monstera deliciosa/);
+    expect(row.querySelector("i")?.textContent).toBe("Monstera deliciosa");
+    expect(row.textContent).not.toContain("Fensterblatt");
+  });
+
+  it.each(["Fred", "Echte Aloe", "Aloe vera"])(
+    "US-BEH-01 the search finds a plant by its own name and by its species: %s",
+    async (query) => {
+      render(<Harness list={titled} />);
+      await userEvent.type(screen.getByRole("searchbox", { name: "Pflanze suchen" }), query);
+      expect(screen.getByRole("checkbox", { name: /Fred/ })).toBeTruthy();
+      expect(screen.queryByRole("checkbox", { name: /Efeu/ })).toBeNull();
+    },
+  );
+
+  it("US-BEH-01 the line of the chosen plants keeps the full name", async () => {
+    render(<Harness list={titled} />);
+    await userEvent.click(rowOf(/Fred/));
+    expect(screen.getByText(/Aloe vera – Fred/)).toBeTruthy();
+  });
+});
+
 describe("US-QS-32 · SG-SEARCH-01 the search of the plant picker", () => {
   it("US-QS-32 · SG-SEARCH-01 the search field is named 'Pflanze suchen', shows an example and comes before the location filter", () => {
     render(<Harness />);

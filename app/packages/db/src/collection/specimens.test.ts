@@ -826,10 +826,11 @@ describe("US-BES-06 · NFR-12 · FR-BES-23 paged card list, summary and treatmen
     await plant(a, "Steckling", { status: "cutting" });
     const gone = await plant(a, "Weg");
     await specimens.archive(a, gone.id, "verkauft", "2026-10-04");
+    const own = { marker: null, speciesId: species };
     expect(await treatableSpecimens(pool, a)).toEqual([
-      { id: expect.any(String), name: "Mit Ort", locationId: box.id },
-      { id: expect.any(String), name: "Ohne Ort", locationId: null },
-      { id: expect.any(String), name: "Steckling", locationId: null },
+      { id: expect.any(String), name: "Mit Ort", locationId: box.id, ...own },
+      { id: expect.any(String), name: "Ohne Ort", locationId: null, ...own },
+      { id: expect.any(String), name: "Steckling", locationId: null, ...own },
     ]);
   });
 

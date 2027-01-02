@@ -52,6 +52,8 @@ export {
 } from "./specimens/cards/cards-api";
 // The plants as check rows and the key of the plant list, for "Mehrere eintragen" (US-BES-20).
 export { PlantRows } from "./specimens/plant-rows/plant-rows";
+// The one rule that titles a plant in a row (SG-TYPE-08), for the plant picker of a treatment (US-BEH-01).
+export { plantLines, speciesAndPlace } from "./specimens/model/plant-lines/plant-lines";
 export { COLLECTION_KEY } from "./specimens/hooks/use-collection";
 export { createSpecimen, setSpecimenLocation } from "./specimens/model/specimens-api";
 /**

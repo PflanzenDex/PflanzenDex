@@ -14,6 +14,7 @@ import type {
   SpecimenSummary,
   TreatableSpecimen,
 } from "./cards-types";
+import { speciesFields } from "../shared/name";
 import { isActive } from "../shared/types";
 
 /** Cards per page (starting value, assumption): 100 cards are about 46 KB at the measured 459 B per card (FR-BES-23). */
@@ -177,10 +178,22 @@ export async function specimenTreatable(
     deps.pages.treatable(userId),
     deps.locations.list(userId),
   ]);
+  const speciesIds = [...new Set(rows.map((r) => r.speciesId))];
+  const species = await deps.species.findMany(userId, speciesIds);
   const name = new Map(locations.map((l) => [l.id, l.name] as const));
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    location: r.locationId === null ? null : (name.get(r.locationId) ?? null),
-  }));
+  const speciesById = new Map(speciesIds.map((id, i) => [id, species[i]] as const));
+  return rows.map((r) => {
+    const { speciesName, speciesLatinName, speciesGermanName } = speciesFields(
+      speciesById.get(r.speciesId),
+    );
+    return {
+      id: r.id,
+      name: r.name,
+      location: r.locationId === null ? null : (name.get(r.locationId) ?? null),
+      marker: r.marker,
+      speciesName,
+      speciesLatinName,
+      speciesGermanName,
+    };
+  });
 }

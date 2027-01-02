@@ -10,13 +10,18 @@ import {
 type FetchFn = typeof fetch;
 
 /**
- * What the form needs of a specimen: its name and where it stands, for the location filter (US-BEH-01). Archived ones
- * are not listed by the API (FR-BEH-04). `location` is `null` when the place is unknown (P-08).
+ * What the form needs of a specimen: the names a row titles it by (SG-TYPE-08) and where it stands, for the location
+ * filter (US-BEH-01). Archived ones are not listed by the API (FR-BEH-04). `location` is `null` when the place is unknown
+ * (P-08). The plant page hands over only `id` and `name`.
  */
 export interface TreatableSpecimen {
   id: string;
   name: string;
   location?: string | null;
+  marker?: string | null;
+  speciesName?: string | null;
+  speciesLatinName?: string | null;
+  speciesGermanName?: string | null;
 }
 
 /** The active specimens of the account, also cuttings, with their location name (FR-BEH-04, US-BEH-01). */
@@ -33,10 +38,14 @@ export async function loadTreatableSpecimens(
   return r.ok
     ? {
         ok: true,
-        value: r.value.specimens.map(({ id, name, location }) => ({
-          id,
-          name,
-          location: location ?? null,
+        value: r.value.specimens.map((s) => ({
+          id: s.id,
+          name: s.name,
+          location: s.location ?? null,
+          marker: s.marker ?? null,
+          speciesName: s.speciesName ?? null,
+          speciesLatinName: s.speciesLatinName ?? null,
+          speciesGermanName: s.speciesGermanName ?? null,
         })),
       }
     : r;
