@@ -15,6 +15,8 @@ export {
   write,
 } from "./route-helpers";
 export type { ResponseShape, Ctx } from "./route-helpers";
+export { UnknownBodyFields } from "./body-fields";
+export type { Known } from "./body-fields";
 export { appSourceClient, createMemorySourceCache, createSourceClient } from "./sources";
 export { featureAccess, featureGate } from "./feature-gate";
 export { readOnly, sharedFindMany, sharedReads } from "./read-scope";

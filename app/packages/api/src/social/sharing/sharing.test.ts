@@ -98,14 +98,13 @@ let annaMarked = "";
 let friendOfBen = ""; // Ben's friendship id for Anna
 let friendOfAnna = "";
 
-const newSpecimen = async (sub: string, name: string, marker?: string) =>
+const newSpecimen = async (sub: string, marker?: string) =>
   setupReply(
     "a specimen of the setup",
     await call(sub, "POST", "/specimens", {
       timeZone: "Europe/Berlin",
       speciesId,
       marker: marker ?? null,
-      ...(marker ? {} : { name }),
     }),
     201,
   ).body as { id: string };
@@ -198,9 +197,9 @@ beforeAll(async () => {
     status: "reviewed",
   });
   setupReply("the approval of the species of the setup", decision, 200);
-  annaSpecimen = (await newSpecimen(subA, "Anna Eins")).id;
-  annaMarked = (await newSpecimen(subA, "x", "M1")).id;
-  await newSpecimen(subB, "Ben Eins");
+  annaSpecimen = (await newSpecimen(subA)).id;
+  annaMarked = (await newSpecimen(subA, "M1")).id;
+  await newSpecimen(subB);
   const { code } = (await call(subA, "POST", "/friends/invitations", {})).body;
   await call(subB, "POST", "/friends/requests", { code });
   const incoming = (await call(subA, "GET", "/friends/requests")).body.incoming[0].id;

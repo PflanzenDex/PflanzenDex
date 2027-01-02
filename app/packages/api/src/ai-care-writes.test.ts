@@ -24,6 +24,7 @@ import {
   type ClientApp,
   type Json,
 } from "./ai/drafts/client-writes-test-helpers";
+import { PHOTO_MESSAGE_MAX } from "./ai/guard/message-size";
 
 // US-KI-14: the care through the MCP write tools: treatments, care phase moves and the photo of a measurement (real
 // PostgreSQL, real image processing, in-memory object store).
@@ -515,6 +516,41 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
     } finally {
       parse.mockRestore();
     }
+  });
+
+  it("US-KI-14 NFR-12 every write route under /mcp answers 413 above its limit; the routes come from the app, so a new one is covered", async () => {
+    const live = createApp(app.options);
+    // `/mcp` itself answers PUT, PATCH and DELETE with 405 before it reads a body (mcp-routes.ts): they are no write.
+    const writes = live.routes.filter(
+      (r) =>
+        ["POST", "PUT", "PATCH", "DELETE"].includes(r.method) &&
+        /^\/mcp(\/|$)/.test(r.path) &&
+        !(r.path === "/mcp" && r.method !== "POST"),
+    );
+    const names = writes.map((r) => `${r.method} ${r.path}`);
+    // The task routes are among them, and the JSON-RPC envelope: the list is not empty by accident.
+    expect(names).toEqual(
+      expect.arrayContaining(["POST /mcp", "POST /mcp/tasks/:id/claim", "POST /mcp/drafts"]),
+    );
+    // Above PHOTO_MESSAGE_MAX every route's own limit is exceeded, so each must answer 413 before it reads the body.
+    const big = `{"a":"${"A".repeat(PHOTO_MESSAGE_MAX)}"}`;
+    const answers: string[] = [];
+    for (const r of writes) {
+      const path = r.path.replace(/:[^/]+/g, "00000000-0000-4000-8000-000000000000");
+      const res = await live.request(path, {
+        method: r.method,
+        headers: {
+          authorization: `Bearer ${ai(subD, DRAFT)}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          "idempotency-key": randomUUID(),
+          "content-length": String(Buffer.byteLength(big)),
+        },
+        body: big,
+      });
+      if (res.status !== 413) answers.push(`${r.method} ${r.path} ${res.status}`);
+    }
+    expect(answers).toEqual([]);
   });
 
   it("US-KI-14 without a photo store the tool says so, as the upload does", async () => {

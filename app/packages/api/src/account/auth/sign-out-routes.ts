@@ -2,7 +2,7 @@ import { sessionsNotConfigured, signOutEverywhere, type IdentitySessions } from 
 import { IdempotencyPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { write, type AuthEnv } from "../../kernel";
+import { body, write, type AuthEnv } from "../../kernel";
 
 /**
  * Sign out on all devices (US-ACC-01, issue 2065): `POST /account/sessions/end` (`Idempotency-Key`, no body) ends every
@@ -17,8 +17,9 @@ export function signOutRoutes(
   const deps = { idempotency: new IdempotencyPostgres(pool) };
   const end = signOutEverywhere({ identity });
   const routes = new Hono<AuthEnv>();
-  routes.post("/sessions/end", async (c) =>
-    write(c, deps, end, { input: { subject: c.get("account").data.subject } }),
-  );
+  routes.post("/sessions/end", async (c) => {
+    await body(c, []);
+    return write(c, deps, end, { input: { subject: c.get("account").data.subject } });
+  });
   return routes;
 }

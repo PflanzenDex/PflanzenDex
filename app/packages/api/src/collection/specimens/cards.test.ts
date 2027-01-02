@@ -275,8 +275,8 @@ describe("US-ACC-03 cheap specimen count for the start page", () => {
   it("US-ACC-03 counts the active specimens of the caller, never those of another account (P-04), and is not read as a specimen ID", async () => {
     const before = (await count(subB)).body["count"] as number;
     const speciesId = await newSpecies(subB, `Zaehla${run} vera`, `Zähler ${run}`);
-    await create(subB, { speciesId, name: `Zähler eins ${run}` });
-    await create(subB, { speciesId, name: `Zähler zwei ${run}`, marker: "rot" });
+    await create(subB, { speciesId });
+    await create(subB, { speciesId, marker: "rot" });
     expect(await count(subB)).toMatchObject({ status: 200, body: { count: before + 2 } });
     expect((await count(subA)).body["count"]).toBe((await cards(subA)).body["cards"].length);
   });
@@ -284,7 +284,7 @@ describe("US-ACC-03 cheap specimen count for the start page", () => {
   it("US-ACC-03 counts archived specimens apart, so an account with only archived plants is no new account (#291)", async () => {
     const before = (await count(subB)).body as { count: number; archived: number };
     const speciesId = await newSpecies(subB, `Archiva${run} vera`, `Archiv ${run}`);
-    const made = await create(subB, { speciesId, name: `Archiv eins ${run}` });
+    const made = await create(subB, { speciesId });
     const id = made.body["id"] as string;
     const archived = await call(subB, "POST", `/specimens/${id}/archive`, {
       timeZone: "Europe/Berlin",

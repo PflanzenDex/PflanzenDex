@@ -11,6 +11,7 @@ import { isDatabaseUnavailable } from "@pflanzendex/db";
 import type { Context, Env } from "hono";
 import type { AuthEnv } from "./auth-env";
 import { errorBody, statusFor } from "./error-http";
+import { checkedBody, type BodyOptions, type Known } from "./body-fields";
 import { READ_RETRY_AFTER_SECONDS } from "./upload-limits";
 
 /**
@@ -85,10 +86,18 @@ export function answeredFailure(error: AppError): AppError {
   return appError("system.database_unavailable");
 }
 
-/** The JSON body as an object; anything else counts as empty and fails input validation. */
-export async function body(c: Ctx): Promise<Record<string, unknown>> {
-  const b: unknown = await c.req.json().catch(() => null);
-  return b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
+/**
+ * The JSON body of a write, checked against what the route knows (US-QS-32, P-03): a field the operation (or the explicit
+ * list) does not name is refused with `input.invalid` before any write, because the helper throws `UnknownBodyFields` and
+ * the route never goes on. A non-object counts as an empty body. Values the server sets go in `options.server`.
+ */
+export async function body<E extends Env>(
+  c: Context<E>,
+  known: Known,
+  options?: BodyOptions,
+): Promise<Record<string, unknown>> {
+  const raw: unknown = await c.req.json().catch(() => null);
+  return checkedBody(raw, known, options);
 }
 
 /** Answers a read: the value, or the error with its stable code and HTTP status. */

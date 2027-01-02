@@ -112,13 +112,18 @@ describe("US-ACC-01 sign out on all devices ends the sessions of the keeper", ()
     ]);
   });
 
-  it("US-ACC-01 the subject comes from the verified token only: a body that names another subject changes nothing", async () => {
+  it("US-ACC-01 the subject comes from the verified token only: a body that names another subject is refused by name (US-QS-32), no session ends", async () => {
     const { calls, fetchFn } = fakeService(answer(204));
     const app = appWith(sessionsFor(full, () => undefined, fetchFn));
-    await signOut(app, subA, { subject: subB });
-    expect(logoutCalls(calls).map((c) => c.url)).toEqual([
-      `${config.adminUrl}/users/${subA}/logout`,
-    ]);
+    const r = await signOut(app, subA, { subject: subB });
+    expect(r).toMatchObject({
+      status: 400,
+      body: {
+        error: { code: "input.invalid", details: [{ field: "subject", code: "input.invalid" }] },
+      },
+    });
+    expect(JSON.stringify(r.body)).not.toContain(subB);
+    expect(logoutCalls(calls)).toEqual([]);
   });
 
   it("US-ACC-01 a 204 or a 200 from the logout counts as ended", async () => {

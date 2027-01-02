@@ -65,8 +65,9 @@ export const uploadOf = async (c: Context<AuthEnv>) => ({
 });
 
 /**
- * US-WAC-08: correct, delete and restore a measurement. The path names the measurement; ids in the body are not read
- * (the path decides the target). Writes go through the measurement operations (P-03, with `Idempotency-Key`).
+ * US-WAC-08: correct, delete and restore a measurement. The path names the measurement (the path decides the target):
+ * an id in the body is refused by name (US-QS-32). Writes go through the measurement operations (P-03, with
+ * `Idempotency-Key`).
  */
 function measurementEditRoutes(
   routes: Hono<AuthEnv>,
@@ -75,22 +76,28 @@ function measurementEditRoutes(
 ): void {
   routes.put("/specimens/:id/measurements/:measurementId", async (c) =>
     write(c, deps, edit.correct, {
-      input: {
-        ...(await body(c)),
-        specimenId: c.req.param("id"),
-        measurementId: c.req.param("measurementId"),
-      },
+      input: await body(c, edit.correct, {
+        server: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      }),
     }),
   );
   // Answers the removed row: the snapshot the client keeps for the restore.
+  // The delete takes no body: a field in one is refused by name, like any write (US-QS-32).
   routes.delete("/specimens/:id/measurements/:measurementId", async (c) =>
     write(c, deps, edit.remove, {
-      input: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      input: await body(c, [], {
+        server: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      }),
     }),
   );
   routes.post("/specimens/:id/measurements/restore", async (c) =>
     write(c, deps, edit.restore, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      // The body is the snapshot of the delete, which names its specimen: the web restore (US-WAC-08, since 0.4.0) sends it
+      // whole. The same specimen passes; another one is refused by name.
+      input: await body(c, edit.restore, {
+        server: { specimenId: c.req.param("id") },
+        accepted: ["specimenId"],
+      }),
       success: 201,
     }),
   );
@@ -115,6 +122,7 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
     view: (userId, specimenId) =>
       measurementView({ measurements, specimens, species }, userId, specimenId),
     record,
+    fields: record,
     deps,
   });
   measurementEditRoutes(routes, deps, edit);

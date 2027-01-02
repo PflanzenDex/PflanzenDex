@@ -45,9 +45,13 @@ export function addMaintenanceRoutes(
     return c.json({ due });
   });
   routes.post("/equipment/:id/maintenance", async (c) =>
-    write(c, deps, setMaintenance, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, setMaintenance, {
+      input: await body(c, setMaintenance, { server: { id: c.req.param("id") } }),
+    }),
   );
   routes.post("/equipment/:id/checked", async (c) =>
-    write(c, deps, markChecked, { input: { ...(await body(c)), id: c.req.param("id") } }),
+    write(c, deps, markChecked, {
+      input: await body(c, markChecked, { server: { id: c.req.param("id") } }),
+    }),
   );
 }

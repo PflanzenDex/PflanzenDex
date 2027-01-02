@@ -110,21 +110,7 @@ export function aiAccessRoutes(
       routes.use(`${path}/*`, gate);
     }
   }
-  routes.get("/ai/connections", async (c) =>
-    c.json({ connections: await aiConnections(deps, c.get("account").id) }),
-  );
-  routes.put("/ai/connections/:id/rights", async (c) =>
-    write(c, writes, aiSetRights(deps), { input: { ...(await body(c)), id: c.req.param("id") } }),
-  );
-  routes.post("/ai/connections/:id/revoke", async (c) =>
-    write(c, writes, aiRevoke(deps, opt.clock), { input: { id: c.req.param("id") } }),
-  );
-  routes.post("/ai/connections/:id/allow-again", async (c) =>
-    write(c, writes, aiAllowAgain(deps, opt.clock), {
-      input: { id: c.req.param("id") },
-      success: 201,
-    }),
-  );
+  connectionRoutes(routes, deps, writes, opt.clock);
 
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
@@ -147,4 +133,33 @@ export function aiAccessRoutes(
     }),
   );
   return routes;
+}
+
+/** The keeper's connection routes (US-KI-07, FR-KI-10): the list, the rights, and revoke or allow-again of one connection. */
+function connectionRoutes(
+  routes: Hono<AuthEnv>,
+  deps: { connections: ConnectionStore },
+  writes: { idempotency: IdempotencyPostgres },
+  clock: (() => Date) | undefined,
+): void {
+  routes.get("/ai/connections", async (c) =>
+    c.json({ connections: await aiConnections(deps, c.get("account").id) }),
+  );
+  routes.put("/ai/connections/:id/rights", async (c) => {
+    const setRights = aiSetRights(deps);
+    return write(c, writes, setRights, {
+      input: await body(c, setRights, { server: { id: c.req.param("id") } }),
+    });
+  });
+  routes.post("/ai/connections/:id/revoke", async (c) =>
+    write(c, writes, aiRevoke(deps, clock), {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
+  );
+  routes.post("/ai/connections/:id/allow-again", async (c) =>
+    write(c, writes, aiAllowAgain(deps, clock), {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+      success: 201,
+    }),
+  );
 }

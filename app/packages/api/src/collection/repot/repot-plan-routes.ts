@@ -104,7 +104,7 @@ export function repotPlanRoutes(pool: Pool, clock: () => Date): Hono<AuthEnv> {
   routes.post("/specimens/:id/pot", async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
     return write(c, writes, place, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, place, { server: { specimenId: c.req.param("id") } }),
     });
   });
   return routes;
