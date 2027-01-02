@@ -18,7 +18,7 @@
       }
     },
     "care": {
-      "shape": 3,
+      "shape": 4,
       "queries": {
         "care/leaves": "e781e79ed5d1",
         "care/measurements": "d8678d238adb",
@@ -27,7 +27,7 @@
         "care/treatments/done": "d86697bacc87",
         "care/treatments/history": "40df58d988a1",
         "care/treatments/open": "a7d482b9d918",
-        "care/treatments/specimens": "cc67eb068290",
+        "care/treatments/specimens": "45869b0945d1",
         "care/variegation": "7778a6a9b90e"
       }
     },

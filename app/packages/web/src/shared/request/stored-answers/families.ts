@@ -13,7 +13,7 @@ export const STORED: Readonly<Record<string, number>> = {
   "specimen-notes": 1,
   label: 1,
   labels: 1,
-  care: 3,
+  care: 4,
   "monitoring/watering": 1,
   "monitoring/inbox": 1,
   "monitoring/settings": 1,

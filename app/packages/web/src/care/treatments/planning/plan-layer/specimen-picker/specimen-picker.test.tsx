@@ -98,8 +98,9 @@ describe("US-BEH-01 · SG-TYPE-08 a plant is titled as in the Sammlung", () => {
   it("US-BEH-01 · SG-TYPE-08 an own name is the title and the species stands on the meta line before the location", () => {
     render(<Harness list={titled} />);
     expect(screen.getByText("Fred")).toBeTruthy();
-    expect(rowOf(/Fred/).textContent).toContain("Echte Aloe · Bad");
-    expect(rowOf(/Fred/).textContent).not.toContain("Aloe vera – Fred");
+    const row = rowOf(/Fred/).textContent?.replaceAll("\u00a0", " ");
+    expect(row).toContain("Echte Aloe · Bad");
+    expect(row).not.toContain("Aloe vera – Fred");
   });
 
   it("US-BEH-01 · SG-TYPE-08 a plant without an own name shows its name once, the scientific one in italics", () => {
