@@ -27,6 +27,7 @@ import {
 import type { Pool } from "pg";
 import { checkSentPhoto, sentUpload } from "./ai";
 import {
+  measurementEditFor,
   measurementPhotoFor,
   phaseOperations,
   photoInput,
@@ -130,7 +131,7 @@ function photoWrite(pool: Pool, { media, clock }: CareWriteOptions): WriteRunner
 
 /**
  * The write tools of the care (US-KI-14) over the operations of the app's routes in `care` (KI-R10, FR-KI-14): planning a
- * treatment and ticking it off, confirming a care phase move and attaching a photo to a measurement.
+ * treatment and ticking it off, confirming a care phase move, attaching a photo to a measurement and correcting one.
  */
 export function careWriteSourceFor(pool: Pool, opt: CareWriteOptions): CareWriteSource {
   const treatments = treatmentOperations(pool, opt.clock);
@@ -139,5 +140,6 @@ export function careWriteSourceFor(pool: Pool, opt: CareWriteOptions): CareWrite
     complete_treatment: writeRunnerOf(treatments.complete, pool),
     confirm_care_phase_move: writeRunnerOf(phaseOperations(pool, opt).confirm, pool),
     attach_measurement_photo: photoWrite(pool, opt),
+    correct_measurement: writeRunnerOf(measurementEditFor(pool, opt.clock).correct, pool),
   };
 }

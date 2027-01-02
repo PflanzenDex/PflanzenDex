@@ -3,7 +3,7 @@ import { failed, ok, type Result } from "../result";
 import { daysBetween, localToday } from "./date";
 
 /** How far back the date of a waiting write may lie (US-QS-30); longer than a device keeps an entry. */
-const MAX_DAYS_BACK = 90;
+export const MAX_DAYS_BACK = 90;
 
 interface DatedInput {
   readonly timeZone: string;

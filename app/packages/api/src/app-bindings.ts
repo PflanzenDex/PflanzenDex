@@ -13,6 +13,7 @@ import type {
 import { appError, failed, imageReader, POT_TYPE } from "@pflanzendex/core";
 import {
   EquipmentPostgres,
+  MeasurementsPostgres,
   TreatmentsPostgres,
   WateringPostgres,
   isDatabaseUnavailable,
@@ -166,6 +167,8 @@ export function aiPorts(
     },
     treatments: new TreatmentsPostgres(pool),
     moveTargets: phaseOperations(pool, { clock, phaseLocation: opt.phaseLocation }).targets,
+    measured: (userId: string, specimenIds: readonly string[]) =>
+      new MeasurementsPostgres(pool).listMany(userId, specimenIds),
     draftImages: async (userId: string, name: string, size: ImageSize) =>
       opt.media
         ? imageReader(opt.media.store).read(userId, name, size)

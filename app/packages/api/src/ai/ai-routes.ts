@@ -62,9 +62,10 @@ export interface AiPorts {
   collection: CollectionReadSource;
   /** The account's pots, so the inbox names the pot of a drafted repot (US-KI-09). */
   pots: DraftNameSource["pots"];
-  /** What a care draft is called in the inbox: its treatment, and where a move takes the plants (US-KI-14). */
+  /** What the inbox shows of a care draft: its treatment, where a move takes the plants, and what a correction replaces (US-KI-14). */
   treatments: TreatmentPort;
   moveTargets: DraftNameSource["moveTargets"];
+  measured: DraftNameSource["measured"];
   /** The photos that wait in a draft (US-KI-14). */
   draftImages: DraftImages;
   /** The write tools (US-KI-14, US-KI-15), over the operations of the app's own routes. */
@@ -127,8 +128,8 @@ export function aiAccessRoutes(
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
   const types = draftTypes(pool, ports.discover, ports.writes);
-  const { pots, treatments, moveTargets, draftImages: images } = ports;
-  const plants = { ...ports.collection, pots, treatments, moveTargets };
+  const { pots, treatments, moveTargets, measured, draftImages: images } = ports;
+  const plants = { ...ports.collection, pots, treatments, moveTargets, measured };
   routes.route("/", draftRoutes(pool, { drafts, types, log, plants, images }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));

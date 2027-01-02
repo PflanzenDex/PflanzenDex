@@ -632,6 +632,7 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
       "/mcp/treatments/x/complete",
       "/mcp/care-phases/confirm",
       `/mcp/specimens/${A.blue.id}/measurements/photo`,
+      `/mcp/specimens/${A.blue.id}/measurements/${TODAY}/correct`,
     ];
     expect(paths).toHaveLength(CARE_WRITES.length);
     for (const path of paths)

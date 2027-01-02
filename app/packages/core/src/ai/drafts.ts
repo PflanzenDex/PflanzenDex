@@ -56,6 +56,8 @@ export interface AiDraft {
     /** Set when the treatment is ticked off already: adopting keeps this day (KI-R3). */
     readonly doneAt: string | null;
   } | null;
+  /** Only in the inbox, only for an open correction: the measurement as it stands now; `null` = unknown (P-08). */
+  readonly measurement?: { readonly date: string; readonly value: number } | null;
   /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];
 }

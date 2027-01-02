@@ -40,6 +40,7 @@ const TYPE_TEXT: Record<string, string> = {
   complete_treatment: ui("drafts.type.completeTreatment"),
   confirm_care_phase_move: ui("drafts.type.confirmCarePhaseMove"),
   attach_measurement_photo: ui("drafts.type.attachMeasurementPhoto"),
+  correct_measurement: ui("drafts.type.correctMeasurement"),
   // The locations and light zones (US-KI-15); the default location is named by its one name.
   create_location: NEW_LOCATION,
   update_location: ui("drafts.type.updateLocation"),

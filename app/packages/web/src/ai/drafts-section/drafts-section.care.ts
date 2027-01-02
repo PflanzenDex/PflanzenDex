@@ -1,13 +1,14 @@
-// The titles of the drafted care writes (US-KI-14): a treatment planned or ticked off, a care phase move and the photo of a
-// measurement. Each names every value adopting it writes (US-KI-09, KI-R3); the words of the client stand in quotes.
+// The titles of the drafted care writes (US-KI-14): a treatment planned or ticked off, a care phase move, the photo and the
+// correction of a measurement. Each names every value adopting it writes (US-KI-09, KI-R3); the words of the client stand in quotes.
 import {
   COMPLETE_WRITE,
+  CORRECT_WRITE,
   COURSE_DEFAULTS,
   MOVE_WRITE,
   PHOTO_WRITE,
   PLAN_WRITE,
 } from "@pflanzendex/core";
-import { dateText } from "@/shared/lib/format";
+import { dateText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
@@ -21,6 +22,7 @@ interface CareContent {
   readonly date?: unknown;
   readonly count?: unknown;
   readonly intervalDays?: unknown;
+  readonly value?: unknown;
 }
 type Values = readonly (string | false)[];
 type Day = Parameters<typeof ui>[0];
@@ -69,11 +71,22 @@ const onDay = (c: CareContent): Values => [
   typeof c.date === "string" && c.date !== "" && dateText(c.date),
 ];
 
+const sizeOn = (key: Day, value: unknown, date: unknown) =>
+  ui(key, { value: valueText(Number(value)), date: dateText(String(date)) });
+
+/** What stands there now and what adopting writes in its place; a decided correction no longer has the old values (KI-R3). */
+const corrected = (c: CareContent, { measurement }: AiDraftRow): Values => [
+  measurement === null && ui("drafts.care.measurementUnknown"),
+  !!measurement && sizeOn("drafts.care.measurementNow", measurement.value, measurement.date),
+  sizeOn("drafts.care.measurementNew", c.value, c.date),
+];
+
 const VALUES: Readonly<Record<string, (c: CareContent, d: AiDraftRow) => Values>> = {
   [PLAN_WRITE]: planned,
   [COMPLETE_WRITE]: tickedOff,
   [MOVE_WRITE]: onDay,
   [PHOTO_WRITE]: onDay,
+  [CORRECT_WRITE]: corrected,
 };
 
 /** The plants the draft is about, followed by every value it sets; `undefined` for a draft of another area. */

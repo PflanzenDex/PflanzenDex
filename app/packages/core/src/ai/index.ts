@@ -118,16 +118,17 @@ export {
   WATERING_WRITE,
 } from "./writes/specs/specimen-write-specs";
 export type { SpecimenWrite } from "./writes/specs/specimen-write-specs";
-// The care of the plants (US-KI-14): treatments, care phase moves and measurement photos.
+// The care of the plants (US-KI-14): treatments, care phase moves, the photo and the correction of a measurement.
 export {
   CARE_WRITES,
   COMPLETE_WRITE,
+  CORRECT_WRITE,
   MOVE_WRITE,
   PHOTO_WRITE,
   PLAN_WRITE,
 } from "./writes/specs/care-write-specs";
 export type { CareWrite } from "./writes/specs/care-write-specs";
-export type { TreatmentItem, TreatmentPort } from "./writes/treatment-ref";
+export type { TreatmentItem, TreatmentPort } from "./writes/refs/treatment-ref";
 // Keeping the locations and light zones (US-KI-15): the same way through `aiClientWrite`.
 export {
   LIGHT_WRITES,

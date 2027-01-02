@@ -69,6 +69,8 @@ export interface AiDraftRow {
     /** Set when the treatment is ticked off already: adopting keeps this day. */
     readonly doneAt: string | null;
   } | null;
+  /** Of an open correction: the measurement as it stands now; `null` = unknown (P-08). */
+  readonly measurement?: { readonly date: string; readonly value: number } | null;
   /** Of an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];
   /** Every watered, treated or moved plant once, or the existing plants a new one gives a marker, in the order of the content. */

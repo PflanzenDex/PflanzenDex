@@ -2,10 +2,15 @@
 import { idField, isId } from "../../kernel";
 import type { AiDraft } from "../drafts";
 import type { CollectionReadSource } from "../reads/types";
-import { draftedTreatments, withMoveTargets, type CareNameSource } from "./care-draft-names";
-import { COMPLETE_WRITE, MOVE_WRITE, PHOTO_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
+import {
+  draftedTreatments,
+  withCorrected,
+  withMoveTargets,
+  type CareNameSource,
+} from "./care-draft-names";
+import type { TreatmentItem } from "./refs/treatment-ref";
+import { CARE_WRITES, COMPLETE_WRITE, MOVE_WRITE, PLAN_WRITE } from "./specs/care-write-specs";
 import { LIGHT_WRITES } from "./specs/light-write-specs";
-import type { TreatmentItem } from "./treatment-ref";
 import {
   CREATE_WRITE,
   REPOT_WRITE,
@@ -32,10 +37,7 @@ const storedId = (value: unknown) => {
 /** The writes that change a plant the account has already; a new plant (`create_specimen`) has none yet. */
 const PLANT_CHANGES: ReadonlySet<string> = new Set([
   ...SPECIMEN_WRITES.filter((write) => write !== CREATE_WRITE),
-  PLAN_WRITE,
-  COMPLETE_WRITE,
-  MOVE_WRITE,
-  PHOTO_WRITE,
+  ...CARE_WRITES,
 ]);
 
 /** The writes that take a list of plants. */
@@ -174,5 +176,7 @@ async function withPlaceNames(source: DraftNameSource, userId: string, drafts: D
 export async function withDraftNames(source: DraftNameSource, userId: string, drafts: Drafts) {
   const plants = await withPlantNames(source, userId, drafts);
   const species = await withSpeciesNames(source, userId, plants);
-  return withMoveTargets(source, userId, await withPlaceNames(source, userId, species), storedId);
+  const places = await withPlaceNames(source, userId, species);
+  const corrected = await withCorrected(source, userId, places, storedId);
+  return withMoveTargets(source, userId, corrected, storedId);
 }

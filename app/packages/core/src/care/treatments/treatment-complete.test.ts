@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { execute } from "../../kernel/operation";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
-import { treatmentComplete, treatmentHistory, treatmentSource } from "../index";
+import {
+  treatmentComplete,
+  treatmentCompleteCheck,
+  treatmentHistory,
+  treatmentSource,
+} from "../index";
 import { SpecimenStub } from "../shared/test-helpers";
 import { InMemoryTreatments } from "../treatment-data/treatment-test-helpers";
 
@@ -198,6 +203,22 @@ describe("US-QS-32 the tick-off says whether this call changed the treatment", (
       ok: true,
       value: { changed: false, treatment: { id: T1, done: true, doneAt: "2026-10-03" } },
     });
+  });
+});
+
+describe("US-KI-14 what a tick-off would refuse, asked before a draft is stored", () => {
+  it.each([
+    ["the 90th day back", { date: "2026-07-05" }, [], "ok"],
+    ["the 91st day back", { date: "2026-07-04" }, [], "input.invalid"],
+    ["a day after today", { date: "2026-10-04" }, [], "input.invalid"],
+    ["no real day", { date: "2026-02-30" }, [], "input.invalid"],
+    ["a treatment of another account", { id: TB }, [], "treatment.not_found"],
+    ["a plant in the archive", {}, [E1], "specimen.archived"],
+  ])("US-KI-14 %s, and nothing is written", async (_what, extra, archived, code) => {
+    const check = treatmentCompleteCheck({ treatments, specimens: stubs(archived), clock });
+    const r = await check("anna", { id: T1, timeZone: "Europe/Berlin", ...extra });
+    expect(r.ok ? "ok" : r.error.code).toBe(code);
+    expect(treatments.rows.find((t) => t.id === T1)).toMatchObject({ done: false });
   });
 });
 
