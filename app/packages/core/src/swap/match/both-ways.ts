@@ -90,7 +90,7 @@ async function addMarkedWishes(
 }
 
 /**
- * "Fits both ways" for a card (US-TAU-05): one reason per own offer the giver asked for, oldest request first as stored.
+ * "Fits both ways" for a card (US-TAU-05): one reason per own offer the giver asked for or marks as wanted, requests first.
  * Nothing is said about the giver's wishes: an unmarked wish stays private (FR-WUN-07, P-05). A pure fact, no order.
  */
 export function bothWays(
