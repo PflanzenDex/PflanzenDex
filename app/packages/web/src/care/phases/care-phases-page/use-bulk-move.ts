@@ -18,6 +18,10 @@ const movesOf = (held: readonly { group: string; item: PhasesRow }[], group: str
     h.group === group ? [{ specimenId: h.item.specimenId, locationId: h.item.locationId }] : [],
   );
 
+/** The rows of a held bulk move under their own keys, as the undo keeps them (US-QS-32). */
+const heldOf = (before: readonly PhasesRow[], group: string) =>
+  before.map((item, index) => ({ key: item.specimenId, group, item, index, undoable: true }));
+
 /**
  * "Umstellen" with its bulk move held in place (US-PHA-03, SG-FEED-03, US-QS-32): a bulk move keeps its rows as they stood
  * before it for the undo window, and its group shows "Umgestellt · Rückgängig"; the undo gives each plant its own earlier
@@ -32,26 +36,23 @@ export function useBulkMove(api: string, token: Token, again: () => void) {
   const bulk = useRef<readonly PhasesRow[] | null>(null);
   const writing = useRef(false);
   const restoring = useRef<string | null>(null);
+  // Each result shows as the page's note, and the shared live region says it once (SG-FEED-04, as the watering undo does).
+  const tell = useSay();
   const say = (message: string, kind?: "success" | "error") => {
     const before = bulk.current;
     bulk.current = null;
     writing.current = false;
     // A refusal is the alert of the page (P-10); a note that stood before it is gone.
     if (kind === "error") return setNote(null);
-    if (!before || before.length === 0) return setNote(message);
+    // A single move holds nothing: its result is said here, the held bulk move is said by undo.hold.
+    if (!before || before.length === 0) {
+      tell(message);
+      return setNote(message);
+    }
     const group = before[0]?.targetLocationId ?? "";
-    const entries = before.map((item, index) => ({
-      key: item.specimenId,
-      group,
-      item,
-      index,
-      undoable: true,
-    }));
-    undo.hold(entries, ui("movedResult"), message);
+    undo.hold(heldOf(before, group), ui("movedResult"), message);
   };
   const move = usePhaseSwitch(api, token, again, say);
-  // The undo's result: the note shows it, the shared live region says it once (SG-FEED-04, as the watering undo does).
-  const tell = useSay();
   const restore = useWriteAction(token, again, (message, kind) => {
     if (restoring.current !== null) undo.release(restoring.current);
     restoring.current = null;
