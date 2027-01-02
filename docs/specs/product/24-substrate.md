@@ -36,18 +36,35 @@ Delimitation from ENT: suggested recipes per species (US-SUB-05) come only from 
 
 ## User stories
 
-### US-SUB-01 · Keep substrate components and my stock · ⬜ new
+### US-SUB-01 · Keep substrate components and my stock · 🟨 new
 
 Issue #1350. As a **plant keeper** I want to pick substrate components from a shared catalog and keep my own stock of them with a supply level, so that my soil lives in the app like my plants do.
 
 Acceptance criteria:
 
-- Given the component list, when I add perlite to my stock, then it shows with the supply "available" ("vorhanden").
-- Given I set a component to "empty" ("leer"), when I confirm the offer "Auf die Wunschliste" (put on the wishlist), then an equipment wish for it exists (DM-WUN-01, type `Equipment`). The supply stays "empty" until I change it.
-- Given a component property (drainage, water holding, pH, breaks down over time) without a source, then it shows "unbekannt" (P-08, FR-BES-16).
-- Given a component I need that is not in the catalog, when I propose it, then it goes to the review queue (US-BES-10). It is visible only to me until a reviewer approves it (FR-BES-11).
+- Given the component list, when I add perlite to my stock, then it shows with the supply "available" ("vorhanden"). A component stands in my stock once.
+- Given I set a component to "empty" ("leer"), when I confirm the offer "Auf die Wunschliste" (put on the wishlist), then an equipment wish for it exists (DM-WUN-01, type `Equipment`, equipment type `Substrate`, linked to the component). The supply stays "empty" until I change it or buy the wish.
+- Given a substrate wish, when I tap "Gekauft", then the stock of its component is "available". The app creates the stock entry if it is missing, and no device form opens. Given the wish has no link to a component, then the app finds the component by the name of the wish. Without a match it creates my own component (owner decision 2027-01-02).
+- Given a component property (drainage, water holding, pH, breaks down over time) without a source, then it shows "unbekannt" (P-08, FR-BES-16). A value with a source keeps the link and the date of the reading.
+- Given a component I need that is not in the catalog, when I propose it, then it goes to the review queue (US-BES-10). It is visible only to me until a reviewer approves it (FR-BES-11). Not built: this comes in a later pull request.
 - Given I change a supply, then the change is saved with the local date and can be undone with the same "Rückgängig" under its control as US-EQU-05 (US-QS-32, P-10).
-- Given the consumable type "Substrate" of US-EQU-05, then it is replaced by this model. There is no migration job, because no production data exists yet (owner decision).
+- Given a component is "low" or "empty", then it is an item of the need (US-EQU-07).
+- Given a stock entry, then I see its details (own name, manufacturer, model, product id, price, purchase date, note), and I can change each one (owner decision 2027-01-02).
+- Given a stock entry has a price, then the cost view (US-EQU-09) counts it with the type "Substrat". The app counts each price once: it does not count the old equipment record of the entry. A stock entry without a price is a gap like a device without a price, and the gap row opens the page "Substrat".
+- Given I remove a component from my stock, then the app deletes the entry for good. It deletes my own component and the old equipment record of the entry with it.
+- Given a friend looks at what I share, then no substrate entry is part of it, also not one that I shared before this model (owner decision 2027-01-02, P-05).
+- Given the consumable type "Substrate" of US-EQU-05, then this model replaces it. When the app is updated, then every equipment record of that type stands in my stock, and no detail is lost (P-10, owner decision 2027-01-01):
+  - If its name is the name or another name of a catalog component (case and outer spaces do not count), then it is stock of that component.
+  - Else it is my own private component with that name.
+  - If several records match one component, then the latest purchase takes it. The others become my own components.
+  - A record without a supply starts "available".
+  - The app no longer lists the old record under the devices.
+  - The app keeps the old record, hidden, with the details as it copied them. When I change or clear a detail on the stock entry, the old record does not change. It stays in my own data export until I delete the stock entry or my account, or until a later version drops the old records. No other account reads it.
+- Given an older version of the app writes a `Substrate` record after the update (rollout or rollback), then the stock takes it over: a new record arrives in the stock, and a changed field reaches its stock entry. If that version deletes the record, then the stock entry stays (P-10).
+
+Decisions (owner decision 2027-01-02): the stock has its own page "Substrat", reached from the equipment view of "Sammlung". The switch of "Sammlung" gets no fifth mode.
+
+Decisions (assumption, decided by the PO): the first catalog holds 13 components: perlite, pumice, lava rock, Seramis, coco chips, coco fibre, pine bark, sphagnum, worm castings, activated carbon, zeolite, akadama and soil. A property of a component has a value from a university or extension page, trade literature or a data sheet of a manufacturer, or it is unknown. Details of a stock entry have the limits of DM-EQU-01.
 
 ### US-SUB-02 · Soil recipes in volume parts with shares and a note · ⬜ new
 
@@ -156,11 +173,11 @@ Acceptance criteria:
 
 ### DM-SUB-01 Substrate component (shared catalog)
 
-`Name` (German, required), `Other_Names?`, `Properties` (drainage, water holding, pH, breaks down over time: each a value or `unknown`, with source and date as DM-BES-06), `Status` (`proposed | reviewed`). Shared catalog data, like species.
+`Name` (German, required), `Other_Names?`, `Owner?` (empty: shared catalog; set: the own component of one account, private), `Properties` (drainage, water holding, pH, breaks down over time: each a value or `unknown`, with source and date as DM-BES-06), `Status` (`proposed | reviewed`; built with the review queue, later). Shared catalog data, like species.
 
 ### DM-SUB-02 Component stock (per account)
 
-`Account`, `Component`, `Supply` (`available | low | empty`), `Changed_At` (local date). Changed by a validating operation (P-03).
+`Account`, `Component` (once per account), `Supply` (`available | low | empty`), `Changed_At` (local date), `Own_Name?`, `Manufacturer?`, `Model?`, `Product_Id?`, `Price?`, `Bought_At?`, `Note?`. Changed by a validating operation (P-03). An equipment wish of type `Substrate` may name its `Component?` (DM-WUN-01).
 
 ### DM-SUB-03 Soil recipe (per account)
 
@@ -191,13 +208,13 @@ Acceptance criteria:
 | ID        | Requirement                                                                                                                                                                                                                                                | Status |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
 | FR-SUB-01 | Shares, rounding, the sum of parts, the stock rule and the reminder due dates are pure domain logic without I/O, with tests (P-02, P-06).                                                                                                                  | ⬜     |
-| FR-SUB-02 | Unknown component properties show "unbekannt". No property is estimated or copied from a neighbouring component (P-08).                                                                                                                                    | ⬜     |
-| FR-SUB-03 | Recipes, stock, soil assignments, supports and build recipes are private (P-04, P-05). They leave the account only through a sharing setting (US-SUB-06) or the public library (US-SUB-07). Prices, places of purchase and stock levels are never shared.  | ⬜     |
+| FR-SUB-02 | Unknown component properties show "unbekannt". No property is estimated or copied from a neighbouring component (P-08).                                                                                                                                    | 🟨     |
+| FR-SUB-03 | Recipes, stock, soil assignments, supports and build recipes are private (P-04, P-05). They leave the account only through a sharing setting (US-SUB-06) or the public library (US-SUB-07). Prices, places of purchase and stock levels are never shared.  | 🟨     |
 | FR-SUB-04 | The comparison uses only the keeper's own data, and suggestions only with a source. No species average, no ranking of recipes (P-08).                                                                                                                      | ⬜     |
-| FR-SUB-05 | Writes go only through validating operations (P-03). An offer to the wishlist is written only after confirmation.                                                                                                                                          | ⬜     |
+| FR-SUB-05 | Writes go only through validating operations (P-03). An offer to the wishlist is written only after confirmation.                                                                                                                                          | 🟨     |
 | FR-SUB-06 | No product prices and no affiliate parameters in this epic. A shop link follows FR-EQU-03 to FR-EQU-05 and any later partner decision (E-07).                                                                                                              | ⬜     |
 | FR-SUB-07 | Accessibility (NFR-13, US-QS-14): every choice is a button or a field with a text label, reminders are text, 360 px width, one-hand use (P-11).                                                                                                            | ⬜     |
-| FR-SUB-08 | Dates are local dates of the keeper (NFR-08). Heights are whole centimetres.                                                                                                                                                                               | ⬜     |
+| FR-SUB-08 | Dates are local dates of the keeper (NFR-08). Heights are whole centimetres.                                                                                                                                                                               | 🟨     |
 | FR-SUB-09 | The epic is switchable with the keeper switch (US-ONB-09, P-12): recipes, supports and their reminders leave navigation, "Heute" and reminders when switched off, and the data stays. The care reminders of core care (MON-02 to MON-05) are not affected. | ⬜     |
 
 ## Dependencies and build order
@@ -228,7 +245,7 @@ US-SUB-01 keeps the equipment wish in R2: it uses the wish type `Equipment` of D
 - **Assignments** without a repotting are possible.
 - **Build recipes** list materials with amounts as text, not as volume parts.
 - **Core or switchable (P-12):** the species' free-text substrate field and the care reminders stay core. Recipes, stock, supports and their reminders are switchable.
-- **Placement in the app:** the stock and the recipes live in the destination "Sammlung" next to equipment, not in a new main destination (US-QS-14: at most five main destinations). Assumption, to be confirmed.
+- **Placement in the app:** the recipes live in the destination "Sammlung" next to equipment, not in a new main destination (US-QS-14: at most five main destinations). Assumption, to be confirmed. The place of the stock is decided (US-SUB-01).
 
 ## Open questions
 
@@ -236,6 +253,7 @@ US-SUB-01 keeps the equipment wish in R2: it uses the wish type `Equipment` of D
 2. **Resolved (owner decision 2026-11-05):** the supports and their reminders (US-SUB-08 to US-SUB-10) are in R5 with EQU; US-SUB-01 stays in R2 (see Dependencies).
 3. **Public names:** does a public recipe show the keeper's display name? Assumed here: no name (P-05), to be confirmed.
 4. **Plant names in shares:** should a friend see the names of plants that are not shared with friends, or only the count (assumed)?
+5. **Resolved (assumption, decided by the PO):** the price of a stock entry counts in the cost view (US-EQU-09), as the price of the `Substrate` record counted before (see US-SUB-01).
 
 ## Risks
 
