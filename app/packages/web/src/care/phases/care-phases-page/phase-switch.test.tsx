@@ -155,6 +155,47 @@ describe("US-PHA-03 'Umstellen' on the page of the care phases", () => {
     expect(sent(fetchFn).specimenIds).toEqual(["e1"]);
   });
 
+  it("US-QS-32 the single 'Umstellen' result is said once through the shared live region, and its note stays (SG-FEED-04)", async () => {
+    const state = {
+      phases: [row("e1", "Bogenhanf", "s1", "s2")],
+      confirm: async () => {
+        state.phases = [row("e1", "Bogenhanf", "s2", "s2")];
+        return response(200, {
+          specimens: [{ specimenId: "e1", locationId: "s2", changed: true }],
+        });
+      },
+    };
+    fakeServer(state);
+    render(
+      <AnnouncerProvider>
+        <CarePhasesPage api="http://api" token={token} />
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Umstellen: Bogenhanf" }));
+    const said = "„Bogenhanf“ steht jetzt am Standort „Kühler Flur“.";
+    // The region says the result exactly once: a repeat would add a trailing no-break space.
+    await vi.waitFor(() =>
+      expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe(said),
+    );
+    expect(screen.getByRole("status").textContent).toContain(said);
+  });
+
+  it("US-QS-32 a refused single 'Umstellen' is not said through the live region; the refusal stays an alert (SG-FEED-04)", async () => {
+    const text = ERROR_TEXTS["care.target_unknown"];
+    fakeServer({
+      phases: [row("e1", "Bogenhanf", "s1", "s2")],
+      confirm: () => response(409, { error: { code: "care.target_unknown", text } }),
+    });
+    render(
+      <AnnouncerProvider>
+        <CarePhasesPage api="http://api" token={token} />
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Umstellen: Bogenhanf" }));
+    expect(within(await screen.findByRole("alert")).getByText(text)).toBeTruthy();
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("");
+  });
+
   it("US-PHA-03 a double tap sends one request: the button is blocked while it runs", async () => {
     let release: (r: Response) => void = () => undefined;
     const state = {
@@ -315,6 +356,33 @@ describe("US-QS-32 the bulk move 'Alle n nach … umstellen' can be undone in pl
       { specimenId: "e1", locationId: "s1" },
       { specimenId: "e3", locationId: "s9" },
     ]);
+    expect(screen.getByRole("status").textContent).toBe("Rückgängig gemacht.");
+  });
+
+  it("US-QS-32 the bulk undo's result is announced once through the shared live region, and shows as the same note (SG-FEED-04)", async () => {
+    const state = {
+      phases: [row("e1", "Bogenhanf", "s1", "s2"), row("e3", "Efeu", "s9", "s2")],
+      confirm: async () => {
+        state.phases = state.phases.map((p) => ({ ...p, locationId: p.targetLocationId }));
+        return response(200, { specimens: [] });
+      },
+      moves: [] as { specimenId: string; locationId: string | null }[],
+    };
+    fakeServer(state);
+    render(
+      <AnnouncerProvider>
+        <CarePhasesPage api="http://api" token={token} />
+      </AnnouncerProvider>,
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Rückgängig: 2 Pflanzen nach Kühler Flur" }),
+    );
+    await screen.findByRole("button", { name: "Alle 2 nach Kühler Flur umstellen" });
+    // The live region says the undo's own text, exactly once (no trailing no-break space from a repeat).
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe("Rückgängig gemacht.");
     expect(screen.getByRole("status").textContent).toBe("Rückgängig gemacht.");
   });
 
