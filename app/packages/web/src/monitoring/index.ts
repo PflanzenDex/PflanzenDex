@@ -22,3 +22,8 @@ export { useLastWatered } from "./watering/water-action/use-last-watered";
 export { WateringListSkeleton } from "./watering/watering-list/watering-list.skeleton";
 // The plants due for watering as a count, the same request and key as the list: the app icon's number (US-QS-29).
 export { useDueCount, useWateringDue } from "./api/due-count/due-count";
+// "Mehrere eintragen": water or fertilize several plants at once (US-BES-20), and its shape while its code loads.
+export const BatchPage = lazyPage(() =>
+  import("./batch/batch-page").then((m) => ({ default: m.BatchPage })),
+);
+export { BatchWaiting } from "./batch/batch-page.waiting";

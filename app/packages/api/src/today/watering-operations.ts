@@ -1,4 +1,9 @@
-import { monitoringUnwater, monitoringWater, type WateredDependencies } from "@pflanzendex/core";
+import {
+  monitoringUnwater,
+  monitoringWater,
+  monitoringWaterBatch,
+  type WateredDependencies,
+} from "@pflanzendex/core";
 import { SpecimenPostgres, WateringPostgres } from "@pflanzendex/db";
 import type { Pool } from "pg";
 
@@ -13,5 +18,10 @@ export function wateringOperations(pool: Pool, clock: () => Date) {
     watering: new WateringPostgres(pool),
     clock,
   };
-  return { water: monitoringWater(deps), unwater: monitoringUnwater(deps) };
+  return {
+    water: monitoringWater(deps),
+    unwater: monitoringUnwater(deps),
+    // Several plants, each one saved on its own (US-BES-20); the app only, not released to the AI client.
+    waterBatch: monitoringWaterBatch(deps),
+  };
 }

@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
  *   "Überblick").
  * - `counted`: the row in "Funktionen" names the count from an existing read (`useKeptLines`).
  * - `line`: the row says in one fixed line what stays (discover, achievements).
- * - `none`: the switch holds no recorded fact of its own (QR labels are derived, the CSV import writes ordinary plants,
- *   AI access is a permission).
+ * - `none`: the switch holds no recorded fact of its own (QR labels are derived, the CSV import writes ordinary plants, the
+ *   batch page writes ordinary watering and fertilizing entries, AI access is a permission).
  */
 const KEPT = {
   leaf_log: "visible",
@@ -22,6 +22,7 @@ const KEPT = {
   achievement_views: "line",
   pot_labels: "none",
   csv_import: "none",
+  batch_actions: "none",
   ai_access: "none",
 } as const satisfies Record<(typeof KEEPER_SWITCH_IDS)[number], string>;
 

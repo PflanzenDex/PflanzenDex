@@ -170,3 +170,73 @@ describe("US-MON-09 fertilizing from the pot label over HTTP", () => {
     expect((await call(subA, "GET", "/specimens/not-an-id/fertilizing")).status).toBe(404);
   });
 });
+
+describe("US-BES-20 Gedüngt for several plants (POST /fertilizing/batch and /fertilizing/unfertilize)", () => {
+  const zone = { timeZone: "Europe/Berlin" };
+  const batch = (sub: string | null, specimenIds: string[], extra: object = {}) =>
+    call(sub, "POST", "/fertilizing/batch", { specimenIds, ...zone, ...extra });
+  const undo = (sub: string | null, specimenIds: string[], extra: object = {}) =>
+    call(sub, "POST", "/fertilizing/unfertilize", { specimenIds, ...zone, ...extra });
+  let shelf: [string, string] = ["", ""];
+  let gone = "";
+
+  beforeAll(async () => {
+    const speciesId = await species("Stapel");
+    shelf = [await specimen(speciesId, "stapel a"), await specimen(speciesId, "stapel b")];
+    gone = await specimen(speciesId, "stapel weg");
+    await call(subA, "POST", `/specimens/${gone}/archive`, {
+      reason: "eingegangen",
+      timeZone: "UTC",
+    });
+  });
+
+  it("US-BES-20 answers 401 without a token", async () => {
+    expect((await batch(null, shelf)).status).toBe(401);
+    expect((await undo(null, shelf)).status).toBe(401);
+  });
+
+  it("US-BES-20 P-10 saves the own active plants, names the others and gives the new ones to the undo", async () => {
+    at("2027-03-01");
+    await fertilize(subA, shelf[0]);
+    const unknown = randomUUID();
+    const r = await batch(subA, [...shelf, gone, unknown]);
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        date: "2027-03-01",
+        specimens: shelf,
+        createdSpecimenIds: [shelf[1]],
+        refused: [
+          { specimenId: gone, code: "specimen.archived" },
+          { specimenId: unknown, code: "specimen.not_found" },
+        ],
+      },
+    });
+    const undone = await undo(subA, r.body["createdSpecimenIds"] as string[], {
+      date: r.body["date"],
+    });
+    expect(undone).toMatchObject({ status: 200, body: { removed: 1, date: "2027-03-01" } });
+    expect(await lastOn(subA, shelf[0])).toBe("2027-03-01");
+    expect(await lastOn(subA, shelf[1])).toBeNull();
+  });
+
+  it("US-BES-20 P-04 another account neither writes nor removes entries of the keeper", async () => {
+    at("2027-03-02");
+    await batch(subA, shelf);
+    expect((await batch(subB, shelf)).body).toMatchObject({ specimens: [] });
+    expect(await undo(subB, shelf)).toMatchObject({
+      status: 404,
+      body: { error: { code: "specimen.not_found" } },
+    });
+    expect(await lastOn(subA, shelf[0])).toBe("2027-03-02");
+  });
+
+  it("US-BES-20 an undo of any other day than today or yesterday is refused with 400", async () => {
+    at("2027-03-10");
+    expect(await undo(subA, shelf, { date: "2027-03-02" })).toMatchObject({
+      status: 400,
+      body: { error: { code: "input.invalid" } },
+    });
+    expect(await lastOn(subA, shelf[0])).toBe("2027-03-02");
+  });
+});

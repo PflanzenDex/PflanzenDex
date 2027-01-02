@@ -12,13 +12,12 @@ export type {
   ReminderRow,
   ReminderSettings,
   ReminderStatus,
-  FertilizingEntry,
-  FertilizingStore,
-  FertilizingView,
+  BatchWriteResult,
   ReminderStore,
   WateringEntry,
   WateringStore,
 } from "./types";
+export type { FertilizingEntry, FertilizingStore, FertilizingView } from "./fertilizing/types";
 export { bundleOf, deliveryTime, inQuietHours, isPaused, measurementOverdue } from "./daily/bundle";
 export type { MeasuredSpecimen } from "./daily/bundle";
 export {
@@ -72,4 +71,10 @@ export type {
 export { wateringOf } from "./watering/watering-of";
 export type { WateringReadDependencies, WateringView } from "./watering/watering-of";
 export { monitoringUnwater } from "./watering/unwater";
+// The same event for several plants at once, each one saved on its own (US-BES-20).
+export { monitoringWaterBatch } from "./watering/water-batch";
+export { monitoringFertilizeBatch } from "./fertilizing/fertilize-batch";
+export type { FertilizedBatchDependencies } from "./fertilizing/fertilize-batch";
+export { monitoringUnfertilize } from "./fertilizing/unfertilize";
+export type { UnfertilizedDependencies, UnfertilizeResult } from "./fertilizing/unfertilize";
 export type { UnwateredDependencies, UnwaterResult } from "./watering/unwater";

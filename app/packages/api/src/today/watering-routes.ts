@@ -16,8 +16,9 @@ function refuseZone(c: Context<AuthEnv>) {
  * Watering without a sensor (US-MON-05), always for the own account (P-04, P-05): `GET /watering/due?timeZone=` lists
  * the plants that are due today (derived on every request, nothing stored, P-01); `GET /watering/plan?timeZone=` lists the
  * plants of the page "Gießen", due now or within the next 7 days, with their name, species and photo (WL-2, WL-3); `POST /watering`
- * logs "watered" for one or several specimens (P-03, `Idempotency-Key`); `GET /specimens/:id/watering` says when one plant
- * was watered last, for its page (issue 3124, covered by the guard of `/specimens`). The guard is applied by the app.
+ * logs "watered" for one or several specimens (P-03, `Idempotency-Key`); `POST /watering/batch` does the same for several
+ * and saves the others when one is refused (US-BES-20); `GET /specimens/:id/watering` says when one plant was watered
+ * last, for its page (issue 3124, covered by the guard of `/specimens`). The guard is applied by the app.
  */
 export function wateringRoutes(
   pool: Pool,
@@ -25,7 +26,7 @@ export function wateringRoutes(
   photos: MeasurementSource,
 ): Hono<AuthEnv> {
   // The undo of "Gegossen" (US-QS-32) is the same factory: the same rules of the write, reversed.
-  const { water, unwater } = wateringOperations(pool, clock);
+  const { water, unwater, waterBatch } = wateringOperations(pool, clock);
   const writes = { idempotency: new IdempotencyPostgres(pool) };
   const read = { specimens: new SpecimenPostgres(pool), watering: new WateringPostgres(pool) };
   const routes = new Hono<AuthEnv>();
@@ -57,6 +58,10 @@ export function wateringRoutes(
     }),
   );
   routes.post("/watering", async (c) => write(c, writes, water, { input: await body(c) }));
+  // Several plants at once, each one saved on its own (US-BES-20).
+  routes.post("/watering/batch", async (c) =>
+    write(c, writes, waterBatch, { input: await body(c) }),
+  );
   // The undo of "Gegossen" (US-QS-32): today's manual entries of the given specimens are removed again.
   routes.post("/watering/unwater", async (c) =>
     write(c, writes, unwater, { input: await body(c) }),

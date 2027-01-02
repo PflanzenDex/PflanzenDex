@@ -6,8 +6,6 @@
   "format": "Format",
   "formatSheet": "A4-Bogen",
   "formatSingle": "Einzeletikett",
-  "list": "Pflanzen",
-  "unknownLocation": "Standort unbekannt",
   "loadingMore": "Weitere Pflanzen werden geladen …",
   "failed": "Die Pflanzen konnten nicht geladen werden.",
   "retry": "Erneut versuchen",

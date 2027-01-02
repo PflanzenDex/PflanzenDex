@@ -519,3 +519,93 @@ describe("US-MON-05 · US-QS-32 the last watering of one plant", () => {
     }
   });
 });
+
+describe("US-BES-20 Gegossen for several plants (POST /watering/batch)", () => {
+  const batch = (sub: string | null, specimenIds: string[], extra: object = {}) =>
+    call(sub, "POST", "/watering/batch", { specimenIds, timeZone: "Europe/Berlin", ...extra });
+  let shelf: [string, string] = ["", ""];
+  let gone = "";
+
+  beforeAll(async () => {
+    const speciesId = await species("Regal");
+    shelf = [await specimen(speciesId, "regal a"), await specimen(speciesId, "regal b")];
+    gone = await specimen(speciesId, "regal weg");
+    await call(subA, "POST", `/specimens/${gone}/archive`, {
+      reason: "eingegangen",
+      timeZone: "UTC",
+    });
+  });
+
+  it("US-BES-20 answers 401 without a token", async () => {
+    expect((await batch(null, shelf)).status).toBe(401);
+  });
+
+  it("US-BES-20 a write without the Idempotency-Key is refused with 400 idempotency.key_missing", async () => {
+    const res = await app.request("/watering/batch", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer valid:${subA}` },
+      body: JSON.stringify({ specimenIds: shelf, timeZone: "Europe/Berlin" }),
+    });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ error: { code: "idempotency.key_missing" } });
+  });
+
+  it("US-BES-20 P-10 saves the own active plants and names each other one with its code", async () => {
+    at("2027-07-01");
+    const unknown = randomUUID();
+    const r = await batch(subA, [...shelf, gone, unknown]);
+    expect(r).toEqual({
+      status: 200,
+      body: {
+        date: "2027-07-01",
+        specimens: shelf,
+        createdSpecimenIds: shelf,
+        refused: [
+          { specimenId: gone, code: "specimen.archived" },
+          { specimenId: unknown, code: "specimen.not_found" },
+        ],
+      },
+    });
+    expect((await call(subA, "GET", `/specimens/${shelf[0]}/watering`)).body).toEqual({
+      lastWateredOn: "2027-07-01",
+    });
+  });
+
+  it("US-BES-20 P-04 another account gets every plant refused as unknown and writes nothing", async () => {
+    at("2027-07-02");
+    expect((await batch(subB, [shelf[0]])).body).toMatchObject({
+      specimens: [],
+      refused: [{ specimenId: shelf[0], code: "specimen.not_found" }],
+    });
+    expect((await call(subA, "GET", `/specimens/${shelf[0]}/watering`)).body).toEqual({
+      lastWateredOn: "2027-07-01",
+    });
+  });
+
+  it("US-BES-20 · US-QS-32 UW-8 the undo of createdSpecimenIds keeps the earlier entry of the day", async () => {
+    at("2027-07-03");
+    await batch(subA, [shelf[0]]);
+    const again = await batch(subA, shelf);
+    expect(again.body["createdSpecimenIds"]).toEqual([shelf[1]]);
+    const undone = await call(subA, "POST", "/watering/unwater", {
+      specimenIds: again.body["createdSpecimenIds"],
+      timeZone: "Europe/Berlin",
+      date: again.body["date"],
+    });
+    expect(undone.body).toMatchObject({ removed: 1 });
+    expect((await call(subA, "GET", `/specimens/${shelf[0]}/watering`)).body).toEqual({
+      lastWateredOn: "2027-07-03",
+    });
+    expect((await call(subA, "GET", `/specimens/${shelf[1]}/watering`)).body).toEqual({
+      lastWateredOn: "2027-07-01",
+    });
+  });
+
+  it("US-BES-20 more than 100 plants are refused with 400 and nothing is written", async () => {
+    const many = [...shelf, ...Array.from({ length: 99 }, () => randomUUID())];
+    expect(await batch(subA, many)).toMatchObject({
+      status: 400,
+      body: { error: { code: "input.invalid" } },
+    });
+  });
+});

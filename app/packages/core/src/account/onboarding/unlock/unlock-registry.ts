@@ -64,6 +64,7 @@ export const KEEPER_SWITCH_IDS = [
   "leaf_log",
   "pot_labels",
   "csv_import",
+  "batch_actions",
   "repot_planner",
   "variegation",
 ] as const;
@@ -106,6 +107,7 @@ export const UNLOCK_FUNCTIONS = [
   fn("leaf_log", "WAC", "collection", { rule: "first_plant", keeperSwitch: "leaf_log" }),
   fn("pot_labels", "BES", "collection", { rule: "first_plant", keeperSwitch: "pot_labels" }),
   fn("csv_import", "BES", "collection", { rule: "always", keeperSwitch: "csv_import" }),
+  fn("batch_actions", "BES", "collection", { rule: "always", keeperSwitch: "batch_actions" }),
   fn("repot_planner", "BES", "collection", { rule: "always", keeperSwitch: "repot_planner" }),
   fn("variegation", "VAR", "collection", { rule: "always", keeperSwitch: "variegation" }),
   fn("treatments", "BEH", "today", { rule: "first_plant" }),
