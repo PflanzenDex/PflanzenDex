@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from "pg";
-import { withAccount } from "../kernel/index.ts";
-import { specimenStatusesOn } from "../collection/index.ts";
+import { withAccount } from "../../kernel/index.ts";
+import { specimenStatusesOn } from "../../collection/index.ts";
 
 // Same shapes as the interfaces in `core` (structurally equal; `db` does not import `core`).
 export interface PotRecord {

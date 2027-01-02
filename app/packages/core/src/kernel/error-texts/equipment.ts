@@ -28,6 +28,12 @@ export const EQUIPMENT_ERROR_TEXTS = {
     "Dieser Topf ist schon mit einer anderen Pflanze belegt. Wähle einen freien Topf; es wurde nichts geändert.",
   "equipment.not_a_plant":
     "Nur eine Pflanze steht in einem Topf. Topfe den Steckling zuerst ein, dann kannst du ihm einen Topf zuordnen.",
+  "equipment.substrate_moved":
+    "Substrat gehört jetzt in deinen Substrat-Vorrat, nicht zu den Geräten. Es wurde nichts gesichert.",
+  "component_stock.not_found": "Diesen Vorrat gibt es nicht. Lade die Liste neu.",
+  "component_stock.already_in_stock":
+    "Diese Komponente steht schon in deinem Vorrat. Ändere dort den Stand.",
+  "substrate_component.not_found": "Diese Komponente gibt es nicht. Lade die Liste neu.",
   "location.in_use":
     "Dieser Standort wird noch genutzt (Pflanzen, Pflegeprofile oder Sensoren) und kann nicht gelöscht werden. Ordne sie zuerst einem anderen Standort zu.",
   "location.not_empty":

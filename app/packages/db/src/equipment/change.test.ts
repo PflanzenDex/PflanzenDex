@@ -59,7 +59,7 @@ const made = async (user: string, values: Partial<Bare> & { name: string }) => {
   const row = await equipment.create(
     user,
     { ...bare, ...values },
-    type === "Substrate" ? null : "active",
+    type === "Fertilizer" ? null : "active",
   );
   if (typeof row === "string") throw new Error(row);
   return row;
@@ -140,15 +140,15 @@ describe("US-QS-32 update a record in the database", () => {
   });
 
   it("US-QS-32 a consumable keeps no state", async () => {
-    const soil = await made(anna, { type: "Substrate", name: "Erde-U" });
+    const soil = await made(anna, { type: "Fertilizer", name: "Dünger-U" });
     expect(
       await equipment.update(anna, soil.id, {
         ...bare,
-        type: "Substrate",
-        name: "Erde-U2",
+        type: "Fertilizer",
+        name: "Dünger-U2",
         status: null,
       }),
-    ).toMatchObject({ name: "Erde-U2", status: null, supply: "available" });
+    ).toMatchObject({ name: "Dünger-U2", status: null, supply: "available" });
   });
 
   it("US-QS-32 the type is locked, another name of the account is taken, an unknown record is not found", async () => {

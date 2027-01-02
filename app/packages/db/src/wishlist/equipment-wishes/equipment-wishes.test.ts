@@ -17,6 +17,7 @@ const wish = (name: string, extra: Record<string, unknown> = {}) => ({
   equipmentType: "Lamp" as const,
   productId: null,
   priceEur: null,
+  componentId: null as string | null,
   ...extra,
 });
 

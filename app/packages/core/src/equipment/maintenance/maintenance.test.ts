@@ -124,7 +124,7 @@ describe("US-EQU-04 operation and maintenance", () => {
   });
 
   it("US-EQU-04 a consumable has no operation data and no check", async () => {
-    const id = await record("Substrate", "Erde");
+    const id = await record("Fertilizer", "Dünger");
     expect(await maintain(id, { checkIntervalDays: 30 })).toMatchObject({
       ok: false,
       error: { code: "equipment.not_a_device" },

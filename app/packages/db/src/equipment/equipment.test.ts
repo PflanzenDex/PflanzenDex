@@ -182,7 +182,11 @@ describe("US-EQU-02 lamps and light zones in the database", () => {
   it("only lamps have a zone and only devices a state", async () => {
     const z = await zoneOf(anna, "Z-Nurlampen");
     const timer = await equipment.create(anna, { ...bare, type: "Timer", name: "Uhr" }, "active");
-    const soil = await equipment.create(anna, { ...bare, type: "Substrate", name: "Erde-Z" }, null);
+    const soil = await equipment.create(
+      anna,
+      { ...bare, type: "Fertilizer", name: "Dünger-Z" },
+      null,
+    );
     if (typeof timer === "string" || typeof soil === "string") throw new Error("setup");
     expect(await equipment.setZone(anna, timer.id, z)).toBe("not_lamp");
     expect(await equipment.setZone(anna, randomUUID(), z)).toBe("not_found");
@@ -236,7 +240,7 @@ describe("US-EQU-04 operation and maintenance in the database", () => {
   it("a consumable has none of it; an unknown or foreign record looks missing (P-04)", async () => {
     const soil = await equipment.create(
       anna,
-      { ...bare, name: "Erde Maint", type: "Substrate" },
+      { ...bare, name: "Dünger Maint", type: "Fertilizer" },
       null,
     );
     if (typeof soil === "string") throw new Error(soil);
@@ -262,7 +266,7 @@ describe("US-EQU-04 operation and maintenance in the database", () => {
     ).rejects.toThrow();
     const soil = await equipment.create(
       anna,
-      { ...bare, name: "Erde Grenze", type: "Substrate" },
+      { ...bare, name: "Dünger Grenze", type: "Fertilizer" },
       null,
     );
     if (typeof soil === "string") throw new Error(soil);
@@ -275,14 +279,14 @@ describe("US-EQU-04 operation and maintenance in the database", () => {
 });
 
 describe("US-EQU-05 consumables and supply in the database", () => {
-  const consumable = async (user: string, name: string, type: "Substrate" | "Plant agent") => {
+  const consumable = async (user: string, name: string, type: "Fertilizer" | "Plant agent") => {
     const row = await equipment.create(user, { ...bare, name, type }, null);
     if (typeof row === "string") throw new Error(row);
     return row;
   };
 
   it("a new consumable starts available, a device has no supply", async () => {
-    expect(await consumable(anna, "Erde Vorrat", "Substrate")).toMatchObject({
+    expect(await consumable(anna, "Dünger Vorrat", "Fertilizer")).toMatchObject({
       supply: "available",
       status: null,
     });
@@ -291,7 +295,7 @@ describe("US-EQU-05 consumables and supply in the database", () => {
   });
 
   it("sets the supply by tap; a device has none; another account sees it missing (P-04)", async () => {
-    const soil = await consumable(anna, "Erde Tap", "Substrate");
+    const soil = await consumable(anna, "Dünger Tap", "Fertilizer");
     expect(await equipment.setSupply(anna, soil.id, "low")).toMatchObject({ supply: "low" });
     expect(await equipment.setSupply(anna, soil.id, "empty")).toMatchObject({ supply: "empty" });
     const lamp = await equipment.create(anna, { ...bare, name: "Tap-Lampe" }, "active");
@@ -307,7 +311,7 @@ describe("US-EQU-05 consumables and supply in the database", () => {
       agentLink: "Neemöl",
     });
     expect(await equipment.setAgentLink(anna, agent.id, null)).toMatchObject({ agentLink: null });
-    const soil = await consumable(anna, "Erde Link", "Substrate");
+    const soil = await consumable(anna, "Dünger Link", "Fertilizer");
     expect(await equipment.setAgentLink(anna, soil.id, "x")).toBe("not_plant_agent");
     expect(await equipment.setAgentLink(ben, agent.id, "x")).toBe("not_found");
   });

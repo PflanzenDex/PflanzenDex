@@ -18,6 +18,8 @@ export interface EquipmentWishRow {
    * wish is open, when it was discarded, or when it was bought without a date (nothing invented, P-08).
    */
   readonly boughtAt: string | null;
+  /** The substrate component a wish of type `Substrate` asks for (US-SUB-01); null: none is linked. */
+  readonly componentId: string | null;
 }
 
 /** `nameKey` is derived from the name (`wishNameKey`): the name is unique among all wishes of the account (FR-WUN-06). */
@@ -27,6 +29,7 @@ export interface EquipmentWishValues {
   readonly equipmentType: EquipmentType;
   readonly productId: string | null;
   readonly priceEur: number | null;
+  readonly componentId: string | null;
 }
 
 /** A wish after a status change; `changed` is false when nothing was written. */
@@ -37,7 +40,11 @@ export interface EquipmentWishChange {
 
 /** Every call applies to the account `userId` only (P-04); a foreign wish looks like an unknown one. */
 export interface EquipmentWishStore {
-  create(userId: string, values: EquipmentWishValues): Promise<EquipmentWishRow | "name_taken">;
+  /** `component_unknown`: the linked substrate component is not one this account can see. */
+  create(
+    userId: string,
+    values: EquipmentWishValues,
+  ): Promise<EquipmentWishRow | "name_taken" | "component_unknown">;
   /** Equipment wishes of any status, open ones first by age, then bought and discarded by name. */
   list(userId: string): Promise<readonly EquipmentWishRow[]>;
   /**

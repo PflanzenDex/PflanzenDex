@@ -92,7 +92,7 @@ describe("US-EQU-02 bind lamps to light zones (DM-EQU-02)", () => {
       ok: false,
       error: { code: "equipment.not_found" },
     });
-    const soil = await record({ type: "Substrate", name: "Erde" });
+    const soil = await record({ type: "Fertilizer", name: "Dünger" });
     expect(await run(set, { id: soil.ok ? soil.value.id : "", status: "retired" })).toMatchObject({
       ok: false,
       error: { code: "equipment.no_status" },

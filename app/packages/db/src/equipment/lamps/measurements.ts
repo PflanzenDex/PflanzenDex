@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { withAccount } from "../../kernel/index.ts";
+import { NOT_MOVED } from "../columns.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type { LampMeasurement, LampMeasurementValues } from "@pflanzendex/core";
@@ -16,9 +17,10 @@ export class LampMeasurementsPostgres {
     v: LampMeasurementValues,
   ): Promise<LampMeasurement | "not_found" | "not_lamp"> {
     return withAccount(this.pool, userId, async (c) => {
-      const lamp = await c.query<{ type: string }>("select type from equipment where id = $1", [
-        v.equipmentId,
-      ]);
+      const lamp = await c.query<{ type: string }>(
+        `select type from equipment where id = $1 and ${NOT_MOVED}`,
+        [v.equipmentId],
+      );
       if (!lamp.rows[0]) return "not_found";
       if (lamp.rows[0].type !== "Lamp") return "not_lamp";
       const r = await c.query<LampMeasurement>(

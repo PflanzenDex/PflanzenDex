@@ -1,3 +1,13 @@
+/**
+ * Entries of the former type `Substrate` were copied to the substrate stock (US-SUB-01, migration 0063). The old rows
+ * stay stored for the previous app version; no equipment read or write reaches them.
+ */
+export const NOT_MOVED = "type <> 'Substrate'";
+
+/** Whether the account has equipment that the app shows, or substrate stock (NFR-12). */
+export const HAS_ANY = `select exists(select 1 from equipment where ${NOT_MOVED})
+  or exists(select 1 from component_stock) as found`;
+
 /** The columns of an equipment row as `EquipmentRow` (US-EQU-01 to US-EQU-05). */
 // Dates leave as text `YYYY-MM-DD` (NFR-08), the price as a number.
 export const COLUMNS = `id, type, name, status, manufacturer, model, product_id as "productId",

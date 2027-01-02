@@ -53,6 +53,14 @@ export const PHOTO_COLUMNS: readonly { table: string; column: string }[] = [
   { table: "wish", column: "image_object" },
 ];
 
+/**
+ * Tables that hold shared rows next to rows of one account, so the owner column is not `account_id`: the export takes
+ * the account's own rows through this column. Their deletion follows the account (`on delete cascade`).
+ */
+export const OWNER_COLUMNS: Readonly<Record<string, string>> = {
+  substrate_component: "owner_account_id",
+};
+
 type Query = Pool | PoolClient;
 export type AccountTable = Awaited<ReturnType<typeof tenantsTables>>[number];
 

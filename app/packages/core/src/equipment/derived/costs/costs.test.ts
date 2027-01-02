@@ -61,4 +61,25 @@ describe("US-EQU-09 cost view", () => {
     expect(view.total.sumEur).toBe(0.3);
     expect(view.note).toBe("Ohne Strom- und Ersatzkosten.");
   });
+
+  it("US-SUB-01 US-EQU-09 a stock entry counts like the substrate record it was taken over from", () => {
+    const view = equipmentCosts(
+      [item("Lamp", 10), item("Fertilizer", 4)],
+      [{ priceEur: 5.5 }, { priceEur: null }],
+    );
+    expect(view.byType).toEqual([
+      { type: "Lamp", count: 1, priced: 1, missing: 0, sumEur: 10 },
+      { type: "Substrate", count: 2, priced: 1, missing: 1, sumEur: 5.5 },
+      { type: "Fertilizer", count: 1, priced: 1, missing: 0, sumEur: 4 },
+    ]);
+    expect(view.total).toMatchObject({ count: 4, priced: 3, missing: 1, sumEur: 19.5 });
+    // With a stock entry the sentence speaks of entries: a component is no device.
+    expect(view.coverage).toBe("Summe über 3 von 4 Einträgen");
+  });
+
+  it("US-SUB-01 US-EQU-09 a stock without any device still has its costs", () => {
+    const view = equipmentCosts([], [{ priceEur: 7 }]);
+    expect(view.total).toMatchObject({ count: 1, sumEur: 7 });
+    expect(view.coverage).toBe("Summe über 1 von 1 Eintrag");
+  });
 });

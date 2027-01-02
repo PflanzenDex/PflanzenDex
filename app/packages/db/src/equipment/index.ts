@@ -2,11 +2,12 @@
 export { EquipmentPostgres } from "./equipment.ts";
 export {
   PotPlacementPostgres,
+  PotRepotPostgres,
   type PotRecord,
   type PlacementResult,
   type PlaceRefusal,
-} from "./pot-placement.ts";
-export { PotRepotPostgres } from "./pot-repot-unit.ts";
+} from "./pot/index.ts";
+export { ComponentStockPostgres, EQUIPMENT_TENANT_EXCEPTIONS } from "./substrate/index.ts";
 export { FIXTURES_EQUIPMENT } from "./fixtures.ts";
 export { LampMeasurementsPostgres } from "./lamps/measurements.ts";
 export { DeviationLimitPostgres } from "./lamps/settings.ts";
