@@ -1,5 +1,7 @@
 import {
+  derivedLocation,
   localToday,
+  NO_TARGET_LOCATION,
   measurementView,
   speciesDisplayName,
   speciesExact,
@@ -9,6 +11,7 @@ import {
   specimenCards,
   specimenList,
   specimenLoad,
+  type AddedNameSource,
   type CollectionReadSource,
   type SpecimenCard,
   type SpecimenItem,
@@ -87,7 +90,7 @@ const cardItem = (c: SpecimenCard): SpecimenItem => ({
 export function collectionReadSourceFor(
   pool: Pool,
   opt: SpecimenOptions = {},
-): CollectionReadSource {
+): CollectionReadSource & AddedNameSource {
   const species = new SpeciesPostgres(pool);
   const specimens = new SpecimenPostgres(pool);
   const locations = new LocationPostgres(pool);
@@ -127,5 +130,21 @@ export function collectionReadSourceFor(
     locations: (userId) => locations.list(userId),
     zones: (userId) => zones.list(userId),
     measurements: (userId, id) => measurementView({ measurements, specimens, species }, userId, id),
+    measurementsById: (userId, ids) => measurements.getMany(userId, ids),
+    // The location `specimen.create` derives; a species the account does not see has none (issue 3410, P-04). All
+    // drafted plants share one read of their species (NFR-12, issue 3450).
+    async newPlantLocations(userId, plants) {
+      const ids = plants.map((p) => p.speciesId);
+      const found = await species.findMany(userId, ids);
+      const port = opt.targetLocation ?? NO_TARGET_LOCATION;
+      return Promise.all(
+        plants.map(async ({ status, timeZone }, i) => {
+          const of = found[i];
+          if (!of) return null;
+          const today = localToday(clock(), timeZone);
+          return derivedLocation(port, userId, { species: of, status, today });
+        }),
+      );
+    },
   };
 }

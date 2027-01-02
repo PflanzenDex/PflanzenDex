@@ -20,8 +20,24 @@ export interface CatchDate {
   readonly source: "caught_at" | "created_at" | "unknown";
 }
 
+/**
+ * A caught cultivar entry of a species (US-VAR-02): an extra card under the species card. It never counts as a species.
+ * `germanName` is the entry's own name; `null` means "unknown" (P-08).
+ */
+export interface CaughtCultivar {
+  /** ID of the cultivar entry: target of its page. */
+  readonly speciesId: string;
+  readonly latinName: string;
+  readonly germanName: string | null;
+  readonly specimenCount: number;
+  /** Earliest date across all active and archived specimens of the entry (US-POK-07). */
+  readonly caughtDate: CatchDate;
+}
+
 export interface CaughtSpecies {
   readonly species: string;
+  /** The caught cultivar entries of the species (US-VAR-02); absent without one. */
+  readonly cultivars?: readonly CaughtCultivar[];
   /** ID of the catalog species behind the card (the plain species before a cultivar): target of the profile link (US-POK-09). */
   readonly speciesId: string;
   /** Source of the species as the catalog states it; `null` means "unknown" (P-08, US-POK-09). */

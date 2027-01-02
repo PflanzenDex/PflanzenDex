@@ -19,6 +19,7 @@ import {
   rightsOfScope,
   type AiRights,
 } from "./rights";
+import { idNameReplacement, offeredName, UNNAMED_AI_CLIENT } from "./connection.client-name";
 
 export interface AiConnection {
   readonly id: string;
@@ -43,8 +44,15 @@ export interface ConnectionStore {
     input: { clientId: string; clientName: string; rights: AiRights },
     now: Date,
   ): Promise<AiConnection>;
-  /** Records the use and the right the client's token asked for beyond the allowed one. */
-  touch(userId: string, id: string, now: Date, requested: AiRights | null): Promise<void>;
+  /** Records the use, the right the client's token asked for beyond the allowed one and, when a stored client id is replaced, the name. */
+  touch(
+    userId: string,
+    id: string,
+    now: Date,
+    change: { requested: AiRights | null; clientName?: string | undefined },
+  ): Promise<void>;
+  /** Sets the name an active connection of the account states (US-KI-07); a revoked connection keeps its name. */
+  rename(userId: string, id: string, clientName: string): Promise<void>;
   /** Newest first, revoked ones included (P-10: a revocation stays visible). */
   list(userId: string): Promise<readonly AiConnection[]>;
   /** Sets the allowed right of an active connection and clears a request the new right covers; `null` if none. */
@@ -60,7 +68,6 @@ export interface ConnectionDependencies {
 export interface ClientCall {
   readonly userId: string;
   readonly clientId: string;
-  readonly clientName: string;
   /** The `scope` claim of the verified access token. */
   readonly scope: unknown;
   /** The right the called operation needs (`rightNeeded`). */
@@ -80,6 +87,8 @@ export interface Authorized {
  * refresh token that is still valid; the keeper has to allow the client again. A token that carries more than the
  * keeper allowed creates a request the keeper confirms in the app (step-up): never more is allowed silently. If the
  * effective right is below what the operation needs, the call fails with `ai.scope_insufficient` and names the scope.
+ * A new connection is named "Unbenannter KI-Client" until the client states its name (`nameByStatedClient`, US-KI-07,
+ * issue 3397); the token names nothing. See `connection.client-name`.
  */
 export async function authorizeClient(
   deps: ConnectionDependencies,
@@ -95,13 +104,14 @@ export async function authorizeClient(
       call.userId,
       {
         clientId: call.clientId,
-        clientName: call.clientName,
+        clientName: UNNAMED_AI_CLIENT,
         rights: lowerOf(tokenRights, DEFAULT_AI_RIGHTS),
       },
       call.now,
     );
+  const clientName = idNameReplacement(connection.clientName, call.clientId);
   const requested = rankOf(tokenRights) > rankOf(connection.rights) ? tokenRights : null;
-  await connections.touch(call.userId, connection.id, call.now, requested);
+  await connections.touch(call.userId, connection.id, call.now, { requested, clientName });
   const rights = lowerOf(connection.rights, tokenRights);
   if (rankOf(rights) < rankOf(call.needs))
     return failed(
@@ -109,7 +119,14 @@ export async function authorizeClient(
         data: { scope: AI_SCOPES[call.needs], needs: call.needs },
       }),
     );
-  return ok({ connection: { ...connection, requestedRights: requested }, rights });
+  return ok({
+    connection: {
+      ...connection,
+      clientName: clientName ?? connection.clientName,
+      requestedRights: requested,
+    },
+    rights,
+  });
 }
 
 /** The connections of the account for "Connected AI clients": name, rights, since, last use (US-KI-07). */
@@ -163,7 +180,11 @@ export const aiAllowAgain = (deps: ConnectionDependencies, now: () => Date = () 
       return ok(
         await deps.connections.create(
           userId,
-          { clientId: known.clientId, clientName: known.clientName, rights: DEFAULT_AI_RIGHTS },
+          {
+            clientId: known.clientId,
+            clientName: offeredName(known.clientName, known.clientId) ?? UNNAMED_AI_CLIENT,
+            rights: DEFAULT_AI_RIGHTS,
+          },
           now(),
         ),
       );

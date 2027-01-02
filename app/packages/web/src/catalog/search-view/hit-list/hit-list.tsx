@@ -6,6 +6,7 @@ import {
 } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ObjectRow } from "@/shared/lists/object-row/object-row";
+import { walkRowId } from "@/shared/patterns/navigation/walk/walk-order";
 import { familyOf, speciesLines } from "@/shared/species-name/species-name.lines";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
 import type { EntriesPaging } from "@/shared/patterns/responsive/entry-list/paging/paging";
@@ -18,7 +19,7 @@ const ui = texts(table);
 /** Hits asked for past the loaded ones in one step (the server part decides how many arrive, FR-BES-24). */
 const HITS_PER_PAGE = 3;
 
-const FOUND: Record<NameField, string> = {
+const FOUND: Record<Exclude<NameField, "trade">, string> = {
   latin: ui("found.latin"),
   german: ui("found.german"),
   english: ui("found.english"),
@@ -26,20 +27,26 @@ const FOUND: Record<NameField, string> = {
 };
 
 /**
- * The parts of a row's meta line after the family: how it was found when that deviates (searching by the own Latin or German
- * name is self-evident), and the status of an own proposal or a rejected one (P-10: nothing disappears silently). The difficulty
- * is not on the row; it stays on the page of the species (owner decision 2026-12-15, F-0243).
+ * How a hit was found, when that deviates: searching by the own Latin or German name is self-evident. A trade name of a
+ * cultivar is another name the plant is sold as, not a synonym (US-VAR-01).
+ */
+function foundBy(hit: SpeciesHit["hit"]): string | null {
+  if (!hit || hit.field === "latin" || hit.field === "german") return null;
+  if (hit.field === "trade") return ui("hit.soldAs", { display: hit.display });
+  return ui("hit.foundVia", { field: FOUND[hit.field], display: hit.display });
+}
+
+/**
+ * The parts of a row's meta line after the family: how it was found when that deviates, and the status of an own proposal or
+ * a rejected one (P-10: nothing disappears silently). The difficulty is not on the row; it stays on the page of the species
+ * (owner decision 2026-12-15, F-0243).
  */
 function facts(t: SpeciesHit): string[] {
-  const found =
-    t.hit && t.hit.field !== "latin" && t.hit.field !== "german"
-      ? ui("hit.foundVia", { field: FOUND[t.hit.field], display: t.hit.display })
-      : null;
   const status =
     t.reviewStatus === PROPOSAL_STATUS_PROPOSAL || t.reviewStatus === DECISION_STATUS_REJECTED
       ? badge(t)
       : null;
-  return [found, status].filter((part): part is string => part !== null);
+  return [foundBy(t.hit), status].filter((part): part is string => part !== null);
 }
 
 /**
@@ -54,7 +61,8 @@ function Hit({ t, onOpen }: { t: SpeciesHit; onOpen: (id: string) => void }) {
     familyOf(t.familyGerman, t.familyLatin),
     ...facts(t),
   );
-  return <ObjectRow title={title} meta={meta} onClick={() => onOpen(t.id)} />;
+  // The id of the row: a Back from a walk through the species gives the last shown one the focus (US-QS-34).
+  return <ObjectRow id={walkRowId(t.id)} title={title} meta={meta} onClick={() => onOpen(t.id)} />;
 }
 
 /**

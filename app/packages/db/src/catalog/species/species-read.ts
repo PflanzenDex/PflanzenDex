@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
-import type { CaughtSpecies } from "./caught-species.ts";
+import { caughtWithCultivars, type CaughtSpecies } from "./caught-species.ts";
+import { CULTIVAR_COLUMNS, selectColumn } from "./species-cultivar.ts";
 import type { Species, SpeciesSearchOptions, SpeciesValues } from "@pflanzendex/core";
 
 // The read model of the species catalog (NFR-12, #1235): the columns, the rows a caller may see and the species search.
@@ -36,9 +37,10 @@ export const FIELDS = Object.keys(COLUMN) as (keyof typeof COLUMN)[];
 // Review status, creator and visibility are stored on the species row (migration 0102, NFR-12): the row rules are plain
 // column predicates, so no lookup runs per species. The review case stays the source of truth (copied by triggers).
 // Only a few per-row subqueries remain, and only for the own species (reason of a rejection, synonyms of the species).
-export const SELECTION = `a.id, ${FIELDS.map((f) => `a.${COLUMN[f]} as "${f}"`).join(", ")},
+export const SELECTION = `a.id, ${FIELDS.map((f) => `${selectColumn(COLUMN[f])} as "${f}"`).join(", ")},
   coalesce((select array_agg(n.display order by n.display) from species_name n
              where n.species_id = a.id and n.field = 'synonym'), '{}') as "synonyms",
+  ${CULTIVAR_COLUMNS},
   a.review_status as "reviewStatus",
   case when a.review_account = current_account() then
     (select v.reason from review_case v where v.object_kind = 'species' and v.object_id = a.id
@@ -67,10 +69,11 @@ export const APPROVED_FACTS = `select a.id as "speciesId", a.latin_name as "lati
 const mask = (norm: string) => `%${norm.replace(/[\\%_]/g, "\\$&")}%`;
 
 /**
- * The field a search hit reports. A trade name (US-VAR-02, `species_name` field `trade`) is reported as `synonym`: the
- * hit list has no label for it yet, and a cultivar found by its trade name shows that name as the hit text.
+ * The field a search hit reports. A trade name (`species_name` field `trade`) stays `trade`, and so does a synonym of a
+ * cultivar entry: a keeper's aliases of a cultivar are its synonyms (US-VAR-01).
  */
-const HIT_FIELD = "case when n.field = 'trade' then 'synonym' else n.field end";
+const HIT_FIELD =
+  "case when n.field = 'synonym' and a.cultivar is not null then 'trade' else n.field end";
 
 /**
  * The visible cap of one part of the species search (FR-BES-24): at most this many hits are shown per part. A starting
@@ -106,7 +109,7 @@ function conditions(
     // A search that asks for `uncaught` without the port is a wiring mistake: it is refused, never answered unfiltered (P-10).
     if (!caught)
       throw new Error("The filter uncaught needs the port CaughtSpecies of the module collection");
-    parts.push(`not ${caught.condition("a")}`);
+    parts.push(`not ${caughtWithCultivars(caught, "a")}`);
   }
   if (options.after) {
     const name = bind(options.after.latinName, "text");
@@ -160,12 +163,6 @@ export function exactQuery(norm: string): { text: string; values: unknown[] } {
           where ${VISIBLE} and a.id in (select n.species_id from species_name n where n.norm = $1::text)`;
   return { text: withSelection(page), values: [norm] };
 }
-
-/** The species a merged proposal of the account went into (`$1`: the proposal; US-BES-10). */
-export const MERGED_INTO = `select t.id, t.latin_name as "latinName" from review_case v
-     join species t on t.id = v.merged_into
-    where v.object_kind = 'species' and v.object_id = $1 and v.status = 'merged'
-      and v.account_id = current_account()`;
 
 /** The species with `id` if the caller can see it (`where` is `VISIBLE` or `NOT_MERGED`); `null` otherwise. */
 export async function load(

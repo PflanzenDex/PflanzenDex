@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { execute } from "../../kernel";
+import { execute, ok, type SourceClient } from "../../kernel";
 import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import type { SpeciesFacts, TaxonCardRow } from "../../pokedex";
 import {
+  checkCommonsImage,
+  WISH_LIMITS,
   wishNameKey,
   type DecisionStore,
   type DiscoverDecision,
@@ -74,11 +76,24 @@ let wishes: InMemoryWishes;
 let postponements: InMemoryPostponements;
 let idem: InMemoryIdempotencyStore;
 let counter = 0;
-/** The catalog facts and the keeper's zones of a test; without them the card has no light zone (P-08). */
+/** The catalog facts, the catalog cards and the keeper's zones of a test; without them the card has no light zone (P-08). */
 type World = {
   facts?: readonly SpeciesFacts[];
+  cards?: readonly TaxonCardRow[];
   stock?: readonly ZoneStock[];
 };
+/** A picture credit of the catalog (US-POK-03): the Commons file page, a free license and the author. */
+const CREDIT = {
+  fileUrl: "https://commons.wikimedia.org/wiki/File:Aloe.jpg",
+  license: "CC-BY-SA-4.0",
+  author: "Anna Beispiel",
+} as const;
+/** The Aloe vera card with a picture credit; `change` sets the fields one test needs otherwise. */
+const aloe = (change: Partial<TaxonCardRow> = {}): TaxonCardRow => ({
+  ...row("Aloe vera", "Asphodelaceae"),
+  imageCredit: CREDIT,
+  ...change,
+});
 const decide = (
   input: Record<string, unknown>,
   userId: string | null = "anna",
@@ -91,7 +106,7 @@ const decide = (
         species: { find: async () => null, findMany: async () => [] },
       },
       tree: {
-        tree: async () => [row("Aloe vera", "Asphodelaceae"), row("Ficus lyrata")],
+        tree: async () => world.cards ?? [row("Aloe vera", "Asphodelaceae"), row("Ficus lyrata")],
         facts: async () => world.facts ?? [],
         appRarity: async () => ({ participants: 0, owners: new Map() }),
       },
@@ -128,6 +143,49 @@ beforeEach(() => {
   idem = new InMemoryIdempotencyStore();
 });
 
+/** The Commons answer for the file: the license name as Commons writes it (`LicenseShortName`), the way the local copy reads it. */
+const commonsAnswer = (license: string): SourceClient => ({
+  get: async (request) =>
+    ok({
+      kind: "found" as const,
+      data: {
+        query: {
+          pages: {
+            "1": {
+              imageinfo: [
+                {
+                  url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Aloe.jpg",
+                  descriptionurl: CREDIT.fileUrl,
+                  extmetadata: {
+                    LicenseShortName: { value: license },
+                    Artist: { value: "Anna Beispiel" },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+      provenance: { source: request.source, url: "u", retrievedAt: "2026-10-09T10:00:00Z" },
+      cached: false,
+    }),
+});
+
+describe("US-ENT-04 a Discover wish and a local Commons copy write the same license name", () => {
+  it.each([
+    ["CC-BY-SA-4.0", "CC BY-SA 4.0"],
+    ["CC-BY-4.0", "CC BY 4.0"],
+    ["CC-BY-SA-3.0-DE", "CC BY-SA 3.0 de"],
+    ["CC0-1.0", "CC0"],
+    ["PD", "Public domain"],
+  ] as const)("US-ENT-04 the license %s is written %s on both paths", async (id, commonsName) => {
+    await decide({}, "anna", { cards: [aloe({ imageCredit: { ...CREDIT, license: id } })] });
+    const copy = await checkCommonsImage(commonsAnswer(commonsName), CREDIT.fileUrl);
+    expect(copy).toMatchObject({ ok: true, value: { license: commonsName } });
+    expect(wishes.rows[0]?.license).toBe(commonsName);
+  });
+});
+
 describe("US-ENT-04 decision lands in the wishlist", () => {
   it("US-ENT-04 Yes creates an open Discover wish with the card data and the shown reasons", async () => {
     const r = await decide({});
@@ -144,6 +202,62 @@ describe("US-ENT-04 decision lands in the wishlist", () => {
       license: null,
     });
     expect(wishes.rows[0]?.reasoning).toContain("Neue Familie: Asphodelaceae");
+  });
+
+  it.each(["yes", "no"] as const)(
+    "US-ENT-04 a %s writes the license of the card's picture in the Commons spelling, next to the picture and its file page",
+    async (decision) => {
+      await decide({ decision }, "anna", { cards: [aloe()] });
+      expect(wishes.rows[0]).toMatchObject({
+        imageUrl: "https://upload.example/x.jpg",
+        imageSource: CREDIT.fileUrl,
+        license: "CC BY-SA 4.0",
+      });
+    },
+  );
+
+  it("US-ENT-04 a card without a picture credit writes no license and keeps the picture (P-08)", async () => {
+    await decide({}, "anna", { cards: [aloe({ imageCredit: null })] });
+    expect(wishes.rows[0]).toMatchObject({
+      imageUrl: "https://upload.example/x.jpg",
+      imageSource: "https://de.wikipedia.org/wiki/X",
+      license: null,
+    });
+  });
+
+  it.each([
+    ["has no picture address", { imageUrl: null }],
+    ["has a picture address that is not https", { imageUrl: "http://upload.example/x.jpg" }],
+  ])(
+    "US-ENT-04 a card with a credit that %s takes no picture over and writes no license (P-08)",
+    async (_case, change) => {
+      await decide({}, "anna", { cards: [aloe(change)] });
+      expect(wishes.rows[0]).toMatchObject({ imageUrl: null, imageSource: null, license: null });
+    },
+  );
+
+  it("US-ENT-04 a card with a file page takes the picture over without a source link, and the file page is the source", async () => {
+    await decide({}, "anna", { cards: [aloe({ pageUrl: null })] });
+    expect(wishes.rows[0]).toMatchObject({
+      imageUrl: "https://upload.example/x.jpg",
+      imageSource: CREDIT.fileUrl,
+      license: "CC BY-SA 4.0",
+    });
+  });
+
+  it("US-ENT-04 a file page longer than the source column keeps the picture and names the card's source link (P-08)", async () => {
+    const longPage = `https://commons.wikimedia.org/wiki/File:${"A".repeat(WISH_LIMITS.imageSource.max)}.jpg`;
+    await decide({}, "anna", { cards: [aloe({ imageCredit: { ...CREDIT, fileUrl: longPage } })] });
+    expect(wishes.rows[0]).toMatchObject({
+      imageUrl: "https://upload.example/x.jpg",
+      imageSource: "https://de.wikipedia.org/wiki/X",
+      license: "CC BY-SA 4.0",
+    });
+  });
+
+  it("US-ENT-04 a card without a credit and without a source link takes no picture over (P-08)", async () => {
+    await decide({}, "anna", { cards: [aloe({ imageCredit: null, pageUrl: null })] });
+    expect(wishes.rows[0]).toMatchObject({ imageUrl: null, imageSource: null, license: null });
   });
 
   it("US-ENT-04 No creates the same wish as discarded", async () => {

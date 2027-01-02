@@ -8,9 +8,10 @@ import { speciesLines } from "@/shared/species-name/species-name.lines";
 import { CollectorCard } from "../collector-card/collector-card";
 import { CollectorDetails } from "../collector-card/collector-details/collector-details";
 import { COLLECTOR_CARDS_KEY, loadCards } from "../collector-cards/collector-cards-api";
-import { CardStep } from "./card-step/card-step";
+import { WalkStep } from "@/shared/patterns/navigation/walk/walk-step/walk-step";
 import { useCardWalk } from "./card-walk";
-import { useSideSwipe } from "./side-swipe";
+import { useSideSwipe, useZoomed } from "@/shared/patterns/elements/side-swipe/side-swipe";
+import { cn } from "@/shared/lib/utils";
 import table from "./collector-card-page.de.json";
 
 const t = texts(table);
@@ -29,19 +30,21 @@ export function CollectorCardPage({ api, token, embedded }: Props) {
   const load = useCallback((tk: string) => loadCards(api, tk), [api]);
   const cards = useRequest({ queryKey: COLLECTOR_CARDS_KEY, token, load });
   const { card, previous, next, step, box } = useCardWalk(cards.value ?? [], species, embedded);
-  const swipe = useSideSwipe((direction) => {
-    const to = direction === "left" ? next : previous;
+  const swipe = useSideSwipe((side) => {
+    const to = side === "next" ? next : previous;
     if (to) step(to);
   });
+  const zoomed = useZoomed();
   const steps = card && {
     actions: [
-      <CardStep key="previous" way="previous" to={previous} onStep={step} />,
-      <CardStep key="next" way="next" to={next} onStep={step} />,
+      <WalkStep key="previous" way="previous" label={t("previous")} to={previous} onStep={step} />,
+      <WalkStep key="next" way="next" label={t("next")} to={next} onStep={step} />,
     ] as const,
   };
   return (
     <CardPage
       tab="collection"
+      picture
       embedded={embedded}
       title={card ? speciesLines(card.species, card.germanName).title : t("title")}
       status={cards.status}
@@ -52,7 +55,11 @@ export function CollectorCardPage({ api, token, embedded }: Props) {
       {...steps}
     >
       {card ? (
-        <div ref={box} {...swipe} className="min-w-0 touch-pan-y touch-pinch-zoom">
+        <div
+          ref={box}
+          {...swipe}
+          className={cn("min-w-0", zoomed || "touch-pan-y touch-pinch-zoom")}
+        >
           <PageSections>
             <CollectorCard card={card} />
             <CollectorDetails card={card} />

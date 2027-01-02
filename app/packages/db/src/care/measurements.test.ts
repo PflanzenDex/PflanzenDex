@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SpecimenPostgres } from "../collection/index.ts";
-import { createFixtureSpeciesAt } from "../fixtures.ts";
+import { createFixtureReviewedSpeciesAt } from "../fixtures.ts";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
 import { MeasurementsPostgres } from "./index.ts";
 
@@ -42,7 +42,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   measurements = new MeasurementsPostgres(pool);
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
@@ -147,6 +147,13 @@ describe("US-WAC-01 measurements in the database", () => {
     expect((await measurements.get(anna, z.id))?.photo).toBe("a.webp");
     expect(await set("c.webp", true)).toBe(true);
     expect((await measurements.get(anna, z.id))?.photo).toBe("c.webp");
+  });
+
+  it("US-KI-09 issue 3410 getMany reads the own measurements by id; a foreign one is missing (P-04)", async () => {
+    const z = await measurements.create(anna, values({ date: "2026-10-09" }));
+    if (typeof z === "string") throw new Error(z);
+    expect(await measurements.getMany(anna, [z.id, randomUUID()])).toEqual([z]);
+    expect(await measurements.getMany(ben, [z.id])).toEqual([]);
   });
 
   it("US-WAC-06 a foreign account neither finds nor changes a measurement's photo (P-04)", async () => {

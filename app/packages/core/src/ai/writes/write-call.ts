@@ -3,16 +3,15 @@
 // With the right "write" it runs at once; with "create drafts" only a draft of the same content arises and the answer
 // names the right to request (step-up, US-KI-07). A value the client declares as judged by the AI is a draft with either
 // right (KI-R3, US-KI-14). Every call is logged with ids and codes, never content (FR-KI-19).
-import { appError, failed, ok, type Result } from "../../kernel";
+import { appError, failed, ok, type IdempotencyStore, type Result } from "../../kernel";
 import type { AiDraft, DraftStore } from "../drafts";
 import { checkClientText } from "../results/client-text";
 import type { CollectionReadSource } from "../reads/types";
 import { AI_SCOPES, mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
-import { resolveWrite } from "./resolve-write";
+import { resolveWrite, type ResolvedWrite } from "./resolve-write";
 import { isLightWrite } from "./specs/light-write-specs";
 import { WRITE_SPECS, type ClientWrite } from "./specs/write-specs";
-import { storeDraft } from "./store-draft";
 import {
   dataFieldsOf,
   draftContentOf,
@@ -21,7 +20,11 @@ import {
   type LastWateredPort,
 } from "./write-state";
 import type { TreatmentPort } from "./refs/treatment-ref";
+import { writeOnce } from "./write-once";
 import { preparedDraft, type ClientWriteSource } from "./write-runner";
+
+/** The source a draft of a write names in the inbox (shown to the keeper, German). */
+const DRAFT_SOURCE = "Eingabe über den KI-Client";
 
 export interface WriteDependencies {
   readonly source: CollectionReadSource;
@@ -32,6 +35,8 @@ export interface WriteDependencies {
   readonly watering: LastWateredPort;
   /** The treatments a reference can name and a tick-off shows before and after (US-BEH-03). */
   readonly treatments: TreatmentPort;
+  /** The answers of the writes by key, so a retry gets the first one (US-QS-03). */
+  readonly idempotency: IdempotencyStore;
 }
 
 export interface WriteCall {
@@ -66,6 +71,8 @@ export type WriteOutcome =
       readonly stepUp?: { readonly right: "write"; readonly scope: string };
     };
 
+type Log = (effect: string) => Promise<void>;
+
 /** Draft or write of one operation; the right "create drafts" is the least the route lets through. */
 export async function aiClientWrite(
   deps: WriteDependencies,
@@ -73,35 +80,40 @@ export async function aiClientWrite(
   call: WriteCall,
 ): Promise<Result<WriteOutcome>> {
   if (!mayCall(call.rights, "propose_draft")) return failed(appError("ai.scope_insufficient"));
-  const runner = deps.writes[write];
-  const record = (effect: string) =>
-    deps.log.record(
-      call.userId,
-      { connectionId: call.connectionId, operation: write, effect },
-      call.now,
-    );
-  const resolved = await resolveWrite(
-    { source: deps.source, log: deps.log, treatments: deps.treatments },
-    call.userId,
-    write,
-    call.input,
-  );
-  if (!resolved.ok) {
-    await record(`refused: ${resolved.error.code}`);
-    return resolved;
-  }
-  // The operation's own check before a draft is stored: a draft that adopting would refuse is no draft (US-KI-03).
-  const checked = runner.schema(resolved.value.input);
-  if (!checked.ok) {
-    await record(`refused: ${checked.error.code}`);
-    return checked;
-  }
-  const { input, targetId } = resolved.value;
+  const { userId, connectionId, input, key } = call;
+  const record: Log = (effect) =>
+    deps.log.record(userId, { connectionId, operation: write, effect }, call.now);
   const judged = isJudged(write, input);
-  if (judged || !mayCall(call.rights, write)) {
-    const content = draftContentOf(write, input, call.now);
-    return draftOf(deps, call, { write, content, targetId, judged }, record);
-  }
+  if (judged || !mayCall(call.rights, write)) return draftOf(deps, call, { write, judged }, record);
+  const once = { userId, write, operation: deps.writes[write].name, input, key, record };
+  return writeOnce(deps.idempotency, once, () => written(deps, write, call, record));
+}
+
+/** The references resolved and the input checked by the operation; a refusal is logged with its code. */
+async function checkedWrite(
+  deps: WriteDependencies,
+  write: ClientWrite,
+  call: WriteCall,
+  record: Log,
+): Promise<Result<ResolvedWrite>> {
+  const resolved = await resolveWrite(deps, call.userId, write, call.input);
+  const checked = resolved.ok ? deps.writes[write].schema(resolved.value.input) : resolved;
+  if (checked.ok) return resolved;
+  await record(`refused: ${checked.error.code}`);
+  return checked;
+}
+
+/** With the right "write": the app's operation runs at once, and the answer shows what it changed. */
+async function written(
+  deps: WriteDependencies,
+  write: ClientWrite,
+  call: WriteCall,
+  record: Log,
+): Promise<Result<WriteOutcome>> {
+  const runner = deps.writes[write];
+  const resolved = await checkedWrite(deps, write, call, record);
+  if (!resolved.ok) return resolved;
+  const { input } = resolved.value;
   const shown = await watchWrite(deps, call.userId, write, resolved.value);
   const done = await runner.run(call.userId, input, call.key);
   if (!done.ok) {
@@ -122,9 +134,9 @@ export async function aiClientWrite(
 }
 
 /** Whether the client declared that the AI judged a value of this call itself (US-KI-14). */
-function isJudged(write: ClientWrite, input: Readonly<Record<string, unknown>>): boolean {
+function isJudged(write: ClientWrite, input: unknown): boolean {
   const { judged } = WRITE_SPECS[write];
-  return judged !== undefined && input[judged] === true;
+  return judged !== undefined && (input as Record<string, unknown> | null)?.[judged] === true;
 }
 
 /** A log entry names a drafted new entry by its kind: it has no id yet (FR-KI-19). */
@@ -134,18 +146,17 @@ const newEntry = (write: ClientWrite) => (isLightWrite(write) ? "new entry" : "n
 async function draftOf(
   deps: WriteDependencies,
   call: WriteCall,
-  draft: {
-    readonly write: ClientWrite;
-    readonly content: Readonly<Record<string, unknown>>;
-    readonly targetId: string | null;
-    readonly judged: boolean;
-  },
-  record: (effect: string) => Promise<void>,
+  { write, judged }: { readonly write: ClientWrite; readonly judged: boolean },
+  record: Log,
 ): Promise<Result<WriteOutcome>> {
-  const { write, targetId, judged } = draft;
+  // The operation's own check comes first: a draft that adopting would refuse is no draft (US-KI-03).
+  const resolved = await checkedWrite(deps, write, call, record);
+  if (!resolved.ok) return resolved;
+  const { input, targetId } = resolved.value;
+  const given = draftContentOf(write, input, call.now);
   const form = deps.writes[write].draft;
   const prepared = await preparedDraft(deps.writes[write], call.userId, {
-    content: draft.content,
+    content: given,
     check: judged || WRITE_SPECS[write].checksDraft === true,
   });
   if (!prepared.ok) {
@@ -158,11 +169,14 @@ async function draftOf(
     await record(`refused: ${readable.error.code}`);
     return readable;
   }
-  const entry = { type: write, reference: targetId, content };
-  const stored = await storeDraft(deps.drafts, call, entry, {
-    parts: [write, key],
-    renews: !!form || judged,
-  });
+  const { connectionId } = call;
+  const contentKey = JSON.stringify([write, key]);
+  const entry = { type: write, reference: targetId, content, connectionId, contentKey };
+  const stored = await deps.drafts.create(
+    call.userId,
+    { ...entry, source: DRAFT_SOURCE },
+    call.now,
+  );
   if (!stored.created) await form?.release(call.userId, content);
   const targets = targetsOf(write, content, undefined).join(" ") || newEntry(write);
   await record(`draft${stored.created ? "" : " (already open)"}: ${targets}`);

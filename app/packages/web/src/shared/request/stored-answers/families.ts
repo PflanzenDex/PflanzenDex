@@ -9,11 +9,11 @@ import type { QueryKey } from "@tanstack/react-query";
  * that family only, and keeps the rest over an update. `answer-shapes.test.ts` fails until the number is raised.
  */
 export const STORED: Readonly<Record<string, number>> = {
-  collection: 3,
+  collection: 5,
   "specimen-notes": 1,
   label: 1,
   labels: 1,
-  care: 2,
+  care: 3,
   "monitoring/watering": 1,
   "monitoring/inbox": 1,
   "monitoring/settings": 1,
@@ -22,16 +22,16 @@ export const STORED: Readonly<Record<string, number>> = {
   wishlist: 1,
   equipment: 1,
   light: 1,
-  pokedex: 1,
+  pokedex: 2,
   achievements: 1,
-  today: 2,
+  today: 3,
   "onboarding/hints": 1,
   "onboarding/unlocks": 1,
   "onboarding/style": 1,
   "onboarding/kept/equipment": 1,
   "onboarding/kept/wishlist": 1,
   "account/profile": 1,
-  "catalog/species": 1,
+  "catalog/species": 5,
 };
 
 /** The shape number of the account record, which the start without a network reads. */

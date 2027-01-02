@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Banner } from "@/shared/patterns/states/banner/banner";
 import type { FriendCard as Card } from "@pflanzendex/core";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
@@ -13,7 +13,7 @@ import { namedSpecies, nameInText, writtenName } from "@/shared/species-name/spe
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { createKey, useWriteAction } from "../../../../../../shared/data";
 import { addToWishlist } from "../../../../../api/friends-api";
-import { FriendSpeciesRow } from "../friend-species-row/friend-species-row";
+import { FriendSpeciesRow, speciesWalk } from "../friend-species-row/friend-species-row";
 import { sharedFieldsText } from "../../../../../parts/shared-fields/shared-fields";
 import table from "../../../../../social.de.json";
 
@@ -28,6 +28,45 @@ const FILTERS = [
 
 const visible = (cards: readonly Card[], filter: Filter) =>
   filter === "all" ? cards : cards.filter((c) => c.iHave === (filter === "both"));
+
+/** The key a card has before a repeat is numbered: its scientific name, else its German name and its date (US-SOZ-07). */
+const baseKey = (card: Card) => card.speciesLatin ?? `${card.speciesGerman}-${card.firstCaught}`;
+
+/** The unique key of each card of the list: a base key that an earlier card has gets "#2", "#3" … (US-SOZ-07). */
+function cardKeys(cards: readonly Card[]): Map<Card, string> {
+  const used = new Set<string>();
+  const keys = new Map<Card, string>();
+  for (const card of cards) {
+    const base = baseKey(card);
+    let key = base;
+    for (let n = 2; used.has(key); n += 1) key = `${base}#${n}`;
+    used.add(key);
+    keys.set(card, key);
+  }
+  return keys;
+}
+
+/**
+ * The cards the filter shows, and the key of each card (US-SOZ-07). The keys are numbered over the whole list, not over the
+ * filtered rows, so two plants of one unknown species keep apart and a card keeps its key when the filter changes.
+ */
+function useShownCards(cards: readonly Card[], filter: Filter) {
+  const keys = useMemo(() => cardKeys(cards), [cards]);
+  const shown = visible(cards, filter);
+  return { shown, ...speciesWalk(shown), cardKey: (card: Card) => keys.get(card) ?? baseKey(card) };
+}
+
+/**
+ * One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None while
+ * nothing is shared.
+ */
+function SharedLine(props: { name: string; total: number }) {
+  return props.total > 0 ? (
+    <p className="text-sm text-muted-foreground">
+      {tx("friendCollection.sharedLine", { name: props.name, fields: sharedFieldsText() })}
+    </p>
+  ) : null;
+}
 
 /** What to do next in every state (P-09). */
 function Next(props: { total: number; shown: number; filter: Filter; name: string }) {
@@ -97,21 +136,12 @@ export function FriendCards(props: {
 }) {
   const wish = useWriteAction(props.token, () => undefined);
   const [filter, setFilter] = useState<Filter>("all");
-  const shown = visible(props.cards, filter);
+  const { shown, order, rowIds, cardKey } = useShownCards(props.cards, filter);
   const size = useRowPageSize();
   const access = { api: props.api, token: props.token };
   return (
     <Stack>
-      {/* One line naming the friend and only what the friend shares (US-QS-32, F-0265); a long name wraps with the line. None
-          while nothing is shared. */}
-      {props.cards.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {tx("friendCollection.sharedLine", {
-            name: props.name,
-            fields: sharedFieldsText(),
-          })}
-        </p>
-      ) : null}
+      <SharedLine name={props.name} total={props.cards.length} />
       <SegmentedControl
         label={tx("friendCollection.filterLabel")}
         options={FILTERS}
@@ -126,11 +156,13 @@ export function FriendCards(props: {
           pageSize={size}
           label={tx("friendCollection.list", { name: props.name })}
           resetKey={filter}
-          getKey={(c) => c.speciesLatin ?? `${c.speciesGerman}-${c.firstCaught}`}
+          getKey={cardKey}
           listClassName={OBJECT_GROUP}
           renderItem={(c) => (
             <FriendSpeciesRow
               card={c}
+              order={order}
+              rowId={rowIds.get(c)}
               friendId={props.friendId}
               access={access}
               busy={wish.running}

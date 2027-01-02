@@ -1,5 +1,4 @@
 // In-memory ports of the care writes for tests (US-KI-14).
-import type { MeasurementItem } from "./refs/measurement-ref";
 import type { TreatmentItem, TreatmentPort } from "./refs/treatment-ref";
 
 /** The day on which a treatment in `done` was ticked off. */
@@ -35,9 +34,10 @@ export class InMemoryTreatmentPort implements TreatmentPort {
   }
 }
 
-/** The care part of the names of the inbox for tests without a drafted care write. */
+/** The care part of the names of the inbox for tests without a draft that needs it. */
 export const NO_CARE_NAMES = {
   treatments: new InMemoryTreatmentPort(),
-  measured: async () => new Map<string, readonly MeasurementItem[]>(),
   moveTargets: async () => new Map<string, string | null>(),
+  measurementsById: async () => [],
+  newPlantLocations: async (_userId: string, plants: readonly unknown[]) => plants.map(() => null),
 };

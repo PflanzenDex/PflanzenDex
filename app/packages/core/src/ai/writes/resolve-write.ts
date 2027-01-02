@@ -3,7 +3,7 @@
 import { appError, failed, isId, ok, type Result } from "../../kernel";
 import { resolveSpecies, type ReadDependencies } from "../reads/collection/catalog-reads";
 import { resolveSpecimen } from "../reads/collection/collection-reads";
-import { named, referenceError, resolveName } from "../reads/naming";
+import { named, referenceError, resolveName, resolveZone } from "../reads/naming";
 import { collectionView, type CollectionView } from "../reads/collection/views";
 import { isLightWrite } from "./specs/light-write-specs";
 import { measurementRef, measurementsOf } from "./refs/measurement-ref";
@@ -65,19 +65,21 @@ function placeRef(
   kind: "location" | "lightZone",
   value: string,
 ): Result<string> {
-  const zoneNumber = (id: string) => [String(view.zoneNumbers.get(id) ?? "")];
-  const items = kind === "location" ? named(view.locations) : named(view.zones, zoneNumber);
-  const r = resolveName(items, value);
+  const own = kind === "location" ? view.locations : view.zones;
+  const r =
+    kind === "location"
+      ? resolveName(named(own), value)
+      : resolveZone(view.zones, view.zoneNumbers, value);
   if (r.kind !== "found") return failed(referenceError(r, field, NOT_FOUND[kind]));
-  return items.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
+  return own.some((i) => i.id === r.id) ? ok(r.id) : failed(notOwn(field, kind));
 }
 
 /** A measurement of the specimen the call names; without a specimen there is none to look at (US-WAC-08). */
 async function measurementOf(scope: Scope, field: string, value: string): Promise<Result<string>> {
-  const { specimenId, ...next } = scope.input;
+  const specimenId = scope.input["specimenId"];
   if (typeof specimenId !== "string") return failed(invalidOf("specimen"));
   const items = await measurementsOf(scope.deps.source, scope.userId, specimenId);
-  return measurementRef(items, field, value, { date: next["date"], value: next["value"] });
+  return measurementRef(items, field, value);
 }
 
 type Resolver = (

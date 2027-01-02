@@ -18,7 +18,7 @@
       }
     },
     "care": {
-      "shape": 2,
+      "shape": 3,
       "queries": {
         "care/leaves": "e781e79ed5d1",
         "care/measurements": "d8678d238adb",
@@ -27,7 +27,8 @@
         "care/treatments/done": "d86697bacc87",
         "care/treatments/history": "40df58d988a1",
         "care/treatments/open": "a7d482b9d918",
-        "care/treatments/specimens": "cc67eb068290"
+        "care/treatments/specimens": "cc67eb068290",
+        "care/variegation": "7778a6a9b90e"
       }
     },
     "onboarding/style": {
@@ -43,16 +44,16 @@
       }
     },
     "catalog/species": {
-      "shape": 1,
+      "shape": 5,
       "queries": {
-        "catalog/species": "b0f6f5b7b21f"
+        "catalog/species": "1bcfdc7d7829"
       }
     },
     "pokedex": {
-      "shape": 1,
+      "shape": 2,
       "queries": {
-        "pokedex/cards": "3d75b604a215",
-        "pokedex/ownership": "d0e1c47daf5f",
+        "pokedex/cards": "f7c48fe6aac6",
+        "pokedex/ownership": "dbbea321db49",
         "pokedex/picture": "4e1b3bd7c58e",
         "pokedex/seen": "41c2e7c32951",
         "pokedex/tree": "a4c4f85b7983"
@@ -68,19 +69,20 @@
       }
     },
     "collection": {
-      "shape": 3,
+      "shape": 5,
       "queries": {
-        "collection/care-profile": "8307551a8af6",
-        "collection/care-profile/facts": "c0232a2f7cf5",
-        "collection/care-profile/species": "f038d15094d3",
+        "collection/care-profile": "8ff5554eb86a",
+        "collection/care-profile/facts": "6c89f24dbf21",
+        "collection/care-profile/species": "327512c42d6e",
         "collection/hints": "ed39858e5bc2",
         "collection/hints/plants": "327f19228bda",
-        "collection/overview": "1d042cb83b26",
-        "collection/overview/card": "e947f2798f49",
-        "collection/overview/cards": "04a3c273218c",
+        "collection/overview": "6419efff6381",
+        "collection/overview/batch": "c238b95a8361",
+        "collection/overview/card": "bfd6500906d2",
+        "collection/overview/cards": "0c8f161a6146",
         "collection/overview/repot-plan": "4738dfecb894",
-        "collection/overview/siblings": "5d1c7390f79c",
-        "collection/species-plant": "04a3c273218c"
+        "collection/overview/siblings": "c238b95a8361",
+        "collection/species-plant": "0c8f161a6146"
       }
     },
     "specimen-notes": {
@@ -148,10 +150,10 @@
       }
     },
     "today": {
-      "shape": 2,
+      "shape": 3,
       "queries": {
         "today/intro-counts": "2145e993050a",
-        "today/list": "8c290f3697b2"
+        "today/list": "047a5a2295fe"
       }
     },
     "onboarding/unlocks": {
@@ -197,8 +199,11 @@
     "ai/drafts",
     "ai/log",
     "ai/tasks",
+    "catalog/corrections/mine",
+    "catalog/merge-preview",
     "catalog/review",
     "catalog/review/decided",
+    "catalog/review/trade-names",
     "catalog/search",
     "discover/card",
     "monitoring/subscriptions",

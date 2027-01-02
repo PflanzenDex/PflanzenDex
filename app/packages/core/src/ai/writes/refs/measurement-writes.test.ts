@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appError, failed, ok, type Result } from "../../../kernel";
+import { InMemoryIdempotencyStore } from "../../../kernel/test-helpers";
 import { aiDrafts } from "../../drafts";
 import type { CollectionReadSource, SpecimenItem } from "../../reads/types";
 import { InMemoryAiLog, InMemoryDrafts } from "../../test-helpers";
@@ -76,6 +77,7 @@ function setup(check?: WriteRunner["check"]) {
     ) as unknown as ClientWriteSource,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    idempotency: new InMemoryIdempotencyStore(),
     treatments: new InMemoryTreatmentPort({
       anna: [
         {
@@ -107,8 +109,11 @@ function setup(check?: WriteRunner["check"]) {
           ...source,
           ...NO_CARE_NAMES,
           pots: async () => [],
-          measured: async (u, ids) =>
-            new Map(ids.filter((id) => owns(u, id)).map((id) => [id, rows.get(id) ?? []])),
+          measurementsById: async (u, ids) =>
+            [...rows]
+              .filter(([specimenId]) => owns(u, specimenId))
+              .flatMap(([specimenId, own]) => own.map((m) => ({ ...m, specimenId })))
+              .filter((m) => ids.includes(m.id)),
         },
       },
       "anna",
@@ -184,10 +189,11 @@ describe("US-KI-14 US-WAC-08 a measurement is named by its specimen and its day 
     expect(!none.ok && none.error.details).toEqual([{ field: "specimen", code: "input.invalid" }]);
   });
 
-  it("FR-KI-02 a repeat after the day moved still reaches the operation, so its key answers again", async () => {
+  it("FR-KI-02 a repeat after the day moved answers the first result and writes nothing again", async () => {
     const { calls, rows, send } = setup();
+    const first = await send("correct_measurement", correction("2026-12-20"));
     rows.set(uuid(101), [measured(501, "2026-12-21", 12.5)]);
-    expect(code(await send("correct_measurement", correction("2026-12-20")))).toBe("ok");
+    expect(await send("correct_measurement", correction("2026-12-20"))).toEqual(first);
     expect(calls).toMatchObject([{ measurementId: uuid(501) }]);
   });
 });

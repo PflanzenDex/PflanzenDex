@@ -9,6 +9,9 @@
 //      baseline that only shrinks merges, and a version that cannot be read refuses the PR
 // After a successful squash merge the test database of the merged branch's linked worktree is removed (US-DEV-08,
 // issue 2325; dropMergedTestDb in worktree/local-database.mjs). Without git, make or docker that step is silent.
+// Then the worktree and the local branch go by the rules of `make worktree-clean` (issue 2329): one with unsaved work, later
+// commits or a running process stays, with the reason printed. `gh` must not do it (mergeArgs): it deletes ignored files and
+// unpushed commits without a word, and before the test database is found.
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -19,6 +22,7 @@ import { realClient } from "./claim/lib/claim-client.mjs";
 import { mergeProblems } from "./actions/ci-reuse/ci-wait.mjs";
 import { isEntryPoint } from "../check/shared/entry-point.mjs";
 import { dropMergedTestDb } from "./worktree/local-database.mjs";
+import { cleanMergedWorktree } from "./worktree/worktree-clean.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const ID = /\b(?:US|FR|DM)-[A-Z]+-\d+\b|\bNFR-\d+\b/g;
@@ -81,6 +85,15 @@ export function problems(pr, known, changes = []) {
     out.push(`it changes gate files, which a human must merge: ${gates.join(", ")}`);
   out.push(...baselineProblems(changes));
   return out;
+}
+
+/**
+ * The arguments of the squash merge. With `--repo`, gh deletes the remote branch only; without it, gh also removes the
+ * linked worktree and force-deletes the local branch (gh 2.107, deleteLocalBranch in pkg/cmd/pr/merge/merge.go).
+ */
+export function mergeArgs(number, url) {
+  const repo = new URL(url).pathname.split("/").slice(1, 3).join("/");
+  return ["pr", "merge", number, "--squash", "--delete-branch", "--repo", repo];
 }
 
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" });
@@ -150,7 +163,7 @@ async function main(number) {
   }
   // baseRefOid is not a `gh pr view` field on every gh release (2.45 refuses it), so the base commit comes from the REST API.
   const fields =
-    "state,isDraft,baseRefName,headRefName,headRefOid,title,body,files,statusCheckRollup";
+    "number,url,state,isDraft,baseRefName,headRefName,headRefOid,title,body,files,statusCheckRollup";
   const pr = JSON.parse(gh("pr", "view", number, "--json", fields));
   pr.baseRefOid = gh("api", `repos/{owner}/{repo}/pulls/${number}`, "--jq", ".base.sha").trim();
   const changes = baselineChanges(pr, {
@@ -167,10 +180,11 @@ async function main(number) {
     );
     return 1;
   }
-  gh("pr", "merge", number, "--squash", "--delete-branch");
+  gh(...mergeArgs(number, pr.url));
   console.log(`merge-pr: PR #${number} merged into dev (squash).`);
   const removed = dropMergedTestDb(pr.headRefName, REPO_ROOT);
   if (removed) console.log(removed);
+  cleanMergedWorktree(pr);
   return 0;
 }
 

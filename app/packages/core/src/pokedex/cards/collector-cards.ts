@@ -3,9 +3,10 @@
 import { SPECIES_POOR_MAX } from "../browse";
 import { appRarityOf, NO_APP_RARITY, type AppRarity, type AppRarityBasis } from "../rarity";
 import type { IucnCategory, PictureCredit } from "../taxonomy";
-import type { CatchDate, CaughtSpecies } from "../types";
+import type { CatchDate, CaughtCultivar, CaughtSpecies } from "../types";
 import { firstFactByName } from "./facts-by-name";
 import { germanFamilies } from "./family-name";
+import { ownPart } from "./own-part";
 import { byTree } from "./tree-order";
 
 /** Rarity in nature (US-POK-13): each value with the link to its source and the retrieval date; `null` = unknown. */
@@ -99,6 +100,8 @@ export interface CollectorCard {
   readonly order: string | null;
   readonly caughtDate: CatchDate | null;
   readonly specimenCount: number;
+  /** Caught cultivar entries of the species (US-VAR-02): an extra card each. They never count as species. */
+  readonly cultivars?: readonly CaughtCultivar[];
   /**
    * Rarity in nature (US-POK-13), shown as information only: never a sort key, filter, badge or reward. `threatened`
    * (VU, EN, CR, EW) only drives a neutral note.
@@ -133,7 +136,7 @@ function cardOf(number: number, t: TaxonCardRow, ctx: CardContext): CollectorCar
   return {
     number,
     species: t.latinName,
-    state: mine ? "caught" : "missing",
+    ...ownPart(mine),
     germanName: shortGermanName(f.germanName),
     germanNameFull: f.germanName,
     summary: t.summary,
@@ -149,8 +152,6 @@ function cardOf(number: number, t: TaxonCardRow, ctx: CardContext): CollectorCar
     family: t.family,
     familyGerman: ctx.families.get(t.family ?? "") ?? null,
     order: t.order,
-    caughtDate: mine ? mine.caughtDate : null,
-    specimenCount: mine ? mine.specimenCount : 0,
     appRarity: appRarityOf(basis, t.latinName),
     natureRarity: {
       ...t.natureRarity,

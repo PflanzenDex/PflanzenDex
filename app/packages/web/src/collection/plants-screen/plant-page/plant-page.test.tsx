@@ -862,6 +862,36 @@ describe("US-QS-32 · SG-TYPE-06 the page of a plant sets its scientific name in
   });
 });
 
+describe("US-VAR-08 the warning stands on the page of a variegated plant", () => {
+  const warning = vi.fn<NonNullable<PlantSlots["warning"]>>((c, content) => (
+    <>
+      <p>Warnung für {c.name}</p>
+      {content}
+    </>
+  ));
+  const shown = () => within(screen.getByRole("tabpanel")).queryByText("Warnung für Aloe");
+
+  it("US-VAR-08 shows it when the plant is opened, and above the history too", async () => {
+    setViewportWidth(360);
+    show([card({ variegated: true })], { slots: { ...SLOTS, warning } });
+    await screen.findByRole("heading", { level: 1, name: "Aloe" });
+    expect(shown()).not.toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Verlauf" }));
+    expect(shown()).not.toBeNull();
+    await userEvent.click(screen.getByRole("tab", { name: "Pflege" }));
+    expect(shown()).toBeNull();
+  });
+
+  it("US-VAR-08 asks nothing for a plant that is not variegated", async () => {
+    setViewportWidth(360);
+    warning.mockClear();
+    show([card()], { slots: { ...SLOTS, warning } });
+    await screen.findByRole("heading", { level: 1, name: "Aloe" });
+    expect(warning).not.toHaveBeenCalled();
+    expect(shown()).toBeNull();
+  });
+});
+
 describe("US-QS-30 'Pflanze archivieren' writes at once (US-BES-07)", () => {
   afterEach(() => {
     goOnline();

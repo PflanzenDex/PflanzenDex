@@ -218,6 +218,70 @@ describe("US-KI-15 locations and light zones through the AI client", () => {
   });
 });
 
+describe("US-KI-15 issue 3406 parallel changes and retries", () => {
+  it("US-KI-15 P-10 parallel changes of different fields of one location are both kept", async () => {
+    for (const round of [1, 2, 3, 4, 5]) {
+      await tool(subA, "update_location", { location: A.shelf["id"], lightZone: null });
+      const name = `Regal ${round}`;
+      const done = await Promise.all([
+        tool(subA, "update_location", { location: A.shelf["id"], name }),
+        tool(subA, "update_location", { location: A.shelf["id"], lightZone: "3" }),
+      ]);
+      expect(done.map((r) => r.body["mode"])).toEqual(["written", "written"]);
+      expect(await locationsOf(subA)).toMatchObject([
+        { name, kind: "outdoor", lightZoneId: A.lamp["id"] },
+      ]);
+    }
+  });
+
+  it("US-KI-15 P-10 parallel changes of different fields of one light zone are all kept", async () => {
+    const id = A.window["id"];
+    for (const round of [1, 2, 3, 4, 5]) {
+      const want = { name: `Fenster ${round}`, luxCeiling: 15000 + round, ppfd: 300 + round };
+      const daylight = round % 2 === 0;
+      await Promise.all(
+        [
+          { name: want.name },
+          { luxCeiling: want.luxCeiling },
+          { ppfd: want.ppfd },
+          { daylight },
+        ].map((change) => tool(subA, "update_light_zone", { lightZone: id, ...change })),
+      );
+      expect((await zonesOf(subA)).find((z) => z["id"] === id)).toMatchObject({
+        ...want,
+        daylight,
+      });
+    }
+  });
+
+  it("US-QS-03 US-KI-15 a retry of a rename by name gets the first answer, not location.not_found", async () => {
+    const args = { location: "Regal anna", name: "Bad", idempotencyKey: randomUUID() };
+    const first = await tool(subA, "update_location", args);
+    const again = await tool(subA, "update_location", args);
+    expect(first.error).toBe(false);
+    expect(again).toEqual(first);
+    const log = (await call(web(subA), "GET", "/ai/log")).body["log"] as Json[];
+    expect(log[0]?.["effect"]).toBe("repeated: location.update");
+  });
+
+  it("US-QS-03 US-KI-15 a retry after the keeper changed another field gets the first answer and writes nothing", async () => {
+    const args = { location: A.shelf["id"], name: "Bad", idempotencyKey: randomUUID() };
+    const first = await tool(subA, "update_location", args);
+    const own = { name: "Küche", kind: "indoor", lightZoneId: null };
+    await call(web(subA), "PUT", `/locations/${A.shelf["id"]}`, own);
+    expect(await tool(subA, "update_location", args)).toEqual(first);
+    expect(await locationsOf(subA)).toMatchObject([own]);
+  });
+
+  it("FR-KI-15 US-KI-15 a number that is no zone is light_zone.not_found and changes no zone with that digit in its name", async () => {
+    await tool(subA, "update_light_zone", { lightZone: "3", name: "LED 5000K" });
+    const before = await placesOf(subA);
+    const r = await tool(subA, "update_light_zone", { lightZone: "5", name: "Falsch" });
+    expect(r.body["error"]["code"]).toBe("light_zone.not_found");
+    expect(await placesOf(subA)).toEqual(before);
+  });
+});
+
 describe("US-KI-15 with 'create drafts' only", () => {
   let subD: string;
   let D: Awaited<ReturnType<typeof places>>;

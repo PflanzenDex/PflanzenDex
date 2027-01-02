@@ -3,7 +3,10 @@ import type { LinkTarget } from "@/shared/patterns/navigation/navigation/navigat
 // Only the paths: the navigation module as a whole would join the entry chunk through this file (bundle budget, DS-08).
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
 import { deviceAddress } from "@/shared/patterns/navigation/navigation/device-address";
-import { plantAddress } from "@/shared/patterns/navigation/navigation/plant-address";
+import {
+  PLANT_TAB_PARAM,
+  plantAddress,
+} from "@/shared/patterns/navigation/navigation/plant-address";
 import type { TodaySection } from "@/shared/patterns/navigation/navigation/navigation";
 
 /** Where an action leads: the app wires the destination to a view (the modules do not know each other). */
@@ -34,11 +37,16 @@ export const OPENS: Record<TodayDestination, TodayOpens> = {
   measurements: { view: "collection" },
   wishlist: { address: WISHLIST_ADDRESS },
   equipment: { address: EQUIPMENT_ADDRESS },
+  variegation: { view: "collection" },
   collection: { view: "collection" },
 };
 
+/** The events of "Panaschierung" on the page of a plant: the tab "Verlauf" with that list (US-VAR-07, US-VAR-08). */
+const VARIEGATION_HISTORY = `?${PLANT_TAB_PARAM}=verlauf&course=variegation`;
+
 /**
- * Where one task leads. A check of a device leads to the page of that device (`/collection/device/<id>`, US-EQU-01), so the lamp
+ * Where one task leads. A variegation warning leads to the variegation history of its plant (US-VAR-08). A check of a device
+ * leads to the page of that device (`/collection/device/<id>`, US-EQU-01), so the lamp
  * is in view when the keeper arrives (F-0021). A conspicuous plant leads to its own page, where its readings and notes are; the
  * plan of a treatment stands beside the row (US-QS-04). Every other task leads to the place of its destination;
  * a target that only a newer server knows leads nowhere.
@@ -48,6 +56,8 @@ export function opensOf(
 ): TodayOpens | undefined {
   if (item.kind === "measurement_conspicuous" && item.specimenId)
     return { address: plantAddress(item.specimenId) };
+  if (item.kind === "variegation_warning" && item.specimenId)
+    return { address: plantAddress(item.specimenId, VARIEGATION_HISTORY) };
   if (item.kind === "equipment_check_due" && item.id.startsWith(EQUIPMENT_CHECK_PREFIX)) {
     const device = item.id.slice(EQUIPMENT_CHECK_PREFIX.length);
     return { address: deviceAddress(device) };

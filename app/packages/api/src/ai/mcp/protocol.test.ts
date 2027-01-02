@@ -8,6 +8,7 @@ import {
   MODERN_VERSION,
   negotiate,
   RPC,
+  statedClientInfo,
   type Call,
   type Reply,
 } from "./protocol";
@@ -122,6 +123,68 @@ describe("US-KI-07 FR-KI-06 MCP messages", () => {
     expect(errorStatus({ modern: false }, RPC.methodNotFound)).toBe(200);
     expect(headerValue(undefined)).toBeUndefined();
     expect(headerValue("plain")).toBe("plain");
+  });
+});
+
+describe("US-KI-07 the name a call states (clientInfo, issue 3397)", () => {
+  const info = { name: "claude-code", title: "Claude Code (pflanzendex)", version: "1" };
+  const asCall = (r: Call | Reply): Call => {
+    if (!("kind" in r)) throw new Error("not a call");
+    return r;
+  };
+  const legacy = (method: string, params: Record<string, unknown>) =>
+    asCall(classify({ jsonrpc: "2.0", id: 1, method, params }, {}));
+  const modern = (method: string, params: Record<string, unknown>, name?: string) =>
+    asCall(
+      classify(
+        {
+          jsonrpc: "2.0",
+          id: 2,
+          method,
+          params: { ...params, _meta: { ...meta(), "io.modelcontextprotocol/clientInfo": info } },
+        },
+        modernHeaders(method, name),
+      ),
+    );
+
+  it("US-KI-07 a legacy initialize states the clientInfo of its params", () => {
+    const call = legacy("initialize", { protocolVersion: "2025-11-25", clientInfo: info });
+    expect(statedClientInfo(call)).toEqual(info);
+  });
+
+  it("US-KI-07 a modern request, also a tool call, states the clientInfo of its _meta", () => {
+    expect(statedClientInfo(modern("server/discover", {}))).toEqual(info);
+    expect(
+      statedClientInfo(modern("tools/call", { name: "get_session", arguments: {} }, "get_session")),
+    ).toEqual(info);
+  });
+
+  it("US-KI-07 a legacy call other than initialize states nothing, even with a clientInfo in its params", () => {
+    expect(statedClientInfo(legacy("tools/call", { name: "get_session", clientInfo: info }))).toBe(
+      undefined,
+    );
+  });
+
+  it("US-KI-07 a call without clientInfo, or with one that is no object, states nothing", () => {
+    for (const params of [
+      { protocolVersion: "2025-11-25" },
+      { protocolVersion: "2025-11-25", clientInfo: "Claude Code" },
+      { protocolVersion: "2025-11-25", clientInfo: null },
+      { protocolVersion: "2025-11-25", clientInfo: ["Claude Code"] },
+    ])
+      expect(statedClientInfo(legacy("initialize", params))).toBeUndefined();
+    const bad = asCall(
+      classify(
+        {
+          jsonrpc: "2.0",
+          id: 3,
+          method: "ping",
+          params: { _meta: { ...meta(), "io.modelcontextprotocol/clientInfo": "Claude" } },
+        },
+        modernHeaders("ping"),
+      ),
+    );
+    expect(statedClientInfo(bad)).toBeUndefined();
   });
 });
 

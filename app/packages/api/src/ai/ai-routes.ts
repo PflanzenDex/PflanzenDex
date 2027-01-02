@@ -3,6 +3,7 @@ import {
   aiConnections,
   aiRevoke,
   aiSetRights,
+  type AddedNameSource,
   type AppAreaReadSource,
   type CollectionReadSource,
   type ClientWriteSource,
@@ -59,13 +60,13 @@ export interface AiPorts {
   status: StatusSource;
   photo: PhotoSource;
   discover: DiscoverSource;
-  collection: CollectionReadSource;
+  /** Also what a photo assessment judges and where a new plant without a location goes (US-KI-09, issue 3410). */
+  collection: CollectionReadSource & AddedNameSource;
   /** The account's pots, so the inbox names the pot of a drafted repot (US-KI-09). */
   pots: DraftNameSource["pots"];
-  /** What the inbox shows of a care draft: its treatment, where a move takes the plants, and what a correction replaces (US-KI-14). */
+  /** What a care draft is called in the inbox: its treatment, and where a move takes the plants (US-KI-14). */
   treatments: TreatmentPort;
   moveTargets: DraftNameSource["moveTargets"];
-  measured: DraftNameSource["measured"];
   /** The photos that wait in a draft (US-KI-14). */
   draftImages: DraftImages;
   /** The write tools (US-KI-14, US-KI-15), over the operations of the app's own routes. */
@@ -109,28 +110,15 @@ export function aiAccessRoutes(
       routes.use(`${path}/*`, gate);
     }
   }
-  routes.get("/ai/connections", async (c) =>
-    c.json({ connections: await aiConnections(deps, c.get("account").id) }),
-  );
-  routes.put("/ai/connections/:id/rights", async (c) =>
-    write(c, writes, aiSetRights(deps), { input: { ...(await body(c)), id: c.req.param("id") } }),
-  );
-  routes.post("/ai/connections/:id/revoke", async (c) =>
-    write(c, writes, aiRevoke(deps, opt.clock), { input: { id: c.req.param("id") } }),
-  );
-  routes.post("/ai/connections/:id/allow-again", async (c) =>
-    write(c, writes, aiAllowAgain(deps, opt.clock), {
-      input: { id: c.req.param("id") },
-      success: 201,
-    }),
-  );
+  connectionRoutes(routes, deps, writes, opt.clock);
 
   const clock = opt.clock ?? (() => new Date());
   const drafts = new DraftsPostgres(pool);
   const types = draftTypes(pool, ports.discover, ports.writes);
-  const { pots, treatments, moveTargets, measured, draftImages: images } = ports;
-  const plants = { ...ports.collection, pots, treatments, moveTargets, measured };
-  routes.route("/", draftRoutes(pool, { drafts, types, log, plants, images }, clock));
+  const { pots, treatments, moveTargets, draftImages: images } = ports;
+  const plants = { ...ports.collection, pots, treatments, moveTargets };
+  const { discover } = ports;
+  routes.route("/", draftRoutes(pool, { drafts, types, log, plants, discover, images }, clock));
   const tasks = new TasksPostgres(pool);
   routes.route("/", taskRoutes(pool, { tasks, connections }, opt.resource, clock));
   routes.route(
@@ -145,4 +133,33 @@ export function aiAccessRoutes(
     }),
   );
   return routes;
+}
+
+/** The keeper's connection routes (US-KI-07, FR-KI-10): the list, the rights, and revoke or allow-again of one connection. */
+function connectionRoutes(
+  routes: Hono<AuthEnv>,
+  deps: { connections: ConnectionStore },
+  writes: { idempotency: IdempotencyPostgres },
+  clock: (() => Date) | undefined,
+): void {
+  routes.get("/ai/connections", async (c) =>
+    c.json({ connections: await aiConnections(deps, c.get("account").id) }),
+  );
+  routes.put("/ai/connections/:id/rights", async (c) => {
+    const setRights = aiSetRights(deps);
+    return write(c, writes, setRights, {
+      input: await body(c, setRights, { server: { id: c.req.param("id") } }),
+    });
+  });
+  routes.post("/ai/connections/:id/revoke", async (c) =>
+    write(c, writes, aiRevoke(deps, clock), {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+    }),
+  );
+  routes.post("/ai/connections/:id/allow-again", async (c) =>
+    write(c, writes, aiAllowAgain(deps, clock), {
+      input: await body(c, [], { server: { id: c.req.param("id") } }),
+      success: 201,
+    }),
+  );
 }

@@ -209,6 +209,20 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
     }
   });
 
+  it("US-QS-07 · SG-BTN-05 a locked group is not faded, and the chosen segment keeps its fill and its border (issue 3466)", () => {
+    locked(() => undefined);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.className.split(/\s+/)).toContain("aria-disabled:text-muted-foreground");
+      expect(choice.className).not.toContain("opacity-");
+    }
+    const chosen = screen.getByRole("button", { name: "Vorhanden" }).className.split(/\s+/);
+    // The ghost look of a held button clears its hover fill and greys its border in forced colors; the choice stays marked.
+    expect(chosen).toContain("aria-disabled:hover:bg-card");
+    expect(chosen).not.toContain("aria-disabled:hover:bg-transparent");
+    expect(chosen).toContain("forced-colors:aria-disabled:border-[color:Highlight]");
+    expect(chosen).not.toContain("forced-colors:aria-disabled:border-[color:GrayText]");
+  });
+
   it("US-QS-15 · F-0094 a locked segment stays focusable, not disabled, and Enter or Space chooses nothing (issue 3130)", async () => {
     const onChange = vi.fn();
     locked(onChange);
@@ -222,6 +236,22 @@ describe("US-QS-32 segmented control while an action runs (busy)", () => {
     await user.keyboard(" ");
     expect(onChange).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(empty);
+  });
+});
+
+describe("US-VAR-07 three history segments at 360 px (SG-CTRL-01)", () => {
+  // Measured in a browser at 360 px and 100 % text: "Panaschierung" is 98 px wide in the selected weight. The track has
+  // 320 px inside its padding and two 4 px gaps, so each of three columns is 104 px. The segments must not stack there.
+  const PHONE = { inner: 320, gap: 4, widest: 98, count: 3 };
+
+  it("US-VAR-07 a segment keeps 2 px of side padding and a 1 px border, so a 98 px label fits its column", () => {
+    render(<Host />);
+    for (const choice of screen.getAllByRole("button")) {
+      expect(choice.className.split(" ")).toContain("px-0.5");
+      expect(choice.className.split(" ")).toContain("border");
+    }
+    expect(rowFits({ ...PHONE, chrome: 2 * 2 + 2 * 1 })).toBe(true);
+    expect(rowFits({ ...PHONE, chrome: 2 * 4 + 2 * 1 })).toBe(false);
   });
 });
 
@@ -390,28 +420,5 @@ describe("US-QS-11 · a choice shows its key", () => {
     expect(
       screen.getByRole("button", { name: "Pflanzen" }).getAttribute("aria-keyshortcuts"),
     ).toBeNull();
-  });
-});
-
-describe("SegmentedControl alerts (US-QS-32 · F-0106)", () => {
-  it("US-QS-32 · F-0106 a segment with errors shows a mark and carries its count in its accessible name, the others stay plain", () => {
-    render(
-      <SegmentedControl
-        label="Teile"
-        options={[
-          { value: "pick", label: "Pflanzen (0)" },
-          { value: "terms", label: "Termin" },
-        ]}
-        value="pick"
-        onChange={() => undefined}
-        alerts={{ pick: "1 Angabe fehlt" }}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Pflanzen (0), 1 Angabe fehlt" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Termin" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Pflanzen (0), 1 Angabe fehlt" }).querySelector("svg"),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Termin" }).querySelector("svg")).toBeNull();
   });
 });

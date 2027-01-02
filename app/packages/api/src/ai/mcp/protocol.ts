@@ -27,6 +27,7 @@ export const RPC = {
 const META_VERSION = "io.modelcontextprotocol/protocolVersion";
 const META_CAPABILITIES = "io.modelcontextprotocol/clientCapabilities";
 export const META_SERVER_INFO = "io.modelcontextprotocol/serverInfo";
+const META_CLIENT_INFO = "io.modelcontextprotocol/clientInfo";
 
 export type RpcId = string | number;
 export type Params = Readonly<Record<string, unknown>>;
@@ -185,4 +186,14 @@ export function errorStatus(call: Pick<Call, "modern">, code: number): Reply["st
   if (!call.modern) return 200;
   if (code === RPC.methodNotFound) return 404;
   return code === RPC.invalidParams ? 400 : 200;
+}
+
+/** The `clientInfo` an AI client states (US-KI-07, issue 3397): `_meta` of a modern request, params of a legacy
+ * `initialize`; else undefined. Untrusted: the core decides what is kept. */
+export function statedClientInfo(call: Call): Params | undefined {
+  const meta = call.params["_meta"];
+  const info = call.modern
+    ? isObject(meta) && meta[META_CLIENT_INFO]
+    : call.method === "initialize" && call.params["clientInfo"];
+  return isObject(info) ? info : undefined;
 }

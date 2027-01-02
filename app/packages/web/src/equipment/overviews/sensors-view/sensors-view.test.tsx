@@ -324,7 +324,9 @@ describe("US-QS-32 · SG-BASE-01 the row stays focusable while an assignment sav
     render(<SensorsView view={view()} actions={{ busy: true, onTarget: vi.fn() }} />);
     expect(row().getAttribute("aria-disabled")).toBe("true");
     expect(row().hasAttribute("disabled")).toBe(false);
-    expect(row().className.split(" ")).toContain("aria-disabled:opacity-50");
+    const classes = row().className.split(" ");
+    expect(classes).toContain("aria-disabled:text-muted-foreground");
+    expect(classes.filter((c) => c.includes("opacity-"))).toEqual([]);
   });
 
   it("SG-BASE-01 a tap on the row while the write runs opens nothing and the focus stays on it", async () => {

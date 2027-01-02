@@ -9,6 +9,8 @@ import { nameOf } from "../../parts/request-list/request-list";
 import { FriendEnd, useEndFriendship } from "./parts/friend-end/friend-end";
 import { friendEquipmentAction } from "./friend-equipment/friend-equipment";
 import { FriendCards } from "./parts/cards/friend-cards/friend-cards";
+import { FriendVariegation } from "./parts/friend-variegation/friend-variegation";
+import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
 import { FriendCollectionSkeleton } from "./friend-collection.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../../social.de.json";
@@ -70,13 +72,16 @@ export function FriendCollectionPage(props: {
         loadingFallback={<FriendCollectionSkeleton label={tx("friendCollection.loading")} />}
       >
         {(data) => (
-          <FriendCards
-            name={nameOf(data.friend.name)}
-            friendId={friendId}
-            cards={data.cards}
-            api={api}
-            token={props.token}
-          />
+          <PageSections>
+            <FriendCards
+              name={nameOf(data.friend.name)}
+              friendId={friendId}
+              cards={data.cards}
+              api={api}
+              token={props.token}
+            />
+            <FriendVariegation api={api} token={props.token} friendId={friendId} />
+          </PageSections>
         )}
       </LoadFrame>
     </FullView>

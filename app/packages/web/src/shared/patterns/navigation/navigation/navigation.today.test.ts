@@ -5,6 +5,9 @@ import {
   todayAddress,
   todaySectionOf,
   todaySectionTitle,
+  treatmentAddress,
+  treatmentIdOf,
+  viewTitle,
 } from "./navigation";
 import { PLAN_PLANT_PARAM, planTreatmentAddress } from "./today-sections";
 import { withoutLayer } from "@/shared/patterns/responsive/layer-sheet/use-layer.history";
@@ -37,6 +40,15 @@ describe("US-QS-18 · DS-58 the lists of Heute are pages of its stack", () => {
   it("US-QS-18 no other path names a list: not Heute itself, not an unknown name, not a deeper path", () => {
     for (const other of ["/today", "/today/", "/today/gibt-es-nicht", "/today/watering/x", "/x"])
       expect(todaySectionOf(other)).toBeNull();
+  });
+
+  it("US-BEH-01 one treatment has the address /today/treatments/<id>, and only that address names it", () => {
+    expect(treatmentAddress("a b")).toBe("/today/treatments/a%20b");
+    expect(treatmentIdOf("/today/treatments/a%20b")).toBe("a b");
+    expect(treatmentIdOf("/today/treatments/t1/")).toBe("t1");
+    for (const other of ["/today/treatments", "/today/treatments/t1/x", "/today/watering/t1"])
+      expect(treatmentIdOf(other)).toBeNull();
+    expect(viewTitle("/today/treatments/t1")).toBe("Behandlung – PflanzenDéx");
   });
 
   it("US-QS-18 every list has the title the page and the chevron of the bar show", () => {

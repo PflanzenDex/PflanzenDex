@@ -1,21 +1,21 @@
 // The title of a draft in the inbox (US-KI-09, US-KI-14): the write's label, then the name and every value it sets; what is
 // too long for a title stands under it (`details`).
-import {
-  LIGHT_WRITES,
-  LOCATION_DEFAULT,
-  MARKER_WRITE,
-  readableText,
-  WATERING_WRITE,
-} from "@pflanzendex/core";
+import { LIGHT_WRITES, LOCATION_DEFAULT, MARKER_WRITE, WATERING_WRITE } from "@pflanzendex/core";
 import { dateText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import { namedSpecies, writtenName } from "@/shared/species-name/species-name";
 import type { AiDraftRow } from "../api/connections-api";
 import { careText } from "./drafts-section.care";
-import { quoted, unquoted } from "./drafts-section.client-text";
+import {
+  cleanRow,
+  clientMarks,
+  isolatedName,
+  quoted,
+  unquoted,
+} from "./drafts-section.client-text";
 import { KIND_TEXT, placeTitle } from "./drafts-section.places";
-import { qualityText, withPlantValues } from "./drafts-section.plants";
+import { withPlantValues } from "./drafts-section.plants";
 
 const ui = texts(table);
 const NEW_LOCATION = ui("drafts.type.createLocation");
@@ -56,7 +56,7 @@ const DECISION_TEXT: Record<string, string> = {
 };
 
 /** The plant a draft changes, as the API names it; `null` = not in the account (P-04, P-08). */
-const plantText = (d: AiDraftRow) => d.plantName ?? ui("drafts.plant.unknown");
+const plantText = (d: AiDraftRow) => isolatedName(d.plantName, ui("drafts.plant.unknown"));
 
 /** A marker draft names the plant and the new marker, or says that the marker is removed (US-KI-09, issue 3208). */
 const markerTitle = (d: AiDraftRow) => {
@@ -88,7 +88,7 @@ const wateringTitle = (d: AiDraftRow) => {
 
 /** A drafted new plant has no name of its own: the title names its species, or that it is unknown (US-KI-14). */
 const newPlantTitle = (d: AiDraftRow) =>
-  `${TYPE_TEXT[d.type]}: ${withPlantValues(d.speciesName ?? ui("drafts.species.unknown"), d)}`;
+  `${TYPE_TEXT[d.type]}: ${withPlantValues(isolatedName(d.speciesName, ui("drafts.species.unknown")), d)}`;
 
 /** A change names its plant or plants and then every value the draft sets (US-KI-09, issue 3407). */
 const changeTitle = (d: AiDraftRow) =>
@@ -96,21 +96,25 @@ const changeTitle = (d: AiDraftRow) =>
 
 const textOf = (value: unknown) => (typeof value === "string" ? value : "");
 
+const markedOf = (value: unknown) => clientMarks(textOf(value));
+
 /** The species a draft proposes or decides, only from the fields its type writes; a proposed one by its German name too. */
 const contentSpecies = (d: AiDraftRow) => {
   const c = (d.content ?? {}) as { latinName?: unknown; germanName?: unknown; species?: unknown };
-  if (d.type === "species") return namedSpecies(textOf(c.latinName), textOf(c.germanName) || null);
-  return d.type === "discover_decision" ? namedSpecies(textOf(c.species), null) : undefined;
+  if (d.type === "species")
+    return namedSpecies(markedOf(c.latinName), markedOf(c.germanName) || null);
+  return d.type === "discover_decision" ? namedSpecies(markedOf(c.species), null) : undefined;
 };
 
-/** The species a title names, so the scientific name in it stands in italics (SG-TYPE-06, issue 2175). */
-export const titleSpecies = (d: AiDraftRow) =>
+const speciesOfTitle = (d: AiDraftRow) =>
   d.speciesName === undefined ? contentSpecies(d) : namedSpecies(d.speciesLatinName, d.speciesName);
+
+/** The species a title names, so the scientific name in it stands in italics (SG-TYPE-06, issue 2175). */
+export const titleSpecies = (d: AiDraftRow) => speciesOfTitle(cleanRow(d));
 
 interface ContentFields {
   readonly name?: unknown;
   readonly decision?: unknown;
-  readonly quality?: unknown;
 }
 
 /** A species of the content as a species is named: "German (scientific)" (SG-TYPE-08), as text of the client. */
@@ -126,11 +130,10 @@ const speciesText = (d: AiDraftRow) => {
 const CONTENT_TEXT: Readonly<Record<string, (c: ContentFields, d: AiDraftRow) => string>> = {
   wish: (c) => (textOf(c.name) ? quoted(textOf(c.name)) : ""),
   species: (_c, d) => speciesText(d),
-  photo_assessment: (c) => (c.quality ? qualityText(c.quality) : ""),
   discover_decision: (c, d) => `${speciesText(d)} (${DECISION_TEXT[String(c.decision)] ?? ""})`,
 };
 
-/** Any other draft names what its type writes: the wish, the species, the decision or the judged quality. */
+/** Any other draft names what its type writes: the wish, the species or the decision. */
 const contentTitle = (d: AiDraftRow) => {
   const name = CONTENT_TEXT[d.type]?.((d.content ?? {}) as ContentFields, d) ?? "";
   return `${TYPE_TEXT[d.type] ?? d.type}${name ? `: ${name}` : ""}`;
@@ -146,5 +149,5 @@ const titleText = (d: AiDraftRow) => {
   return contentTitle(d);
 };
 
-/** Without characters that hide or reorder the text, also in names the account stored before (`readableText`). */
-export const title = (d: AiDraftRow) => readableText(titleText(d));
+/** Without characters that hide or turn text, also in names the account stored before (`cleanRow`). */
+export const title = (d: AiDraftRow) => titleText(cleanRow(d));

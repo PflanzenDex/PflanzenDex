@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SpecimenPostgres } from "../collection/index.ts";
-import { createFixtureSpeciesAt } from "../fixtures.ts";
+import { createFixtureReviewedSpeciesAt } from "../fixtures.ts";
 import { migrate, openFixturePool, openOwnerPool, withAccount } from "../kernel/index.ts";
 import { FertilizingPostgres } from "./index.ts";
 
@@ -32,7 +32,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   log = new FertilizingPostgres(pool);
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
@@ -48,6 +48,7 @@ describe("US-MON-09 fertilizing log in the database", () => {
   it("US-MON-09 records a date and answers the latest one per specimen as plain text", async () => {
     expect(await log.record(anna, [{ specimenId: annas, date: "2026-10-03" }])).toEqual({
       created: 1,
+      createdSpecimenIds: [annas],
     });
     await log.record(anna, [{ specimenId: annas, date: "2026-11-02" }]);
     expect(await log.lastFertilized(anna, [annas])).toEqual(new Map([[annas, "2026-11-02"]]));
@@ -56,6 +57,7 @@ describe("US-MON-09 fertilizing log in the database", () => {
   it("US-MON-09 a repeat on the same day writes nothing new (US-QS-03)", async () => {
     expect(await log.record(anna, [{ specimenId: annas, date: "2026-11-02" }])).toEqual({
       created: 0,
+      createdSpecimenIds: [],
     });
   });
 
@@ -82,5 +84,49 @@ describe("US-MON-09 fertilizing log in the database", () => {
         [anna, annas],
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("US-BES-20 undo of Gedüngt in the database", () => {
+  it("US-BES-20 record names the specimens of the new entries only", async () => {
+    const [u, v] = [await specimen(anna, "Neu eins"), await specimen(anna, "Neu zwei")];
+    await log.record(anna, [{ specimenId: u, date: "2026-10-06" }]);
+    const r = await log.record(anna, [
+      { specimenId: u, date: "2026-10-06" },
+      { specimenId: v, date: "2026-10-06" },
+    ]);
+    expect(r).toEqual({ created: 1, createdSpecimenIds: [v] });
+  });
+
+  it("US-BES-20 removes the entries of the given days and keeps the other days", async () => {
+    const u = await specimen(anna, "Undo eins");
+    await log.record(anna, [
+      { specimenId: u, date: "2026-10-03" },
+      { specimenId: u, date: "2026-10-04" },
+    ]);
+    expect(await log.unrecord(anna, [{ specimenId: u, date: "2026-10-04" }])).toEqual({
+      removed: 1,
+    });
+    expect(await log.lastFertilized(anna, [u])).toEqual(new Map([[u, "2026-10-03"]]));
+  });
+
+  it("US-BES-20 a day without an entry removes nothing and is no error (idempotent)", async () => {
+    const u = await specimen(anna, "Undo zwei");
+    expect(await log.unrecord(anna, [{ specimenId: u, date: "2026-10-04" }])).toEqual({
+      removed: 0,
+    });
+    expect(await log.unrecord(anna, [])).toEqual({ removed: 0 });
+  });
+
+  it("US-BES-20 P-04 an account removes no entry of another account", async () => {
+    await log.record(ben, [{ specimenId: bens, date: "2026-11-05" }]);
+    expect(await log.unrecord(anna, [{ specimenId: bens, date: "2026-11-05" }])).toEqual({
+      removed: 0,
+    });
+    const own = await admin.query(
+      "select count(*)::int as n from fertilizing_log where specimen_id = $1 and fertilized_on = '2026-11-05'",
+      [bens],
+    );
+    expect(own.rows[0].n).toBe(1);
   });
 });

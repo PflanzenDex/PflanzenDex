@@ -194,8 +194,33 @@ test("TE-21: the build job runs on the arm64 runner, the other jobs on the x64 r
   assert.match(jobs.build, /platforms: linux\/arm64/);
   assert.match(jobs.build, /provenance: false/);
   assert.match(jobs.build, /push: true/);
-  assert.match(jobs.build, /cache-from: type=gha,scope=/);
-  assert.match(jobs.build, /cache-to: type=gha,mode=max,scope=/);
+});
+
+// Any job on dev can write to the Actions cache, so nothing that is released or deployed may come from it.
+test("TE-21 #3500 the deploy workflow restores nothing from the shared Actions cache", () => {
+  assert.doesNotMatch(workflow, /type=gha|cache-from:|cache-to:|actions\/cache|setup-app/);
+  const steps = workflow.split(/^(?= {6}- )/m);
+  const off = (action, line) => {
+    const using = steps.filter((step) => step.includes(`uses: ${action}@`));
+    assert.ok(using.length > 0, `no step uses ${action}`);
+    for (const step of using) assert.match(step, line, `${action} caches its binary by default`);
+  };
+  off("docker/setup-buildx-action", /^ {10}cache-binary: false$/m);
+  off("tailscale/github-action", /^ {10}use-cache: false\b/m);
+});
+
+test("US-DEV-06 #3500 the release jobs install the dependencies without the shared Actions cache", () => {
+  const release = read(".github/workflows/release.yml");
+  assert.doesNotMatch(release, /actions\/cache/);
+  const setups = release
+    .split(/^(?= {6}- )/m)
+    .filter((step) => step.includes("uses: ./.github/actions/setup-app"));
+  assert.equal(setups.length, 2);
+  for (const step of setups) assert.match(step, /^ {10}cache: "false"/m);
+  assert.match(
+    read(".github/actions/setup-app/action.yml"),
+    /uses: actions\/cache@\S+\n {6}if: inputs\.cache == 'true'\n/,
+  );
 });
 
 test("TE-21: keycloak-mcp builds nothing, and the deploy job still runs for it", () => {
@@ -407,7 +432,7 @@ test("TE-21 #2855: reset-db resets the database after preflight, the rollback st
   const reset = deployStep("id: reset");
   assert.ok(
     reset.includes(
-      "\n        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}\n",
+      "\n        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' && steps.backup.outcome == 'success' }}\n",
     ),
   );
   assert.ok(reset.includes("\n        run: scripts/remote-deploy.sh reset\n"));

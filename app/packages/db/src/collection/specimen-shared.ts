@@ -42,17 +42,19 @@ export function takenBy(e: unknown): "name_taken" | "marker_taken" | null {
 export class SpeciesGone extends Error {}
 
 /**
- * After a write that references a species: it must not have been merged away meanwhile. A merge locks the species
- * row of the proposal first, so a write that waited for that lock finds the merged case here and rolls back
- * (FR-BES-11, P-10); a write that came first holds a key lock, the merge waits for it and re-points it. The check is a
- * function of the catalog (ADR 0003: no SQL on its tables from here).
+ * After a write that references a species, `species_status` must still show it to the writer (FR-BES-11, US-ACC-04,
+ * P-10). It is null for a merged case (also a `catalog_merge` one, migration 0048), another account's proposal or
+ * rejection, and a gone case. A merge or a take-back locks the species row first: a write that came first makes it wait
+ * and count; a write that waited checks in a later statement, which sees the committed result (READ COMMITTED).
  */
 export async function ensureSpeciesVisible(
-  client: { query: (sql: string, values: unknown[]) => Promise<{ rows: { merged: boolean }[] }> },
+  client: {
+    query: (sql: string, values: unknown[]) => Promise<{ rows: { status: string | null }[] }>;
+  },
   speciesId: string,
 ): Promise<void> {
-  const r = await client.query("select species_is_merged($1) as merged", [speciesId]);
-  if (r.rows[0]?.merged) throw new SpeciesGone();
+  const r = await client.query("select species_status($1) as status", [speciesId]);
+  if (!r.rows[0]?.status) throw new SpeciesGone();
 }
 
 /**

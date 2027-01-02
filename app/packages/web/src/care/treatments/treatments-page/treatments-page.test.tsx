@@ -11,6 +11,7 @@ import { drainOutbox } from "@/shared/testing/test-setup/drain-outbox";
 import { TreatmentsPage } from "./treatments-page";
 import { OpenTreatments } from "../open-treatments/open-treatments";
 import { delayLoads } from "@/shared/ui/skeleton.loading-contract";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { filledIn, hasOwnBorder, isTinted } from "@/shared/ui/button.roles";
 
 const response = (status: number, body: unknown) =>
@@ -75,6 +76,19 @@ describe("US-BEH-01 Seite Behandlung planen", () => {
     expect(container.querySelectorAll('[aria-hidden="true"].animate-pulse').length).toBeGreaterThan(
       1,
     );
+  });
+
+  it("US-QS-14 · DS-56 the pending body of the page of Heute has one status that says what loads", async () => {
+    fakeServer([specimen("e1", "Bogenhanf")]);
+    delayLoads();
+    render(
+      <MemoryRouter>
+        <TreatmentsPage api="http://api" token={token} host />
+      </MemoryRouter>,
+    );
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Offene Behandlungen werden geladen");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
   it("US-BEH-01 · DS-48 an invalid form focuses the first invalid field and links its message", async () => {
@@ -174,7 +188,14 @@ describe("US-BEH-01 Seite Behandlung planen", () => {
     expect((screen.getByLabelText("Abstand") as HTMLInputElement).value).toBe("7");
     await user.click(screen.getByRole("button", { name: "Kur planen" }));
     expect((await screen.findByRole("status")).textContent).toContain("3 Termine");
-    expect(posts[0]?.body).toMatchObject({ count: 3, intervalDays: 7 });
+    // Only fields the server knows: a write with an unknown field is refused (issue 2089).
+    expect(posts[0]?.body).toEqual({
+      specimenIds: ["e1"],
+      reason: "Wollläuse",
+      date: "2026-10-10",
+      count: 3,
+      intervalDays: 7,
+    });
   });
 
   it("US-BEH-01 a refusal of the server stays visible with its text and keeps the input (P-10)", async () => {
@@ -690,6 +711,23 @@ describe("US-QS-14 · US-BEH-02 the treatments as a section of Heute (host)", ()
     expect(isTinted(plan)).toBe(true);
     expect(hasOwnBorder(plan)).toBe(false);
     expect(filledIn(container)).toEqual([]);
+  });
+
+  it("US-QS-34 · SG-TOUCH-07 a sideways swipe below the switch moves between Offen and Erledigt; a row to tick off keeps its swipe", async () => {
+    doneServer();
+    showHost();
+    const list = await openList();
+    const chosen = (name: string) =>
+      screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
+    swipeSideways(within(list).getByText("2 Tage überfällig"));
+    expect(chosen("Offen")).toBe(true);
+    swipeSideways(screen.getByRole("button", { name: "Behandlung planen" }));
+    expect(chosen("Erledigt")).toBe(true);
+    swipeSideways(
+      screen.getByRole("heading", { level: 2, name: "Erledigte Behandlungen" }),
+      "right",
+    );
+    expect(chosen("Offen")).toBe(true);
   });
 });
 

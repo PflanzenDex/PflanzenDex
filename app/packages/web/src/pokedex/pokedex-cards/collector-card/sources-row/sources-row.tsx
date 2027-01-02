@@ -74,8 +74,9 @@ function wikipedia(c: Card): Source | null {
 
 /**
  * The link to a source site (US-POK-03, SG-PHOTO-04): it opens the site in a new tab, with the lucide external-link icon after
- * its last word. The caller sets the size of the target. The picture credit (`PictureSource`) uses it too, so the links of
- * the sources of a card live in this one file (sheet register, FX-41, F-0045).
+ * its last word. The caller sets the size of the target. The picture credit (`PictureSource`) uses it too, and the app hands
+ * it to the sources of the variegation warnings (`SourceLinkContext`, US-VAR-08), so the links of the sources live in this
+ * one file (sheet register, FX-41, F-0045).
  */
 export function SourceLink(props: { href: string; name: string; className: string }) {
   return (

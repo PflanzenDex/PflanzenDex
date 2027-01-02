@@ -199,7 +199,7 @@ services:
           memory: 900m
   # One-shot: makes the realm `pflanzendex` ready for the MCP endpoint (US-KI-07, TE-16), idempotently: the pflanzen:*
   # scopes with their audience mapper, the resource client (resource_url = APP_URL/api/mcp), the anonymous registration
-  # policies and PKCE S256. Profile `setup`, so `up` leaves it alone: deploy.sh runs it after Keycloak is healthy and
+  # policies and PKCE S256. Profile `setup`, so `up` leaves it alone: remote-deploy.sh runs it in the jobs phase and
   # fails the deploy if it fails; by hand: `docker compose run --rm keycloak-mcp` (runbook). The script is baked into the api
   # image (/mcp, TE-21), so the one-shot runs the version that is deployed.
   keycloak-mcp:
@@ -226,7 +226,7 @@ services:
           memory: 128m
   # One-shot: applies the realm settings of keycloak/pflanzendex-realm.json to the running realm `pflanzendex` (US-QS-32,
   # #2881), idempotently: the password policy, the sign-in and session settings, the events, the user profile, and the web
-  # client's URLs and web origins. Profile `setup`, so `up` leaves it alone: deploy.sh runs it in the jobs phase and reads it
+  # client's URLs and web origins. Profile `setup`, so `up` leaves it alone: remote-deploy.sh runs it in the jobs phase and reads it
   # back in the smoke phase (`node /realm/job.mjs check`); a difference fails the deploy. The script and the realm file are
   # baked into the api image (/realm, /pflanzendex-realm.json, TE-21), so the one-shot runs the version that is deployed.
   keycloak-realm:

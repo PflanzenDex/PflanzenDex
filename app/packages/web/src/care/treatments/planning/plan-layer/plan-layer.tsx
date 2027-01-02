@@ -11,6 +11,7 @@ import { useInvalidate, useRequest, type ApiError } from "@/shared/data";
 import { OPEN_KEY, SPECIMENS_KEY } from "../../../shared/api/query-keys";
 import { RefusalAlert } from "../../../shared/notices/notices";
 import { loadTreatableSpecimens, type TreatmentInput } from "../../../shared/api/treatments-api";
+import { useTermSuggestions } from "../../treatment-form/term-suggestions";
 import { usePlanning } from "../planning";
 import { PlanForm } from "./plan-form/plan-form";
 import { PlanSheetSkeleton } from "./plan-layer.skeleton";
@@ -34,6 +35,7 @@ function PlanBody(props: {
   const load = useCallback((t: string) => loadTreatableSpecimens(api, t), [api]);
   const request = useRequest({ queryKey: SPECIMENS_KEY, token, load });
   const specimens = request.value ?? [];
+  const suggestions = useTermSuggestions(api, token);
   // A hint on "Heute" names the plant to plan for (US-QS-04).
   const [params] = useSearchParams();
   const plant = params.get(PLAN_PLANT_PARAM);
@@ -52,16 +54,23 @@ function PlanBody(props: {
       }
     >
       {props.error && <RefusalAlert error={props.error} />}
-      <PlanForm specimens={specimens} plant={plant} running={props.running} onSend={props.onSend} />
+      <PlanForm
+        specimens={specimens}
+        plant={plant}
+        suggestions={suggestions}
+        running={props.running}
+        onSend={props.onSend}
+      />
     </RequestState>
   );
 }
 
 /**
- * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): plants with search, location filter and one scroll list,
- * the term in a second view, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's bar above its title, the bar pinned under the list in a dialog). A successful save closes the layer
- * (back to the page Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays
- * in the layer with its German text (P-10).
+ * "Behandlung planen" as a layer above the treatments (US-QS-18, A-04): one form, the term above and the plants in one
+ * scrolling list below it, and "Abbrechen" and the save in the bar of the layer at every width (SG-SHEET-04: the sheet's
+ * bar above its title, the bar pinned under the list in a dialog). A successful save closes the layer (back to the page
+ * Behandlungen), where the planned treatment shows, and says the result (US-QS-32); a refusal stays in the layer with its
+ * German text (P-10).
  */
 export function PlanLayer(props: { api: string; token: Token }) {
   const { api, token } = props;

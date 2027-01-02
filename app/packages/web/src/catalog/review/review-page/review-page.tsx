@@ -1,13 +1,17 @@
 import type { ReviewList } from "@pflanzendex/core";
 import { useCallback } from "react";
+import { GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
+import { GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import {
   SegmentedControl,
   type SegmentedOption,
 } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
-import { useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState, useAccountBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { useInvalidate } from "../../../shared/data";
 import { loadReviewList } from "../review-api";
@@ -17,6 +21,8 @@ import { flagsOf, isBatch, proposalMeta, summaryText } from "../review-text";
 import { DecidedList } from "./decided-list/decided-list";
 import { DuplicatesNotice } from "./duplicates-notice/duplicates-notice";
 import { ReviewPageSkeleton } from "./review-page.skeleton";
+import { TradeNameSection } from "./trade-names/trade-names";
+import { useTradeNameQueue, type TradeNameQueue } from "./trade-names/use-trade-names";
 import { useNotice, useShow, type Show } from "./use-list-view";
 import table from "./review-page.de.json";
 
@@ -36,11 +42,41 @@ const openRows = (list: ReviewList, now: number): CaseRowItem[] =>
       meta: [proposalMeta(e, now), ...flagsOf(e)].join(" · "),
     }));
 
+/**
+ * The open proposals: the species cases, then the trade names (US-VAR-01). The empty state stands only when neither has one,
+ * and not before the trade names are there (P-09, P-10).
+ */
+function OpenList(props: {
+  api: string;
+  token: () => Promise<string | undefined>;
+  rows: CaseRowItem[];
+  queue: TradeNameQueue;
+  now: number;
+  reload: () => void;
+}) {
+  const { rows, queue } = props;
+  return (
+    <>
+      {rows.length > 0 && <CaseRows items={rows} label={t("list.open")} resetKey="open" />}
+      {rows.length === 0 && queue.ready && queue.entries.length === 0 && (
+        <EmptyState
+          level={2}
+          title={t("empty.open.title")}
+          description={t("empty.open.text")}
+          action={{ label: t("empty.open.action"), onClick: props.reload }}
+        />
+      )}
+      <TradeNameSection api={props.api} token={props.token} queue={queue} now={props.now} />
+    </>
+  );
+}
+
 /** The list of one choice with the notices of the Prüfliste above it (US-QS-15, US-BES-10). */
 function ReviewBody(props: {
   api: string;
   token: () => Promise<string | undefined>;
   list: ReviewList;
+  queue: TradeNameQueue;
   show: Show;
   choose: (show: Show) => void;
   now: number;
@@ -57,25 +93,27 @@ function ReviewBody(props: {
         value={show}
         onChange={choose}
       />
-      {summary && <p className="m-0 text-sm">{summary}</p>}
-      <DuplicatesNotice duplicates={list.duplicates} />
-      {show === "decided" ? (
-        <DecidedList
-          api={props.api}
-          token={props.token}
-          list={list}
-          onOpen={() => choose("open")}
-        />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          level={2}
-          title={t("empty.open.title")}
-          description={t("empty.open.text")}
-          action={{ label: t("empty.open.action"), onClick: props.reload }}
-        />
-      ) : (
-        <CaseRows items={rows} label={t("list.open")} resetKey="open" />
-      )}
+      <SectionSwipe>
+        {summary && <p className="m-0 text-sm">{summary}</p>}
+        <DuplicatesNotice duplicates={list.duplicates} />
+        <ul className={GROUP}>
+          <GroupedRow
+            title={t("mergeEntries")}
+            to={`${PATHS.review}/merge-entries`}
+            linkState={pushedState()}
+          />
+        </ul>
+        {show === "decided" ? (
+          <DecidedList
+            api={props.api}
+            token={props.token}
+            list={list}
+            onOpen={() => choose("open")}
+          />
+        ) : (
+          <OpenList {...props} rows={rows} />
+        )}
+      </SectionSwipe>
     </>
   );
 }
@@ -96,6 +134,7 @@ export function ReviewPage(props: {
   const back = useAccountBack();
   const notice = useNotice();
   const load = useCallback((tok: string) => loadReviewList(api, tok), [api]);
+  const queue = useTradeNameQueue(api, token);
   const now = (props.now ?? Date.now)();
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -113,6 +152,7 @@ export function ReviewPage(props: {
               api={api}
               token={token}
               list={list}
+              queue={queue}
               show={show}
               choose={choose}
               now={now}

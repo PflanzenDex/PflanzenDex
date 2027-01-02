@@ -24,6 +24,7 @@ import {
   type ClientApp,
   type Json,
 } from "./ai/drafts/client-writes-test-helpers";
+import { PHOTO_MESSAGE_MAX } from "./ai/guard/message-size";
 
 // US-KI-14: the care through the MCP write tools: treatments, care phase moves and the photo of a measurement (real
 // PostgreSQL, real image processing, in-memory object store).
@@ -38,7 +39,9 @@ const tag = randomUUID()
 const subA = `ki14c-${randomUUID()}`;
 const subB = `ki14c-${randomUUID()}`;
 const subD = `ki14c-${randomUUID()}`;
-const SUBS = [subA, subB, subD];
+/** Sends the one large photo of the file: one large request per account is held or cooling down (NFR-12). */
+const subL = `ki14c-${randomUUID()}`;
+const SUBS = [subA, subB, subD, subL];
 const TZ = "Europe/Berlin";
 const TODAY = "2026-11-02";
 const call: ClientApp["call"] = (...args) => app.call(...args);
@@ -411,6 +414,7 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
         authorization: `Bearer ${web(subA)}`,
         "content-type": "image/jpeg",
         "idempotency-key": key,
+        "content-length": String(bytes.length),
       },
       body: new Uint8Array(bytes),
     });
@@ -470,8 +474,9 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
   });
 
   it("US-KI-14 an image over the upload limit is media.too_large on the route", async () => {
+    const big = await collection(subL, "gross");
     const data = "A".repeat(Math.ceil(MEDIA_LIMITS.uploadMaxBytes / 3) * 4 + 4);
-    const r = await call(ai(subA), "POST", `/mcp/specimens/${A.blue.id}/measurements/photo`, {
+    const r = await call(ai(subL), "POST", `/mcp/specimens/${big.blue.id}/measurements/photo`, {
       timeZone: TZ,
       mimeType: "image/jpeg",
       data,
@@ -489,6 +494,7 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
           authorization: `Bearer ${ai(subD, DRAFT)}`,
           "content-type": "application/json",
           "idempotency-key": randomUUID(),
+          "content-length": String(Buffer.byteLength(body)),
         },
         body,
       });
@@ -512,18 +518,55 @@ describe("US-KI-14 US-WAC-06 the photo of a measurement through the AI client", 
     }
   });
 
+  it("US-KI-14 NFR-12 every write route under /mcp answers 413 above its limit; the routes come from the app, so a new one is covered", async () => {
+    const live = createApp(app.options);
+    // `/mcp` itself answers PUT, PATCH and DELETE with 405 before it reads a body (mcp-routes.ts): they are no write.
+    const writes = live.routes.filter(
+      (r) =>
+        ["POST", "PUT", "PATCH", "DELETE"].includes(r.method) &&
+        /^\/mcp(\/|$)/.test(r.path) &&
+        !(r.path === "/mcp" && r.method !== "POST"),
+    );
+    const names = writes.map((r) => `${r.method} ${r.path}`);
+    // The task routes are among them, and the JSON-RPC envelope: the list is not empty by accident.
+    expect(names).toEqual(
+      expect.arrayContaining(["POST /mcp", "POST /mcp/tasks/:id/claim", "POST /mcp/drafts"]),
+    );
+    // Above PHOTO_MESSAGE_MAX every route's own limit is exceeded, so each must answer 413 before it reads the body.
+    const big = `{"a":"${"A".repeat(PHOTO_MESSAGE_MAX)}"}`;
+    const answers: string[] = [];
+    for (const r of writes) {
+      const path = r.path.replace(/:[^/]+/g, "00000000-0000-4000-8000-000000000000");
+      const res = await live.request(path, {
+        method: r.method,
+        headers: {
+          authorization: `Bearer ${ai(subD, DRAFT)}`,
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+          "idempotency-key": randomUUID(),
+          "content-length": String(Buffer.byteLength(big)),
+        },
+        body: big,
+      });
+      if (res.status !== 413) answers.push(`${r.method} ${r.path} ${res.status}`);
+    }
+    expect(answers).toEqual([]);
+  });
+
   it("US-KI-14 without a photo store the tool says so, as the upload does", async () => {
     const plant = await measured(subA, A, "ohne");
     const { ai: client, reviewer, clock } = app.options;
     const without = { pool, ai: client, reviewer, clock } as typeof app.options;
+    const text = JSON.stringify({ timeZone: TZ, ...image(await gpsPhoto()) });
     const res = await createApp(without).request(`/mcp/specimens/${plant.id}/measurements/photo`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${ai(subA)}`,
         "content-type": "application/json",
         "idempotency-key": randomUUID(),
+        "content-length": String(Buffer.byteLength(text)),
       },
-      body: JSON.stringify({ timeZone: TZ, ...image(await gpsPhoto()) }),
+      body: text,
     });
     expect(((await res.json()) as Json)["error"]["code"]).toBe("media.storage_unavailable");
   });
@@ -652,6 +695,7 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
           authorization: `Bearer ${ai(subA, scope)}`,
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          "content-length": String(Buffer.byteLength(body)),
         },
         body,
       });
@@ -675,21 +719,24 @@ describe("US-KI-07 KI-R8 the care tools need their right", () => {
   });
 
   it("US-KI-14 any other tool keeps the limit of 1 MiB: 413", async () => {
-    const post = (token: string, name: string) =>
-      createApp(app.options).request("/mcp", {
+    const post = (token: string, name: string) => {
+      const text = JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: { reason: "x".repeat(1024 * 1024) } },
+      });
+      return createApp(app.options).request("/mcp", {
         method: "POST",
         headers: {
           authorization: `Bearer ${token}`,
           "content-type": "application/json",
           accept: "application/json, text/event-stream",
+          "content-length": String(Buffer.byteLength(text)),
         },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name, arguments: { reason: "x".repeat(1024 * 1024) } },
-        }),
+        body: text,
       });
+    };
     expect((await post(ai(subA), "plan_treatment")).status).toBe(413);
     // Without a valid token nothing of the message is read.
     expect((await post("nobody", "attach_measurement_photo")).status).toBe(401);

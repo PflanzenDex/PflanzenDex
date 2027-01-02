@@ -196,7 +196,7 @@ describe("US-KI-14 what a correction would refuse, asked before a draft is store
     ["a plant in the archive", {}, [E1], "specimen.archived"],
   ])("US-KI-14 %s, and nothing is written", async (_what, extra, archived, code) => {
     MEASURED = await seed();
-    const before = structuredClone(measurements.rows);
+    const before = measurements.rows.map((m) => ({ ...m }));
     const specimens = new SpecimenStub(ownership, archived);
     const check = measurementCorrectCheck({ measurements, specimens, clock: () => NOW });
     const r = await check("anna", edit(extra));

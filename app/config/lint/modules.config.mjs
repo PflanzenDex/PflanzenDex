@@ -62,10 +62,11 @@ const MODULES = [
     name: "catalog",
     epics: ["BES"],
     // prettier-ignore
-    tables: ["species", "species_name", "species_version", "review_case", "review_decision", "catalog_source_snapshot", "catalog_field_provenance", "catalog_correction", "catalog_correction_vote", "catalog_seed_history"],
+    tables: ["species", "species_name", "species_version", "review_case", "review_decision", "catalog_source_snapshot", "catalog_field_provenance", "catalog_correction", "catalog_correction_vote", "catalog_seed_history", "catalog_merge"],
     dependsOn: ["kernel"],
     // SpeciesRepointer (db): a merge re-points references of higher modules; each implements it for its tables (US-BES-10).
-    ports: ["SpeciesRepointer"],
+    // EntryRepointer (db): the same for the merge of two approved cultivar entries, for every account (US-VAR-03).
+    ports: ["SpeciesRepointer", "EntryRepointer"],
   },
   {
     name: "light",
@@ -99,7 +100,7 @@ const MODULES = [
   {
     name: "care",
     epics: ["PHA", "BEH", "WAC"],
-    tables: ["treatment", "measurement", "measurement_deleted", "leaf"],
+    tables: ["treatment", "measurement", "measurement_deleted", "leaf", "variegation_event"],
     dependsOn: ["kernel", "catalog", "light", "collection", "monitoring", "achievements", "jobs"],
     ports: [],
   },

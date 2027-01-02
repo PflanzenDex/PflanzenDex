@@ -8,6 +8,7 @@ import { FeaturesProvider, forgetRepeatKeys } from "@/shared/data";
 import { GENERIC_ERROR_TEXT } from "@/shared/lib/error-text";
 import { AnnouncerProvider } from "@/shared/platform/announcer/announcer";
 import { ImportPage } from "./import-page";
+import { ImportWaiting } from "./import-page.waiting";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { TEMPLATE_HEADER } from "./import-api";
@@ -941,6 +942,21 @@ describe("US-QS-30 the confirmation of the import writes at once (US-BES-18)", (
     await waitFor(() => expect(sentTo(sent, "/specimens/import")).toHaveLength(1));
   });
 
+  it("US-QS-30 · offline 'Vorschau ansehen' says why and keeps the file; online it asks for the preview", async () => {
+    const sent = server();
+    show();
+    const u = user();
+    await u.upload(screen.getByLabelText("Datei wählen"), fileOf(CSV));
+    await waitFor(() => expect(isDisabled(reviewButton())).toBe(false));
+    goOffline();
+    expectInactiveOffline(reviewButton());
+    await u.click(reviewButton());
+    expect(sent).toEqual([]);
+    goOnline();
+    await u.click(reviewButton());
+    await screen.findByRole("heading", { name: "Vorschau" });
+  });
+
   it("US-QS-30 · offline the retry of a failed confirmation is inactive too", async () => {
     const sent = server({ confirmFails: 1 });
     show();
@@ -951,5 +967,28 @@ describe("US-QS-30 the confirmation of the import writes at once (US-BES-18)", (
     expectInactiveOffline(retry);
     await u.click(retry);
     expect(sentTo(sent, "/specimens/import")).toHaveLength(1);
+  });
+});
+
+describe("US-QS-14 issue 1697 · the import page while its code loads", () => {
+  it("US-QS-14 · DS-52 holds the room of the help line with 'Mehr erfahren'", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ImportWaiting />
+      </MemoryRouter>,
+    );
+    expect(container.querySelector('[data-skeleton="more-help"]')).not.toBeNull();
+  });
+
+  it("US-QS-14 · DS-52 holds the line of the file field's name as high as a field label", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ImportWaiting />
+      </MemoryRouter>,
+    );
+    // The first line is the heading, the second the name of the file field, a `Label`.
+    const name = container.querySelectorAll("[data-skeleton-line]")[1];
+    expect(name?.classList.contains("text-sm")).toBe(true);
+    expect(name?.classList.contains("leading-none")).toBe(true);
   });
 });

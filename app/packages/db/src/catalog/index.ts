@@ -5,6 +5,8 @@ export { SpeciesSourcesPostgres } from "./species/species-sources.ts";
 export { ReviewPostgres } from "./review.ts";
 export { FIXTURES_CATALOG } from "./fixtures.ts";
 export type { SpeciesRepointer, RepointRequest } from "./references/repointer.ts";
+export { EntryMergePostgres } from "./references/entry-merge.ts";
+export type { EntryRepointer, EntryPair, EntryWording } from "./references/entry-repointer.ts";
 export type { CaughtSpecies } from "./species/caught-species.ts";
 export { CATALOG_TENANT_EXCEPTIONS } from "./tenant-exceptions.ts";
 export { CONTRIBUTED_TABLES, contributedRows } from "./references/contribution.ts";
@@ -21,6 +23,8 @@ export {
   CatalogSeedError,
   type SeedReport,
 } from "./seeds/seed-runner.ts";
+// The rows of one seed inside a transaction of the caller: the test setups beside the modules load cultivars with it.
+export { applyRows } from "./seeds/seed-apply.ts";
 export { catalogSeedsEnabled } from "./seeds/seed-mode.ts";
 export { checkSeedFolder } from "./seeds/seed-check.ts";
 export { readSeedFolder, checksumOf, SEED_FILE_NAME, type SeedText } from "./seeds/seed-folder.ts";

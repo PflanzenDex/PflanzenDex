@@ -3,9 +3,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectInactiveOffline, goOffline, goOnline } from "@/shared/testing/network-state";
 import { EmptySection } from "./empty-section";
 
-afterEach(cleanup);
+afterEach(() => {
+  goOnline();
+  cleanup();
+});
 
 describe("EmptySection (US-QS-32, SG-STATE-01, Q12)", () => {
   it("US-QS-32 renders exactly one line of text and no heading, image or icon", () => {
@@ -56,6 +60,24 @@ describe("EmptySection (US-QS-32, SG-STATE-01, Q12)", () => {
     expect(link.className.split(/\s+/)).toContain("bg-accent");
     await userEvent.click(link);
     expect(screen.getByTestId("where").textContent).toBe("/collection");
+  });
+
+  it("US-QS-30 · US-LIC-05 an action that writes at once is inactive offline and sends nothing", async () => {
+    const onClick = vi.fn();
+    render(
+      <EmptySection
+        text="Noch keine Lichtzonen."
+        action={{ label: "Standard-Lichtzonen übernehmen", onClick, needsNetwork: true }}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Standard-Lichtzonen übernehmen" });
+    goOffline();
+    expectInactiveOffline(button);
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    goOnline();
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   it("US-QS-32 without an action the section has no button", () => {

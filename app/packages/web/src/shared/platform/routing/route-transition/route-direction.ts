@@ -1,11 +1,15 @@
 // The direction of a route change (US-QS-14, SG-MOTION-09): a push slides the page in, a pop slides it out, a tab switch cuts.
+import { barAddress } from "@/shared/patterns/navigation/lock-origin";
 import { navItems } from "@/shared/patterns/navigation/navigation/nav-list/nav-list";
 import { isCurrent } from "@/shared/patterns/navigation/navigation/reselect-link/reselect-link";
 
 type Where = { pathname: string; state: unknown };
 
-/** What the history says about the change: its action (`PUSH`, `POP`, `REPLACE`) and the step in the stack (negative is back). */
-export type How = { action: string; delta: number | null };
+/**
+ * What the history says about the change: its action (`PUSH`, `POP`, `REPLACE`), the step in the stack (negative is back)
+ * and whether it is the last step of a tab switch (`useTabSwitch`), which is judged by where it ends alone.
+ */
+export type How = { action: string; delta: number | null; tabSwitch?: boolean };
 type Direction = "push" | "pop" | "tab";
 
 /**
@@ -30,4 +34,17 @@ export function routeDirection(from: Where, to: Where, how: How): Direction {
   if (tabOf(from.pathname) === tabOf(to.pathname) || !isStart(back ? from.pathname : to.pathname))
     return back ? "pop" : "push";
   return "tab";
+}
+
+/**
+ * Whether a tab switch goes from a page pushed below a tab to that tab's start page: the tap on the selected tab (SG-NAV-03),
+ * the one switch that is a step back and slides as one (SG-MOTION-10, issue 3425). The tab of the page is the one the bar
+ * shows as selected (a lock view keeps the tab it was opened from).
+ */
+export function isBackToTabStart(from: Where, to: Where): boolean {
+  return (
+    !isStart(from.pathname) &&
+    isStart(to.pathname) &&
+    tabOf(barAddress(from.pathname, from.state)) === tabOf(to.pathname)
+  );
 }

@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import type { ArchivedEntry } from "@pflanzendex/core";
+import { useShownInWalk, type Walk } from "@/shared/patterns/navigation/walk/use-walk";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ArchivedPlantPage } from "../../../archived/archived-plant/archived-plant";
+import { titleOf } from "../../../archived/archived-name";
+import { barActions } from "../plant-page.walk";
 import type { LayerProps } from "../../plant-layers/layer-ids";
 import plantLayers from "../../plant-layers/plant-layers.de.json";
 import { PlantSlotSkeleton } from "../../plant-layers/plant-layer/plant-layer.skeleton";
@@ -40,14 +43,17 @@ export function archivedEntryOf(props: ArchivePageProps, id: string): ArchivedEn
  * ändern" and "Grund angeben" are there when the screen wires them; a restore leaves for the Archiv layer. Its photo is read through
  * `photoAccess` and its history is the part the app wires as `slots.archivedHistory` (US-QS-32, issue 1912).
  */
-export function ArchivedPage(props: ArchivePageProps & { entry: ArchivedEntry }) {
-  const { entry, onRestore, onArchivedCatchDate, onArchiveReason } = props;
+export function ArchivedPage(props: ArchivePageProps & { entry: ArchivedEntry; walk: Walk }) {
+  const { entry, walk, onRestore, onArchivedCatchDate, onArchiveReason } = props;
   const history = props.slots?.archivedHistory;
   const onBack = useArchiveBack();
   const index = Math.max(0, props.archived?.findIndex((e) => e.id === entry.id) ?? 0);
+  const steps = barActions(undefined, walk)?.[0];
+  useShownInWalk(walk, titleOf(entry));
   return (
     <ArchivedPlantPage
       entry={entry}
+      steps={steps}
       onBack={onBack}
       refusal={props.refusals?.[entry.id]}
       onRestore={() => (onRestore ? onRestore(entry, index) : Promise.resolve(false))}

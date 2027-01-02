@@ -1,7 +1,14 @@
 import { productTitle } from "@pflanzendex/core";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { fitsTool, messageMax, parsable } from "../guard/message-size";
+import { uploadGate, bodyWeight } from "../../kernel";
+import {
+  AI_MESSAGE_WEIGHT_FACTOR,
+  MESSAGE_MAX,
+  fitsTool,
+  messageMax,
+  parsable,
+} from "../guard/message-size";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 import {
   checkMedia,
@@ -16,6 +23,7 @@ import {
   type Call,
   type Reply,
 } from "./protocol";
+import { keepStatedName } from "./stated-name";
 import { available, callTool, type Answer, type McpOptions } from "./tool-call";
 import { describeTool } from "./tools";
 
@@ -23,6 +31,8 @@ export type { McpOptions } from "./tool-call";
 
 /** HTTP 413: the body is larger than the endpoint takes (JSON-RPC answers keep their status). */
 const PAYLOAD_TOO_LARGE = 413;
+/** HTTP 429: the upload budget is full; the client retries after Retry-After (NFR-12, issue 3437). */
+const TOO_MANY_REQUESTS = 429;
 
 const INSTRUCTIONS =
   productTitle() +
@@ -32,6 +42,17 @@ const INSTRUCTIONS =
 
 const tooLarge = (c: Context) =>
   c.json(rpcError(null, RPC.invalidRequest, "Message too large"), PAYLOAD_TOO_LARGE);
+
+/** A refused message while the upload budget is full: a JSON-RPC answer with 429 and Retry-After (NFR-12, issue 3437). */
+const busy = (c: Context, retryAfter: number) => {
+  c.header("Retry-After", String(retryAfter));
+  return c.json(
+    rpcError(null, RPC.invalidRequest, "Too many uploads at once, retry later", {
+      code: "request.rate_limited",
+    }),
+    TOO_MANY_REQUESTS,
+  );
+};
 
 const send = (c: Context, r: Reply) =>
   r.body === undefined ? c.body(null, r.status) : c.json(r.body, r.status);
@@ -119,6 +140,17 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       return media ? send(c, media) : next();
     },
     clientAuthentication(guard, "read"),
+    // Only a message above 1 MiB holds bytes in the upload gate (NFR-12, issue 3437). A message of unknown length
+    // is read up to 1 MiB first: a shorter one reserves nothing.
+    uploadGate<AiEnv>(
+      (c) =>
+        bodyWeight(c, {
+          factor: AI_MESSAGE_WEIGHT_FACTOR,
+          largest: messageMax(c.get("ai").rights),
+          floor: MESSAGE_MAX,
+        }),
+      { refuse: busy, peek: MESSAGE_MAX },
+    ),
     (c, next) => bodyLimit({ maxSize: messageMax(c.get("ai").rights), onError: tooLarge })(c, next),
     async (c) => {
       const text = await c.req.text();
@@ -134,6 +166,7 @@ export function mcpRoutes(guard: ClientGuardOptions, opt: McpOptions): Hono<AiEn
       // Only a call of the photo tool may be larger than any other message (US-KI-14).
       const tool = call.method === "tools/call" ? call.params["name"] : undefined;
       if (!fitsTool(text, tool)) return tooLarge(c);
+      await keepStatedName(c, guard, call);
       const a = await answer(c, opt, call);
       if (a instanceof Response) return a;
       if ("error" in a)

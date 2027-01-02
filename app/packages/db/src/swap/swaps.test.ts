@@ -46,6 +46,8 @@ async function befriend(a: string, b: string) {
 const specimen = (owner: string, name: string) => createFixtureSpecimen(pool, owner, name);
 /** The fixed text for a species that is not approved (`UNKNOWN_SPECIES_NAME` in core; `unknown_species_name()` in SQL). */
 const UNKNOWN_SPECIES = "unbekannte Art";
+/** The name of the approved example species of the fixtures (`createFixtureReviewedSpeciesAt`). */
+const APPROVED_SPECIES = "Fixtureus approbatus";
 /** An open offer of `owner`, shared with friends (the precondition of an offer, US-SOZ-08). */
 async function offer(
   owner: string,
@@ -234,15 +236,15 @@ describe("US-SOZ-09 requesting an offer", () => {
     expect(
       (await swaps.request(ben, gift.offerId, { specimenId: null, text: "Tausch?" })).outcome,
     ).toBe("counter_not_allowed");
-    // The specimen carries the species of the fixtures, a private proposal of nobody else's: the counter-offer shows the
-    // fixed text, never the stored name "Mein Gegenangebot" (US-SOZ-04).
+    // The specimen carries the species of the fixtures, approved for every keeper: the counter-offer shows that species
+    // name, never the stored name "Mein Gegenangebot" (US-SOZ-04).
     const ok = await swaps.request(ben, swapOffer.offerId, { specimenId: mineShared, text: null });
     expect(ok.outcome).toBe("requested");
     expect((await swaps.list(ben)).find((s) => s.swapId === ok.swapId)).toMatchObject({
-      counterName: UNKNOWN_SPECIES,
+      counterName: APPROVED_SPECIES,
     });
     expect((await swaps.list(anna)).find((s) => s.swapId === ok.swapId)).toMatchObject({
-      counterName: UNKNOWN_SPECIES,
+      counterName: APPROVED_SPECIES,
     });
   });
 

@@ -1,6 +1,5 @@
 import {
   LEAF_KEEPER_SWITCH,
-  appError,
   keeperOffOf,
   leafLogView,
   leafRecord,
@@ -14,8 +13,15 @@ import {
 } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { errorBody, body, write, type AuthEnv } from "../../kernel";
+import { body, write, type AuthEnv } from "../../kernel";
 import type { CareOptions } from "../care-routes";
+import { plantLogRoutes } from "../plant-log-routes";
+
+/**
+ * The body fields of `leaf.record`: its validator reads them in code (no JSON Schema), the specimen comes from the path.
+ * A field not listed here is refused (US-QS-32).
+ */
+const LEAF_RECORD_FIELDS = ["timeZone", "date", "lengthMm", "widthMm", "note"] as const;
 
 /**
  * The leaf log of a plant (US-WAC-07): the list with its count and comparison, one tap or a detailed leaf, and the removal
@@ -39,23 +45,19 @@ export function leafRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const remove = leafRemove({ leaves, keeperOff });
   const routes = new Hono<AuthEnv>();
 
-  routes.get("/specimens/:id/leaves", async (c) => {
-    const view = await leafLogView(
-      { leaves, specimens, keeperOff },
-      c.get("account").id,
-      c.req.param("id"),
-    );
-    return view ? c.json(view) : c.json(errorBody(appError("specimen.not_found")), 404);
+  plantLogRoutes(routes, {
+    path: "/specimens/:id/leaves",
+    view: (userId, specimenId) => leafLogView({ leaves, specimens, keeperOff }, userId, specimenId),
+    record,
+    fields: LEAF_RECORD_FIELDS,
+    deps,
   });
-  routes.post("/specimens/:id/leaves", async (c) =>
-    write(c, deps, record, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
-      success: 201,
-    }),
-  );
+  // The delete takes no body: a field in one is refused by name, like any write (US-QS-32).
   routes.delete("/specimens/:id/leaves/:leafId", async (c) =>
     write(c, deps, remove, {
-      input: { specimenId: c.req.param("id"), leafId: c.req.param("leafId") },
+      input: await body(c, [], {
+        server: { specimenId: c.req.param("id"), leafId: c.req.param("leafId") },
+      }),
     }),
   );
   return routes;

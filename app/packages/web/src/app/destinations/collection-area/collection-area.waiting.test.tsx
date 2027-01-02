@@ -59,3 +59,31 @@ describe("US-QS-32 a page of a read topic while its code is on its way", () => {
     expect(screen.queryByRole("heading")).toBeNull();
   });
 });
+
+describe("US-QS-14 issue 1697 · a page of its own while its code is on its way", () => {
+  it.each([
+    ["/collection/devices", "Geräte", "Zurück zur Sammlung", "Geräte werden geladen"],
+    ["/collection/device/d1", "Gerät", "Zurück zu Geräte", "Gerät wird geladen"],
+    ["/collection/archive", "Archiv", "Zurück zur Sammlung", "Archiv wird geladen"],
+  ])(
+    "US-QS-14 issue 1697 · %s has its own title, way back and one status",
+    async (address, title, back, loading) => {
+      renderAt(address, EQUIPMENT);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(title);
+      expect(screen.getByRole("button", { name: back })).toBeTruthy();
+      expect((await screen.findByRole("status")).textContent).toContain(loading);
+      expect(screen.getAllByRole("status")).toHaveLength(1);
+    },
+  );
+});
+
+describe("US-QS-14 issue 1697 · the page of a plant while its code is on its way", () => {
+  it("US-QS-14 issue 1697 · shows the plant page's shape, its h1 and way back, never the list of plants", async () => {
+    renderAt("/collection/plant/p1", EQUIPMENT);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pflanze");
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Pflanze wird geladen");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+});

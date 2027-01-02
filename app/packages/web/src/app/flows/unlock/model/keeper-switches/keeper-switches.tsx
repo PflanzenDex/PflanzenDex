@@ -31,8 +31,10 @@ export function withKeeperSwitches(
     equipment: !off.has("equipment"),
     achievement_views: !off.has("achievement_views"),
     leaf_log: !off.has("leaf_log"),
+    variegation: !off.has("variegation"),
     pot_labels: !off.has("pot_labels"),
     csv_import: !off.has("csv_import"),
+    batch_actions: !off.has("batch_actions"),
   };
 }
 

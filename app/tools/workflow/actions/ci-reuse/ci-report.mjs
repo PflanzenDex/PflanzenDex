@@ -1,6 +1,7 @@
 // The text of a final CI assessment (US-DEV-13, `make ci-wait PR=<n>`): one line per judged job with its real result and the
 // run that gave it, the aggregate `ci-status` for comparison, and the verdict. Pure, see ci-verdict.mjs.
 import { NOT_IN_WORKFLOW, shortSha } from "./verdict/ci-verdict.mjs";
+import { dispatchedLines } from "./verdict/dispatched.mjs";
 
 const NAME_WIDTH = 18;
 const RESULT_WIDTH = 15;
@@ -59,7 +60,8 @@ export function report(a) {
   // A draft is not judged job by job: it has no CI run (issue 1608).
   if (a.status === "draft") return [title, verdictOf(a)].join("\n");
   const ci = `  ${"ci-status".padEnd(width)} aggregate, not judged: ${a.aggregate?.conclusion ?? "none"}`;
-  return [title, ...a.rows.map((r) => rowLine(r, width)), ci, verdictOf(a)].join("\n");
+  const byHand = dispatchedLines(a).map((line) => `  ${line}`);
+  return [title, ...a.rows.map((r) => rowLine(r, width)), ci, ...byHand, verdictOf(a)].join("\n");
 }
 
 const shortList = (names) =>
@@ -72,7 +74,8 @@ const shortList = (names) =>
  * running job is named as running, and the aggregate `ci-status` is shown as not judged (it can read green meanwhile).
  */
 export function stateLine(a) {
-  const aggregate = `ci-status: ${a.aggregate?.conclusion ?? "none"}, not judged`;
+  const own = `ci-status: ${a.aggregate?.conclusion ?? "none"}, not judged`;
+  const aggregate = [own, ...dispatchedLines(a)].join("; ");
   switch (a.status) {
     case "conflict":
       return "not run: the PR conflicts with dev, so it gets no CI run";

@@ -7,6 +7,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { GroupedList, GroupedRow } from "@/shared/lists/grouped-list/grouped-list";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { plantNameText } from "@/shared/species-name/species-name";
+import { FormerNames } from "@/shared/species-name/species-name.former";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { TextPair } from "@/shared/patterns/layout/text-pair/text-pair";
 import {
@@ -148,6 +149,7 @@ export function PlantOverview(props: {
         ? (props.growth ?? <Quiet>{t("overview.growth", { value: UNKNOWN })}</Quiet>)
         : null}
       {props.facts ? props.facts(show) : show([])}
+      <FormerNames names={card.formerNames} />
       {/* "Behandlung planen" acts in place (it selects the tab Pflege): a tinted button, no row with a chevron that would promise a view
           (SG-TOUCH-02, SG-BTN-01, m8). */}
       <ControlRow>

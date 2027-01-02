@@ -13,7 +13,13 @@ export {
   speciesCorrections,
 } from "./queries";
 export type { CorrectionReviewList } from "./queries";
-export { CORRECTION_FIELDS, CORRECTION_LIMITS, VOTES_PER_HOUR } from "./types";
+export {
+  CORRECTION_FIELDS,
+  CORRECTION_LIMITS,
+  PROPOSAL_FIELDS,
+  TRADE_NAME_MAX,
+  VOTES_PER_HOUR,
+} from "./types";
 export type {
   Correction,
   CorrectionEntry,
@@ -22,6 +28,9 @@ export type {
   CorrectionStore,
   FieldVersion,
   OpenCorrection,
+  ProposalField,
+  TradeNameHolder,
+  TradeNameTarget,
   Vote,
   VoteCounts,
   VoteOutcome,

@@ -120,7 +120,7 @@ test.describe("US-QS-32 · SG-FORM-06 Abbrechen asks before typed input is dropp
   }) => {
     test.setTimeout(120_000);
     await signInAtLight(page, account);
-    await page.getByRole("button", { name: "Neue Lichtzone" }).click();
+    await page.getByRole("button", { name: "Lichtzone anlegen", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "Lichtzone" });
     const name = sheet.getByLabel("Name");
     await name.fill("Fensterbank");

@@ -269,6 +269,41 @@ describe("US-WAC-06 aborts with a clear message", () => {
     expect(r).toMatchObject({ status: 413, body: { error: { code: "media.too_large" } } });
   });
 
+  // A streamed body has no Content-Length: the photo's own limit counts it as it arrives (NFR-12, issue 3423).
+  const streamed = (bytes: number) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(bytes));
+        controller.close();
+      },
+    });
+  const uploadStreamed = (sub: string, id: string, bytes: number) =>
+    app.request(`/specimens/${id}/measurements/photo?timeZone=Europe/Berlin`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer valid:${sub}`,
+        "content-type": "image/jpeg",
+        "idempotency-key": randomUUID(),
+      },
+      body: streamed(bytes),
+      duplex: "half",
+    } as RequestInit);
+
+  it("NFR-12 a streamed photo above the upload limit, without a Content-Length, is refused 413 media.too_large", async () => {
+    const e = await newSpecimen(subA, "Gross ohne Laenge");
+    await measure(subA, e);
+    const res = await uploadStreamed(subA, e, MEDIA_LIMITS.uploadMaxBytes + 1);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ error: { code: "media.too_large" } });
+  });
+
+  it("NFR-12 a streamed photo of exactly the upload limit is not refused by the limit", async () => {
+    const e = await newSpecimen(subA, "Genau am Limit");
+    await measure(subA, e);
+    const res = await uploadStreamed(subA, e, MEDIA_LIMITS.uploadMaxBytes);
+    expect(res.status).not.toBe(413);
+  });
+
   it("without time zone: 400 input.invalid", async () => {
     const e = await newSpecimen(subA, "OhneZone");
     const r = await call(subA, "POST", `/specimens/${e}/measurements/photo`, {

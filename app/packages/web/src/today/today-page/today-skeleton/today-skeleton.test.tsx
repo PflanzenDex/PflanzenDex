@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.yield";
+import { SKELETON_DELAY_MS } from "@/shared/ui/skeleton.delayed";
 import { NowSkeleton, TodaySkeleton } from "./today-skeleton";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("TodaySkeleton (US-QS-14, DS-52, DS-53, issue 1697)", () => {
   it("US-QS-14 issue 1697 · the title of 'Heute' stands at once as the one h1 of the page", () => {
@@ -39,6 +44,23 @@ describe("TodaySkeleton (US-QS-14, DS-52, DS-53, issue 1697)", () => {
     render(<TodaySkeleton />);
     const status = await screen.findByRole("status");
     expect(status.textContent).not.toMatch(/\d/);
+  });
+
+  it("US-QS-14 issue 1697 · in a hidden part it adds no second loading text, and once shown it is there at once", () => {
+    vi.useFakeTimers();
+    const part = (hidden: boolean) => (
+      <div hidden={hidden}>
+        <BarYield hidden={hidden}>
+          <TodaySkeleton />
+        </BarYield>
+      </div>
+    );
+    const { container, rerender } = render(part(true));
+    act(() => vi.advanceTimersByTime(SKELETON_DELAY_MS));
+    // A hidden status is not in the accessibility tree, so the DOM is asked: the region says it once (DS-56).
+    expect(container.querySelector('[role="status"]')).toBeNull();
+    rerender(part(false));
+    expect(screen.getByRole("status").textContent).toContain("Heute wird geladen …");
   });
 });
 

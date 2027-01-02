@@ -18,6 +18,10 @@ const ISO = `'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
 export class AiLogPostgres {
   constructor(private readonly pool: Pool) {}
 
+  /**
+   * The entry keeps the name the connection has now (US-KI-07, DM-KI-04). The name is a scalar subquery in `values`, not
+   * `insert ... select`: a connection id of another account then gets no name and fails on the foreign key, loudly.
+   */
   async record(
     userId: string,
     entry: { connectionId: string; operation: string; effect: string },
@@ -25,8 +29,9 @@ export class AiLogPostgres {
   ): Promise<void> {
     await withAccount(this.pool, userId, (c) =>
       c.query(
-        `insert into ai_log (account_id, connection_id, operation, effect, created_at)
-         values ($1, $2, $3, $4, $5)`,
+        `insert into ai_log (account_id, connection_id, operation, effect, created_at, client_name)
+         values ($1, $2, $3, $4, $5,
+                 (select client_name from ai_connection where id = $2 and account_id = $1))`,
         [userId, entry.connectionId, entry.operation, entry.effect.slice(0, 500), now],
       ),
     );
@@ -47,7 +52,8 @@ export class AiLogPostgres {
   async list(userId: string, limit: number): Promise<readonly AiLogRow[]> {
     const r = await withAccount(this.pool, userId, (c) =>
       c.query<AiLogRow>(
-        `select l.id, l.connection_id as "connectionId", k.client_name as "clientName", l.operation, l.effect,
+        `select l.id, l.connection_id as "connectionId",
+                coalesce(l.client_name, k.client_name) as "clientName", l.operation, l.effect,
                 to_char(l.created_at at time zone 'UTC', ${ISO}) as "createdAt",
                 to_char(l.undone_at at time zone 'UTC', ${ISO}) as "undoneAt"
            from ai_log l join ai_connection k on k.id = l.connection_id and k.account_id = l.account_id

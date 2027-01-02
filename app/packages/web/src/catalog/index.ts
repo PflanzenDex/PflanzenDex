@@ -6,6 +6,12 @@ export const SpeciesPage = lazyPage(() =>
 export const ReviewPage = lazyPage(() =>
   import("./review/review-page/review-page").then((m) => ({ default: m.ReviewPage })),
 );
+// The merge of two cultivar entries, a page below the Prüfliste (US-VAR-03).
+export const MergeEntriesPage = lazyPage(() =>
+  import("./review/merge-entries/merge-entries-page/merge-entries-page").then((m) => ({
+    default: m.MergeEntriesPage,
+  })),
+);
 // One review case is a page of its own below the list (US-BES-10, HIG: not a sheet).
 export const ReviewCasePage = lazyPage(() =>
   import("./review/review-case/review-case").then((m) => ({ default: m.ReviewCasePage })),

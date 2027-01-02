@@ -116,4 +116,6 @@ describe.skipIf(!live)(
 
 it.skipIf(live)("TE-05 S3 adapter tests need MinIO: they are skipped, not passed", () => {
   console.info(`S3 adapter tests skipped (${why})`);
+  // In CI `make ci-storage-up` sets S3_* only after MinIO has answered, so a storage that is gone now is a failure (issue 1630).
+  expect(process.env["CI"] && config ? why : "").toBe("");
 });

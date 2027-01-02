@@ -21,6 +21,7 @@ export type { CollectorProgress, CollectorRank, TreeTotals } from "./rank";
 export type { Browsed, BrowseOptions, FamilyGroup, PokedexFilter, PokedexSort } from "./browse";
 export type {
   CatchDate,
+  CaughtCultivar,
   CaughtSpecies,
   Ownership,
   OwnershipDependencies,
@@ -36,6 +37,7 @@ export {
   IMAGE_BACKFILL_BATCH,
   IMAGE_BACKFILL_JOB_TYPE,
   IUCN_CATEGORIES,
+  commonsLicenseName,
   imageLicenseOf,
   orderImageBackfill,
   runImageBackfill,

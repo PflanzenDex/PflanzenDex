@@ -56,9 +56,11 @@ export function addSharingRoutes(
   routes.get("/equipment/sharing", async (c) =>
     c.json(await equipmentSharing({ sharing }, c.get("account").id)),
   );
-  routes.put("/equipment/:id/sharing", async (c) =>
-    write(c, deps, set, { input: { note: null, ...(await body(c)), id: c.req.param("id") } }),
-  );
+  routes.put("/equipment/:id/sharing", async (c) => {
+    // The note defaults to null; the path's id is the server value, so a body `id` is refused (US-QS-32).
+    const input = await body(c, set, { server: { id: c.req.param("id") } });
+    return write(c, deps, set, { input: { note: null, ...input } });
+  });
   routes.get("/equipment/friends/:id", async (c) => {
     const me = c.get("account").id;
     const friend = await friends.friend(me, c.req.param("id") ?? "");

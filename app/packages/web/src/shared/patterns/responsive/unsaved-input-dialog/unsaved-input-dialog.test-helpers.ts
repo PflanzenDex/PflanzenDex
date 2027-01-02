@@ -13,15 +13,19 @@ const answer = async (name: string) => {
   await waitFor(() => expect(question()).toBeNull());
 };
 
-/** "Weiter bearbeiten": the form stays with its input, and the focus is back in `field` (SG-SHEET-05). */
+/**
+ * "Weiter bearbeiten": the form stays with its input, and the focus is back in `field` (SG-SHEET-05). `held` names the
+ * control that had the focus when the way out was taken, where that was a link and not the field.
+ */
 export async function keepEditing(
   field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   typed: string,
+  held: Element = field,
 ) {
   await answer("Weiter bearbeiten");
   expect(field.isConnected).toBe(true);
   expect(field.value).toBe(typed);
-  await waitFor(() => expect(document.activeElement).toBe(field));
+  await waitFor(() => expect(document.activeElement).toBe(held));
 }
 
 export const discardInput = () => answer("Eingabe verwerfen");

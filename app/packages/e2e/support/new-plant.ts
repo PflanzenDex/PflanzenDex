@@ -34,15 +34,22 @@ export async function saveNewPlant(page: Page): Promise<void> {
   await closeNewPlantPage(page);
 }
 
-/** Creates the plant of the chosen species ("Pflanze anlegen"); the marker and the cutting are optional. */
+/**
+ * Creates the plant of the chosen species ("Pflanze anlegen"); the marker and the cutting are optional. `location` null
+ * keeps the plant without a place ("Standort unbekannt"); `caughtOn` (YYYY-MM-DD) is the catch date, else today.
+ */
 export async function createPlant(
   page: Page,
-  options: { location: string; marker?: string; cutting?: boolean },
+  options: { location: string | null; marker?: string; cutting?: boolean; caughtOn?: string },
 ): Promise<void> {
   const form = plantForm(page);
-  await form.getByLabel("Standort", { exact: true }).selectOption({ label: options.location });
+  await form
+    .getByLabel("Standort", { exact: true })
+    .selectOption({ label: options.location ?? "Standort unbekannt" });
   if (options.marker) await form.getByLabel(/^Kennzeichen/).fill(options.marker);
   if (options.cutting) await form.getByLabel("Das ist ein Steckling").check();
+  // The catch date is a field of the form itself (a native date input, preset to today).
+  if (options.caughtOn) await form.getByLabel("Fangdatum", { exact: true }).fill(options.caughtOn);
   await saveNewPlant(page);
 }
 

@@ -48,19 +48,23 @@ export class CatalogSeedError extends Error {
   }
 }
 
-/** Writes one provenance row with owner rights (DM-BES-06): origin `source`, its link, license and day. */
+/**
+ * Writes one provenance row with owner rights (DM-BES-06): origin `source` with its source, link, license and day, or
+ * origin `operator` with no source (ADR 0026, the trade names that no single source states all of).
+ */
 async function saveProvenance(client: PoolClient, p: PendingProvenance): Promise<void> {
   await client.query(
     `insert into catalog_field_provenance (species_id, field, version, value, origin, source, link, license, retrieved_on)
-     values ($1, $2, 1, $3, 'source', $4, $5, $6, $7)`,
+     values ($1, $2, 1, $3, $4, $5, $6, $7, $8)`,
     [
       p.speciesId,
       p.field,
       p.value,
-      p.source.source,
-      p.source.url,
-      p.source.license,
-      p.source.retrievedOn,
+      p.origin,
+      p.source?.source ?? null,
+      p.source?.url ?? null,
+      p.source?.license ?? null,
+      p.source?.retrievedOn ?? null,
     ],
   );
 }

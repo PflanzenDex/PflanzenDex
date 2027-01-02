@@ -724,11 +724,20 @@ describe("US-QS-32 · F-0128 · SG-NAV-04 the row opens the page of the archived
     const view = await openArchivedPage();
     const restore = await restoreButton();
     expect(restore.className).toContain("bg-accent");
-    // Nothing else on the page is a button of its own besides the menu "Mehr".
+    // Nothing else on the page is a button of its own besides the menu "Mehr" and, opened from the list, its two plain
+    // steps to the neighbours (US-QS-34).
     const names = within(view)
       .getAllByRole("button")
       .map((b) => b.getAttribute("aria-label") ?? b.textContent);
-    expect(names.sort()).toEqual(["Mehr", "Pflanze wiederherstellen", "Zurück zum Archiv"].sort());
+    expect(names.sort()).toEqual(
+      [
+        "Mehr",
+        "Nächste Pflanze",
+        "Pflanze wiederherstellen",
+        "Vorherige Pflanze",
+        "Zurück zum Archiv",
+      ].sort(),
+    );
     expect(within(view).getByRole("combobox", { name: "Grund angeben" })).toBeTruthy();
   });
 
@@ -1243,5 +1252,26 @@ describe("US-QS-30 the undos of the archive and the reason of an archived plant 
     expect(posts).toEqual([]);
     goOnline();
     expect(control.hasAttribute("aria-disabled")).toBe(false);
+  });
+});
+
+describe("US-QS-14 issue 1697 · the archive while it loads or fails has its header and its own shape", () => {
+  it("US-QS-14 issue 1697 · shows the title, the way back and rows at once, never the gallery of plants", () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));
+    render(page(ARCHIVE_PATH));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Archiv");
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Archiv wird geladen");
+    expect(status.querySelectorAll("li")).toHaveLength(3);
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+  });
+
+  it("US-QS-14 issue 1697 · a failed load keeps the title and the way back", async () => {
+    vi.stubGlobal("fetch", () => response(500, { error: { code: "internal", text: "x" } }));
+    render(page(ARCHIVE_PATH));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Archiv");
+    expect(screen.getByRole("button", { name: "Zurück zur Sammlung" })).toBeTruthy();
   });
 });

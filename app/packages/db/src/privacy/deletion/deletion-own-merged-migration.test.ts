@@ -17,6 +17,9 @@ import {
   approvedSpecies,
   eraseDueAccount,
   proposeSpecies,
+  standInForCitations,
+  standInForEntryMerges,
+  standInForTradeNameMove,
 } from "../../erasure-merge-target-setup.ts";
 import type { Proposal } from "../../erasure-merge-target-setup.ts";
 import { assignRole, createAccountWithName } from "../../fixtures.ts";
@@ -79,10 +82,16 @@ beforeAll(async () => {
   await assignRole(owner, operator, "operator");
 
   // The state: B's proposal is merged into A's approved species; the operator does not take anything back.
+  const endStandIn = await standInForEntryMerges(admin);
+  const endCitations = await standInForCitations(admin);
+  const endMove = await standInForTradeNameMove(admin);
   target = await approvedSpecies({ ports, admin, operator }, keeperA, `Accmig ziel${run}a`);
   proposal = await proposeSpecies(ports, admin, keeperB, `Accmig dublette${run}b`);
   const merged = await ports.reviews.merge(operator, proposal.caseId, target.speciesId);
   if (merged === null || typeof merged === "string") throw new Error(String(merged));
+  await endStandIn();
+  await endCitations();
+  await endMove();
 
   // The erasure as it ran before 0041: the foreign key refuses it. Its message is what the failed job stores.
   failure = await eraseDueAccount(ports, admin, keeperB, NOW).then(

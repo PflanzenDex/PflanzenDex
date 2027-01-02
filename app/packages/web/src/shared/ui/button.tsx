@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { barShapeVariants } from "./button.bar-shape";
+import { disabledVariants } from "./button.disabled";
 import { NetworkReason, useNetworkGate } from "./button.network-gate";
 import table from "./button.de.json";
 
@@ -20,7 +21,7 @@ const buttonVariants = cva(
     // default `size-4` is left out on purpose: SG-ICON-01 fixes 20 px in buttons and every caller sets its own size class.
     "[&_svg]:pointer-events-none [&_svg]:shrink-0 " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:active:scale-100",
+    "disabled:pointer-events-none aria-disabled:active:scale-100",
   {
     variants: {
       variant: {
@@ -49,7 +50,7 @@ const buttonVariants = cva(
         row: "h-auto min-h-11 w-full justify-start gap-3 rounded-none px-4 py-3 text-left text-base font-normal",
       },
     },
-    compoundVariants: barShapeVariants,
+    compoundVariants: [...barShapeVariants, ...disabledVariants],
     defaultVariants: { variant: "default", size: "default" },
   },
 );
@@ -104,9 +105,7 @@ function PendingSign(props: { label: string }) {
   );
 }
 
-type ControlProps = ButtonBaseProps & {
-  size?: ButtonVariants["size"] | undefined;
-};
+type ControlProps = ButtonBaseProps & { size?: ButtonVariants["size"] | undefined };
 
 /** The `<button>` (or the child of `asChild`) with its look and states; the attributes that a gate sets come last. */
 const ButtonControl = React.forwardRef<HTMLButtonElement, ControlProps>(

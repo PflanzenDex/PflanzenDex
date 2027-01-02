@@ -393,7 +393,7 @@ describe("US-QS-18 locked functions on Heute", () => {
     expect(await screen.findByRole("region", { name: PLANTS_GROUP })).toBeTruthy();
   });
 
-  it("US-QS-32 · F-0099 the tile counts only the functions that are really locked: the wishlist, the suggestions and the devices that work are not among them", async () => {
+  it("US-QS-32 · US-ACH-07 · F-0099 the tile counts only the functions that are really locked: the wishlist, the suggestions and the devices that work are not among them", async () => {
     server(() => [
       swapping(),
       swapping({ id: "wishlist" }),

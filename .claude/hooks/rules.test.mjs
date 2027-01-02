@@ -82,6 +82,23 @@ test("US-QG-07: gate configs need a human confirmation, ordinary code does not",
   }
 });
 
+test("US-QG-07 (issue 2148): every shell script in tools/lint/ is a gate file that asks a human; its test is a gate file that asks nothing", () => {
+  for (const f of [
+    "tools/lint/heavy-lock.sh",
+    "tools/lint/heavy-lock.run.sh",
+    "tools/lint/image-scan.sh",
+    "tools/lint/any-new-check.sh",
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+    assert.equal(asksBeforeEdit(f), true, f);
+  }
+  assert.equal(isGateFile("tools/lint/heavy-lock.test.mjs"), true);
+  assert.equal(asksBeforeEdit("tools/lint/heavy-lock.test.mjs"), false);
+  for (const f of ["tools/repo/worktree-new.sh", "docs/tools/lint/heavy-lock.sh"]) {
+    assert.equal(isGateFile(f), false, f);
+  }
+});
+
 test("US-QG-07 (issue 2381): the root AGENTS.md is a gate file that asks a human; a nested AGENTS.md and a backup are not", () => {
   assert.equal(isGateFile("AGENTS.md"), true);
   assert.equal(asksBeforeEdit("AGENTS.md"), true);
@@ -380,6 +397,38 @@ test("US-QG-07 US-QS-32: the navigation judgement (judge and baseline) is a gate
   }
 });
 
+test("US-QG-07: the scripts that decide the CI verdict, the reuse, the quarantine and the gate review are gate files and ask in the hook (issue 3501)", () => {
+  const dir = "app/tools/workflow/actions/ci-reuse";
+  for (const f of [
+    `${dir}/ci-reuse.mjs`,
+    `${dir}/ci-reuse.github.mjs`,
+    `${dir}/ci-report.mjs`,
+    `${dir}/ci-wait.mjs`,
+    `${dir}/ci-wait.fixtures.json`,
+    `${dir}/verdict/ci-verdict.mjs`,
+    `${dir}/verdict/ci-shards.mjs`,
+    `${dir}/verdict/dispatched.mjs`,
+    `${dir}/verdict/quarantine.mjs`,
+    `${dir}/verdict/quarantine-cli.mjs`,
+    `${dir}/gate-review/gate-review.mjs`,
+    `${dir}/gate-review/gate-direction.mjs`,
+    `${dir}/gate-review/gate-direction.fixtures.json`,
+    `${dir}/gate-review/gate-json.mjs`,
+    `${dir}/gate-review/gate-limits.mjs`,
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+    assert.equal(asksBeforeEdit(f), true, f);
+  }
+  for (const f of [
+    "app/tools/workflow/actions/deploy/deploy.mjs",
+    "app/tools/workflow/actions/issue/issue.mjs",
+    "app/tools/workflow/actions/project-status/project-status.mjs",
+    `${dir}/README.md`,
+  ]) {
+    assert.equal(isGateFile(f), false, f);
+  }
+});
+
 test("US-QG-07: the news logic behind the changelog check is a gate file; its types, its tests and the news display beside it are not", () => {
   assert.equal(
     isGateFile("app/packages/web/src/app/destinations/account-area/whats-new/news-lines.mjs"),
@@ -438,6 +487,25 @@ test("US-QG-07: the gate tests are the tests of gate and check code; app tests a
   for (const f of NO_GATE_TESTS) {
     assert.equal(isGateFile(f), false, f);
     assert.equal(asksBeforeEdit(f), false, f);
+  }
+});
+
+test("US-QG-02 (issue 2670): the nightly fixer's tools, their tests and its agent prompt are gate files that ask; other fixer paths are not", () => {
+  for (const f of [
+    "app/tools/workflow/nightly-fixer/publish.mjs",
+    "app/tools/workflow/nightly-fixer/publish.test.mjs",
+    ".github/nightly-fixer/prompt.md",
+  ]) {
+    assert.equal(isGateFile(f), true, f);
+    assert.equal(asksBeforeEdit(f), true, f);
+  }
+  for (const f of [
+    "app/tools/workflow/nightly-fixers/publish.mjs",
+    ".github/nightly-fixer/notes.md",
+    ".github/nightly-fixer/prompt.md.bak",
+    "docs/guides/operations/nightly-fixer.md",
+  ]) {
+    assert.equal(isGateFile(f), false, f);
   }
 });
 

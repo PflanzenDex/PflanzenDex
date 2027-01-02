@@ -142,3 +142,24 @@ describe("US-POK-12 seen state: write and tenant isolation (P-04)", () => {
     expect((await seen(subA)).body).toEqual({ seen: [aloe] });
   });
 });
+
+describe("NFR-12 seen state: the body limit of the route (issue 3423)", () => {
+  it("NFR-12 a body above the default limit is read by the route: 1000 keys of 200 control characters are not a 413", async () => {
+    // The schema allows 5000 keys of 200 characters; JSON writes each control character as six bytes, so this body is
+    // about 1.2 MB, above the default limit of 1 MiB and within the limit of this route.
+    const keys = Array.from({ length: 1000 }, () => "\u0001".repeat(200));
+    expect(JSON.stringify({ species: keys }).length).toBeGreaterThan(1024 * 1024);
+    const r = await markSeen(subA, keys);
+    expect(r.status).not.toBe(413);
+  });
+
+  it("NFR-12 a body above the own limit is refused 413 input.too_large and nothing is written", async () => {
+    const before = (await seen(subA)).body;
+    const r = await call(subA, "POST", "/pokedex/seen", {
+      species: [],
+      pad: " ".repeat(6_100_000),
+    });
+    expect(r).toMatchObject({ status: 413, body: { error: { code: "input.too_large" } } });
+    expect((await seen(subA)).body).toEqual(before);
+  });
+});

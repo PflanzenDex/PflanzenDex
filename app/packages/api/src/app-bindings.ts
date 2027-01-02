@@ -1,5 +1,4 @@
-import type { Context, Hono, MiddlewareHandler } from "hono";
-import { HTTPException } from "hono/http-exception";
+import type { Hono, MiddlewareHandler } from "hono";
 import type { Pool } from "pg";
 import type {
   PhaseLocationSource,
@@ -11,26 +10,20 @@ import type {
   ProductEntry,
 } from "@pflanzendex/core";
 import { appError, failed, imageReader, POT_TYPE } from "@pflanzendex/core";
-import {
-  EquipmentPostgres,
-  MeasurementsPostgres,
-  TreatmentsPostgres,
-  WateringPostgres,
-  isDatabaseUnavailable,
-} from "@pflanzendex/db";
+import { EquipmentPostgres, TreatmentsPostgres, WateringPostgres } from "@pflanzendex/db";
 import { provenanceSourceFor } from "./swap";
 import { WISH_PATHS, wishRoutes } from "./wishlist";
 import { EQUIPMENT_PATHS, equipmentRoutes } from "./equipment";
 import { zoneStockFor } from "./zone-stock";
-import { errorBody, runningVersion, statusFor, type FeatureAccess } from "./kernel";
+import type { FeatureAccess } from "./kernel";
 import type { AppOptions } from "./app-options";
-import { TokenCheckUnavailable } from "./account";
 import {
   CARE_PATHS,
   CARE_PHASES_PATHS,
   TREATMENT_PATHS,
   careRoutes,
   leafRoutes,
+  variegationRoutes,
   treatmentRoutes,
   carePhasesRoutes,
   measurementSourceFor,
@@ -68,8 +61,10 @@ export function bindCareOne(
 ) {
   for (const path of CARE_PATHS) app.use(path, auth);
   app.route("/", careRoutes(pool, opt));
-  // The leaf log is guarded by `/specimens/*` (SPECIMEN_PATHS) already; a second guard would read the account twice (NFR-12).
+  // The leaf log and the variegation events are guarded by `/specimens/*` (SPECIMEN_PATHS) already; a second guard
+  // would read the account twice (NFR-12).
   app.route("/", leafRoutes(pool, opt));
+  app.route("/", variegationRoutes(pool, opt));
   for (const path of CARE_PHASES_PATHS) app.use(`${path}/*`, auth);
   app.route("/", carePhasesRoutes(pool, opt));
   for (const path of TREATMENT_PATHS) app.use(`${path}/*`, auth);
@@ -167,8 +162,6 @@ export function aiPorts(
     },
     treatments: new TreatmentsPostgres(pool),
     moveTargets: phaseOperations(pool, { clock, phaseLocation: opt.phaseLocation }).targets,
-    measured: (userId: string, specimenIds: readonly string[]) =>
-      new MeasurementsPostgres(pool).listMany(userId, specimenIds),
     draftImages: async (userId: string, name: string, size: ImageSize) =>
       opt.media
         ? imageReader(opt.media.store).read(userId, name, size)
@@ -177,24 +170,4 @@ export function aiPorts(
     areas: appAreaReadsFor(pool, { ...opt, zoneStock: today.zoneStock, features }),
     ...(opt.wishImage ? { sources: opt.wishImage.sources } : {}),
   };
-}
-
-/**
- * Failures that no route answered (NFR-12, FR-QG-11, P-10). A database that did not answer in time, or cannot be reached,
- * gets the stable code `system.database_unavailable` (503); any other failure is a server error with the code
- * `system.unexpected`. The cause is logged with the running version (US-DEV-06), never sent.
- */
-export function failureAnswer(error: Error | HTTPException, c: Context) {
-  if (error instanceof HTTPException) return error.getResponse();
-  // The sign-in keys cannot be loaded: the token is neither accepted nor refused, so the keeper stays signed in (US-ACC-01).
-  if (error instanceof TokenCheckUnavailable) {
-    console.error(error.message);
-    const failure = appError("account.token_check_unavailable");
-    return c.json(errorBody(failure), statusFor(failure));
-  }
-  const unavailable = isDatabaseUnavailable(error);
-  if (unavailable) console.error("Database unavailable", error.message);
-  else console.error(`Request failed (version ${runningVersion()})`, error);
-  const failure = appError(unavailable ? "system.database_unavailable" : "system.unexpected");
-  return c.json(errorBody(failure), statusFor(failure));
 }

@@ -30,7 +30,7 @@
 #              TE-23 (ADR 0022), in this order, before any change on the host: read the recorded deployed commit (the host
 #              record); `order` skips an automatic run whose commit is an ancestor of the recorded one (the recorded one lies on
 #              dev), and asks for a backup when the run brings a migration (no record, or a change under the migrations
-#              folder or the Keycloak and db-init inputs); `backup` (migration-backup.sh, test only) runs before the reset and
+#              folder or the Keycloak and db-init inputs); `backup` (migration-backup.sh, test only; always for reset-db) runs before the reset and
 #              before the migration, and when it fails the run stops before any change on the host. After a green smoke
 #              test the record is written (the commit that is live), then the prune runs.
 #              Concurrency: group deploy-<environment>, never cancel in progress (it could stop in the middle of a migration).
@@ -45,11 +45,13 @@
 # Secrets and variables live in the GitHub environments `test` and `prod` (same names in both), never in the repo.
 # Setup: docs/guides/operations/staging-deploy-and-backup.md, section "Deploying with GitHub Actions (TE-19)".
 # Task `keycloak-mcp` deploys nothing: it runs only the one-shot `keycloak-mcp` (MCP readiness of the realm, US-KI-07)
-# on the version the host runs now. Every deploy runs it anyway; this is for a realm changed by hand. It needs no build,
-# no plan, no host check.
-# Task `reset-db` (test only, issue 2519): stops the api, drops and creates only the app database (POSTGRES_DB) as the
-# cluster user inside the db container, then deploys the ref as always. The volume, the sign-in database and all roles
-# stay. The app data of the test host is lost; prod is refused before any connection.
+# on the version the host runs now. A deploy runs it only when the keycloak container was recreated or the realm differs
+# (TE-22); this is for a realm changed by hand. It needs no build, no plan, no host check.
+# Task `reset-db` (test only, issues 2519 and 3489): stops the api, drops and creates only the app database (POSTGRES_DB) as
+# the cluster user inside the db container, then deploys the ref as always. The volume, the sign-in database and all roles
+# stay. The app data of the test host is lost, and that is real data. So the run needs the environment's name typed into
+# `confirm_reset`, and it takes a verified backup first; without one nothing is emptied. Prod is refused before any
+# connection.
 name: Deploy
 
 on:
@@ -66,11 +68,16 @@ on:
         type: string
         required: false
       task:
-        description: "deploy: the ref, as always. keycloak-mcp: only the realm setup for MCP, on the running version. reset-db (test only): empty the app database, then deploy the ref"
+        description: "deploy: the ref, as always. keycloak-mcp: only the realm setup for MCP, on the running version. reset-db (test only): back up, DELETE ALL APP DATA, then deploy the ref; needs confirm_reset"
         type: choice
         options: [deploy, keycloak-mcp, reset-db]
         default: deploy
         required: true
+      confirm_reset:
+        description: "Only for reset-db: type the name of the environment whose app data is deleted"
+        type: string
+        default: ""
+        required: false
   # TE-23 (#3219, ADR 0022): called by deploy-test.yml after a marked merge into dev. An automatic run names test and dev.
   workflow_call:
     inputs:
@@ -124,12 +131,17 @@ jobs:
           DISPATCH_REF: ${{ github.ref_name }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           TASK: ${{ inputs.task }}
+          CONFIRM_RESET: ${{ inputs.confirm_reset }}
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
           case "$TARGET_ENV" in test | prod) ;; *) fail "Unknown environment." ;; esac
           if [ "${TASK:-deploy}" = "reset-db" ] && [ "$TARGET_ENV" != "test" ]; then
             fail "reset-db empties the app database and runs on test only."
+          fi
+          # #3489 (owner decision 2027-01-01): the test environment holds real data, so picking the task is not enough.
+          if [ "${TASK:-deploy}" = "reset-db" ] && [ "${CONFIRM_RESET:-}" != "$TARGET_ENV" ]; then
+            fail "reset-db deletes all app data of the environment $TARGET_ENV. Type its name into the field confirm_reset to run it. Nothing was changed."
           fi
           if [ -z "$DEPLOY_HOST" ]; then
             fail "The host secret of the environment $TARGET_ENV is not set (the host does not exist yet?)."
@@ -203,8 +215,10 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # docker/setup-buildx-action v4.4.1.
+      # docker/setup-buildx-action v4.4.1. Its binary does not come from the shared Actions cache (issue 3500).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
 
       - id: plan
         name: Which images GHCR has (reuse) and which it lacks (build)
@@ -314,6 +328,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          use-cache: false # the binaries do not come from the shared Actions cache (issue 3500)
 
       # The SSH settings of the job (see the deploy job, "Configure SSH").
       - name: Configure SSH
@@ -420,12 +435,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # docker/setup-buildx-action v4.4.1.
+      # docker/setup-buildx-action v4.4.1. Its binary does not come from the shared Actions cache (issue 3500).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cache-binary: false
 
       # docker/build-push-action v7.4.0. The Dockerfile path is relative to the repository root (the working directory);
-      # the build context is app/. One arm64 manifest per image: no provenance attestation. The cache is per environment
-      # and image, so a web build of test does not reuse a web build of prod.
+      # the build context is app/. One arm64 manifest per image: no provenance attestation. No build cache (issue
+      # 3500): any job on dev can write to the Actions cache, so what the hosts run is built from the checkout alone.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: app
@@ -436,8 +453,6 @@ jobs:
           tags: ${{ steps.prep.outputs.ref }}
           push: true
           provenance: false
-          cache-from: type=gha,scope=${{ inputs.environment }}-${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.environment }}-${{ matrix.name }}
 
       # The release tag (vX.Y.Z, only when the commit has one) names the same manifest as the content tag: a copy in the
       # registry, no rebuild.
@@ -520,6 +535,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
+          use-cache: false # the binaries do not come from the shared Actions cache (issue 3500)
 
       # Tailscale SSH authenticates both sides through the tailnet (WireGuard node keys, policy rule tag:ci -> deploy), so
       # there is no key or password and no known_hosts file on the runner. `accept-new` records the host key on first
@@ -690,17 +706,19 @@ jobs:
       # both dumps under temporary names, each checked by size and sha256 before its final name; the newest three of each kind
       # are kept). It runs before the reset and before `up`, which runs the migrations: a failed backup stops the run before any
       # change on the host, the reset and the pull are skipped, and the rollback does not start. Test only: prod takes its
-      # backup by the release checklist, and the run summary of the order check says so.
+      # backup by the release checklist, and the run summary of the order check says so. A reset always takes the backup, with or
+      # without a migration (#3489).
       - id: backup
-        name: "1b Back up before a migration (TE-23)"
-        if: ${{ inputs.environment == 'test' && steps.order.outputs.migrate == 'yes' && steps.order.outputs.skip != 'yes' }}
+        name: "1b Back up before a migration or a reset (TE-23)"
+        if: ${{ inputs.environment == 'test' && (steps.order.outputs.migrate == 'yes' || inputs.task == 'reset-db') && steps.order.outputs.skip != 'yes' }}
         working-directory: app/config/deploy
         run: scripts/migration-backup.sh
 
-      # Task reset-db (test only, issue 2519): after the preflight and the backup, before any pull. A failed backup skips it.
+      # Task reset-db (test only, issue 2519): after the preflight and the backup, before any pull. It needs a backup that
+      # succeeded in this run: a failed or skipped backup skips the reset (#3489).
       - id: reset
         name: Empty the app database (reset-db)
-        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' }}
+        if: ${{ inputs.task == 'reset-db' && steps.order.outputs.skip != 'yes' && steps.backup.outcome == 'success' }}
         working-directory: app/config/deploy
         run: scripts/remote-deploy.sh reset
 

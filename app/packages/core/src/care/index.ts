@@ -67,6 +67,7 @@ export {
   QUALITY_ETIOLATED,
 } from "./measurements/types";
 export * from "./leaves";
+export * from "./variegation";
 export type {
   RatedBy,
   MeasurementView,
@@ -100,6 +101,12 @@ export {
   treatmentCompleteSchema,
 } from "./treatments/treatment-complete";
 export type { CompleteDependencies, CompleteResult } from "./treatments/treatment-complete";
+export { treatmentDelete, treatmentReschedule } from "./treatments/treatment-edit";
+export type {
+  DeletedTreatment,
+  RescheduledTreatment,
+  TreatmentEditDependencies,
+} from "./treatments/treatment-edit";
 export { treatmentReopen } from "./treatment-reopen/treatment-reopen";
 export type { ReopenDependencies } from "./treatment-reopen/treatment-reopen";
 export { treatmentHistory } from "./treatments/treatment-history";

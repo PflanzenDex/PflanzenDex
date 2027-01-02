@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { namedSpecies, writtenName, type NamedSpecies } from "@/shared/species-name/species-name";
 import { createKey, useWriteAction, type SaveTap } from "../../../../shared/data";
@@ -24,8 +24,16 @@ export function useWishWrites(
   const [last, setLast] = useState<Last>("write");
   // The species the saved line names, so it can set the scientific name in italics (SG-TYPE-06).
   const [named, setNamed] = useState<NamedSpecies>();
-  const candidate = useCandidateWrite(api, token, onWritten, () => setLast("write"));
-  const repair = useRepair(api, token, onWritten, () => setLast("repair"));
+  // The wish the last write was about: the page of a wish says the outcome of its own writes only (US-QS-34).
+  const [about, setAbout] = useState<string | null>(null);
+  const ran = (by: Last) => (id: string) => {
+    setLast(by);
+    setAbout(id);
+  };
+  const candidate = useCandidateWrite(api, token, onWritten, ran("write"));
+  const repair = useRepair(api, token, onWritten, ran("repair"));
+  // A step to a neighbour leaves that outcome to the list: shown again on its wish, it would take the focus from the step.
+  const forget = useCallback(() => setAbout(null), []);
   const outcome =
     last === "repair"
       ? { done: repair.done && { hint: repair.done, toPlant: null }, error: repair.error }
@@ -48,5 +56,5 @@ export function useWishWrites(
     if (saved) setLast("write");
     return saved;
   };
-  return { write, named, candidate, repair, outcome, send };
+  return { write, named, candidate, repair, outcome, send, about, forget };
 }

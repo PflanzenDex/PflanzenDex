@@ -12,6 +12,9 @@ import {
   cultivarSeedRow,
   eraseDueAccount,
   proposeSpecies,
+  standInForCitations,
+  standInForEntryMerges,
+  standInForTradeNameMove,
 } from "../../erasure-merge-target-setup.ts";
 import type { Proposal } from "../../erasure-merge-target-setup.ts";
 import { assignRole, createAccountWithName } from "../../fixtures.ts";
@@ -50,6 +53,17 @@ let proposal: Proposal;
 let cultivarTarget: Proposal;
 const cultivar = (): string => `${cultivarTarget.latinName} 'Albo'`;
 
+/** The take-back as the older schema answers it: the current adapter reads a column of migration 0048. */
+async function takeBack(caseId: string): Promise<boolean | undefined> {
+  const r = await withAccount(owner, operator, (c) =>
+    c.query<{ takenBack: boolean }>(
+      `select taken_back as "takenBack" from take_back_approval($1, $2)`,
+      [caseId, "Rücknahme vor der Migration"],
+    ),
+  );
+  return r.rows[0]?.takenBack;
+}
+
 beforeAll(async () => {
   created = await createFileDatabase("acc3352mig");
   owner = openPool(created.ownerUrl);
@@ -62,6 +76,9 @@ beforeAll(async () => {
     copyFileSync(join(MIGRATIONS_DIRECTORY, f), join(dir, f));
   await migrate(owner, { directory: dir });
   ports = mergeTargetPorts(owner);
+  const endStandIn = await standInForEntryMerges(admin);
+  const endCitations = await standInForCitations(admin);
+  const endMove = await standInForTradeNameMove(admin);
   for (const id of [keeperA, keeperB, keeperC, operator])
     await createAccountWithName(owner, id, `Account ${run} ${id.slice(0, 4)}`);
   await assignRole(owner, operator, "operator");
@@ -71,9 +88,7 @@ beforeAll(async () => {
   proposal = await proposeSpecies(ports, admin, keeperB, `Accmig dublette${run}b`);
   const merged = await ports.reviews.merge(operator, proposal.caseId, target.speciesId);
   if (merged === null || typeof merged === "string") throw new Error(String(merged));
-  expect(
-    await ports.reviews.takeBack(operator, target.caseId, "Rücknahme vor der Migration"),
-  ).toMatchObject({ status: "proposal" });
+  expect(await takeBack(target.caseId)).toBe(true);
 
   // State 2: a seed cultivar names C's species as its parent, and the operator takes that approval back.
   cultivarTarget = await approvedSpecies(
@@ -87,9 +102,10 @@ beforeAll(async () => {
     ]),
   );
   expect(seeded.report.created).toBe(1);
-  expect(
-    await ports.reviews.takeBack(operator, cultivarTarget.caseId, "Rücknahme vor der Migration"),
-  ).toMatchObject({ status: "proposal" });
+  expect(await takeBack(cultivarTarget.caseId)).toBe(true);
+  await endStandIn();
+  await endCitations();
+  await endMove();
 }, 120_000);
 
 afterAll(async () => {

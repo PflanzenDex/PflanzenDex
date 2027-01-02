@@ -9,6 +9,12 @@ const NAMES: Record<FieldSource["source"], string> = {
   gbif: t("source.gbif"),
   wikidata: t("source.wikidata"),
   wikipedia: t("source.wikipedia"),
+  patent: t("source.patent"),
+  register: t("source.register"),
+  garden: t("source.garden"),
+  university: t("source.university"),
+  society: t("source.society"),
+  shop: t("source.shop"),
 };
 
 /** Wikipedia text is under CC BY-SA, so the credit of its story names the license (FR-POK-07). */
@@ -16,6 +22,12 @@ const FROM_WIKIPEDIA: Record<FieldSource["source"], boolean> = {
   gbif: false,
   wikidata: false,
   wikipedia: true,
+  patent: false,
+  register: false,
+  garden: false,
+  university: false,
+  society: false,
+  shop: false,
 };
 
 /** One source of the species: its name and, where it has a web address, the link. */
@@ -46,10 +58,15 @@ function webAddress(value: string): URL | null {
   }
 }
 
-const providerLine = (source: FieldSource): SourceLine => ({
-  name: NAMES[source.source],
-  href: webAddress(source.link)?.href ?? null,
-});
+/**
+ * A source kind this page has no name for (a kind that a newer or older app version sends, US-VAR-01) is named by the host
+ * of its link; without a link it is "Andere Quelle", never the raw kind.
+ */
+const providerLine = (source: Pick<FieldSource, "source" | "link">): SourceLine => {
+  const url = webAddress(source.link);
+  const known = Object.hasOwn(NAMES, source.source) ? NAMES[source.source] : undefined;
+  return { name: known ?? url?.hostname ?? t("source.other"), href: url?.href ?? null };
+};
 
 /** The story is German only; one that was entered in the app has no source and is shown (US-POK-09, Q-141). */
 export function storyOf(species: SpeciesView): Story {
@@ -64,6 +81,34 @@ export function storyOf(species: SpeciesView): Story {
     credit: german ? providerLine(source) : null,
     wikipedia: FROM_WIKIPEDIA[source.source],
   };
+}
+
+/** Names a cultivar entry is sold as under one source; `line` is null for the names without a stored source (US-VAR-01). */
+export type NameGroup = { readonly names: readonly string[]; readonly line: SourceLine | null };
+
+/**
+ * The trade names grouped by their source (same name of the source and same link), in the order of the names; those without a
+ * stored source are one last group (US-VAR-01, P-08).
+ */
+export function tradeNameGroups(species: SpeciesView): NameGroup[] {
+  const lines = new Map(
+    (species.tradeNameSources ?? []).map((cited) => [cited.name, providerLine(cited)]),
+  );
+  const groups = new Map<string, { names: string[]; line: SourceLine }>();
+  const unsourced: string[] = [];
+  for (const name of species.tradeNames ?? []) {
+    const line = lines.get(name);
+    if (!line) {
+      unsourced.push(name);
+      continue;
+    }
+    const key = JSON.stringify([line.name, line.href]);
+    const group = groups.get(key);
+    if (group) group.names.push(name);
+    else groups.set(key, { names: [name], line });
+  }
+  const last = unsourced.length > 0 ? [{ names: unsourced, line: null }] : [];
+  return [...groups.values(), ...last];
 }
 
 /** The species' own source: a web address is a linked line, a note of the system for the operator is never printed (Q-94). */

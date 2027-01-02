@@ -83,6 +83,6 @@ export function feedRoutes(
   routes.get("/feed/banner", async (c) =>
     c.json(await friendBanner({ friends, sharing, privacy, facts, seen }, c.get("account").id)),
   );
-  routes.post("/feed/seen", async (c) => write(c, deps, mark, { input: await body(c) }));
+  routes.post("/feed/seen", async (c) => write(c, deps, mark, { input: await body(c, mark) }));
   return routes;
 }

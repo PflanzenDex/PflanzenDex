@@ -1,5 +1,6 @@
 // Roles and review status of the shared catalog (TE-08, FR-BES-02, FR-BES-06, FR-BES-14, E-02).
-import type { SpeciesValues } from "./species/types";
+import type { TradeNameRecord } from "./species/link-types";
+import type { Reproposal } from "./review/reproposal";
 
 /** Roles of an account. The operator is initially the only reviewer; further reviewers are a separate role. */
 export type Role = "operator" | "reviewer";
@@ -62,19 +63,7 @@ export interface ReviewDecision {
   readonly decidedAt: string;
 }
 
-/**
- * An earlier rejection of a proposal that the creator proposed again (US-BES-10, Q-166): the rejected values and the
- * reason, kept as history (P-10). The decider is never part of it (P-05).
- */
-export interface Reproposal {
-  readonly caseId: string;
-  /** The reason the reviewer gave for the rejection. */
-  readonly reason: string;
-  /** ISO timestamp (UTC) of the repropose that took the proposal back to the queue. */
-  readonly decidedAt: string;
-  /** The values as they were when they were rejected. */
-  readonly previous: SpeciesValues;
-}
+export type { Reproposal } from "./review/reproposal";
 
 /** What a merge did to the references of one kind (P-10: nothing is lost silently). */
 export interface MergeMoved {
@@ -111,6 +100,15 @@ export interface ApprovalUse {
   readonly careProfiles: number;
 }
 
+/** What the store answers to a take-back; anything but the case itself leaves everything as it was. */
+export type TakeBackOutcome =
+  | ReviewCase
+  | { inUse: ApprovalUse }
+  | { linkedCultivars: number }
+  | "unavailable"
+  | "creator_missing"
+  | null;
+
 /** A decided species case as the adapter reads it (US-BES-10 "Entschieden"); the operation cuts it to its fields. */
 export interface DecidedRow {
   readonly id: string;
@@ -146,43 +144,46 @@ export interface ReviewStore {
   ): Promise<ReviewCase | null>;
   /**
    * Approves an open species case (US-BES-10). The check for an approved species that holds the Latin name key
-   * `latinKey` and the approval are one step: `{ twin }` names such a species and nothing is decided. `null`: the case
-   * does not exist. A separate method, because the check and the approval must share one transaction.
+   * `latinKey` and the approval are one step: `{ twin }` names such a species and nothing is decided. `parentId` (a
+   * cultivar entry, US-VAR-01) links the entry to that species in the same step; `{ parentGone }` when it cannot be
+   * linked any more and nothing is decided. `null`: the case does not exist. A separate method, because the check, the
+   * link and the approval must share one transaction.
    */
   approve(
     userId: string,
     id: string,
     latinKey: string,
-  ): Promise<ReviewCase | { twin: ApprovedTwin } | null>;
+    parentId: string | null,
+  ): Promise<ReviewCase | { twin: ApprovedTwin } | { parentGone: true } | null>;
   /** Approved species that share a Latin name key (two or more), for the read-only notice of the review list. */
   approvedDuplicates(userId: string): Promise<readonly ApprovedDuplicate[]>;
   /**
    * Folds an open proposal into an existing approved species: re-points the creator's references to the target
    * and marks the case `merged`, all in one transaction (all or nothing, FR-BES-11, P-10). `null`: the case is
    * not open (decided in the meantime). `conflict`: a reference cannot be re-pointed (e.g. same marker on the
-   * target). `lock_failed`: the species row of the proposal could not be locked; nothing was changed in either case.
+   * target). `lock_failed`: the species row of the proposal could not be locked. `target_invalid`: a merge of two
+   * entries closed the target in the meantime (US-VAR-03). Nothing is changed in any of these cases.
    */
   merge(
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null>;
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null>;
   /**
    * Takes an approved case (`curated` or `reviewed`) back to `proposal` with the reason, and logs the decision, in one
    * step (US-BES-10, Q-165). `{ inUse }`: other keepers' specimens or care profiles refer to the species; nothing
    * changes then. `null`: the case does not exist. `"creator_missing"`: the case has no creator (its account is erased), nothing changes.
    * `"unavailable"`: a host that cannot count the references (fail closed, nothing changes). The Postgres adapter does not
    * return it since migrations 0011 and 0012 (the scoped count works with the NOBYPASSRLS owner, #907). The adapter counts the
-   * references itself, across all accounts.
+   * references itself, across all accounts. `{ linkedCultivars }`: approved cultivar entries link to the species
+   * (US-VAR-03); they would lose their species and family, so nothing changes.
    */
-  takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "unavailable" | "creator_missing" | null>;
+  takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome>;
   /**
    * The earlier rejections of the given cases, oldest first (US-BES-10, Q-166). Read under the row rules: the creator
    * reads its own cases, a reviewer the queue. Nothing for cases the caller cannot read.
    */
   reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]>;
+  /** The trade names of the given species with their sources (US-VAR-01), as the caller's row rules allow. */
+  tradeNames(userId: string, speciesIds: readonly string[]): Promise<readonly TradeNameRecord[]>;
 }

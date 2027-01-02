@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import {
   LayerHost,
   LayerSheet,
@@ -105,16 +106,18 @@ function Body(props: {
           onChange={choose}
         />
       </ControlRow>
-      {part === "mine" && (
-        <OfferList
-          offers={props.data.offers}
-          access={{ api, token: props.token }}
-          onOffer={(button) => layer.openLayer(button)}
-        />
-      )}
-      {part === "requests" && <SwapRequests api={api} token={props.token} />}
-      {part === PART_FRIENDS && <FriendOffers api={api} token={props.token} />}
-      {part === "history" && <SwapHistory api={api} token={props.token} />}
+      <SectionSwipe>
+        {part === "mine" && (
+          <OfferList
+            offers={props.data.offers}
+            access={{ api, token: props.token }}
+            onOffer={(button) => layer.openLayer(button)}
+          />
+        )}
+        {part === "requests" && <SwapRequests api={api} token={props.token} />}
+        {part === PART_FRIENDS && <FriendOffers api={api} token={props.token} />}
+        {part === "history" && <SwapHistory api={api} token={props.token} />}
+      </SectionSwipe>
       <LayerSheet id={OFFER_LAYER} title={t("exchange.offerSheet")}>
         <OfferForm
           api={api}

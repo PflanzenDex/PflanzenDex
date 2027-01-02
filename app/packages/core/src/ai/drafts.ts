@@ -11,6 +11,11 @@ import {
   type Result,
   type Schema,
 } from "../kernel";
+import {
+  withDecisionPreviews,
+  type DecisionPreview,
+  type DecisionPreviewSource,
+} from "./results/decision-preview";
 import { withDraftNames, type DraftNameSource } from "./writes/draft-names";
 
 export type DraftStatus = "open" | "adopted" | "discarded" | "expired";
@@ -56,10 +61,20 @@ export interface AiDraft {
     /** Set when the treatment is ticked off already: adopting keeps this day (KI-R3). */
     readonly doneAt: string | null;
   } | null;
-  /** Only in the inbox, only for an open correction: the measurement as it stands now; `null` = unknown (P-08). */
-  readonly measurement?: { readonly date: string; readonly value: number } | null;
   /** Only in the inbox, only for an open care phase move: where each plant of `plantNames` goes; `null` = unknown (P-08). */
   readonly targetNames?: readonly (string | null)[];
+  /**
+   * Only in the inbox, only for a photo assessment or an open correction: the measurement it judges, or the one it changes as
+   * it stands now; `null` = unknown (P-08).
+   */
+  readonly measurement?: { readonly date: string; readonly value: number } | null;
+  /**
+   * Only in the inbox, only for an open new plant without a location: the name of the one adopting gives it today; `null` =
+   * it stays unknown (US-BES-02, P-08).
+   */
+  readonly addedLocationName?: string | null;
+  /** Only in the inbox, only for an open Discover draft: what adopting it writes today (issue 3450). */
+  readonly decisionPreview?: DecisionPreview;
 }
 
 /** A kind of draft: the schema of the target operation and the way to adopt it through that operation. */
@@ -79,7 +94,7 @@ export type DraftTypes = Readonly<Record<string, DraftType>>;
 
 /** Port: drafts of the own account only (P-04). */
 export interface DraftStore {
-  /** `created: false` returns the already open draft with the same content. */
+  /** `created: false` returns the already open draft with the same content; an expired one never blocks a new one. */
   create(
     userId: string,
     draft: {
@@ -116,15 +131,22 @@ export const DRAFT_EXPIRY_DAYS = 14;
  * The drafts of the account for the inbox, newest first, with the connection that delivered them (US-KI-09). With the
  * account's collection as a source, a draft that changes a plant also carries the plant's name (issues 3208, 3233) and a
  * drafted new plant the name of its species (`withDraftNames`, P-04), the locations,
- * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407).
+ * light zones and pots a draft changes or sets their names (US-KI-15, issue 3407). With previews, an open Discover draft
+ * carries what adopting it writes (issue 3450). Only the keeper's inbox asks for them: they hold account texts the list of
+ * the AI client would not mark as data, so the dependency has its own name and no spread of the ports supplies it.
  */
 export async function aiDrafts(
-  deps: Pick<DraftDependencies, "drafts"> & { readonly plants?: DraftNameSource },
+  deps: Pick<DraftDependencies, "drafts"> & {
+    readonly plants?: DraftNameSource;
+    readonly decisionPreviews?: DecisionPreviewSource;
+  },
   userId: string,
   now: Date,
 ): Promise<readonly AiDraft[]> {
   const drafts = await deps.drafts.list(userId, now);
-  return deps.plants ? withDraftNames(deps.plants, userId, drafts) : drafts;
+  const named = deps.plants ? await withDraftNames(deps.plants, userId, drafts) : drafts;
+  const { decisionPreviews } = deps;
+  return decisionPreviews ? withDecisionPreviews(decisionPreviews, userId, named) : named;
 }
 
 const decision = shape({ id: idField("id") });

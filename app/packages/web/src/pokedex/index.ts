@@ -22,6 +22,10 @@ export const CollectorCardsPage = lazyPage(() =>
     default: m.CollectorCards,
   })),
 );
+// The grid, "Fortschritt" and "Meilensteine" until their code is there: the route's fallback (US-QS-14, issue 1697).
+export { CollectorCardsWaiting } from "./pokedex-cards/collector-cards/collector-cards.waiting";
+export { ProgressWaiting } from "./collector-rank/progress-page/progress-page.waiting";
+export { MilestonesWaiting } from "./milestones/milestones-page/milestones-page.waiting";
 // The page of the details of one collector card, `/collection/card/<species>` (US-QS-32): lazy, the app's route renders it.
 export const CollectorCardPage = lazyPage(() =>
   import("./pokedex-cards/collector-card-page/collector-card-page").then((m) => ({
@@ -31,6 +35,8 @@ export const CollectorCardPage = lazyPage(() =>
 export { WikipediaSource } from "./pokedex-cards/collector-card/wikipedia-source/wikipedia-source";
 // The credit of a card picture: author, license and Commons file page of a stored picture, else the article link (US-POK-03).
 export { PictureSource } from "./pokedex-cards/collector-card/picture-source/picture-source";
+// The link of a source to its outside site, which the app hands to the source lines of other modules (US-VAR-08, F-0045).
+export { SourceLink } from "./pokedex-cards/collector-card/sources-row/sources-row";
 // The catalog picture of one species with its credit, for the species profile of the catalog (US-POK-03, issue 2979).
 export const SpeciesPicture = lazyPage(() =>
   import("./pokedex-detail/species-picture/species-picture").then((m) => ({

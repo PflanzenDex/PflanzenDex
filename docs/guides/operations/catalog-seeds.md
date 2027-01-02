@@ -13,8 +13,8 @@ How to add species and variegated cultivar entries to the shared catalog through
 ## Add a version
 
 1. Find the next version: the highest `V<nnn>` in `app/packages/db/seeds/catalog/` plus one. Name it `V<nnn>__<name>.json`, `<name>` in kebab-case, for example `V002__variegated-monstera.json`.
-2. Write the rows as the format document says. Sort them by name key (`normalize` of `latin`), keep every key in every row, and give every set value its source: `gbif`, `wikidata` or `wikipedia`, with the `https` link that states it, the license, and the day you retrieved it (`YYYY-MM-DD`, not after today). A value without a source stays `null` or `[]`.
-3. A cultivar row needs its species row in the same file or in an earlier version. The check refuses a trade name that equals the name key of any row of the folder, or that two rows of the folder both list.
+2. Write the rows as the format document says. Sort them by name key (`normalize` of `latin`), keep every key in every row, and give every set value its source: `gbif`, `wikidata` or `wikipedia`, with the `https` link that states it, the license, and the day you retrieved it (`YYYY-MM-DD`, not after today). A cultivar row may also cite the cited kinds (`patent`, `register`, `garden`, `university`, `society`, `shop`) under the rules of `docs/guides/reference/catalog-seed-format.md` ("Cited sources of a cultivar entry", issue 3439). They are cultivar rows only, with the license `facts-only`. A value without a source stays `null` or `[]`.
+3. A cultivar row with a species needs its species row in the same file or in an earlier version. A cultivar with `species: null` (a hybrid or a cultivar of an unknown species) needs none; it is written as `Genus 'Cultivar'` (owner decision 2026-12-31). The check refuses a trade name that equals the name key of any row of the folder, or that two rows of the folder both list.
 4. Run the check. It is the test of the folder, so run it with the database of the test suite up (`make db-up`):
 
    ```sh

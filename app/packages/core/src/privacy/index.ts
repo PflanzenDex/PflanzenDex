@@ -1,13 +1,15 @@
 // Public interface of the module `privacy` (US-ACC-04): export and deletion of all data of one account.
-export { canonicalJson, EXPORT_FORMAT, exportAccountData } from "./data-export";
+export { canonicalJson, EXPORT_FORMAT, exportAccountData, planAccountExport } from "./data-export";
 export type {
   AccountDataSnapshot,
   AccountDataSource,
+  AccountExportPlan,
   ArchiveFile,
   DataExport,
   DataExportDependencies,
   ExportRow,
   PhotoRef,
+  PlannedPhoto,
 } from "./data-export";
 export {
   DELETE_ACCOUNT_JOB,

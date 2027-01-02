@@ -34,6 +34,7 @@ const git = (root, args) =>
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), "gate-2578-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => rmSync(`${root}-origin.git`, { recursive: true, force: true }));
   git(root, ["init", "-q", "-b", "main"]);
   writeFileSync(join(root, "Makefile"), "all:\n");
   writeFileSync(join(root, ".gitignore"), ".worktrees/\nnode_modules/\n");
@@ -46,7 +47,11 @@ function repo(t) {
   symlinkSync("../Makefile", join(root, ".claude/skills/make-link"));
   git(root, ["add", "-A"]);
   git(root, ["commit", "-q", "-m", "init"]);
-  git(root, ["update-ref", "refs/remotes/origin/dev", "HEAD"]);
+  // Round 6 (fixture): a real origin beside the checkout; origin/dev is fetched from it and the hook seals it on its first call.
+  git(root, ["init", "-q", "--bare", `${root}-origin.git`]);
+  git(root, ["remote", "add", "origin", `${root}-origin.git`]);
+  git(root, ["push", "-q", "origin", "HEAD:refs/heads/dev"]);
+  git(root, ["fetch", "-q", "origin"]);
   return root;
 }
 

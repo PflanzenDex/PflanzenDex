@@ -6,6 +6,15 @@ export const FILL_SOURCES = ["gbif", "wikidata", "wikipedia"] as const;
 export type FillSource = Extract<SourceName, (typeof FILL_SOURCES)[number]>;
 
 /**
+ * The cited kinds of a cultivar row (FR-BES-29, ADR 0026, issue 3439): the seed files name them with a link and a retrieval
+ * day. The fill job never fetches them, so they are not in FILL_SOURCES.
+ */
+type CitedSource = "patent" | "register" | "garden" | "university" | "society" | "shop";
+
+/** What a catalog field can cite: the fill job's sources and the cited kinds of the seed files (FR-BES-25). */
+export type ProvenanceSource = FillSource | CitedSource;
+
+/**
  * License per source as the source states it (E-25, decided 2026-12-27, ADR 0026): the GBIF Backbone is CC BY 4.0 (the only
  * GBIF request here is the species match, which is the backbone), Wikidata CC0 1.0, Wikipedia text CC BY-SA 4.0 (attribution
  * and share-alike apply when the text is shown).

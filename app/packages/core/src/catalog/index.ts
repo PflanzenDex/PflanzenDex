@@ -2,6 +2,7 @@ export { catalogReview } from "./review/review";
 export { catalogCurate, catalogPropose } from "./propose";
 export { catalogList } from "./review/list";
 export { catalogMerge } from "./review/merge";
+export * from "./review/entry-merge";
 export { catalogTakeBack } from "./review/take-back";
 export { catalogDecided, DECIDED_LIMIT } from "./review/decided";
 export type { DecidedDecision, DecidedEntry, DecidedList } from "./review/decided";
@@ -18,10 +19,13 @@ export type {
   ApprovedDuplicate,
   ReviewDecision,
   ApprovalUse,
+  TakeBackOutcome,
   DecidedRow,
   Reproposal,
 } from "./types";
 export type { NearSpelling, ReviewEntry, ReviewList, SimilarSpecies } from "./review/list";
+export type { ReviewTradeName } from "./review/trade-names";
+export type { TradeNameRecord } from "./species/link-types";
 export type { ApprovalIssue } from "./review/approval";
 export {
   SPECIES_LIMITS,
@@ -102,6 +106,8 @@ export type {
 export {
   CORRECTION_FIELDS,
   CORRECTION_LIMITS,
+  PROPOSAL_FIELDS,
+  TRADE_NAME_MAX,
   catalogCorrect,
   catalogCorrectionAccept,
   catalogCorrectionReject,
@@ -124,6 +130,9 @@ export type {
   FieldVersion,
   OpenCorrection,
   Origin,
+  ProposalField,
+  TradeNameHolder,
+  TradeNameTarget,
   Vote,
   VoteCounts,
   VoteOutcome,

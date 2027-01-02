@@ -1,7 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { Navigate, Route, useParams } from "react-router";
 import { OperatorPage, OperatorSectionPage } from "@/account";
-import { ReviewCasePage, ReviewPage } from "@/catalog";
+import { MergeEntriesPage, ReviewCasePage, ReviewPage } from "@/catalog";
 import {
   FriendCollectionPage,
   FriendEquipmentPage,
@@ -15,6 +15,7 @@ import {
 import {
   FRIENDS_PAGES,
   PATHS,
+  TODAY_SECTION,
   TODAY_SECTIONS,
   friendsPageAddress,
   todayAddress,
@@ -22,6 +23,7 @@ import {
   type View,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { speciesParts } from "../../collection-area/hand-over-routes/species-parts/species-parts";
 import { CalmGate } from "../lazy-areas";
 import { exchangeRoutes } from "./exchange-routes/exchange-routes";
 import table from "./simple-routes.de.json";
@@ -38,17 +40,29 @@ const NO_ACCESS: Partial<Record<View, string>> = {
 
 /**
  * The lists of "Heute" are pages of its stack (US-QS-18, DS-58): one route per list, all with the one element of "Heute", so the
- * overview keeps its state beside the page. An unknown name below `/today` is no route and gets the not-found view (F-0103).
+ * overview keeps its state beside the page; the page of one treatment lies below its list (US-BEH-01). An unknown name below
+ * `/today` is no route and gets the not-found view (F-0103).
  */
 export function todaySectionRoutes(today: ReactElement) {
-  return TODAY_SECTIONS.map((section) => (
-    <Route key={section} path={todayAddress(section)} element={today} />
-  ));
+  const treatment = (
+    <Route
+      key="treatment"
+      path={`${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`}
+      element={today}
+    />
+  );
+  return [
+    ...TODAY_SECTIONS.map((section) => (
+      <Route key={section} path={todayAddress(section)} element={today} />
+    )),
+    treatment,
+  ];
 }
 
 /**
  * The role-bound pages: they redirect without the role (P-10). The review list has its cases as pages below it (US-BES-10):
- * `/review/<id>`; only the operator may take an approval back there. "Betreiber" has its figures, its introduction and its
+ * `/review/<id>`; only the operator may take an approval back there; `/review/merge-entries` merges two cultivar entries
+ * (US-VAR-03). "Betreiber" has its figures, its introduction and its
  * deadlines as pages below it (US-ACC-05): `/operator/<section>`.
  */
 export function simpleRoutes(api: string, token: Token, roles: Partial<Record<View, boolean>>) {
@@ -62,10 +76,20 @@ export function simpleRoutes(api: string, token: Token, roles: Partial<Record<Vi
     <Route key="review" path={PATHS.review}>
       <Route index element={gated("review", <ReviewPage api={api} token={token} />)} />
       <Route
+        path="merge-entries"
+        element={gated("review", <MergeEntriesPage api={api} token={token} />)}
+      />
+      <Route
         path=":caseId"
         element={gated(
           "review",
-          <ReviewCasePage api={api} token={token} operator={roles.operator === true} />,
+          <ReviewCasePage
+            api={api}
+            token={token}
+            operator={roles.operator === true}
+            // The link of the trade-name sources, as on the species page (US-VAR-01): the app wires it (ADR 0003).
+            sourceLink={speciesParts(api, token).sourceLink}
+          />,
         )}
       />
     </Route>,

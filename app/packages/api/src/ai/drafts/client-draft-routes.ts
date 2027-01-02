@@ -7,12 +7,15 @@ import {
   CLIENT_WRITES,
 } from "@pflanzendex/core";
 import { Hono } from "hono";
-import { errorBody, keyMissing, statusFor } from "../../kernel";
+import { body, errorBody, keyMissing, statusFor } from "../../kernel";
 import { textLimit } from "../guard/message-size";
 import { clientAuthentication, type AiEnv, type ClientGuardOptions } from "../guard/client-auth";
 
 /** A change of the collection arises only through its write tool (US-KI-14). */
 const TOOL_ONLY: ReadonlySet<string> = new Set(CLIENT_WRITES);
+
+/** The fields of a draft delivery: its envelope (`aiProposeDraft` reads these) and the content of the type. */
+const DRAFT_FIELDS = ["type", "reference", "source", "taskId", "content"] as const;
 
 /** Draft routes of the AI client (AI token): deliver a draft (right "create drafts") and list the known types. */
 export function clientDraftRoutes(
@@ -26,7 +29,8 @@ export function clientDraftRoutes(
   client.post("/mcp/drafts", clientAuthentication(guard, "drafts"), textLimit, async (c) => {
     if (!c.req.header("idempotency-key")) return keyMissing(c);
     const { connection, rights } = c.get("ai");
-    const input: unknown = await c.req.json().catch(() => null);
+    // The envelope of a draft and its content (US-QS-32); the content's own fields are checked by the type (core propose).
+    const input = await body(c, DRAFT_FIELDS);
     const r = await aiProposeDraft(
       { drafts, types, log, tasks },
       { userId: c.get("account").id, connectionId: connection.id, rights, input, now: clock() },

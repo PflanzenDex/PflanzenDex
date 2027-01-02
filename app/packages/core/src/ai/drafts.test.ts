@@ -164,6 +164,21 @@ describe("US-KI-09 drafts instead of writing", () => {
     expect(s.drafts.rows).toHaveLength(1);
   });
 
+  it("US-KI-09 P-10 issue 3405 the same content after the draft expired is a new open draft", async () => {
+    const s = setup();
+    await propose(s);
+    const late = new Date(now.getTime() + 15 * 86_400_000);
+    const again = await aiProposeDraft(s, {
+      userId: "anna",
+      connectionId: "c1",
+      rights: "drafts",
+      now: late,
+      input: { type: "wish", source: "https://example.test/a", content: { name: "Aloe" } },
+    });
+    expect(again.ok && [again.value.created, again.value.draft.status]).toEqual([true, "open"]);
+    expect((await aiDrafts(s, "anna", late)).map((d) => d.status)).toEqual(["open", "expired"]);
+  });
+
   it("US-KI-10 every delivery is logged with the type only", async () => {
     const s = setup();
     await propose(s);
@@ -525,5 +540,118 @@ describe("US-KI-14 issue 3233 · a draft of a plant change names its plant", () 
     const [row] = await aiDrafts({ drafts: s.drafts, plants }, "anna", now);
     expect(row).not.toHaveProperty("speciesName");
     expect(speciesAsked).toEqual([]);
+  });
+});
+
+describe("US-KI-09 KI-R3 issue 3410 · a draft carries what the keeper adopts besides its own values", () => {
+  const PLANT = "00000000-0000-4000-8000-000000000031";
+  const MEASUREMENT = "00000000-0000-4000-8000-0000000000ac";
+  const SPECIES = "00000000-0000-4000-8000-000000000033";
+  const SHELF = "00000000-0000-4000-8000-000000000034";
+  const ZONE = "00000000-0000-4000-8000-000000000035";
+  const asked: string[] = [];
+  const own = <T>(userId: string, rows: readonly T[]) => (userId === "anna" ? rows : []);
+  const plants = {
+    ...NO_CARE_NAMES,
+    specimens: async (userId: string) => own(userId, [{ id: PLANT, name: "Aloe – rot" }]) as never,
+    locations: async (userId: string) => own(userId, [{ id: SHELF, name: "Regal 2" }]) as never,
+    zones: async (userId: string) => own(userId, [{ id: ZONE, name: "Zone 3" }]) as never,
+    pots: async () => [],
+    speciesNames: async (_userId: string, ids: readonly string[]) => ids.map(() => null),
+    measurementsById: async (userId: string, ids: readonly string[]) => {
+      asked.push(`measurements ${ids.length}`);
+      const row = { id: MEASUREMENT, specimenId: PLANT, date: "2026-10-01", value: 12.5 };
+      return own(userId, [row]).filter((m) => ids.includes(m.id));
+    },
+    newPlantLocations: async (userId: string, list: readonly { readonly status: string }[]) => {
+      asked.push(`locations ${list.map((plant) => plant.status).join(",")}`);
+      return list.map((p) => (userId === "anna" && p.status === "cutting" ? SHELF : null));
+    },
+  };
+  /** The port with every call noted, to compare the reads of one draft with those of many. */
+  const noted = (calls: string[]) =>
+    Object.fromEntries(
+      Object.entries(plants).map(([name, value]) => [
+        name,
+        typeof value !== "function"
+          ? value
+          : (...args: never[]) => {
+              calls.push(name);
+              return (value as (...a: never[]) => unknown)(...args);
+            },
+      ]),
+    ) as typeof plants;
+  const inbox = async (type: string, content: unknown, userId = "anna", at = now) => {
+    const s = setup();
+    const draft = { connectionId: "c1", type, reference: null, content, source: "x" };
+    await s.drafts.create(userId, { ...draft, contentKey: "k" }, now);
+    asked.length = 0;
+    return (await aiDrafts({ drafts: s.drafts, plants }, userId, at))[0];
+  };
+
+  it("US-KI-04 a photo assessment names its plant and its measurement, also by an id in capital letters", async () => {
+    for (const measurementId of [MEASUREMENT, MEASUREMENT.toUpperCase()])
+      expect(await inbox("photo_assessment", { measurementId, quality: "healthy" })).toMatchObject({
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12.5 },
+      });
+  });
+
+  it.each([{ measurementId: MEASUREMENT }, { measurementId: "no-id" }, null])(
+    "US-KI-04 P-04 the measurement of another account and the content %o stay unknown",
+    async (content) => {
+      expect(await inbox("photo_assessment", content, "ben")).toMatchObject({
+        plantName: null,
+        measurement: null,
+      });
+    },
+  );
+
+  it("US-KI-05 a wish names its target zone, a zone of another account stays unknown (P-04)", async () => {
+    const content = { name: "Hoya", targetZoneId: ZONE };
+    expect((await inbox("wish", content))?.lightZoneName).toBe("Zone 3");
+    expect((await inbox("wish", content, "ben"))?.lightZoneName).toBeNull();
+    expect(await inbox("wish", { name: "Hoya" })).not.toHaveProperty("lightZoneName");
+  });
+
+  it("US-BES-02 an open new plant without a location carries the one adopting gives it, or null for unknown", async () => {
+    const plant = { speciesId: SPECIES, timeZone: "Europe/Berlin" };
+    const cutting = await inbox("create_specimen", { ...plant, status: "cutting" });
+    expect(cutting?.addedLocationName).toBe("Regal 2");
+    expect((await inbox("create_specimen", plant))?.addedLocationName).toBeNull();
+    expect(asked).toEqual(["locations plant"]);
+  });
+
+  it("US-KI-09 NFR-12 the inbox reads with the same port calls for one new plant and for many", async () => {
+    const read = async (count: number) => {
+      const s = setup();
+      for (let i = 0; i < count; i += 1) {
+        const status = i % 2 === 0 ? "cutting" : "plant";
+        const content = { speciesId: SPECIES, timeZone: "Europe/Berlin", status };
+        const draft = { connectionId: "c1", type: "create_specimen", reference: null, content };
+        await s.drafts.create("anna", { ...draft, source: "x", contentKey: `k${i}` }, now);
+      }
+      const calls: string[] = [];
+      const rows = await aiDrafts({ drafts: s.drafts, plants: noted(calls) }, "anna", now);
+      return { calls: calls.sort(), places: rows.map((r) => r.addedLocationName) };
+    };
+    const one = await read(1);
+    const many = await read(6);
+    expect(many.calls).toEqual(one.calls);
+    expect(many.calls.filter((name) => name === "newPlantLocations")).toHaveLength(1);
+    expect(many.places.filter((place) => place === "Regal 2")).toHaveLength(3);
+    expect(many.places.filter((place) => place === null)).toHaveLength(3);
+  });
+
+  it("US-BES-02 a new plant with a location, a decided one and other drafts carry none and ask for none", async () => {
+    const plant = { speciesId: SPECIES, timeZone: "Europe/Berlin" };
+    const later = new Date("2026-12-24T08:00:00Z");
+    const rows = [
+      await inbox("create_specimen", { ...plant, locationId: SHELF }),
+      await inbox("create_specimen", plant, "anna", later),
+      await inbox("wish", { name: "Hoya" }),
+    ];
+    for (const row of rows) expect(row).not.toHaveProperty("addedLocationName");
+    expect(asked).toEqual([]);
   });
 });

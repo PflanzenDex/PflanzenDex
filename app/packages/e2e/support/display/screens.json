@@ -170,6 +170,16 @@
     "title": "Pflanzen importieren"
   },
   {
+    "id": "collection-batch",
+    "account": "test2",
+    "path": "/collection/batch",
+    "kind": "overview",
+    "state": "many",
+    "tab": "collection",
+    "parent": "/collection",
+    "title": "Mehrere eintragen"
+  },
+  {
     "id": "collection-view-wishlist",
     "account": "test2",
     "path": "/collection?view=wishlist",
@@ -566,6 +576,34 @@
     "parent": "/today/treatments",
     "layerFile": "care/treatments/planning/plan-layer/plan-layer.tsx",
     "title": "Behandlung"
+  },
+  {
+    "id": "today-treatment",
+    "account": "test2",
+    "path": "/today/treatments",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today/treatments",
+    "steps": [{ "css": "main a[href^=\"/today/treatments/\"]", "nth": 0 }],
+    "route": "/today/treatments/:id",
+    "title": "Behandlung"
+  },
+  {
+    "id": "today-treatment-sheet-move",
+    "account": "test2",
+    "path": "/today/treatments",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today/treatments/*",
+    "steps": [
+      { "css": "main a[href^=\"/today/treatments/\"]", "nth": 0 },
+      { "role": "button", "name": "Verschieben" }
+    ],
+    "route": "/today/treatments/:id",
+    "layerFile": "care/treatments/treatment-page/move-treatment/move-treatment.tsx",
+    "title": "Termin"
   },
   {
     "id": "collection-view-species-sort-difficulty",
@@ -1099,7 +1137,7 @@
     "tab": "collection",
     "parent": "/collection?view=plants&manage=locations&list=locations",
     "layerFile": "light/views/light-view/light-layers/light-layers.tsx",
-    "title": "Neuer Standort"
+    "title": "Standort"
   },
   {
     "id": "light-location-edit",
@@ -1872,6 +1910,31 @@
     "title": "Art vorschlagen"
   },
   {
+    "id": "species-profile-trade-name",
+    "tab": "discover",
+    "parent": "/discover/species/*",
+    "account": "test2",
+    "path": "/discover?view=catalog&q=Thai+Constellation",
+    "kind": "sheet",
+    "state": "many",
+    "steps": [
+      {
+        "role": "button",
+        "re": "Thai Constellation"
+      },
+      {
+        "role": "button",
+        "name": "Handelsnamen vorschlagen"
+      }
+    ],
+    "expect": {
+      "text": "Woher kennst du den Namen?"
+    },
+    "route": "/discover/species/:id",
+    "layerFile": "catalog/species-page/trade-name/trade-name.layer.tsx",
+    "title": "Neuer Name"
+  },
+  {
     "id": "collection-plants-care-profile",
     "account": "test2",
     "path": "/collection?view=plants",
@@ -2189,12 +2252,28 @@
     "parent": "/review",
     "steps": [
       {
-        "css": "main a[href^=\"/review/\"]",
+        "css": "main a[href^=\"/review/\"]:not([href$=merge-entries])",
         "nth": 0
       }
     ],
     "route": "/review/:id",
     "title": "Prüffall"
+  },
+  {
+    "id": "review-merge-entries",
+    "account": "test3",
+    "path": "/review",
+    "kind": "overview",
+    "state": "many",
+    "tab": "account",
+    "parent": "/review",
+    "steps": [
+      {
+        "css": "main a[href$=\"/review/merge-entries\"]"
+      }
+    ],
+    "route": "/review/merge-entries",
+    "title": "Sorten zusammenführen"
   },
   {
     "id": "friend-devices",

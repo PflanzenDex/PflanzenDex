@@ -2,6 +2,7 @@ import * as React from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { historyGuard } from "../../../platform/routing/history-guard/history-guard";
 import { returnFocus } from "../../../platform/routing/route-focus/view-start";
+import { walkMarks } from "../../navigation/walk/walk-order";
 import {
   PARAM,
   dropLayerParts,
@@ -88,7 +89,10 @@ export function useLayer(id: string): LayerControl {
       // RouteFocus ignores `?sheet`, so the view behind the layer does not move the focus to its heading. The entry below
       // the layer is the address it is opened from (issue 2145).
       const below = { pathname: location.pathname, search: location.search };
-      setParams(next, { state: layerGuard.entryState(below) });
+      // The layer's entry keeps the order of a walked page below it, so a replace on it (a closed notice) keeps it too.
+      setParams(next, {
+        state: { ...layerGuard.entryState(below), ...walkMarks(location.state) },
+      });
     },
     closeLayer: () => {
       // The committed guard flag lags behind a guard entry that is still pending (PF-031): a pushed guard counts too (2165).

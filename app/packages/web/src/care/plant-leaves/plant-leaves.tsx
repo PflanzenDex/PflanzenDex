@@ -6,9 +6,8 @@ import { localToday } from "@pflanzendex/core";
 import { currentTimeZone, useFeature, useInvalidate, type ApiError } from "@/shared/data";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
 import { Button } from "@/shared/ui/button";
-import { ResponsiveModal } from "@/shared/patterns/responsive/responsive-modal/responsive-modal";
-import { PageGuard } from "@/shared/patterns/responsive/unsaved-input-dialog/page-guard/page-guard";
 import { texts } from "@/shared/lib/text-rules/texts";
+import { GuardedSheet } from "../shared/guarded-sheet/guarded-sheet";
 import { RefusalAlert } from "../shared/notices/notices";
 import { loadLeafLog } from "./leaves-api";
 import { LeafForm } from "./leaf-form/leaf-form";
@@ -33,35 +32,24 @@ export function PlantLeaves(props: Props) {
   return <LeafLog {...props} readOnly={!on} />;
 }
 
-/**
- * The sheet "with details": typed input asks "Eingabe verwerfen?" before the sheet closes or the page is left (SG-FORM-06).
- * The form starts over after each close: what was typed is saved or discarded by then. A direct link gets the plant's
- * overview below it.
- */
+/** The sheet "with details": it asks before typed input is discarded, and the form starts over after each close. */
 function LeafSheet(props: {
   open: boolean;
   today: string;
   onSend: Parameters<typeof LeafForm>[0]["onSend"];
   onClose: () => void;
 }) {
-  const [round, setRound] = useState(0);
   return (
-    <PageGuard onBack={props.onClose} parentSearch="">
-      {(close, refusals) => (
-        <ResponsiveModal
-          title={t("form.title")}
-          closeLabel={t("form.close")}
-          open={props.open}
-          onOpenChange={(open) => {
-            if (!open) close();
-          }}
-          closeRefusals={refusals}
-          onExited={() => setRound((n) => n + 1)}
-        >
-          <LeafForm key={round} today={props.today} onSend={props.onSend} onSaved={props.onClose} />
-        </ResponsiveModal>
+    <GuardedSheet
+      title={t("form.title")}
+      closeLabel={t("form.close")}
+      open={props.open}
+      onClose={props.onClose}
+    >
+      {(round) => (
+        <LeafForm key={round} today={props.today} onSend={props.onSend} onSaved={props.onClose} />
       )}
-    </PageGuard>
+    </GuardedSheet>
   );
 }
 

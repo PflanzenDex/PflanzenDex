@@ -51,6 +51,21 @@ describe("PlantOverview (NFR-13, US-QS-23)", () => {
     expect(notes.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("US-VAR-03 the plant page of an entry that took over another says under which name it was listed before", () => {
+    render(
+      <MemoryRouter>
+        <PlantOverview
+          card={{ ...CARD, formerNames: ["Ficus benjamina 'Alt'"] }}
+          access={ACCESS}
+          onTreat={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Früher als/, { selector: "p" }).textContent).toBe(
+      "Früher als Ficus benjamina 'Alt' geführt",
+    );
+  });
+
   it("US-QS-32 · m8 'Behandlung planen' selects the tab Pflege through the handler of the page", async () => {
     const onTreat = vi.fn();
     render(

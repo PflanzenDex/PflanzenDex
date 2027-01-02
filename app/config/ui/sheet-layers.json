@@ -65,6 +65,13 @@
       "endsWith": "Behandlung sichern"
     },
     {
+      "id": "move",
+      "destination": "care",
+      "file": "packages/web/src/care/treatments/treatment-page/move-treatment/move-treatment.tsx",
+      "class": "fill-in",
+      "endsWith": "Termin sichern"
+    },
+    {
       "id": "new-pot",
       "destination": "collection",
       "file": "packages/web/src/collection/markers/repot/repot-plan/pot-step/pot-step.tsx",
@@ -89,6 +96,13 @@
       "id": "repropose",
       "destination": "catalog",
       "file": "packages/web/src/catalog/species-page/repropose/repropose.tsx",
+      "class": "fill-in",
+      "endsWith": "Vorschlag sichern"
+    },
+    {
+      "id": "trade-name",
+      "destination": "catalog",
+      "file": "packages/web/src/catalog/species-page/trade-name/trade-name.layer.tsx",
       "class": "fill-in",
       "endsWith": "Vorschlag sichern"
     },

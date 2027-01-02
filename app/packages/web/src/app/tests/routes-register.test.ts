@@ -8,6 +8,7 @@ import {
   accountTopicAddress,
 } from "@/shared/patterns/navigation/navigation/account-address";
 import {
+  BATCH_PATH,
   COLLECTION_DEVICES_PATH,
   EXCHANGE_PATH,
   FRIENDS_PAGES,
@@ -21,6 +22,7 @@ import {
   CARDS_PATH,
   PATHS,
   READ_PAGE_PATHS,
+  TODAY_SECTION,
   TODAY_SECTIONS,
   friendsPageAddress,
   todayAddress,
@@ -56,6 +58,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     CARDS_PATH,
     ARCHIVE_PATH,
     IMPORT_PATH,
+    BATCH_PATH,
     COLLECTION_DEVICES_PATH,
     ...Object.values(READ_PAGE_PATHS),
     EXCHANGE_PATH,
@@ -67,6 +70,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     `${PATHS.friends}/:friendId`,
     `${PATHS.friends}/:friendId/devices`,
     `${PATHS.review}/:caseId`,
+    `${PATHS.review}/merge-entries`,
     `${PATHS.operator}/:section`,
     ...PAGE_TABS.flatMap((tab) => [
       pushedPagePattern(tab, "species"),
@@ -85,6 +89,8 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     ),
     `${PATHS.account}/functions/:id`,
     ...TODAY_SECTIONS.map(todayAddress),
+    // The page of one open treatment under "Behandlungen" (US-BEH-01).
+    `${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`,
   ].map(norm);
 
   // Every `path=` expression of the route files. A new route adds one: add it to ROUTES above and give the register
@@ -95,6 +101,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "app/destinations/area-parts/simple-routes/exchange-routes/exchange-routes.tsx",
     "app/destinations/area-parts/simple-routes/topic-routes/topic-routes.tsx",
     "app/destinations/collection-area/hand-over-routes/hand-over-routes.tsx",
+    "app/destinations/collection-area/collection-sub-routes/collection-sub-routes.tsx",
   ];
   const KNOWN_EXPRESSIONS = [
     '"*"',
@@ -104,6 +111,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     '":friendId"',
     '":friendId/devices"',
     '":caseId"',
+    '"merge-entries"',
     '":section"',
     "LABELS_PATH",
     "MILESTONES_PATH",
@@ -112,6 +120,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     "CARDS_PATH",
     "ARCHIVE_PATH",
     "IMPORT_PATH",
+    "BATCH_PATH",
     "COLLECTION_DEVICES_PATH",
     "readPage",
     "EXCHANGE_PATH",
@@ -130,6 +139,7 @@ describe("US-QS-15 every route is in the register of the one-screen gate", () =>
     'pushedPagePattern("collection", "wish")',
     'pushedPagePattern("collection", "device")',
     "todayAddress(section)",
+    "`${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`",
     "friendsPageAddress(name)",
     "exchangeEntryPattern(entry)",
   ];

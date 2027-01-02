@@ -129,7 +129,7 @@ export function ensureImageOnce(docker, image, env = process.env, log = console.
 
 /**
  * The pinned images, read from the files that pin them: Playwright from the workspace catalog, Keycloak from the dev compose
- * file, Postgres from the deploy compose file (issue 3380).
+ * file, Postgres from the deploy compose file (issue 3380), MinIO from the storage compose file (issue 1630).
  */
 export function pinnedImages(root = appRoot) {
   const workspace = readFileSync(join(root, "pnpm-workspace.yaml"), "utf8");
@@ -140,9 +140,14 @@ export function pinnedImages(root = appRoot) {
   )?.[1];
   const deploy = readFileSync(join(root, "config/deploy/docker-compose.yml"), "utf8");
   const postgres = /^\s+image:\s*(postgres:\S+@sha256:[0-9a-f]{64})\s*$/m.exec(deploy)?.[1];
-  if (!version || !keycloak || !postgres)
-    throw new Error("image pull: the Playwright, Keycloak or Postgres pin was not found");
-  return { playwright: `mcr.microsoft.com/playwright:v${version}-noble`, keycloak, postgres };
+  const storage = readFileSync(join(root, "config/dev/storage.compose.yaml"), "utf8");
+  const minio = /^\s+image:\s*(cgr\.dev\/\S+\/minio:\S+@sha256:[0-9a-f]{64})\s*$/m.exec(
+    storage,
+  )?.[1];
+  if (!version || !keycloak || !postgres || !minio)
+    throw new Error("image pull: the Playwright, Keycloak, Postgres or MinIO pin was not found");
+  const playwright = `mcr.microsoft.com/playwright:v${version}-noble`;
+  return { playwright, keycloak, postgres, minio };
 }
 
 /**

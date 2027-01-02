@@ -1,43 +1,31 @@
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { accountRoles, withAccount } from "../kernel/index.ts";
 import type { SpeciesRepointer } from "./references/repointer.ts";
-import { lockedTwin } from "./species/latin-twin.ts";
+import { approveCase, setStatus } from "./review-approve.ts";
 import { COLUMNS } from "./review-columns.ts";
 import { listDecidedCases } from "./review-decided.ts";
+import { lockMergePair } from "./review-lock.ts";
 import { reproposalsOf } from "./review-repropose.ts";
 import { takeBackApproval } from "./review-take-back.ts";
+import { readTradeNames } from "./review-trade-names.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type {
-  ApprovalUse,
   ApprovedDuplicate,
-  ApprovedTwin,
   DecidedRow,
   MergeOutcome,
   ReviewCase,
   Reproposal,
   ReviewStatus,
   Role,
+  TakeBackOutcome,
+  TradeNameRecord,
 } from "@pflanzendex/core";
 export type { MergeOutcome, ReviewCase, ReviewStatus, Role };
 
 const UNIQUE_VIOLATION = "23505";
 /** Latest operator batches shown next to the open proposals (assumption: starting value, no paging yet). */
 const BATCH_LIMIT = 50;
-
-/** Sets the status of an open case and returns it; `null` if there is no such case. */
-async function setStatus(
-  c: PoolClient,
-  id: string,
-  status: "reviewed" | "rejected",
-  reason: string | null,
-): Promise<ReviewCase | null> {
-  const r = await c.query<ReviewCase>(
-    `update review_case set status = $2, reason = $3 where id = $1 returning ${COLUMNS}`,
-    [id, status, reason],
-  );
-  return r.rows[0] ?? null;
-}
 
 /** Adapter for the review status; every call runs as the caller's account under the row rules (P-04). */
 export class ReviewPostgres {
@@ -96,18 +84,11 @@ export class ReviewPostgres {
   }
 
   /**
-   * Approves an open species case (US-BES-10). The check for an approved twin and the approval are one transaction:
-   * `{ twin }` names the approved species and nothing is decided.
+   * Approves an open species case (US-BES-10). The checks for an approved twin and for the species of a cultivar
+   * (`parentId`, US-VAR-01) and the approval are one transaction, see `approveCase`.
    */
-  async approve(
-    userId: string,
-    id: string,
-    latinKey: string,
-  ): Promise<ReviewCase | { twin: ApprovedTwin } | null> {
-    return withAccount(this.pool, userId, async (c) => {
-      const twin = await lockedTwin(c, id, latinKey);
-      return twin ? { twin } : setStatus(c, id, "reviewed", null);
-    });
+  async approve(userId: string, id: string, latinKey: string, parentId: string | null = null) {
+    return withAccount(this.pool, userId, (c) => approveCase(c, id, latinKey, parentId));
   }
 
   /** Approved species that share a Latin name key (two or more), one query, ordered by name (US-BES-10). */
@@ -134,7 +115,7 @@ export class ReviewPostgres {
     userId: string,
     proposalId: string,
     targetSpeciesId: string,
-  ): Promise<MergeOutcome | "conflict" | "lock_failed" | null> {
+  ): Promise<MergeOutcome | "conflict" | "lock_failed" | "target_invalid" | null> {
     try {
       return await withAccount(this.pool, userId, async (c) => {
         const proposal = await c.query<{ objectId: string; status: string }>(
@@ -147,11 +128,8 @@ export class ReviewPostgres {
         // A decided case is final: under row security its species is hidden, so locking it would fail for the wrong reason.
         if (!proposal.rows[0] || !["proposal", "ai_unreviewed"].includes(proposal.rows[0].status))
           return null;
-        const lock = await c.query<{ locked: boolean }>(
-          "select lock_species_for_merge($1) as locked",
-          [proposal.rows[0].objectId],
-        );
-        if (lock.rows[0]?.locked !== true) return "lock_failed";
+        const lock = await lockMergePair(c, proposal.rows[0].objectId, targetSpeciesId);
+        if (lock !== "locked") return lock;
         const closed = await c.query<ReviewCase>(
           `update review_case set status = 'merged', merged_into = $2
             where id = $1 and object_kind = 'species' and status in ('proposal', 'ai_unreviewed')
@@ -160,6 +138,11 @@ export class ReviewPostgres {
         );
         const reviewCase = closed.rows[0];
         if (!reviewCase) return null;
+        // The trade names of the proposal move to the entry it is merged into, with their sources (US-VAR-01, issue 3483).
+        await c.query("select review_move_trade_names($1, $2)", [
+          reviewCase.objectId,
+          targetSpeciesId,
+        ]);
         const moved = [];
         for (const port of this.repointers) {
           const done = await port.repoint(c, {
@@ -183,15 +166,16 @@ export class ReviewPostgres {
   }
 
   /** Takes an approval back (US-BES-10, Q-165): the function `take_back_approval`, see `takeBackApproval`. */
-  takeBack(
-    userId: string,
-    id: string,
-    reason: string,
-  ): Promise<ReviewCase | { inUse: ApprovalUse } | "creator_missing" | null> {
+  takeBack(userId: string, id: string, reason: string): Promise<TakeBackOutcome> {
     return takeBackApproval(this.pool, userId, id, reason);
   }
 
   reproposals(userId: string, caseIds: readonly string[]): Promise<readonly Reproposal[]> {
     return reproposalsOf(this.pool, userId, caseIds);
+  }
+
+  /** The trade names of the given species with their sources (US-VAR-01), under the caller's row rules. */
+  tradeNames(userId: string, speciesIds: readonly string[]): Promise<readonly TradeNameRecord[]> {
+    return readTradeNames(this.pool, userId, speciesIds);
   }
 }

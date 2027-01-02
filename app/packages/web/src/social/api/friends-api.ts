@@ -143,6 +143,19 @@ export function loadSharingPreview(
   return call(fetchFn, `${api}/sharing/preview`, token);
 }
 
+/**
+ * The shared plants of one friend with their facts (US-SOZ-04), the one projection the preview shows too. The collection page
+ * reads it for the variegation history of the shared plants (US-VAR-07).
+ */
+export function loadFriendShared(
+  api: string,
+  token: string,
+  friendId: string,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<{ specimens: readonly PreviewSpecimen[] }>> {
+  return call(fetchFn, `${api}/friends/${encodeURIComponent(friendId)}/shared`, token);
+}
+
 /** The shared collection of one friend as cards, with "you have it" (US-SOZ-07); `friendId` is the friendship id. */
 export function loadFriendCollection(
   api: string,

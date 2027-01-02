@@ -20,6 +20,7 @@ import {
   requiredJobs,
   rowsOf,
 } from "./verdict/ci-verdict.mjs";
+import { dispatchedLines } from "./verdict/dispatched.mjs";
 import { readSnapshot, waitForCi } from "./ci-wait.mjs";
 
 const fixtures = JSON.parse(
@@ -667,6 +668,85 @@ test("US-DEV-13: make merge refuses while CI runs, names the failed jobs and pas
   };
   assert.deepEqual(problemsNow(assess(failing)), ["CI: changes: failure"]);
   assert.deepEqual(problemsNow(assess(s)), []);
+});
+
+/** The green head of PR 1476 plus a run of `name` started by hand on the same head, with the given check runs. */
+function withDispatched(
+  checks,
+  { name = "CI", status = "completed", conclusion = "failure" } = {},
+) {
+  const s = open(snapOf("pr1476"));
+  const id = 42190000001;
+  return {
+    ...s,
+    checkRuns: [
+      ...s.checkRuns,
+      ...checks.map(([job, result], i) => ({
+        id: 900 + i,
+        name: job,
+        status: result ? "completed" : "in_progress",
+        conclusion: result,
+        started_at: "2026-11-06T09:00:00Z",
+        completed_at: result ? "2026-11-06T09:10:00Z" : null,
+        details_url: `https://github.com/${REPO}/actions/runs/${id}/job/${900 + i}`,
+        app: { slug: "github-actions" },
+      })),
+    ],
+    workflowRuns: [
+      ...s.workflowRuns,
+      { id, name, event: "workflow_dispatch", status, conclusion, head_sha: HEAD_1476 },
+    ],
+  };
+}
+
+test("US-DEV-13 (issue 1768): a red dispatched CI run beside a green PR run passes make merge and is named as reported", () => {
+  const red = withDispatched([
+    ["app-gates", "failure"],
+    ["e2e", "failure"],
+    ["ci-status", "failure"],
+  ]);
+  const a = assess(red);
+  assert.deepEqual(problemsNow(a), []);
+  assert.equal(exitCodeOf(a), 0);
+  assert.equal(a.aggregate.conclusion, "success", "the aggregate shown is the PR's own");
+  const line = "run 42190000001, started by hand, reported, not judged: failure (app-gates, e2e)";
+  assert.deepEqual(dispatchedLines(a), [line]);
+  assert.ok(report(a).includes(line));
+  assert.ok(stateLine(a).includes(line));
+});
+
+test("US-DEV-13 (issue 1768): a dispatched CI run that still goes does not keep the PR waiting", () => {
+  const a = assess(withDispatched([["e2e", null]], { status: "in_progress", conclusion: null }));
+  assert.equal(a.status, "settled");
+  assert.deepEqual(problemsNow(a), []);
+  assert.deepEqual(dispatchedLines(a), [
+    "run 42190000001, started by hand, reported, not judged: in_progress",
+  ]);
+});
+
+test("US-DEV-13 (issue 1768): a green dispatched CI run replaces no result of the PR's own run", () => {
+  const s = withDispatched([["app-gates", "success"]], { conclusion: "success" });
+  const own = (c) => c.name === "app-gates" && !onRun(42190000001)(c);
+  const failed = s.checkRuns.map((c) => (own(c) ? { ...c, conclusion: "failure" } : c));
+  assert.deepEqual(problemsNow(assess({ ...s, checkRuns: failed })), ["CI: app-gates: failure"]);
+  const missing = s.checkRuns.filter((c) => !own(c));
+  assert.match(problemsNow(assess({ ...s, checkRuns: missing }))[0], /app-gates: never ran/);
+});
+
+test("US-DEV-13 (issue 1768): a dispatched run of another workflow is judged as before (CodeQL, PRIN-019)", () => {
+  const a = assess(withDispatched([["analyze (actions)", "failure"]], { name: "CodeQL" }));
+  assert.deepEqual(problemsNow(a), ["CI: analyze (actions): failure"]);
+  assert.deepEqual(dispatchedLines(a), []);
+});
+
+// The ruleset requires a check named `ci-status` and GitHub reads the newest one, so a dispatched run reports under its own name.
+test("US-DEV-13 (issue 1768): a dispatched run of ci.yml leaves no check named ci-status", () => {
+  const block = readFileSync(CI_YML, "utf8").split("\n  ci-status:\n")[1];
+  const name = /^ {4}name: (.+)$/m.exec(block)[1];
+  assert.equal(
+    name,
+    "${{ github.event.pull_request.draft && 'draft-no-ci' || github.event_name == 'workflow_dispatch' && 'ci-status-dispatched' || 'ci-status' }}",
+  );
 });
 
 test("US-DEV-13: readSnapshot reads every page of the check runs over REST and the jobs of the head's ci.yml", async () => {

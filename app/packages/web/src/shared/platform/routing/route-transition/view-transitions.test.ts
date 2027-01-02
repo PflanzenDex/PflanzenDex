@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BESIDE_LIST } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { createTransitions } from "./view-transitions";
 
 const doc = document as unknown as { startViewTransition?: unknown };
@@ -159,14 +160,30 @@ describe("US-QS-14 · the direction marker on the root (SG-MOTION-09, d-222)", (
     expect(started).not.toHaveBeenCalled();
   });
 
-  it("US-QS-14 keepFocus: a switch inside a view stays free of any transition, for a push and for the Back out of it", () => {
+  it("US-QS-14 a push onto a page with keepFocus is a switch inside a view and cuts, and so does the Back out of a page beside its list", () => {
     const started = setup({ supported: true, reduced: false });
     const t = createTransitions();
     const keep = { keepFocus: true };
     expect(t.run(at("/collection"), at("/collection/plant/p1", keep), vi.fn(), PUSH)).toBe(false);
-    // Split view from 1024 px: the plant was opened beside its list with keepFocus, so its Back moves nothing either.
-    expect(t.run(at("/collection/plant/p1", keep), at("/collection"), vi.fn(), BACK)).toBe(false);
+    // Split view from 1024 px: the plant was opened beside its list with the mark, so its Back moves nothing either.
+    const beside = { keepFocus: true, [BESIDE_LIST]: true };
+    expect(t.run(at("/collection/plant/p1", beside), at("/collection"), vi.fn(), BACK)).toBe(false);
     expect(started).not.toHaveBeenCalled();
+  });
+
+  it("US-QS-14 Back from a page with keepFocus alone (a walked card, a changed filter, a closed notice) slides back as a pop", () => {
+    const started = setup({ supported: true, reduced: false });
+    const walked = at("/collection/card/c2", { keepFocus: true });
+    expect(createTransitions().run(walked, at("/collection"), vi.fn(), BACK)).toBe(true);
+    expect(started).toHaveBeenCalledOnce();
+    expect(markers).toEqual(["pop"]);
+  });
+
+  it("US-QS-14 Back onto an entry with keepFocus alone (a filtered review list, a walked card) slides as well", () => {
+    setup({ supported: true, reduced: false });
+    const filtered = at("/review", { keepFocus: true });
+    expect(createTransitions().run(at("/review/case/r1"), filtered, vi.fn(), BACK)).toBe(true);
+    expect(markers).toEqual(["pop"]);
   });
 
   it("US-QS-14 the direction does not depend on the writing direction: the marker is the same in right-to-left, the CSS mirrors it", () => {
@@ -215,6 +232,13 @@ describe("US-QS-33 · reduced motion starts no direction transition at all", () 
     expect(t.run(at("/collection/plant/p1"), at("/collection"), vi.fn(), BACK)).toBe(false);
     expect(started).not.toHaveBeenCalled();
     expect(document.documentElement.dataset.routeTransition).toBeUndefined();
+  });
+
+  it("US-QS-33 Back from a page with keepFocus alone, with the device setting: no transition, as for every step back", () => {
+    const started = setup({ supported: true, reduced: true });
+    const walked = at("/collection/card/c2", { keepFocus: true });
+    expect(createTransitions().run(walked, at("/collection"), vi.fn(), BACK)).toBe(false);
+    expect(started).not.toHaveBeenCalled();
   });
 
   it("US-QS-33 'Bewegung aus' also stops the photo that grows into the viewer", () => {

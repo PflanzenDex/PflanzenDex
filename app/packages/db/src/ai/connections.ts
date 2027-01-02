@@ -47,13 +47,7 @@ export class ConnectionsPostgres {
       await c.query(
         `insert into ai_connection (account_id, client_id, client_name, rights, created_at)
          values ($1, $2, $3, $4, $5) on conflict (account_id, client_id) where revoked_at is null do nothing`,
-        [
-          userId,
-          input.clientId,
-          input.clientName.slice(0, 100) || input.clientId.slice(0, 100),
-          input.rights,
-          now,
-        ],
+        [userId, input.clientId, input.clientName, input.rights, now],
       );
       return c.query<ConnectionRow>(
         `select ${COLUMNS} from ai_connection where client_id = $1 order by created_at desc, id limit 1`,
@@ -65,12 +59,30 @@ export class ConnectionsPostgres {
     return row;
   }
 
-  async touch(userId: string, id: string, now: Date, requested: Rights | null): Promise<void> {
+  /** A `clientName` replaces a stored client id in the same statement (US-KI-07, issue 3397); without one the name stays. */
+  async touch(
+    userId: string,
+    id: string,
+    now: Date,
+    change: { requested: Rights | null; clientName?: string | undefined },
+  ): Promise<void> {
     await withAccount(this.pool, userId, (c) =>
       c.query(
-        "update ai_connection set last_use = $2, requested_rights = $3 where id = $1 and revoked_at is null",
-        [id, now, requested],
+        `update ai_connection
+            set last_use = $2, requested_rights = $3, client_name = coalesce($4, client_name)
+          where id = $1 and revoked_at is null`,
+        [id, now, change.requested, change.clientName ?? null],
       ),
+    );
+  }
+
+  /** Sets the name the client states over MCP (US-KI-07, issue 3397); only an active connection of the account changes. */
+  async rename(userId: string, id: string, clientName: string): Promise<void> {
+    await withAccount(this.pool, userId, (c) =>
+      c.query(`update ai_connection set client_name = $2 where id = $1 and revoked_at is null`, [
+        id,
+        clientName,
+      ]),
     );
   }
 

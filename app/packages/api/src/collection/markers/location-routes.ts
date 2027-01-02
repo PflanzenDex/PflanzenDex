@@ -27,18 +27,18 @@ export function locationRoutes(pool: Pool, ops: SpecimenOperations): Hono<AuthEn
   const routes = new Hono<AuthEnv>();
   routes.post("/specimens/:id/location", async (c) =>
     write(c, deps, setLocation, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, setLocation, { server: { specimenId: c.req.param("id") } }),
     }),
   );
   routes.post("/specimens/reattach-location", async (c) =>
-    write(c, deps, reattachLocation, { input: await body(c) }),
+    write(c, deps, reattachLocation, { input: await body(c, reattachLocation) }),
   );
   routes.post("/specimens/restore-locations", async (c) =>
-    write(c, deps, restoreLocations, { input: await body(c) }),
+    write(c, deps, restoreLocations, { input: await body(c, restoreLocations) }),
   );
   routes.post("/specimens/:id/light-zone", async (c) =>
     write(c, deps, setLightZone, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      input: await body(c, setLightZone, { server: { specimenId: c.req.param("id") } }),
     }),
   );
   return routes;

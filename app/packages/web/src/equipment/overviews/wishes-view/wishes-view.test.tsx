@@ -8,6 +8,7 @@ import { EquipmentPage } from "../../equipment-page/equipment-page";
 import { expectWholeParts } from "@/shared/testing/meta-parts";
 import { plain } from "@/shared/testing/plain-text";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
+import { swipeSideways } from "@/shared/patterns/elements/side-swipe/side-swipe.test-helpers";
 import { setProfileTimeZone } from "../../../shared/data";
 
 // The layers are dialogs and drawers; jsdom lacks pointer capture, which they use.
@@ -664,5 +665,40 @@ describe("US-EQU-08 · issue 1943 a device wish is a flat row with one tinted ac
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Dieser Wunsch ist verworfen und nicht mehr offen.");
     expect(await screen.findByRole("button", { name: "Gekauft: Growlight X" })).toBeTruthy();
+  });
+});
+
+// US-QS-34: the switch of the wishes (Offen, Gekauft, Verworfen) takes the section swipe, on its own page.
+describe("US-QS-34 SG-TOUCH-07 the swipe between the groups of the equipment wishes", () => {
+  const pressed = (name: RegExp) =>
+    screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
+  const shown = async () => {
+    fakeServer({
+      open: [wish()],
+      bought: [wish({ id: "w2", name: "Heizmatte", status: "bought" })],
+      discarded: [],
+    });
+    view();
+    await screen.findByRole("grid", { name: "Offene Geräte-Wünsche" });
+    return screen.getByRole("main");
+  };
+
+  it("US-QS-34 a sideways swipe below the switch goes to the next group and back, and not beyond the ends", async () => {
+    const page = await shown();
+    swipeSideways(page, "right");
+    expect(pressed(/Offen/)).toBe(true);
+    swipeSideways(page);
+    expect(pressed(/Gekauft/)).toBe(true);
+    expect(screen.getByRole("grid", { name: "Gekaufte Geräte-Wünsche" })).toBeTruthy();
+    swipeSideways(page);
+    swipeSideways(page);
+    expect(pressed(/Verworfen/)).toBe(true);
+    swipeSideways(page, "right");
+    expect(pressed(/Gekauft/)).toBe(true);
+  });
+
+  it("US-QS-34 the page has one switch, so one touch has one meaning", async () => {
+    await shown();
+    expect(document.querySelectorAll("[data-segmented-control]")).toHaveLength(1);
   });
 });

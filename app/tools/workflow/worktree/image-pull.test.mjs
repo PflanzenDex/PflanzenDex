@@ -84,6 +84,7 @@ describe("US-QG-01 image references", () => {
     assert.match(pins.playwright, /^mcr\.microsoft\.com\/playwright:v\d+\.\d+\.\d+-noble$/);
     assert.match(pins.keycloak, /^quay\.io\/keycloak\/keycloak:[\d.]+@sha256:[0-9a-f]{64}$/);
     assert.match(pins.postgres, /^postgres:[\d.]+-alpine[\d.]+@sha256:[0-9a-f]{64}$/);
+    assert.match(pins.minio, /^cgr\.dev\/chainguard\/minio:latest@sha256:[0-9a-f]{64}$/);
   });
 
   test("US-QG-01 the pin of the workspace is the installed Playwright (the early pull runs before the install)", async () => {

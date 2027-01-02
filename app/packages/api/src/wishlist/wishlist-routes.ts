@@ -1,12 +1,6 @@
 import {
-  imageReader,
-  imageStorage,
-  wishImageFile,
-  wishStoreImage,
-  type ImageDownload,
   type ImageProcessor,
   type ObjectStore,
-  type SourceClient,
   wishBought,
   wishBuy,
   wishCandidates,
@@ -28,18 +22,9 @@ import {
 import { IdempotencyPostgres, WishesPostgres, WishVisibilityPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { randomUUID } from "node:crypto";
 import { addNoImageRoutes } from "./wish-image-unavailable";
-import {
-  body,
-  errorBody,
-  readOnly,
-  sharedReads,
-  statusFor,
-  write,
-  imageBody,
-  type AuthEnv,
-} from "../kernel";
+import { addImageRoutes, type WishImageSources } from "./wish-image-routes";
+import { body, readOnly, sharedReads, write, type AuthEnv } from "../kernel";
 
 /** Paths the sign-in guard (bearer token) must cover. */
 export const WISH_PATHS = ["/wishes"] as const;
@@ -92,7 +77,7 @@ export function wishRoutes(
   );
   routes.post("/wishes", async (c) =>
     write(c, deps, create, {
-      input: await body(c),
+      input: await body(c, create),
       success: 201,
       wrapper: (wish: WishRow) => ({ wish }),
     }),
@@ -104,19 +89,27 @@ export function wishRoutes(
     c.json(await wishDiscarded({ wishes }, c.get("account").id)),
   );
   routes.post("/wishes/:id/rename", async (c) =>
-    write(c, deps, rename, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, rename, {
+      input: await body(c, rename, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/remove-duplicate", async (c) =>
-    write(c, deps, removeDuplicate, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, removeDuplicate, {
+      input: await body(c, [], { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.get("/wishes/visible-to-friends", async (c) =>
     c.json(await wishVisibleList({ visibility }, c.get("account").id)),
   );
   routes.post("/wishes/:id/visibility", async (c) =>
-    write(c, deps, setVisible, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, setVisible, {
+      input: await body(c, setVisible, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/zone", async (c) =>
-    write(c, deps, setZone, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, setZone, {
+      input: await body(c, setZone, { server: { wishId: c.req.param("id") } }),
+    }),
   );
   addOutcomeRoutes(routes, wishes, deps);
   if (image) addImageRoutes(routes, wishes, deps, image);
@@ -139,56 +132,17 @@ function addOutcomeRoutes(
   const reopen = wishReopen({ wishes });
   const link = wishLinkSpecimen({ wishes });
   routes.post("/wishes/:id/buy", async (c) =>
-    write(c, deps, buy, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, buy, { input: await body(c, [], { server: { wishId: c.req.param("id") } }) }),
   );
   routes.post("/wishes/:id/discard", async (c) =>
-    write(c, deps, discard, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, discard, {
+      input: await body(c, [], { server: { wishId: c.req.param("id") } }),
+    }),
   );
   routes.post("/wishes/:id/reopen", async (c) =>
-    write(c, deps, reopen, { input: { wishId: c.req.param("id") } }),
+    write(c, deps, reopen, { input: await body(c, [], { server: { wishId: c.req.param("id") } }) }),
   );
   routes.post("/wishes/:id/specimen", async (c) =>
-    write(c, deps, link, { input: { ...(await body(c)), wishId: c.req.param("id") } }),
+    write(c, deps, link, { input: await body(c, link, { server: { wishId: c.req.param("id") } }) }),
   );
-}
-
-/** What storing a wish image needs (US-WUN-04): the source client for Commons and the downloader of the original. */
-export interface WishImageSources {
-  readonly sources: SourceClient;
-  readonly download: ImageDownload;
-}
-
-type ImageDeps = WishImageSources & { media: { store: ObjectStore; processor: ImageProcessor } };
-
-/**
- * `POST /wishes/:id/image` stores a local copy; `GET /wishes/:id/image` serves it to the owner only (P-05), the 256 px
- * thumbnail with `?size=thumb` (NFR-12).
- */
-function addImageRoutes(
-  routes: Hono<AuthEnv>,
-  wishes: WishesPostgres,
-  deps: { idempotency: IdempotencyPostgres },
-  image: ImageDeps,
-): void {
-  const store = wishStoreImage({
-    wishes,
-    sources: image.sources,
-    download: image.download,
-    storage: imageStorage(image.media),
-    newName: randomUUID,
-  });
-  routes.post("/wishes/:id/image", async (c) =>
-    write(c, deps, store, { input: { wishId: c.req.param("id") } }),
-  );
-  const images = imageReader(image.media.store);
-  routes.get("/wishes/:id/image", async (c) => {
-    const r = await wishImageFile(
-      { wishes, images },
-      c.get("account").id,
-      c.req.param("id"),
-      c.req.queries("size") ?? [],
-    );
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return imageBody(c, r.value, "private, max-age=3600");
-  });
 }

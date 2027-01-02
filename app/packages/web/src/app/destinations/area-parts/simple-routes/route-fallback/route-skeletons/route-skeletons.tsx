@@ -1,13 +1,18 @@
+import type { ReactNode } from "react";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
 import { LayerHost } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useIsLg } from "@/shared/platform/visibility/use-lg-breakpoint";
+import { useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { CardPane } from "@/shared/patterns/display/card/card-page/card-page";
+import { CardPageSkeleton } from "@/shared/patterns/display/card/card-page/card-page.skeleton";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { DelayedSkeleton } from "@/shared/ui/skeleton.delayed";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { FriendsPageBody } from "@/shared/patterns/skeletons/friends-page-body/friends-page-body";
 import { FriendCollectionSkeleton } from "@/social";
+import { PlantPageSkeleton } from "@/collection";
 import { PROFILE_PAGE, ProfileSkeleton } from "@/catalog";
 import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import table from "./route-skeletons.de.json";
@@ -59,6 +64,72 @@ export function FriendCollectionRouteSkeleton() {
         <DelayedSkeleton>
           <FriendCollectionSkeleton label={t("friendCollection.loading")} />
         </DelayedSkeleton>
+      </FullView>
+    </LayerHost>
+  );
+}
+
+/**
+ * The route's fallback of the page of a plant (`/collection/plant/<id>`) until its chunk is there (US-QS-14, DS-55, issue
+ * 1697): the frame of the Sammlung and the page's own shape, which the area and the page keep showing until the plant is there.
+ */
+export function PlantRouteSkeleton() {
+  return (
+    <LayerHostFrame>
+      <PlantPageSkeleton />
+    </LayerHostFrame>
+  );
+}
+
+/** The frame of the Sammlung around the fallback of a page of its own, as its area draws it. */
+export function LayerHostFrame({ children }: { children: ReactNode }) {
+  return (
+    <LayerHost placeholder className="min-h-0">
+      {children}
+    </LayerHost>
+  );
+}
+
+/**
+ * The route's fallback of the page of a card (`/collection/card/<species>`, `/discover/card/<species>`) until its chunk is
+ * there (US-QS-14, DS-52, issue 1697): the header of the page with its word for the title and the way back of the tab, and the
+ * card's own shape, at once because the keeper opened the page (DS-57). From 1024 px the card stands in the pane beside its
+ * list, as the page does (US-QS-32, DS-59), and the list stands in its own waiting shape in the column beside it.
+ */
+export function CardRouteSkeleton({
+  tab,
+  picture,
+  list,
+}: {
+  tab: "collection" | "discover";
+  /** A card of one's own species carries its picture above the fields; a suggestion of "Entdecken" does not. */
+  picture: boolean;
+  /** The list the card was opened from, in its waiting shape; only from 1024 px it is on the screen with the card. */
+  list: ReactNode;
+}) {
+  const split = useIsLg();
+  const { label, onBack } = useParentBack(tab, "card");
+  const title = t("card.title");
+  const back = { label, onBack };
+  const body = <CardPageSkeleton label={t(`card.loading.${tab}`)} picture={picture} />;
+  if (split)
+    return (
+      <LayerHost
+        placeholder
+        className="min-h-0"
+        page={
+          <CardPane title={title} back={back} actions={undefined}>
+            {body}
+          </CardPane>
+        }
+      >
+        {list}
+      </LayerHost>
+    );
+  return (
+    <LayerHost placeholder className="min-h-0">
+      <FullView fallback title={title} back={back}>
+        {body}
       </FullView>
     </LayerHost>
   );

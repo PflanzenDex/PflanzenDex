@@ -70,16 +70,16 @@ function Entry(props: { item: MenuItem; onChoose: () => void; offline?: string |
         // Button's min-height, not a fixed one, and `whitespace-normal` holds even under an inherited nowrap.
         "justify-start whitespace-normal rounded-control px-3 text-left",
         item.destructive && "text-destructive hover:text-destructive",
-        // The reason stays at full strength; only the label of the inactive entry is dimmed.
-        offline !== undefined && "flex-col items-start gap-0 py-2 aria-disabled:opacity-100",
+        // Offline the reason stands below the label; the entry is neutral, not faded (SG-BTN-05).
+        offline !== undefined && "flex-col items-start gap-0 py-2",
       )}
     >
       {offline === undefined ? (
-        <Label item={item} />
+        <Label item={item} off={item.disabled ?? false} />
       ) : (
         <>
-          <span id={labelId} className="flex w-full items-center gap-2 opacity-50">
-            <Label item={item} />
+          <span id={labelId} className="flex w-full items-center gap-2">
+            <Label item={item} off />
           </span>
           <NetworkReason id={offline} className="font-normal" />
         </>
@@ -88,8 +88,8 @@ function Entry(props: { item: MenuItem; onChoose: () => void; offline?: string |
   );
 }
 
-/** The word of an entry, with the check mark of a choice. */
-function Label({ item }: { item: MenuItem }) {
+/** The word of an entry, with the check mark of a choice; the mark of an entry that takes no press is neutral too. */
+function Label({ item, off }: { item: MenuItem; off: boolean }) {
   if (item.checked === undefined) return item.label;
   return (
     <>
@@ -97,7 +97,10 @@ function Label({ item }: { item: MenuItem }) {
       <Check
         aria-hidden="true"
         className={cn(
-          "size-5 text-primary forced-colors:text-[Highlight]",
+          "size-5",
+          off
+            ? "forced-colors:text-[color:GrayText]"
+            : "text-primary forced-colors:text-[Highlight]",
           item.checked ? "opacity-100" : "opacity-0",
         )}
       />

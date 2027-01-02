@@ -1,6 +1,7 @@
 // Species catalog (US-BES-01, DM-BES-01). Ports for persistence; adapters live in `db` (AB-1).
-import type { FillSource } from "../sources/types";
+import type { ProvenanceSource } from "../sources/types";
 import type { ReviewStatus } from "../types";
+import type { CultivarFacts } from "./link-types";
 
 /** What a species is measured by (DM-BES-01, FR-BES-22: the leaf length, in cm, of the longest fully grown leaf). */
 export const GROWTH_MEASURES = [
@@ -22,7 +23,8 @@ export const SPECIES_LIMITS = {
   synonyms: 20,
 } as const;
 
-export type NameField = "latin" | "german" | "english" | "synonym";
+/** `trade`: a name a cultivar entry is also sold under (US-VAR-01). */
+export type NameField = "latin" | "german" | "english" | "synonym" | "trade";
 
 /** A name of the species with a key for search and duplicate check. */
 export interface SpeciesName {
@@ -70,7 +72,7 @@ export interface SpeciesValues {
   readonly source: string | null;
 }
 
-export interface Species extends SpeciesValues {
+export interface Species extends SpeciesValues, CultivarFacts {
   readonly id: string;
   readonly reviewStatus: ReviewStatus;
   readonly createdBy: "operator" | "reviewer" | "user";
@@ -128,10 +130,10 @@ export interface SpeciesSearchOptions {
   readonly after?: SpeciesPosition | undefined;
 }
 
-/** The open source of one catalog field and its page (FR-BES-25): the source line and the credit of the story. */
+/** The source of one catalog field and its page (FR-BES-25, FR-BES-29): the source line and the credit of the story. */
 export type FieldSource = {
   readonly field: string;
-  readonly source: FillSource;
+  readonly source: ProvenanceSource;
   readonly link: string;
 };
 
@@ -162,6 +164,7 @@ export interface SpeciesStore {
   find(userId: string, id: string): Promise<Species | null>;
   /** `find` for many IDs in one step (NFR-12): one result per ID in the same order, `null` where `find` gives `null`. */
   findMany(userId: string, ids: readonly string[]): Promise<readonly (Species | null)[]>;
+  mergedEntry?(userId: string, id: string): Promise<string | null>; // US-VAR-03: merged into, else null
   /** Like `find`, but a reviewer also gets foreign open proposals to judge them (US-BES-10). Others: as `find`. */
   findForReview(userId: string, id: string): Promise<Species | null>;
   /**

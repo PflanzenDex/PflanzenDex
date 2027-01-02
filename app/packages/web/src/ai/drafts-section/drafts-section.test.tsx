@@ -62,10 +62,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The unit keeps to its number with a no-break space. */
-const plain = (text: string) => text.replaceAll("\u00a0", " ");
+/**
+ * The unit keeps to its number with a no-break space; a text of the client stands in its own isolate
+ * (`drafts-section.client-text.test.tsx`), which reads as nothing.
+ */
+const plain = (text: string) => text.replaceAll("\u00a0", " ").replace(/[\u2068\u2069]/g, "");
+/** A control by its whole name. */
+const named = (name: string) => (found: string) => plain(found) === name;
 /** The name of the button that adopts the draft with this title. */
-const labelled = (title: string) => (name: string) => plain(name) === `${title} übernehmen`;
+const labelled = (title: string) => named(`${title} übernehmen`);
+/** What an element reads. */
+const reads = (element: Element) => plain(element.textContent ?? "");
 
 describe("US-KI-09 inbox of AI drafts", () => {
   it("US-KI-09 FX-81 says what will come here and offers 'Auftrag anlegen', which opens the new-task layer", async () => {
@@ -88,8 +95,8 @@ describe("US-KI-09 inbox of AI drafts", () => {
     fakeServer([row()]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Wunsch: „Aloe vera“");
-    expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft");
+    expect(reads(list)).toContain("Wunsch: „Aloe vera“");
+    expect(reads(list)).toContain("KI-Entwurf von Claude, noch nicht geprüft");
     expect(list.textContent).toContain("https://example.test/q");
   });
 
@@ -116,8 +123,8 @@ describe("US-KI-09 inbox of AI drafts", () => {
     show();
     const title = "Gießen: Aloe vera – rot, 01.01.2026";
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain(title);
-    expect(screen.getByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+    expect(reads(list)).toContain(title);
+    expect(screen.getByRole("button", { name: labelled(title) })).toBeTruthy();
   });
 
   it("US-KI-14 an open watering draft from before the date existed names the plant only (no day invented)", async () => {
@@ -131,7 +138,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     expect(
-      await screen.findByRole("button", { name: "Gießen: Aloe vera – rot übernehmen" }),
+      await screen.findByRole("button", { name: labelled("Gießen: Aloe vera – rot") }),
     ).toBeTruthy();
   });
 
@@ -150,7 +157,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
         }),
       ]);
       show();
-      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
     },
   );
 
@@ -253,7 +260,12 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ],
     [
       "a note of a photo assessment",
-      { type: "photo_assessment", content: { quality: "healthy", note: "Neues Blatt." } },
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "healthy", note: "Neues Blatt." },
+      },
       ["Notiz (ersetzt eine vorhandene): „Neues Blatt.“"],
     ],
     [
@@ -280,7 +292,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
           ],
         },
       },
-      ["Neue Kennzeichen: „blau“ für Bogenhanf, „gelb“ für unbekannte Pflanze"],
+      [
+        "Fangdatum: der Tag, an dem du übernimmst",
+        "Neue Kennzeichen: „blau“ für Bogenhanf, „gelb“ für unbekannte Pflanze",
+      ],
     ],
     [
       "the default light zones",
@@ -310,12 +325,22 @@ describe("US-KI-09 inbox of AI drafts", () => {
 
   it.each([
     [
-      { type: "photo_assessment", content: { quality: "etiolated", name: "gesund" } },
-      "Fotobeurteilung: vergeilt",
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "etiolated", name: "gesund" },
+      },
+      "Fotobeurteilung: Aloe – rot, Messung 12 cm vom 01.10.2026, vergeilt",
     ],
     [
-      { type: "photo_assessment", content: { quality: "conspicuous" } },
-      "Fotobeurteilung: auffällig",
+      {
+        type: "photo_assessment",
+        plantName: "Aloe – rot",
+        measurement: { date: "2026-10-01", value: 12 },
+        content: { quality: "conspicuous" },
+      },
+      "Fotobeurteilung: Aloe – rot, Messung 12 cm vom 01.10.2026, auffällig",
     ],
     [
       {
@@ -376,7 +401,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     fakeServer([row({ clientName: "Cla\u202eude", source: "Bu\u2067ch" })]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("KI-Entwurf von Claude, noch nicht geprüft. Quelle: Buch");
+    expect(reads(list)).toContain("KI-Entwurf von Claude, noch nicht geprüft. Quelle: Buch");
   });
 
   it("US-KI-09 issue 3407 a draft whose title says everything has no line under it", async () => {
@@ -471,7 +496,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
       const content = { speciesId: "s1", marker: "rot", ...own };
       fakeServer([row({ type: "create_specimen", ...named, content })]);
       show();
-      expect(await screen.findByRole("button", { name: `${title} übernehmen` })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: labelled(title) })).toBeTruthy();
     },
   );
 
@@ -573,10 +598,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
-    await user.click(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" }));
+    await user.click(await screen.findByRole("button", { name: labelled("Wunsch: „Aloe vera“") }));
+    await user.click(screen.getByRole("button", { name: named("Wunsch: „Aloe vera“ verwerfen") }));
     expect(calls).toEqual(["POST /ai/drafts/d1/adopt", "POST /ai/drafts/d1/discard"]);
-    expect(screen.queryByRole("button", { name: "Wunsch: „Alt“ übernehmen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: labelled("Wunsch: „Alt“") })).toBeNull();
   });
 
   it("US-QS-32 · SG-STATE-03 a refused take-over is the error card with its mark and frees a held key", async () => {
@@ -590,7 +615,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     );
     const user = userEvent.setup();
     show();
-    await user.click(await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }));
+    await user.click(await screen.findByRole("button", { name: labelled("Wunsch: „Aloe vera“") }));
     const alert = await screen.findByRole("alert");
     expect(hasErrorMark(alert)).toBe(true);
     await user.click(within(alert).getByRole("button", { name: "Hinweis schließen" }));
@@ -607,10 +632,10 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Kennzeichen: „blau“ für Aloe vera – rot");
+    expect(reads(list)).toContain("Kennzeichen: „blau“ für Aloe vera – rot");
     expect(list.textContent).not.toContain("Markierung");
     expect(
-      screen.getByRole("button", { name: "Kennzeichen: „blau“ für Aloe vera – rot übernehmen" }),
+      screen.getByRole("button", { name: labelled("Kennzeichen: „blau“ für Aloe vera – rot") }),
     ).toBeTruthy();
   });
 
@@ -626,8 +651,8 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Kennzeichen entfernen: Aloe vera – rot");
-    expect(list.textContent).toContain("Kennzeichen entfernen: unbekannte Pflanze");
+    expect(reads(list)).toContain("Kennzeichen entfernen: Aloe vera – rot");
+    expect(reads(list)).toContain("Kennzeichen entfernen: unbekannte Pflanze");
   });
 
   it("US-ENT-08 names a decision of Discover with the species and the answer", async () => {
@@ -636,7 +661,7 @@ describe("US-KI-09 inbox of AI drafts", () => {
     ]);
     show();
     const list = await screen.findByRole("grid", { name: "KI-Entwürfe" });
-    expect(list.textContent).toContain("Entscheidung bei Entdecken: „Ficus carica“ (Ja)");
+    expect(reads(list)).toContain("Entscheidung bei Entdecken: „Ficus carica“ (Ja)");
   });
 });
 
@@ -652,12 +677,13 @@ describe("US-QS-32 · SG-BTN-01 the drafts: no outline button (FX-39 sweep 4)", 
   it("US-QS-32 · SG-BTN-01 'Verwerfen' is a plain button without a border, beside the filled 'Übernehmen'", async () => {
     fakeServer([row()]);
     show();
-    const discard = await screen.findByRole("button", { name: "Wunsch: „Aloe vera“ verwerfen" });
+    const discard = await screen.findByRole("button", {
+      name: named("Wunsch: „Aloe vera“ verwerfen"),
+    });
     expect(isPlain(discard)).toBe(true);
     expect(hasOwnBorder(discard)).toBe(false);
-    expect(isFilled(screen.getByRole("button", { name: "Wunsch: „Aloe vera“ übernehmen" }))).toBe(
-      true,
-    );
+    const adopt = screen.getByRole("button", { name: labelled("Wunsch: „Aloe vera“") });
+    expect(isFilled(adopt)).toBe(true);
   });
 });
 
@@ -759,7 +785,9 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
     show();
     const [move, planned] = await screen.findAllByRole("button", { name: /übernehmen$/ });
     const described = (button: HTMLElement | undefined) =>
-      document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent;
+      plain(
+        document.getElementById(button?.getAttribute("aria-describedby") ?? "")?.textContent ?? "",
+      );
     expect(described(move)).toBe("Aloe – blau → FlurKaktus → unbekannter Standort");
     expect(described(planned)).toBe("Pflanzen: Aloe – blau, Kaktus");
   });
@@ -791,7 +819,7 @@ describe("US-KI-14 US-KI-09 drafts of the care name every value they write (KI-R
     show();
     const picture = await screen.findByRole("img", { name: "Foto, das zur Messung kommt" });
     expect(picture.getAttribute("src")).toBe("blob:p");
-    expect(screen.getAllByText("Foto zur Messung: Aloe – blau, 05.11.2026")).toHaveLength(2);
+    expect(screen.getAllByText(named("Foto zur Messung: Aloe – blau, 05.11.2026"))).toHaveLength(2);
     expect(calls).toEqual(["GET /ai/drafts/d1/photo"]);
   });
 

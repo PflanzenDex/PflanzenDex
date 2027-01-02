@@ -28,7 +28,8 @@ const GATE_FILES = [
   // root files; a CLAUDE.md inside a package (app/packages/x/CLAUDE.md) is no gate file (issue 2400).
   /^CLAUDE\.md$/,
   /^CONTRIBUTING\.md$/,
-  /^tools\/(lint\/(gitleaks|actionlint|tool)|repo\/rulesets-apply)\.sh$/,
+  // Every shell script in tools/lint/ is a check script, a new one too (owner decision 2026-11-15, issue 2148).
+  /^tools\/(lint\/[^/]+|repo\/rulesets-apply)\.sh$/,
   /^app\/eslint\.config\.js$/,
   /^app\/config\/lint\/knip\.json$/,
   /^app\/config\/project\/commitlint\.config\.js$/,
@@ -40,6 +41,9 @@ const GATE_FILES = [
   // Every non-test file under app/tools/check/ defines a gate: the check scripts and their libraries (rules, thresholds).
   /^app\/tools\/check\/(?:.+\/)?(?!.*\.(?:test|selftest)\.mjs$)[^/]+\.mjs$/,
   /^app\/tools\/workflow\/merge-pr\.mjs$/,
+  // CI reuse: whether a CI job runs, what the CI verdict is, which jobs are in quarantine and how a gate pull request is read
+  // (owner decision 2027-01-01, issue 3501). The scripts and the fixtures of their tests; the tests are gate tests (below).
+  /^app\/tools\/workflow\/actions\/ci-reuse\/(?:.+\/)?(?!.*\.(?:test|selftest)\.mjs$)[^/]+\.(?:mjs|fixtures\.json)$/,
   /^app\/config\/lint\/layout\.config\.mjs$/,
   // Thresholds and exception lists (US-QG-07, FR-QG-18): every JSON file directly in app/config/gates/ (coverage,
   // code limits, audit and conformance allowlists). The baselines in app/config/gates/baselines/ stay out of this list:
@@ -65,6 +69,10 @@ const GATE_FILES = [
   /^app\/packages\/e2e\/support\/display\/a11y\/axe-findings\.ts$/,
   // check-changelog.mjs imports its logic from this file (US-QG-07).
   /^app\/packages\/web\/src\/app\/destinations\/account-area\/whats-new\/news-lines\.mjs$/,
+  // The nightly fixer (US-QG-02, issue 2670, owner decision 2027-01-01): its tools decide what a fix may publish, and its
+  // agent prompt tells the agent what to do. Agents change them only after the owner answers the hook prompt.
+  /^app\/tools\/workflow\/nightly-fixer\//,
+  /^\.github\/nightly-fixer\/prompt\.md$/,
 ];
 
 // A test file: `*.test.mjs`, `*.test.ts`, `*.test.js` or `*.selftest.mjs`.
@@ -73,8 +81,7 @@ const GATE_TEST = /\.(?:test\.(?:mjs|ts|js)|selftest\.mjs)$/;
 // The gate tests are the tests of gate and check code, and only those (US-QG-07, owner decision 2026-11-16, issue 2222): a
 // test file in one of these places. Loosening such a test lets a weaker gate pass, so a human reviews it at the merge. The
 // places: the hooks; the check scripts (each non-test file there is a gate file); the gate shell scripts in tools/lint/;
-// make merge (merge-pr); and ci-reuse, which decides whether a CI job runs, what the CI verdict is (quarantine) and how a
-// gate pull request is read (gate-review). The tests of the product (app/packages/**) and of product and process tooling
+// make merge (merge-pr); and ci-reuse (its scripts are gate files too). The tests of the product (app/packages/**) and of product and process tooling
 // (app/tools/keycloak, app/tools/dev, app/tools/layout-fix, the claim, board, worktree, issue, deploy, project-status and
 // retro tools, tools/repo and the other folders of tools/) are no gate tests: agents merge them.
 const GATE_TEST_PLACES = [

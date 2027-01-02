@@ -81,6 +81,22 @@ export async function approvedSpecies(
   return p;
 }
 
+/** A cultivar entry without a species, proposed by `user` and approved: the entry a keeper's own proposal becomes. */
+export async function approvedCultivar(
+  setup: MergeTargetSetup,
+  user: string,
+  speciesName: string,
+  cultivar: string,
+): Promise<Proposal> {
+  const latinName = `${speciesName} '${cultivar}'`;
+  const w = { ...speciesValues(latinName), epithet: null, cultivar };
+  const r = await setup.ports.species.create(user, w, speciesNames(w));
+  if (r.kind !== "fresh") throw new Error("duplicate");
+  const caseId = await caseIdOf(setup.admin, r.value.id);
+  await setup.ports.reviews.decide(setup.operator, caseId, "reviewed", null);
+  return { speciesId: r.value.id, caseId, latinName };
+}
+
 /** A cultivar row as the seed folder writes it (`seed-runner.test.ts`). */
 export function cultivarSeedRow(speciesName: string, name: string): SeedRow {
   return {
@@ -103,6 +119,52 @@ export function cultivarSeedRow(speciesName: string, name: string): SeedRow {
         retrievedOn: "2026-12-01",
       },
     },
+  };
+}
+
+/**
+ * The current reads of a species name the record of an entry merge (migration 0048, US-VAR-03). A test that seeds an
+ * older schema through the current adapters stands an empty table in and drops it before the migrations run.
+ */
+export async function standInForEntryMerges(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `create table catalog_merge (from_species_id uuid, into_species_id uuid, former_name text,
+       former_german_name text, merged_at timestamptz);
+     grant select on catalog_merge to pflanzendex_app`,
+  );
+  return async () => {
+    await admin.query("drop table catalog_merge");
+  };
+}
+
+/**
+ * The citation columns of a species name (migration 0045, US-VAR-01) that the species read selects. A test that seeds an
+ * older schema through the current adapters stands them in, as `standInForEntryMerges` does, and drops them before the
+ * later migrations add them.
+ */
+export async function standInForCitations(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `alter table species_name add column source text, add column link text, add column license text,
+       add column retrieved_on date`,
+  );
+  return async () => {
+    await admin.query(
+      "alter table species_name drop column source, drop column link, drop column license, drop column retrieved_on",
+    );
+  };
+}
+
+/**
+ * The trade-name move of a merge (migration 0061, US-VAR-01): a test that seeds an older schema through the current
+ * adapters stands it in as a no-op, as `standInForCitations` does, and drops it before the later migration adds it.
+ */
+export async function standInForTradeNameMove(admin: Pool): Promise<() => Promise<void>> {
+  await admin.query(
+    `create function review_move_trade_names(p_from uuid, p_into uuid) returns integer
+       language sql as $$ select 0 $$`,
+  );
+  return async () => {
+    await admin.query("drop function review_move_trade_names(uuid, uuid)");
   };
 }
 

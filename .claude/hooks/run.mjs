@@ -2,9 +2,10 @@
 // Entry point for all Claude Code hooks of this repo (US-QG-07, US-DEV-02).
 // Usage from .claude/settings.json: node .claude/hooks/run.mjs <guard-edit|guard-bash|guard-read|after-edit|after-bash|stop|subagent-stop|subagent-push>
 // A hook must never hang or break a session: every step has a time limit and unexpected errors end with exit 0.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   baselineGrows,
@@ -22,7 +23,10 @@ import {
   matchingOriginDev,
   mergeBaseBlobs,
   originDevBlobs,
+  readRecord,
+  SHA,
   storeFingerprint,
+  storeOrigin,
   takeFingerprint,
 } from "./gate-fingerprint.mjs";
 import { CONFIRMATIONS_FILE, needsQuestion, PLAN_FILE } from "./gate-confirmations.mjs";
@@ -53,6 +57,7 @@ import {
   hasGitFile,
   subagentStop,
 } from "./subagent-gates.mjs";
+import { BudgetSpent, budgetOver, startBudget, timeLeft } from "./hook-budget.mjs";
 import { subagentPush } from "./subagent-push.mjs";
 
 const event = process.argv[2];
@@ -68,15 +73,58 @@ try {
   if (event !== "guard-read" && event !== "subagent-push") throw error;
   unreadable = true;
 }
-const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-const run = (cmd, args, opts = {}) =>
-  execFileSync(cmd, args, {
+// Round 7 (issue 3429, review 3, finding 2b): every git call of the hook ignores replace refs and grafts, so that a `git replace` in the
+// repository cannot change the commits that the gate files are read from (the children inherit this environment).
+process.env.GIT_NO_REPLACE_OBJECTS = "1";
+// Round 8 (issue 3429, review 4, major A): a grafts file or a commit-graph file in the repository could claim another history or another
+// tree for a commit, so no git call of the hook reads them. The setting is added after those that the environment already carries.
+process.env.GIT_GRAFT_FILE = os.devNull;
+const configCount = Number(process.env.GIT_CONFIG_COUNT) || 0;
+process.env.GIT_CONFIG_COUNT = String(configCount + 1);
+process.env[`GIT_CONFIG_KEY_${configCount}`] = "core.commitGraph";
+process.env[`GIT_CONFIG_VALUE_${configCount}`] = "false";
+// Round 7 (issue 3429, review 3, finding 4): the nearest folder that exists. A deleted worktree is not "git is not installed": the
+// repository above it stays the watched one.
+function existingFolder(p) {
+  let folder = path.resolve(p);
+  while (!fs.existsSync(folder) && path.dirname(folder) !== folder) folder = path.dirname(folder);
+  return folder;
+}
+const root = existingFolder(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+// Round 7 (issue 3429, review 3, finding 3): whether the folder or a folder above it holds a `.git` entry (a checkout or a worktree).
+function hasGitEntry(folder) {
+  for (let dir = path.resolve(folder); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, ".git"))) return true;
+    if (path.dirname(dir) === dir) return false;
+  }
+}
+// Whether git says the folder is inside a git dir (`.git/…`), where a work tree is not expected.
+function insideGitDir(folder) {
+  try {
+    return (
+      execFileSync("git", ["rev-parse", "--is-inside-git-dir"], {
+        cwd: folder,
+        encoding: "utf8",
+        timeout: timeLeft(3000),
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim() === "true"
+    );
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
+    return false;
+  }
+}
+// Round 4 (issue 3431, finding 5): a call takes at most the time left of the budget of guard-bash and after-bash (hook-budget.mjs).
+const run = (cmd, args, opts = {}) => {
+  const { timeout = 20000, ...rest } = opts;
+  return execFileSync(cmd, args, {
     cwd: root,
     encoding: "utf8",
-    timeout: 20000,
+    timeout: timeLeft(timeout),
     stdio: ["ignore", "pipe", "pipe"],
-    ...opts,
+    ...rest,
   });
+};
 // Git's view of a folder: the top of its worktree, the common git dir that every worktree of one repository shares, and
 // the folder with its links resolved (git reports resolved paths). Null outside a repository or when git fails (US-QG-07).
 // One hook run asks about many paths of one repository, so each folder is asked once (issue 2554).
@@ -85,26 +133,241 @@ function repoAt(folder) {
   if (!repoCache.has(folder)) repoCache.set(folder, repoAtFresh(folder));
   return repoCache.get(folder);
 }
-function repoAtFresh(folder) {
+// Round 6 (issue 3429, finding M2): null only when git says the folder is not in a repository. Every other failure (a timeout, no
+// git, a broken config or HEAD, a folder without a work tree) throws with the reason, because a null folder has no watched worktree
+// and its gate files would pass unseen. The callers turn the error into a block or an ask (needsAskFor, the dispatch catch).
+function repoAtFresh(requested) {
+  const folder = existingFolder(requested);
+  let out;
   try {
-    const [toplevel, common] = execFileSync(
+    // One git call gives the top, the common dir and this worktree's git dir (issue 3431: it was two calls, plus one more for the
+    // place of the confirmation record). The branch is not asked here: `--symbolic-full-name HEAD` fails on an unborn branch (exit
+    // 128), while `--absolute-git-dir` works in a repository without a commit (checked in a scratch repository, round 2).
+    out = execFileSync(
       "git",
-      ["rev-parse", "--show-toplevel", "--git-common-dir"],
+      [
+        "rev-parse",
+        "--path-format=absolute",
+        "--show-toplevel",
+        "--git-common-dir",
+        "--absolute-git-dir",
+      ],
       {
         cwd: folder,
         encoding: "utf8",
-        timeout: 3000,
-        stdio: ["ignore", "pipe", "ignore"],
+        timeout: timeLeft(3000),
+        stdio: ["ignore", "pipe", "pipe"],
       },
-    ).split("\n");
+    );
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
+    // Round 7 (issue 3429, review 3, finding 3): "not a git repository" is an answer only when no folder above holds a `.git` entry.
+    // A `.git` that git no longer reads (a garbage HEAD, a moved HEAD) is a broken repository, and it blocks.
+    if (/not a git repository/.test(String(error.stderr ?? ""))) {
+      if (!hasGitEntry(folder)) return null;
+      throw new Error(gitFailure(folder, error));
+    }
+    // Round 6 fix (regression found by worktree.test.mjs 462 and 479): a folder inside a git dir (`.git/worktrees/x`) has no work tree,
+    // so it holds no gate file of a checkout and is not a watched worktree. Round 7: only inside a git dir; a `core.bare` checkout
+    // (no work tree, but not inside a git dir) throws, so its gate files are not passed unseen.
+    if (/must be run in a work tree/.test(String(error.stderr ?? ""))) {
+      if (insideGitDir(folder)) return null;
+      throw new Error(gitFailure(folder, error));
+    }
+    throw new Error(gitFailure(folder, error));
+  }
+  // Round 6 (issue 3429, finding m4): a path may hold a newline. The three values are absolute (--path-format), so they are cut only before
+  // a line that starts with "/"; any other count fails closed (a newline followed by "/" inside a path would give a fourth value).
+  const values = out.split(/\n(?=\/)/);
+  if (values.length !== 3 || !values[2].endsWith("\n"))
+    throw new Error(
+      `git gave an unreadable answer for ${folder}, so its gate files cannot be checked`,
+    );
+  values[2] = values[2].slice(0, -1);
+  const [toplevel, common, dir] = values;
+  if (!toplevel)
+    throw new Error(`git gave no work tree for ${folder}, so its gate files cannot be checked`);
+  try {
     return {
       toplevel: fs.realpathSync(toplevel),
       common: fs.realpathSync(path.resolve(folder, common)),
       folder: fs.realpathSync(folder),
+      dir,
     };
-  } catch {
+  } catch (error) {
+    throw new Error(
+      `${folder} cannot be read (${error.code ?? "error"}), so its gate files cannot be checked`,
+    );
+  }
+}
+
+// The trusted origin/dev of the repository at `folder` (round 6, issue 3429 M3): { sha, url } or null. The gate files of a worktree are
+// excused by the blobs of this commit, never by the local ref: a command can move the local ref (`git push . +FETCH_HEAD:refs/remotes/
+// origin/dev`, a remote setting, a script that writes .git), and the local ref is not a source of trust. The commit is kept in the
+// sealed record of the common git dir and moves on only when the real remote confirms the local ref's commit as dev (advanceOrigin).
+// A record for another URL than the one origin has now gives no trust, and neither does a missing record that the remote does not confirm.
+// Round 7 (issue 3429, review 3, findings 1 and 5): the record is one per common git dir, so a new worktree uses the record of the
+// repository and never makes its own first-use trust. It is trusted for the URL that this worktree resolves (`--get-url` expands
+// insteadOf per worktree), so a worktree with another URL gets no trust from it. One answer per common dir and URL in a run.
+const originMemo = new Map();
+function trustedOrigin(folder) {
+  const repo = repoAt(folder);
+  if (repo === null) return null;
+  const url = gitAnswer(repo, ["ls-remote", "--get-url", "origin"], 3000);
+  if (url === null || url === "") return null;
+  const memoKey = `${repo.common}\n${url}`;
+  if (!originMemo.has(memoKey)) originMemo.set(memoKey, advanceOrigin(repo, url));
+  return originMemo.get(memoKey);
+}
+
+// The variables that point git at a repository from anywhere, and with it at the settings of that repository (issue 3446).
+const REPO_VARIABLES = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"];
+// The git answer for one question, or null when git does not give an answer (a missing ref or remote). A budget error propagates.
+// `without` names the environment variables that git does not get.
+function gitAnswer(repo, args, timeout, without = []) {
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
+  for (const name of without) delete env[name];
+  try {
+    return run("git", args, { cwd: repo.toplevel, timeout, env }).trim();
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
     return null;
   }
+}
+
+// Round 6 (issue 3431, time budget): the real remote is asked at most once per hook run for each common git dir and origin URL. The
+// answer, a failed one (null) included, is shared by the worktrees of that remote in this process; nothing is written to disk. The URL
+// is the one the worktree resolves, so a worktree with its own remote URL never takes the answer of another URL.
+// Round 7 (review 3, findings 2a and 2c): `ls-remote` matches the end of a ref name, so refs/heads/a/refs/heads/dev is listed too; only
+// the line of exactly refs/heads/dev counts. The program at the other end is named here, so remote.origin.uploadpack cannot replace it.
+// Issue 3446: the question runs outside the repository and names the URL, so the settings of the repository (a proxy without certificate
+// checks, core.sshCommand) do not decide who answers. The settings of the user and the machine still apply: the login needs them.
+const DEV_REF = "refs/heads/dev";
+const OUTSIDE = { toplevel: path.parse(root).root };
+const remoteMemo = new Map();
+// A path relative to the checkout (../origin.git) means another folder outside it. A colon before the first slash marks a host or scheme.
+const urlFromOutside = (repo, url) =>
+  /^[^/]*:/.test(url) ? url : path.resolve(repo.toplevel, url);
+function remoteDevAnswer(repo, url) {
+  const memoKey = `${repo.common}\n${url}`;
+  if (!remoteMemo.has(memoKey)) {
+    const target = urlFromOutside(repo, url);
+    const args = ["ls-remote", "--upload-pack=git-upload-pack", "--", target, DEV_REF];
+    const lines = (gitAnswer(OUTSIDE, args, 4000, REPO_VARIABLES) ?? "")
+      .split("\n")
+      .map((line) => line.split("\t"));
+    const sha = lines.find(([, ref]) => ref === DEV_REF)?.[0];
+    remoteMemo.set(memoKey, SHA.test(sha ?? "") ? sha : null);
+  }
+  return remoteMemo.get(memoKey);
+}
+
+// The commit of the local origin/dev, or null. It is never trusted by itself.
+function localDev(repo) {
+  const args = ["rev-parse", "--verify", "-q", "refs/remotes/origin/dev^{commit}"];
+  const sha = gitAnswer(repo, args, 3000);
+  return SHA.test(sha ?? "") ? sha : null;
+}
+
+// Whether commit `older` is part of the history of `newer`. False when a commit is not here or git fails.
+function isPartOf(repo, older, newer) {
+  return gitAnswer(repo, ["merge-base", "--is-ancestor", older, newer], 3000) !== null;
+}
+
+// What guard-bash says when a repository has no origin record (review 4, major B): the clone is fresh, the record was removed or damaged,
+// or the hooks are older than it. The hook cannot tell these apart, because a command can remove every trace of its state (review 5), so
+// the URL is taken only after this refusal, never silently (owner decision 2026-12-31). One text per common git dir; a user name or
+// password in the URL is not shown.
+// The pins wait beside the notices: guard-bash queues them in the refusal that shows the notices, after the states, so a check that fails
+// or a state that cannot be stored pins nothing, and the notice comes again.
+const originNotices = new Map();
+const originPins = [];
+function newOriginNotice(url, live) {
+  const shown = url.replace(/^([a-z][a-z0-9+.-]*:\/\/)[^/@]*@/i, "$1");
+  return `This repository has no valid record of the trusted origin, so this Bash command is refused once. From the next command on, the hook trusts the dev branch of ${shown} (local origin/dev: ${live ?? "none"}). This is expected once in a fresh clone. If this address is not the project's repository, or a command removed the record, stop and ask the owner (US-QG-07, issue 3429).`;
+}
+
+// The origin record of the repository, moved on when the local origin/dev did (round 7, review 3, findings 1 and 5). It sits in the
+// common git dir, beside the state of the main checkout, and all worktrees share it. The local commit is taken when the real remote
+// reports it for dev, or when the remote is already ahead and the local commit is provably on the way from the record to the remote's
+// dev: forward only, so an older dev never replaces a newer one. Two hooks may write at once: each write replaces the whole file, and a
+// lost step is taken again by the next check, because the local ref still differs from the record.
+// Only guard-bash makes a record (review 4, major B and minor C), and only in the refusal that shows the URL (review 5). It pins the URL
+// with no commit (sha null) until the remote confirms one. A repository without a remote named origin (git then answers the name itself)
+// has nothing to trust: it gets no record and no refusal.
+let devNotConfirmed = false;
+function advanceOrigin(repo, url) {
+  if (url === "origin") return null;
+  const file = path.join(repo.common, FINGERPRINT_FILE);
+  const key = keyOf(repo.common);
+  const stored = readRecord(file, key).origin;
+  if (stored === null) {
+    if (event !== "guard-bash" || originNotices.has(repo.common)) return null;
+    originNotices.set(repo.common, newOriginNotice(url, localDev(repo)));
+    originPins.push(() => storeOrigin(file, key, { sha: null, url }));
+    return null;
+  }
+  if (stored.url !== url) return null;
+  const last = stored.sha;
+  const trusted = last === null ? null : stored;
+  const live = localDev(repo);
+  if (live === null || last === live) return trusted;
+  const remote = remoteDevAnswer(repo, url);
+  if (remote === null) return trusted;
+  const onTheWay = () =>
+    (last === null || isPartOf(repo, last, live)) && isPartOf(repo, live, remote);
+  if (remote !== live && !onTheWay()) {
+    devNotConfirmed = true;
+    return trusted;
+  }
+  const origin = { sha: live, url };
+  storeOrigin(file, key, origin);
+  return origin;
+}
+
+// Keeps the origin record in step (round 7, review 3, findings 1 and 5): the first check of a repository seals it, before a later command
+// can change the URL, and the check after a command follows a fetch at once, before the remote moves on. The remote is asked only when
+// there is no confirmed commit yet or, after a command, when the local origin/dev differs from it.
+function followOrigin(afterCommand) {
+  for (const folder of new Set([root, input.cwd ?? root])) {
+    const repo = repoAt(folder);
+    if (repo === null) continue;
+    const file = path.join(repo.common, FINGERPRINT_FILE);
+    const sha = readRecord(file, keyOf(repo.common)).origin?.sha ?? null;
+    if (sha === null || (afterCommand && sha !== localDev(repo))) trustedOrigin(folder);
+  }
+}
+
+// What a refusal adds when the remote's dev is not the local origin/dev (round 7, review 3, finding 5).
+const fetchAgain = () =>
+  devNotConfirmed
+    ? " The remote does not confirm the local origin/dev as its dev. If a merge of dev brought these files in, dev has moved on since: fetch again (git fetch origin) and merge origin/dev."
+    : "";
+
+// The longest Bash command that is judged (round 6, issue 3429, finding M4): 64 KB of text, so that the judgement fits the hook budget.
+const MAX_COMMAND = 64 * 1024;
+function tooLongReason() {
+  return `This command is longer than ${MAX_COMMAND / 1024} KB, so it is refused before it runs: such a text cannot be checked within the time of the hook (US-QG-07, issue 3429). Split it into shorter commands.`;
+}
+
+// The reason for a check that could not run (round 6, issue 3429 M2): what broke, and that gate files stay unchecked until git answers.
+function brokenCheckReason(error) {
+  const cause = String(error?.message ?? error).split("\n")[0];
+  return `The gate check could not run: ${cause}. Gate files are not checked until git answers again, so the owner decides on any gate change. The next call is checked again (US-QG-07, issue 3429).`;
+}
+
+// The reason a git call for a folder failed, in words the keeper can act on (round 6, issue 3429 M2).
+function gitFailure(folder, error) {
+  // Round 7 (review 3, finding 4): ENOENT says "git is not installed" only when the folder exists; a missing folder is named as such.
+  if (error.code === "ENOENT" && isFolder(folder))
+    return `git is not installed, so ${folder} cannot be checked`;
+  if (error.code === "ENOENT")
+    return `${folder} does not exist, so its gate files cannot be checked`;
+  if (error.code === "ETIMEDOUT" || error.signal) return `git did not answer for ${folder} in time`;
+  const first = String(error.stderr ?? error.message ?? "")
+    .split("\n")
+    .find((line) => line.trim());
+  return `git failed for ${folder}: ${(first ?? "no reason given").trim()}`;
 }
 
 // Whether git failed for a folder in a way that says nothing about the repository: a timeout or a broken git, not "not a git
@@ -113,7 +376,7 @@ function gitUnanswered(folder) {
   try {
     execFileSync("git", ["rev-parse", "--git-dir"], {
       cwd: folder,
-      timeout: 3000,
+      timeout: timeLeft(3000),
       stdio: ["ignore", "ignore", "pipe"],
     });
     return false;
@@ -222,7 +485,9 @@ function migrationAt(abs) {
   for (const p of new Set([abs, landingPlace(canonicalCase(abs))])) {
     const { root: folder, file } = locate(p);
     if (!isMigrationFile(file) || missingIn(folder, "HEAD", file)) continue;
-    if (!missingIn(folder, "refs/remotes/origin/dev", file)) return "applied";
+    // Round 6 (issue 3429, M3): the trusted origin/dev decides. Without one the migration counts as applied (fail closed).
+    const trusted = trustedOrigin(folder);
+    if (trusted === null || !missingIn(folder, trusted.sha, file)) return "applied";
     state = "branch";
   }
   return state;
@@ -293,27 +558,63 @@ function linked(abs) {
   }
 }
 
-// The gate files of the worktree at `toplevel`: the files git lists, tracked or not, that the gate rules judge (issue 2554).
+// The gate files of the worktree at `toplevel`: the files git lists, tracked or not, that the gate rules judge (issue 2554). A git
+// failure throws (round 2 of issue 3431): an empty list would drop that worktree without a trace. The lists are read at once by
+// prefetchGateLists when the hook starts; a list that is not there yet is read here.
 const gateLists = new Map();
+const LIST_ARGS = ["ls-files", "-co", "--exclude-standard"];
+// asksBeforeEdit depends on the name only, and the folders of one repository list the same names: each name is judged once
+// per hook run (issue 3431: judging every name of 111 listings took about 5 s on the main thread).
+const gateVerdicts = new Map();
+const isGateName = (name) => {
+  if (!gateVerdicts.has(name)) gateVerdicts.set(name, asksBeforeEdit(name));
+  return gateVerdicts.get(name);
+};
+const gateNames = (text) => text.split("\n").filter((f) => f !== "" && isGateName(f));
 function gatePathsRel(toplevel) {
   if (!gateLists.has(toplevel)) {
-    let listed = [];
-    try {
-      listed = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], {
-        cwd: toplevel,
-        encoding: "utf8",
-        timeout: 5000,
-        maxBuffer: 64 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "ignore"],
-      })
-        .split("\n")
-        .filter((f) => f !== "" && asksBeforeEdit(f));
-    } catch {
-      listed = [];
-    }
-    gateLists.set(toplevel, listed);
+    const listed = execFileSync("git", LIST_ARGS, {
+      cwd: toplevel,
+      encoding: "utf8",
+      timeout: timeLeft(5000),
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    gateLists.set(toplevel, gateNames(listed));
   }
   return gateLists.get(toplevel);
+}
+
+// The gate lists of the watched worktrees, read concurrently in a pool as wide as the cores (issue 3431, round 2: one list of ~6900
+// files takes about 0.1 s, and 120 of them in a row take seconds). A failed or timed-out read is not kept: gatePathsRel reads that
+// worktree again and throws, so the check fails closed. The pool only fills `gateLists`; it changes no verdict.
+function prefetchGateLists(folders) {
+  const queue = [...new Set(folders)].filter((folder) => !gateLists.has(folder));
+  const readOne = (folder) =>
+    new Promise((resolve) => {
+      execFile(
+        "git",
+        LIST_ARGS,
+        { cwd: folder, encoding: "utf8", timeout: timeLeft(5000), maxBuffer: 64 * 1024 * 1024 },
+        (error, stdout) => {
+          // Round 4 (issue 3431, finding 6): a throw in this callback ends the hook outside every catch. A listing that cannot be
+          // judged is not kept: gatePathsRel reads it again and throws, so the check fails closed.
+          if (!error) {
+            try {
+              gateLists.set(folder, gateNames(stdout));
+            } catch {
+              // Not kept; the check reads this worktree again and blocks (see above).
+            }
+          }
+          resolve();
+        },
+      );
+    });
+  const worker = async () => {
+    while (queue.length > 0) await readOne(queue.shift());
+  };
+  const width = Math.min(Math.max(1, os.cpus().length), queue.length);
+  return Promise.all(Array.from({ length: width }, worker));
 }
 
 // The state of the gate files of the session's worktree (second layer, issue 2554): the stored state (null when missing or not
@@ -323,20 +624,49 @@ function gatePathsRel(toplevel) {
 function worktreesOf(folder) {
   const repo = repoAt(folder);
   if (!repo) return [];
-  const listed = run("git", ["worktree", "list", "--porcelain"], {
-    cwd: repo.folder,
-    timeout: 3000,
-  })
-    .split("\n")
-    .filter((line) => line.startsWith("worktree "))
-    .map((line) => realpath(line.slice("worktree ".length)));
-  return [repo.toplevel, ...listed].filter((p) => fs.existsSync(p));
+  return [repo.toplevel, ...worktreeEntries(folder).map((entry) => entry.path)].filter((p) =>
+    fs.existsSync(p),
+  );
+}
+
+// The worktrees of the repository of `folder` with their branch (null when detached), from one `git worktree list` per repository and
+// hook run (issue 3431). Git failing throws: the callers block.
+const listCache = new Map();
+function worktreeEntries(folder) {
+  const repo = repoAt(folder);
+  if (!repo) return [];
+  if (!listCache.has(repo.common)) {
+    const entries = [];
+    // Round 6 (issue 3429, finding m4): `-z` ends each field with NUL, so a folder name with a newline in it is one path and is watched.
+    for (const field of run("git", ["worktree", "list", "--porcelain", "-z"], {
+      cwd: repo.folder,
+      timeout: timeLeft(3000),
+    }).split("\0")) {
+      if (field.startsWith("worktree ")) {
+        entries.push({ path: realpath(field.slice("worktree ".length)), branch: null });
+      } else if (field.startsWith("branch ") && entries.length > 0) {
+        entries[entries.length - 1].branch = field.slice("branch ".length);
+      }
+    }
+    listCache.set(repo.common, entries);
+  }
+  return listCache.get(repo.common);
 }
 
 // The worktrees whose gate files the fingerprint covers: those of the Bash command's folder, and those of the session (round 3).
 const foldersToWatch = () => [
   ...new Set([...worktreesOf(root), ...worktreesOf(input.cwd ?? root)]),
 ];
+
+// Issue 2578: true when a worktree folder holds nothing but its git file (the `git worktree remove` under way). Any other entry, or a
+// folder that cannot be read, is not that case: the worktree stays and blocks (fail closed).
+function onlyGitFileLeft(folder) {
+  try {
+    return fs.readdirSync(folder).every((name) => name === ".git");
+  } catch {
+    return false;
+  }
+}
 
 // The fingerprint state of each watched worktree (round 3, issue 2554): the stored state (null when missing or not verified), the
 // state now, and the gate paths whose content differs, named from the session root. Any error throws: the callers block.
@@ -355,9 +685,25 @@ function fingerprintStates() {
     const key = keyOf(repo.common);
     const file = path.join(spot.dir, FINGERPRINT_FILE);
     const prev = loadFingerprint(file, key);
-    const rels = gatePathsRel(folder);
+    // Round 2 of issue 3431: a listing that fails throws (a timeout is no empty list). Only a worktree that is really gone drops out
+    // (issue 2578); a live one with no gate file left changes the state and blocks below, it does not drop out.
+    let rels;
+    try {
+      rels = gatePathsRel(folder);
+    } catch (error) {
+      if (folder !== own && !fs.existsSync(path.join(folder, ".git"))) return null;
+      throw error;
+    }
     const next = takeFingerprint(folder, rels);
-    if (folder !== own && Object.keys(next).length === 0 && prev && Object.keys(prev).length > 0)
+    // Issue 2578 (round 2 of issue 3431): no gate file left drops a worktree out only when nothing but its git folder file is left
+    // (the removal under way). A live worktree whose gate files are deleted while other files stay is drift and blocks below.
+    if (
+      folder !== own &&
+      Object.keys(next).length === 0 &&
+      prev &&
+      Object.keys(prev).length > 0 &&
+      onlyGitFileLeft(folder)
+    )
       return null;
     const named = (p) => path.relative(realpath(root), path.join(folder, p)) || p;
     // Issue 2557: a gate file equal to its blob in origin/dev is reviewed work brought in by a fast-forward, a merge or a
@@ -367,13 +713,15 @@ function fingerprintStates() {
     let unverified = prev === null;
     let changedRel = candidates ?? [];
     const applied = [];
+    // Round 6 (issue 3429, M3): the excuse reads the trusted commit of origin/dev, or none (null) when there is no trusted one.
+    const trusted = prev === null || changedRel.length > 0 ? trustedOrigin(folder) : null;
     if (prev === null || changedRel.length > 0) {
-      const fromDev = matchFromDev(folder, prev === null ? null : changedRel);
+      const fromDev = matchFromDev(folder, prev === null ? null : changedRel, trusted);
       if (prev === null) {
         if (fromDev?.all) {
           unverified = false;
           applied.push("(the stored state)");
-        } else if (matchFromBase(folder)) {
+        } else if (matchFromBase(folder, trusted)) {
           // Issue 2893: a worktree cut from an older dev (dev moved after the claim) holds the gate files of that dev commit.
           unverified = false;
           applied.push("(the stored state, from the merge base with origin/dev)");
@@ -384,23 +732,31 @@ function fingerprintStates() {
       }
     }
     const changed = changedRel.map(named);
+    // Round 7 (issue 3429, review 3, known case): a state that cannot be verified names the gate files that differ from the local origin/dev.
+    const differs = unverified ? localDiffers(folder, named) : [];
+    // Round 6 (issue 3429, M1): a check that runs out of time names these files in its replacement reason.
+    for (const name of changed) changedNames.add(name);
     // The rule of issue 2578 once more: the worktree may have been removed since this check began (issue 3362).
     const suspicious = unverified || changed.length > 0;
     if (suspicious && folder !== own && !fs.existsSync(path.join(folder, ".git"))) return null;
-    return { folder, file, key, prev, next, changedRel, changed, applied, unverified };
+    return { folder, file, key, prev, next, changedRel, changed, applied, unverified, differs };
   });
   return states.filter((state) => state !== null);
 }
 
 // Which gate files of `folder` equal their blob in origin/dev (issue 2557). With `rels` null, all gate files of the worktree and of
 // origin/dev are compared and `all` says whether every one is equal. Null when origin/dev is missing or git fails (fail closed).
-function matchFromDev(folder, rels) {
+// Round 6 (issue 3429, M1 and M3): `trusted` is the trusted origin/dev (trustedOrigin), null when there is none; a spent budget is not
+// an answer and propagates, so the check ends instead of storing a state.
+function matchFromDev(folder, rels, trusted) {
+  if (!trusted) return null;
   try {
-    const blobs = originDevBlobs(folder, asksBeforeEdit);
+    const blobs = originDevBlobs(folder, asksBeforeEdit, trusted.sha);
     const list = rels ?? [...new Set([...gatePathsRel(folder), ...Object.keys(blobs)])];
     const equal = matchingOriginDev(folder, list, blobs);
     return { equal, all: equal.size === list.length };
-  } catch {
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
     return null;
   }
 }
@@ -408,14 +764,48 @@ function matchFromDev(folder, rels) {
 // Whether every gate file of `folder` equals its blob in the merge base of HEAD and origin/dev (issue 2893): the files of the worktree
 // and those of the merge base, so a gate file that was added or removed counts too. An uncommitted change makes a file differ. False
 // when origin/dev or the merge base is missing or git fails (fail closed).
-function matchFromBase(folder) {
+function matchFromBase(folder, trusted) {
+  if (!trusted) return false;
   try {
-    const blobs = mergeBaseBlobs(folder, asksBeforeEdit);
+    const blobs = mergeBaseBlobs(folder, asksBeforeEdit, trusted.sha);
     const list = [...new Set([...gatePathsRel(folder), ...Object.keys(blobs)])];
     return matchingOriginDev(folder, list, blobs).size === list.length;
-  } catch {
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
     return false;
   }
+}
+
+// Round 7 (issue 3429, review 3, known case): the gate files of `folder` that differ from the LOCAL origin/dev, the ref that this check
+// does not trust (no remote question is asked here). They only name the files of a refusal of a state that cannot be verified, which
+// is refused anyway; a git error gives no names. A spent budget propagates.
+function localDiffers(folder, named) {
+  try {
+    const local = execFileSync(
+      "git",
+      ["rev-parse", "--verify", "-q", "refs/remotes/origin/dev^{commit}"],
+      {
+        cwd: folder,
+        encoding: "utf8",
+        timeout: timeLeft(3000),
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    ).trim();
+    const blobs = originDevBlobs(folder, asksBeforeEdit, local);
+    const list = [...new Set([...gatePathsRel(folder), ...Object.keys(blobs)])];
+    const equal = matchingOriginDev(folder, list, blobs);
+    return list.filter((rel) => !equal.has(rel)).map(named);
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
+    return [];
+  }
+}
+
+// The refusal of a state that cannot be verified, with the names that localDiffers found, marked as not confirmed by the remote.
+function unverifiedBefore(states) {
+  const names = [...new Set(states.flatMap((s) => s.differs ?? []))];
+  if (names.length === 0) return UNVERIFIED_BEFORE;
+  return `${UNVERIFIED_BEFORE} Gate files that differ from the local origin/dev, not confirmed by the remote: ${names.join(", ")}.`;
 }
 
 // Logs the gate files that origin/dev brought in (issue 2557).
@@ -426,9 +816,17 @@ function logApplied(states, source) {
 
 // Stores the states as the baseline of the next check. A verified state with the same content is not written again (issue 3342): a
 // slow hook could otherwise put an older state over the newer one that another hook stored meanwhile.
+// Round 6 (issue 3429, finding M1): in a budgeted check the store waits for the end of the dispatch and runs only when the answer
+// stands. A check that ran out of time keeps the old baseline, so the next call sees the same change again and names it.
+const pendingStores = [];
+const changedNames = new Set();
 function storeStates(states) {
-  for (const { file, key, prev, next } of states)
-    if (prev === null || changedPaths(prev, next).length > 0) storeFingerprint(file, key, next);
+  const store = () => {
+    for (const { file, key, prev, next } of states)
+      if (prev === null || changedPaths(prev, next).length > 0) storeFingerprint(file, key, next);
+  };
+  if (BUDGETED.has(event)) pendingStores.push(store);
+  else store();
 }
 
 const UNVERIFIED_BEFORE =
@@ -485,13 +883,9 @@ function bashWhere() {
   try {
     const repo = repoAt(root);
     if (!repo) return {};
-    const listed = run("git", ["worktree", "list", "--porcelain"], {
-      cwd: repo.folder,
-      timeout: 3000,
-    })
-      .split("\n")
-      .filter((line) => line.startsWith("worktree "))
-      .map((line) => realpath(line.slice("worktree ".length)));
+    // Round 6 (issue 3429, finding m4): one worktree list per run, the one that worktreeEntries reads (`-z`, so a newline in a folder
+    // name is kept).
+    const listed = worktreeEntries(root).map((entry) => entry.path);
     const isMain = (p) =>
       fs.existsSync(path.join(p, ".git")) && fs.statSync(path.join(p, ".git")).isDirectory();
     const main = listed.find(isMain);
@@ -525,7 +919,7 @@ function missingIn(folder, ref, file) {
     const listed = execFileSync("git", ["ls-tree", ref, "--", file], {
       cwd: folder,
       encoding: "utf8",
-      timeout: 3000,
+      timeout: timeLeft(3000),
       stdio: ["ignore", "pipe", "ignore"],
     });
     return listed === "";
@@ -539,20 +933,31 @@ function missingIn(folder, ref, file) {
 // not tracked, not shared with the other worktrees) and the full ref of HEAD, null when HEAD is detached. Null when git
 // cannot tell (US-QG-07).
 function confirmationSpot(folder) {
+  const repo = repoAt(folder);
+  if (!repo) return null;
   const gitOut = (args) =>
     execFileSync("git", args, {
       cwd: folder,
       encoding: "utf8",
-      timeout: 3000,
+      timeout: timeLeft(3000),
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
+  // The branch comes from the worktree list of the run (issue 3431). A worktree the list does not name is asked as before.
+  let listed = null;
   try {
-    const dir = gitOut(["rev-parse", "--absolute-git-dir"]);
-    let branch = null;
-    try {
-      branch = gitOut(["symbolic-ref", "-q", "HEAD"]) || null;
-    } catch {
-      // A detached HEAD: symbolic-ref exits 1, and there is no branch to key the record by.
+    listed = worktreeEntries(folder).find((entry) => entry.path === repo.toplevel) ?? null;
+  } catch {
+    listed = null;
+  }
+  try {
+    const dir = repo.dir;
+    let branch = listed ? listed.branch : null;
+    if (!listed) {
+      try {
+        branch = gitOut(["symbolic-ref", "-q", "HEAD"]) || null;
+      } catch {
+        // A detached HEAD: symbolic-ref exits 1, and there is no branch to key the record by.
+      }
     }
     return { dir, file: path.join(dir, CONFIRMATIONS_FILE), branch };
   } catch {
@@ -560,8 +965,9 @@ function confirmationSpot(folder) {
   }
 }
 
-// The text of a record file of the git directory, or null when it is missing or cannot be read (US-QG-07).
-function readRecord(file) {
+// The text of a plain file of the git directory, or null when it is missing or cannot be read (US-QG-07).
+// Named apart from readRecord, the sealed-record reader imported from gate-fingerprint.mjs (round 6 fix: duplicate declaration).
+function readTextFile(file) {
   try {
     return fs.readFileSync(file, "utf8");
   } catch {
@@ -572,8 +978,16 @@ function readRecord(file) {
 // Whether an edit of this gate file asks the human: the branch of its worktree has not allowed the file (US-QG-07, issue 2554).
 // Without a known place the file asks (fail closed).
 function needsAskFor(folder, file) {
-  const spot = confirmationSpot(folder);
-  const repo = repoAt(folder);
+  // Round 6 (issue 3429, M2): a folder whose git cannot answer asks, it never passes as an unknown place.
+  let spot;
+  let repo;
+  try {
+    spot = confirmationSpot(folder);
+    repo = repoAt(folder);
+  } catch (error) {
+    if (error instanceof BudgetSpent) throw error;
+    return true;
+  }
   if (!spot || !repo) return true;
   // The allow counts only when its MAC verifies under the repository key (issue 2554, round 2): a forged record asks.
   return needsQuestion(file, spot.branch, sealRead(spot.file, keyOf(repo.common)));
@@ -611,6 +1025,8 @@ function bashGateVerdict(command, where = {}) {
       linkedWorktrees: where.linked ?? [],
       // The checkouts of the repository (main and linked worktrees): a script outside them may be passed unread (issue 3151).
       checkouts: where.main ? [where.main, ...(where.linked ?? [])] : null,
+      // The links of a path are followed, so a name that points into a checkout through a link is not resolved (issue 3429).
+      realPath: realpath,
       // The main checkout itself: `make ds-snapshots` asks there and passes in a linked worktree (owner decision 2026-12-25).
       mainCheckout: where.main ?? null,
       // The rules of judgeCommand for the text of a script that the command writes and runs, in the folder it runs in (null: unknown;
@@ -624,9 +1040,10 @@ function bashGateVerdict(command, where = {}) {
           ? where.main
           : null,
     });
-  } catch {
+  } catch (error) {
     return {
-      decision: subagent ? "deny" : "ask",
+      // Out of the time budget (issue 3431) the check denies, also in the main session: the command is not judged at all.
+      decision: subagent || error instanceof BudgetSpent ? "deny" : "ask",
       file: null,
       reason:
         "This command could not be checked for writes to gate files (US-QG-07, issue 2554). Use the Edit tool for a gate file.",
@@ -662,7 +1079,9 @@ function logGate(folder, entry) {
   appendDecision(repo.common, { branch: branch && branch.replace(/^refs\/heads\//, ""), ...entry });
 }
 
-const print = (obj) => process.stdout.write(JSON.stringify(obj));
+// The answers of this hook call. They are written at the end (see the dispatch below), so that a budgeted check can replace them.
+const answers = [];
+const print = (obj) => answers.push(obj);
 const preToolUse = (permissionDecision, permissionDecisionReason) =>
   print({
     hookSpecificOutput: {
@@ -676,7 +1095,8 @@ const preToolUse = (permissionDecision, permissionDecisionReason) =>
 // the session's root by default, the worktree of an implementer for the SubagentStop gate (US-QG-07).
 function codeFingerprint(dir = root) {
   const git = (args) => run("git", args, { cwd: dir });
-  const base = git(["merge-base", "HEAD", "origin/dev"]).trim();
+  // Round 4 (issue 3429, finding 1): the full name, which no local tag or branch can shadow.
+  const base = git(["merge-base", "HEAD", "refs/remotes/origin/dev"]).trim();
   const changed = git(["diff", "--name-only", base]).split("\n");
   const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n");
   const files = [...new Set([...changed, ...untracked])].filter((f) => f && isCodePath(f)).sort();
@@ -697,7 +1117,7 @@ function runGates(worktree) {
     worktree,
     run("git", ["rev-parse", "--git-common-dir"], {
       cwd: worktree,
-      timeout: 3000,
+      timeout: timeLeft(3000),
     }).trim(),
   );
   const result = spawnSync(
@@ -765,9 +1185,9 @@ function manifestBaseOf(folder, file) {
     }
   };
   try {
-    const base = run("git", ["merge-base", "HEAD", "origin/dev"], {
+    const base = run("git", ["merge-base", "HEAD", "refs/remotes/origin/dev"], {
       cwd: folder,
-      timeout: 3000,
+      timeout: timeLeft(3000),
     }).trim();
     return { config: shown(base, LAYOUT_CONFIG), readme: shown(base, file) };
   } catch {
@@ -866,10 +1286,16 @@ const handlers = {
   },
   "guard-bash"() {
     const command = input.tool_input?.command ?? "";
+    // Round 6 (issue 3429, finding M4): a command over MAX_COMMAND bytes is refused before anything is judged. The judgement of a long
+    // text can take longer than the hook may run (20 s); the text written by a command is part of it, so the cap covers that too.
+    // Round 7 (review 3, minor 6): the cap counts bytes, not characters: a text of 2-byte characters has half as many characters.
+    if (Buffer.byteLength(command, "utf8") > MAX_COMMAND)
+      return preToolUse("deny", tooLongReason());
     // The state of the gate files before the command (issue 2554, second layer; round 3). A change since the last check
     // refuses this command, and so does a state that cannot be checked. The state moves on after the refusal is printed.
     let states;
     try {
+      followOrigin(false);
       states = fingerprintStates();
     } catch (error) {
       logGate(root, {
@@ -883,8 +1309,9 @@ const handlers = {
     logApplied(states, "guard-bash");
     const unverified = states.some((s) => s.unverified);
     const drift = states.flatMap((s) => s.changed);
-    if (unverified || drift.length > 0) {
-      for (const file of drift)
+    const notices = [...originNotices.values()];
+    if (unverified || drift.length > 0 || notices.length > 0) {
+      for (const file of notices.length > 0 ? [...drift, "(the origin record)"] : drift)
         logGate(root, { file, decision: "blocked", source: "guard-bash", ...requester() });
       if (unverified)
         logGate(root, {
@@ -893,9 +1320,13 @@ const handlers = {
           source: "guard-bash",
           ...requester(),
         });
-      preToolUse("deny", unverified ? UNVERIFIED_BEFORE : refusedBeforeBash(drift));
+      const refusals = [...notices];
+      if (unverified) refusals.push(unverifiedBefore(states));
+      if (drift.length > 0) refusals.push(refusedBeforeBash(drift));
+      preToolUse("deny", refusals.join(" ") + fetchAgain());
       try {
         storeStates(states);
+        pendingStores.push(...originPins);
       } catch (error) {
         process.stderr.write(
           `hook: the gate state could not be stored (${error.message.split("\n")[0]})\n`,
@@ -910,7 +1341,10 @@ const handlers = {
     }
     // Git facts are read only for a command that names a program whose answer depends on the checkout: git, reset or clean (US-QG-07),
     // make, a shell or an interpreter (issue 3151); the rest of the commands cost nothing.
-    const where = NEEDS_CHECKOUTS.test(command) ? bashWhere() : {};
+    // Round 6 (issue 3429, finding m1): a variable also reads the checkouts, because `S=<dir> && echo e > "$S/a"` resolves the name only
+    // with them (without them the target asks).
+    const where =
+      NEEDS_CHECKOUTS.test(command) || /\$\{?[A-Za-z_]/.test(command) ? bashWhere() : {};
     let verdict;
     try {
       verdict = judgeCommand(command, where);
@@ -989,6 +1423,7 @@ const handlers = {
     try {
       if (ranGates(input.tool_input?.command ?? ""))
         fs.writeFileSync(stateFile(), codeFingerprint() ?? "");
+      followOrigin(true);
       states = fingerprintStates();
     } catch (error) {
       logGate(root, {
@@ -1014,7 +1449,12 @@ const handlers = {
         });
       print({
         decision: "block",
-        reason: unverified ? UNVERIFIED_AFTER : gateChangeReason(changed),
+        // Round 8: a state that cannot be verified in one worktree does not hide the files that changed in another.
+        reason:
+          [
+            ...(unverified ? [UNVERIFIED_AFTER] : []),
+            ...(changed.length > 0 ? [gateChangeReason(changed)] : []),
+          ].join(" ") + fetchAgain(),
       });
     }
     try {
@@ -1046,20 +1486,20 @@ const handlers = {
     const out = subagentStop(input, {
       worktreesDir: repo && path.join(path.dirname(repo.common), ".worktrees"),
       isWorktree: hasGitFile,
-      readFile: readRecord,
+      readFile: readTextFile,
       writeFile: (file, text) => fs.writeFileSync(file, text),
       stampFile: (worktree) =>
         path.resolve(
           worktree,
           run("git", ["rev-parse", "--git-path", STAMP_NAME], {
             cwd: worktree,
-            timeout: 3000,
+            timeout: timeLeft(3000),
           }).trim(),
         ),
       head: (worktree) =>
         run("git", ["rev-parse", "HEAD"], {
           cwd: worktree,
-          timeout: 3000,
+          timeout: timeLeft(3000),
         }).trim(),
       fingerprint: (worktree) => codeFingerprint(worktree),
       runGates,
@@ -1075,18 +1515,18 @@ const handlers = {
       const out = subagentPush(input, {
         worktreesDir: repo && path.join(path.dirname(repo.common), ".worktrees"),
         isWorktree: hasGitFile,
-        readFile: readRecord,
+        readFile: readTextFile,
         branchOf: (worktree) => {
           const ref = run("git", ["symbolic-ref", "-q", "HEAD"], {
             cwd: worktree,
-            timeout: 3000,
+            timeout: timeLeft(3000),
           }).trim();
           return ref.startsWith("refs/heads/") ? ref.slice("refs/heads/".length) : null;
         },
         remoteHead: (worktree, branch) =>
           run("git", ["rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}`], {
             cwd: worktree,
-            timeout: 3000,
+            timeout: timeLeft(3000),
           }).trim(),
         reflogText: (worktree, branch) =>
           run(
@@ -1102,9 +1542,60 @@ const handlers = {
   },
 };
 
+// The events that read the gate state of every watched worktree read its gate lists first, at once (issue 3431, round 2). A failure of
+// this step is no verdict: the check reads the same lists itself and fails closed (gatePathsRel).
+const READS_GATE_STATE = new Set(["guard-bash", "after-bash", "after-edit"]);
+// Round 4 (issue 3431, finding 5): the two checks of a Bash command run on a budget of 15 s, under the 20 s that Claude Code gives
+// a hook. Out of time, guard-bash denies and after-bash blocks; a cancelled hook would not block the command.
+const BUDGETED = new Set(["guard-bash", "after-bash"]);
 try {
+  if (BUDGETED.has(event)) startBudget();
+  if (READS_GATE_STATE.has(event)) {
+    try {
+      await prefetchGateLists(foldersToWatch());
+    } catch {
+      // Left to the check, which throws and blocks.
+    }
+  }
   handlers[event]?.();
 } catch (e) {
-  // Never block the session because of a hook bug; report it on stderr (shown as a non-blocking hook error).
-  process.stderr.write(`hook ${event}: ${e.message.split("\n")[0]}\n`);
+  // A budget error that no caller swallowed ends the check here; the answer is replaced below. Any other error is a hook bug: never
+  // block the session because of it, report it on stderr (shown as a non-blocking hook error).
+  if (!(e instanceof BudgetSpent)) {
+    process.stderr.write(`hook ${event}: ${e.message.split("\n")[0]}\n`);
+    // Round 6 (issue 3429, finding M2): a check that cannot run never lets a write or a command pass silently. A write asks the
+    // owner (a subagent is refused), a command is refused before it runs, and a finished command is blocked with the reason.
+    if (event === "guard-edit") {
+      answers.length = 0;
+      preToolUse(isSubagent(input) === true ? "deny" : "ask", brokenCheckReason(e));
+    } else if (event === "guard-bash") {
+      answers.length = 0;
+      preToolUse("deny", brokenCheckReason(e));
+    } else if (event === "after-bash") {
+      answers.length = 0;
+      print({ decision: "block", reason: brokenCheckReason(e) });
+    }
+  }
 }
+// Issue 3431, round 4 (finding 5): a budgeted check that ended after its budget is refused, whatever it decided. Claude Code cancels a
+// hook that runs past its timeout, and a cancelled PreToolUse hook does not block the call, so the answer must not be the check's.
+// Round 6 (issue 3429, M1): the reason still names the gate files that this check found changed, so the keeper knows what to look at.
+const named =
+  changedNames.size > 0 ? ` The gate files that changed: ${[...changedNames].join(", ")}.` : "";
+if (BUDGETED.has(event) && budgetOver()) {
+  answers.length = 0;
+  if (event === "guard-bash") preToolUse("deny", checkBeforeFailed(new BudgetSpent()) + named);
+  else print({ decision: "block", reason: checkAfterFailed(new BudgetSpent()) + named });
+} else {
+  // Round 7 (issue 3429, review 3, minor 7): a store that fails is not silent. The answer that was computed is replaced by a refusal
+  // (a deny before a command, a block after it), and the answer is printed in every case: a throw here used to lose it.
+  try {
+    for (const store of pendingStores) store();
+  } catch (error) {
+    answers.length = 0;
+    const reason = `The gate state of this folder could not be stored (${String(error.message).split("\n")[0]}), so the check is not trusted: fix the state folder, then repeat the command.${named}${[...originNotices.values()].map((notice) => ` ${notice}`).join("")}`;
+    if (event === "guard-bash") preToolUse("deny", reason);
+    else print({ decision: "block", reason });
+  }
+}
+for (const answer of answers) process.stdout.write(JSON.stringify(answer));

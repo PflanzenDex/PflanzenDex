@@ -3,9 +3,7 @@ import {
   measurementView,
   measurementPhotoFile,
   MEDIA_LIMITS,
-  imageReader,
   type ImageProcessor,
-  type ImageReader,
   type ObjectStore,
 } from "@pflanzendex/core";
 import {
@@ -14,14 +12,14 @@ import {
   IdempotencyPostgres,
   MeasurementsPostgres,
 } from "@pflanzendex/db";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { Pool } from "pg";
-import { errorBody, statusFor, body, write, imageBody, type AuthEnv } from "../kernel";
+import { errorBody, body, write, bodyWeight, uploadGate, type AuthEnv } from "../kernel";
 import { measurementPhotoFor, photoInput, photoStorage } from "./photo-operation";
 import { measurementEditFor, measurementRecordFor } from "./measurement-operations";
+import { plantLogRoutes, plantPhotoRoute, storageUnavailable } from "./plant-log-routes";
 
-/** HTTP 502: the media storage is not configured, so a photo cannot be read or stored. */
-const STORAGE_UNAVAILABLE = 502;
 /** HTTP 413: the photo is larger than the upload limit. */
 const PAYLOAD_TOO_LARGE = 413;
 
@@ -40,30 +38,36 @@ export type CareOptions = {
 };
 
 /**
- * Reads the cleaned photo of a measurement back, for the owner only (US-WAC-05, P-05). `?size=thumb` answers the 256 px
- * thumbnail for tiles and cards (NFR-12); without it the stored copy.
+ * The photo's own limit (NFR-12, issue 3423): refused before the body is read, with or without a Content-Length. The
+ * pipeline checks the real size again.
  */
-function addPhotoRead(
-  routes: Hono<AuthEnv>,
-  deps: { measurements: MeasurementsPostgres; specimens: SpecimenPostgres },
-  images: ImageReader | undefined,
-): void {
-  routes.get("/specimens/:id/measurements/:measurementId/photo", async (c) => {
-    if (!images)
-      return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-    const r = await measurementPhotoFile({ ...deps, images }, c.get("account").id, {
-      specimenId: c.req.param("id"),
-      measurementId: c.req.param("measurementId"),
-      sizes: c.req.queries("size") ?? [],
-    });
-    if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-    return imageBody(c, r.value, "private, max-age=3600");
-  });
-}
+export const photoBodyLimit = bodyLimit({
+  maxSize: MEDIA_LIMITS.uploadMaxBytes,
+  onError: (c) => c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE),
+});
 
 /**
- * US-WAC-08: correct, delete and restore a measurement. The path names the measurement; ids in the body are not read
- * (the path decides the target). Writes go through the measurement operations (P-03, with `Idempotency-Key`).
+ * A raw photo upload holds 3 × its body, and at least its whole upload limit, in the process-wide gate (NFR-12,
+ * issue 3437; at most 3 photos per account). The gate runs first: the body limit reads a chunked body in full, so
+ * the bytes must be reserved before it.
+ */
+const RAW_PHOTO_WEIGHT = {
+  factor: 3,
+  largest: MEDIA_LIMITS.uploadMaxBytes,
+  minimum: MEDIA_LIMITS.uploadMaxBytes,
+};
+export const photoGate = uploadGate<AuthEnv>((c) => bodyWeight(c, RAW_PHOTO_WEIGHT));
+
+/** The uploaded file of a photo route: the raw body and its content type without parameters. */
+export const uploadOf = async (c: Context<AuthEnv>) => ({
+  bytes: new Uint8Array(await c.req.arrayBuffer()),
+  contentType: (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "",
+});
+
+/**
+ * US-WAC-08: correct, delete and restore a measurement. The path names the measurement (the path decides the target):
+ * an id in the body is refused by name (US-QS-32). Writes go through the measurement operations (P-03, with
+ * `Idempotency-Key`).
  */
 function measurementEditRoutes(
   routes: Hono<AuthEnv>,
@@ -72,22 +76,28 @@ function measurementEditRoutes(
 ): void {
   routes.put("/specimens/:id/measurements/:measurementId", async (c) =>
     write(c, deps, edit.correct, {
-      input: {
-        ...(await body(c)),
-        specimenId: c.req.param("id"),
-        measurementId: c.req.param("measurementId"),
-      },
+      input: await body(c, edit.correct, {
+        server: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      }),
     }),
   );
   // Answers the removed row: the snapshot the client keeps for the restore.
+  // The delete takes no body: a field in one is refused by name, like any write (US-QS-32).
   routes.delete("/specimens/:id/measurements/:measurementId", async (c) =>
     write(c, deps, edit.remove, {
-      input: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      input: await body(c, [], {
+        server: { specimenId: c.req.param("id"), measurementId: c.req.param("measurementId") },
+      }),
     }),
   );
   routes.post("/specimens/:id/measurements/restore", async (c) =>
     write(c, deps, edit.restore, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
+      // The body is the snapshot of the delete, which names its specimen: the web restore (US-WAC-08, since 0.4.0) sends it
+      // whole. The same specimen passes; another one is refused by name.
+      input: await body(c, edit.restore, {
+        server: { specimenId: c.req.param("id") },
+        accepted: ["specimenId"],
+      }),
       success: 201,
     }),
   );
@@ -106,33 +116,23 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
   const edit = measurementEditFor(pool, opt.clock ?? (() => new Date()));
   const routes = new Hono<AuthEnv>();
 
-  routes.get("/specimens/:id/measurements", async (c) => {
-    const a = await measurementView(
-      { measurements, specimens, species: new SpeciesPostgres(pool) },
-      c.get("account").id,
-      c.req.param("id"),
-    );
-    return a ? c.json(a) : c.json(errorBody(appError("specimen.not_found")), 404);
+  const species = new SpeciesPostgres(pool);
+  plantLogRoutes(routes, {
+    path: "/specimens/:id/measurements",
+    view: (userId, specimenId) =>
+      measurementView({ measurements, specimens, species }, userId, specimenId),
+    record,
+    fields: record,
+    deps,
   });
-  routes.post("/specimens/:id/measurements", async (c) =>
-    write(c, deps, record, {
-      input: { ...(await body(c)), specimenId: c.req.param("id") },
-      success: 201,
-    }),
-  );
   measurementEditRoutes(routes, deps, edit);
-  routes.post("/specimens/:id/measurements/photo", async (c) => {
-    if (!opt.media)
-      return c.json(errorBody(appError("media.storage_unavailable")), STORAGE_UNAVAILABLE);
-    // Refuse before reading when the announced size is already too large (the pipeline checks the real size again).
-    if (Number(c.req.header("content-length") ?? 0) > MEDIA_LIMITS.uploadMaxBytes)
-      return c.json(errorBody(appError("media.too_large")), PAYLOAD_TOO_LARGE);
-    const bytes = new Uint8Array(await c.req.arrayBuffer());
-    const contentType = (c.req.header("content-type") ?? "").split(";")[0]?.trim() ?? "";
+  routes.post("/specimens/:id/measurements/photo", photoGate, photoBodyLimit, async (c) => {
+    if (!opt.media) return storageUnavailable(c);
+    const upload = await uploadOf(c);
     const photo = measurementPhotoFor(
       pool,
       { storage: photoStorage(opt.media), clock: opt.clock ?? (() => new Date()) },
-      { bytes, contentType },
+      upload,
     );
     return write(c, deps, photo, {
       input: photoInput(
@@ -142,15 +142,20 @@ export function careRoutes(pool: Pool, opt: CareOptions = {}): Hono<AuthEnv> {
           date: c.req.query("date"),
           replace: c.req.query("replace") === "true" ? true : undefined,
         },
-        bytes,
+        upload.bytes,
       ),
       success: 201,
     });
   });
-  addPhotoRead(
-    routes,
-    { measurements, specimens },
-    opt.media ? imageReader(opt.media.store) : undefined,
-  );
+  plantPhotoRoute(routes, {
+    path: "/specimens/:id/measurements/:measurementId/photo",
+    entry: "measurementId",
+    store: opt.media?.store,
+    file: (images, userId, { entryId, ...target }) =>
+      measurementPhotoFile({ measurements, specimens, images }, userId, {
+        ...target,
+        measurementId: entryId,
+      }),
+  });
   return routes;
 }

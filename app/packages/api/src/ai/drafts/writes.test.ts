@@ -82,6 +82,7 @@ beforeAll(async () => {
 afterAll(async () => {
   const subs = [[subA, subB, subD]];
   const mine = "(select id from account where subject = any($1))";
+  await admin.query(`delete from care_profile where account_id in ${mine}`, subs);
   await admin.query(`delete from specimen where account_id in ${mine}`, subs);
   await admin.query(
     `delete from species where id in (select object_id from review_case where account_id in ${mine})`,
@@ -108,15 +109,20 @@ describe("US-KI-14 keep the specimens through the AI client", () => {
     expect(r.body).toMatchObject({ mode: "written", operation: "specimen.create", before: null });
     expect(r.body["after"]).toMatchObject({ marker: "rot", location: { name: "Regal anna" } });
     expect(await count(subA)).toBe(before + 1);
-    // A direct call with notes: the field is dropped before the operation sees it.
+    // A direct call with notes: the create tool declares no notes, so the field is refused by name and nothing is written (US-QS-32, P-10).
     const direct = await call(ai(subA), "POST", "/mcp/specimens", {
       species: A.species["id"],
       marker: "gruen",
       timeZone: TZ,
       notes: "geheim",
     });
-    expect(direct.status).toBe(201);
-    expect((await specimen(subA, direct.body["result"]["id"]))["notes"]).toBeNull();
+    expect(direct.status).toBe(400);
+    expect(direct.body["error"]).toMatchObject({
+      code: "input.invalid",
+      details: [{ field: "notes", code: "input.invalid" }],
+    });
+    expect(JSON.stringify(direct.body)).not.toContain("geheim");
+    expect(await count(subA)).toBe(before + 1);
   });
 
   it("US-KI-14 marker, catch date, location, light zone, repot and restore by name, each with before and after", async () => {
@@ -750,6 +756,60 @@ describe("US-KI-09 KI-R3 the inbox names what a drafted write sets (issue 3407)"
     };
     expect(await drafted(own)).toBe(`Tontopf ${tag}`);
     expect(await drafted(foreign)).toBeNull();
+  });
+});
+
+describe("US-KI-09 KI-R3 the inbox names what adopting adds (issue 3410)", () => {
+  const inboxRow = async (id: string) => {
+    const inbox = (await call(web(subD), "GET", "/ai/drafts")).body["drafts"] as Json[];
+    return inbox.find((d) => d["id"] === id) ?? {};
+  };
+
+  it("US-BES-02 a new plant without a location carries the one it stands at after adopting", async () => {
+    const h = await collection(subD, "hanna");
+    const drafted = async (marker: string) => {
+      const args = { species: speciesName("hanna"), marker, timeZone: TZ };
+      return (await tool(subD, "create_specimen", args, DRAFT)).body["draft"]["id"] as string;
+    };
+    expect((await inboxRow(await drafted("grün")))["addedLocationName"]).toBeNull();
+    const profile = await call(web(subD), "PUT", `/care-profiles/${h.species["id"]}`, {
+      growthLocationId: h.sill["id"],
+    });
+    expect(profile.status).toBeLessThan(300);
+    const id = await drafted("lila");
+    expect((await inboxRow(id))["addedLocationName"]).toBe("Fenster hanna");
+    const adopted = await call(web(subD), "POST", `/ai/drafts/${id}/adopt`, {});
+    expect(adopted.body["result"]["locationId"]).toBe(h.sill["id"]);
+    expect(await inboxRow(id)).not.toHaveProperty("addedLocationName");
+  });
+
+  it("US-KI-04 a photo assessment names the plant and the measurement it judges", async () => {
+    const i = await collection(subD, "ida");
+    const plant = i.blue["id"] as string;
+    const m = await call(web(subD), "POST", `/specimens/${plant}/measurements`, {
+      value: 12.5,
+      date: "2026-11-01",
+      timeZone: TZ,
+      quality: "healthy",
+    });
+    const id = (m.body["measurement"] ?? m.body)["id"];
+    const r = await tool(
+      subD,
+      "propose_draft",
+      {
+        type: "photo_assessment",
+        content: { measurementId: id, quality: "etiolated" },
+        source: "Foto",
+      },
+      DRAFT,
+    );
+    const { body } = await call(web(subD), "GET", "/ai/drafts");
+    const row = (body["drafts"] as Json[]).find((d) => d["type"] === "photo_assessment");
+    expect(r.error).toBe(false);
+    expect(row).toMatchObject({
+      plantName: (await specimen(subD, plant))["name"],
+      measurement: { date: "2026-11-01", value: 12.5 },
+    });
   });
 });
 

@@ -202,7 +202,7 @@ describe("US-POK-01 · US-QS-32 previous and next walk the collector cards (Q-92
   const where = () => screen.getByTestId("where").textContent;
   /** A sideways swipe of a finger across the card, from one x to another. */
   function swipe(from: number, to: number, pointerType = "touch") {
-    const finger = { pointerId: 1, pointerType, clientY: 300 };
+    const finger = { pointerId: 1, pointerType, isPrimary: true, clientY: 300 };
     fireEvent.pointerDown(screen.getByRole("article"), { ...finger, clientX: from });
     fireEvent.pointerUp(screen.getByRole("article"), { ...finger, clientX: to });
   }

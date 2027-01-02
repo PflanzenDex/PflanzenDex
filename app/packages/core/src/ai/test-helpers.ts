@@ -33,12 +33,25 @@ export class InMemoryConnections implements ConnectionStore {
     return row;
   }
 
-  async touch(userId: string, id: string, now: Date, requested: AiConnection["rights"] | null) {
+  async touch(
+    userId: string,
+    id: string,
+    now: Date,
+    change: { requested: AiConnection["rights"] | null; clientName?: string | undefined },
+  ) {
     this.change(userId, id, (row) => ({
       ...row,
       lastUse: now.toISOString(),
-      requestedRights: requested,
+      requestedRights: change.requested,
+      clientName: change.clientName ?? row.clientName,
     }));
+  }
+
+  /** Renames an active connection of the account; a revoked one keeps its name (as the PostgreSQL adapter does). */
+  async rename(userId: string, id: string, clientName: string) {
+    const row = this.rows.find((r) => r.userId === userId && r.id === id);
+    if (!row || row.revokedAt) return;
+    this.change(userId, id, (r) => ({ ...r, clientName }));
   }
 
   private change(userId: string, id: string, fn: (row: Stored) => Stored): Stored | null {
@@ -119,11 +132,14 @@ export class InMemoryDrafts implements DraftStore {
     d: Parameters<DraftStore["create"]>[1],
     now: Date,
   ): Promise<{ draft: AiDraft; created: boolean }> {
-    const same = this.rows.find(
+    const i = this.rows.findIndex(
       (r) =>
         r.userId === userId && r.type === d.type && r.key === d.contentKey && r.status === "open",
     );
-    if (same) return { draft: this.view(same, now), created: false };
+    const held = this.rows[i];
+    const same = held && this.view(held, now);
+    if (held && same?.status === "expired") this.rows[i] = { ...held, status: "expired" };
+    else if (same) return { draft: same, created: false };
     const row: StoredDraft = {
       id: `00000000-0000-4000-8000-${String(this.rows.length + 1).padStart(12, "0")}`,
       userId,

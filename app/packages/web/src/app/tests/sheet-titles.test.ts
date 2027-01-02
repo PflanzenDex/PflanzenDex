@@ -39,12 +39,21 @@ const BARS: Record<string, readonly (readonly [table: string, ...keys: string[]]
   "care/plant-detail/plant-growth-page/reading-edit/reading-form/reading-form.tsx": [
     ["care/plant-detail/plant-growth-page/reading-edit/reading-edit", "sheet.title"],
   ],
+  "care/plant-variegation/event-form/event-form.tsx": [
+    ["care/plant-variegation/plant-variegation", "form.newTitle", "form.editTitle"],
+  ],
+  "care/treatments/treatment-page/move-treatment/move-treatment.tsx": [
+    ["care/treatments/treatment-page/treatment-page", "move.title"],
+  ],
   "care/treatments/planning/plan-layer/plan-form/plan-form.tsx": [
     ["care/treatments/planning/plan-layer/plan-layer", "layerTitle"],
   ],
   "catalog/proposal/step-parts/step-parts.tsx": [
     ["catalog/species-page/species-page", "propose.layer"],
     ["catalog/species-page/repropose/repropose", "layer"],
+  ],
+  "catalog/species-page/trade-name/trade-name.layer.tsx": [
+    ["catalog/species-page/trade-name/trade-name", "layer"],
   ],
   "collection/care-profile/sections/care-profile-card/care-profile-card.tsx": [],
   "collection/markers/catch-date/catch-date-field/catch-date-field.tsx": [

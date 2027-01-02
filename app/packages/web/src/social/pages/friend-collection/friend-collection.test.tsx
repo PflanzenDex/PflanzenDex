@@ -37,6 +37,7 @@ const COLLECTION_WORDS: Record<
   name: "Name",
   caughtAt: "Fangdatum",
   isCutting: "Steckling",
+  variegationEvents: "Panaschierungs-Ereignisse",
 };
 
 const response = (status: number, body: unknown) =>
@@ -504,6 +505,63 @@ describe("US-SOZ-07 a friend's shared collection", () => {
   });
 });
 
+describe("US-SOZ-07 two plants of one unknown species caught on one day keep apart (issue 3444)", () => {
+  // A spied console must not leak into the next test, even when this one fails.
+  afterEach(() => vi.restoreAllMocks());
+
+  /** Two plants without a scientific name, the same German name and the same day: the counts and "Hast du" tell them apart. */
+  const TWINS = [
+    card({
+      speciesId: null,
+      speciesLatin: null,
+      speciesGerman: "Sämling",
+      specimens: 1,
+      cuttings: 0,
+      firstCaught: "2026-05-01",
+      iHave: true,
+    }),
+    card({
+      speciesId: null,
+      speciesLatin: null,
+      speciesGerman: "Sämling",
+      specimens: 3,
+      cuttings: 1,
+      firstCaught: "2026-05-01",
+      iHave: false,
+    }),
+  ];
+
+  it("US-SOZ-07 both plants show with their own counts; a filter change keeps each row with its plant and logs no duplicate key", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // React reports two children with one key on the console; the list must never do that (US-SOZ-07).
+    const keyErrors = () =>
+      error.mock.calls.filter(([message]) => String(message).includes("same key"));
+    show({ friend: { name: "Anna" }, cards: TWINS });
+    const list = await screen.findByRole("grid", { name: "Sammlung von Anna" });
+    const [have, lack] = within(list).getAllByRole("row");
+    expect(plain(have)).toContain("Hast du");
+    expect(plain(have)).toContain("1 Pflanze · seit 01.05.2026");
+    expect(plain(lack)).toContain("2 Pflanzen, 1 Steckling · seit 01.05.2026");
+    expect(keyErrors()).toEqual([]);
+    // Fehlen dir: the plant I lack stays, as the same row element, with its own counts.
+    await userEvent.click(screen.getByRole("button", { name: "Fehlen dir" }));
+    const lackOnly = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole(
+      "row",
+    );
+    expect(lackOnly).toHaveLength(1);
+    expect(lackOnly[0]).toBe(lack);
+    expect(plain(lackOnly[0])).toContain("2 Pflanzen, 1 Steckling");
+    // Alle: both rows again, in list order, each with its own counts and the element it had.
+    await userEvent.click(screen.getByRole("button", { name: "Alle" }));
+    const all = within(screen.getByRole("grid", { name: "Sammlung von Anna" })).getAllByRole("row");
+    expect(all).toHaveLength(2);
+    expect(plain(all[0])).toContain("1 Pflanze · seit 01.05.2026");
+    expect(all[1]).toBe(lack);
+    expect(plain(all[1])).toContain("2 Pflanzen, 1 Steckling");
+    expect(keyErrors()).toEqual([]);
+  });
+});
+
 describe("US-QS-14 · US-QS-15 a friend's collection is a sub-page with one page header", () => {
   it("US-QS-14 has exactly one h1 while the collection loads, and its back control is the page header's", async () => {
     show({ friend: { name: "Anna" }, cards: CARDS });
@@ -893,5 +951,65 @@ describe("US-QS-32 · SG-BTN-01 the buttons of a friend's collection are tinted 
     expect(verb.className.split(/\s+/)).not.toContain("bg-destructive");
     expect(screen.getByRole("button", { name: "Abbrechen" }).className).toContain("bg-primary");
     expect(screen.queryByRole("button", { name: /^Ja/ })).toBeNull();
+  });
+});
+
+describe("US-VAR-07 · US-SOZ-04 a friend's collection shows the variegation events of shared plants (owner decision 2026-12-31)", () => {
+  const SHARED = {
+    specimens: [
+      {
+        id: "s1",
+        name: "Monstera",
+        variegationEvents: [{ type: "half_moon_leaf", date: "2026-12-20" }],
+      },
+      { id: "s2", name: "Aloe" },
+    ],
+  };
+  const stub = (shared: () => Promise<Response>) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (url) =>
+        String(url).endsWith("/friends/f1/shared")
+          ? shared()
+          : response(200, { friend: { name: "Anna" }, cards: CARDS }),
+      ),
+    );
+  const open = () =>
+    render(
+      <MemoryRouter>
+        <FriendCollectionPage api="http://api" token={token} friendId="f1" />
+      </MemoryRouter>,
+    );
+
+  it("US-VAR-07 below the species, one group per plant with events: its name, the type and the date, and nothing to press", async () => {
+    stub(() => response(200, SHARED));
+    open();
+    const group = await screen.findByRole("region", { name: "Monstera" });
+    expect(within(group).getByRole("heading", { level: 2 }).textContent).toBe("Monstera");
+    expect(within(group).getByText("Panaschierung")).toBeTruthy();
+    expect(
+      within(group)
+        .getAllByRole("listitem")
+        .map((r) => r.textContent),
+    ).toEqual(["Halbmondblatt 20.12.2026"]);
+    expect(screen.queryByRole("region", { name: "Aloe" })).toBeNull();
+    expect(within(group).queryAllByRole("button")).toEqual([]);
+    expect(within(group).queryAllByRole("link")).toEqual([]);
+  });
+
+  it("US-VAR-07 a failed read of the events says so with a retry, and the species stay (P-10)", async () => {
+    let fail = true;
+    stub(() =>
+      fail ? response(500, { error: { code: "internal", text: "raw" } }) : response(200, SHARED),
+    );
+    open();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(
+      "Die Panaschierungs-Ereignisse konnten nicht geladen werden.",
+    );
+    expect(screen.getByRole("grid", { name: "Sammlung von Anna" })).toBeTruthy();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Erneut versuchen: Panaschierung" }));
+    expect(await screen.findByRole("region", { name: "Monstera" })).toBeTruthy();
   });
 });

@@ -13,6 +13,7 @@ export {
 } from "./rights";
 export type { AiRights, OperationClass } from "./rights";
 export { aiAllowAgain, aiConnections, aiRevoke, aiSetRights, authorizeClient } from "./connection";
+export { nameByStatedClient, type StatedClientInfo } from "./connection.client-name";
 export type {
   AiConnection,
   Authorized,
@@ -24,6 +25,7 @@ export { AI_LOG_LIMIT, aiLog, aiStatus } from "./status";
 export type { AiLogRow, AiLogStore, StatusCall, StatusDependencies, StatusSource } from "./status";
 export { DRAFT_EXPIRY_DAYS, aiAdoptDraft, aiDiscardDraft, aiDrafts } from "./drafts";
 export { DEFAULT_DAILY_LIMIT, checkDailyLimit, dayWindow } from "./limit/limit";
+export type { AddedNameSource } from "./writes/added-draft-names";
 export type { DraftNameSource } from "./writes/draft-names";
 export { readableText } from "./results/client-text";
 export { aiProposeDraft } from "./results/propose";
@@ -64,6 +66,7 @@ export type {
   DiscoverSource,
   DiscoverStreamOptions,
 } from "./results/discover";
+export type { DecisionPreview, WishPreview } from "./results/decision-preview";
 export { aiCheckImageSource } from "./results/image-source";
 // Rule discovery (US-KI-13, FR-KI-17).
 export {

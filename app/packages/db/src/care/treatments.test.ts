@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SpecimenPostgres } from "../collection/index.ts";
-import { createFixtureSpeciesAt } from "../fixtures.ts";
+import { createFixtureReviewedSpeciesAt } from "../fixtures.ts";
 import { migrate, withAccount, openOwnerPool, openFixturePool } from "../kernel/index.ts";
 import { TreatmentsPostgres } from "./index.ts";
 
@@ -41,7 +41,7 @@ beforeAll(async () => {
   pool = openOwnerPool();
   admin = openFixturePool();
   await migrate(pool);
-  species = await createFixtureSpeciesAt();
+  species = await createFixtureReviewedSpeciesAt();
   treatments = new TreatmentsPostgres(pool);
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
@@ -405,6 +405,57 @@ describe("US-QS-32 undo of Erledigt: the store is the check", () => {
       done: false,
       doneAt: null,
     });
+  });
+});
+
+/** Plans two dates of one course for a new plant of Anna and returns their IDs, the earlier one first. */
+async function course(name: string): Promise<[string, string]> {
+  const a = await specimen(anna, name);
+  const courseId = randomUUID();
+  const created = await treatments.createMany(anna, [
+    values({ specimenId: a, dueAt: "2026-11-01", courseId }),
+    values({ specimenId: a, dueAt: "2026-11-08", courseId }),
+  ]);
+  if (typeof created === "string") throw new Error(created);
+  return [created[0]?.id ?? "", created[1]?.id ?? ""];
+}
+
+describe("US-BEH-01 move the date and delete one planned treatment in the database", () => {
+  it("US-BEH-01 moves only this date of a course", async () => {
+    const [first, second] = await course("Verschieben DB");
+    expect(await treatments.reschedule(anna, first, "2026-11-03")).toMatchObject({
+      id: first,
+      dueAt: "2026-11-03",
+      done: false,
+    });
+    expect(await treatments.find(anna, second)).toMatchObject({ dueAt: "2026-11-08" });
+  });
+
+  it("US-BEH-01 deletes only this date of a course", async () => {
+    const [first, second] = await course("Löschen DB");
+    expect(await treatments.remove(anna, first)).toBe("removed");
+    expect(await treatments.find(anna, first)).toBeNull();
+    expect(await treatments.find(anna, second)).toMatchObject({ id: second });
+    expect(await treatments.remove(anna, first)).toBe("unknown");
+  });
+
+  it("US-BEH-01 a ticked-off treatment is neither moved nor deleted", async () => {
+    const [first] = await course("Erledigt DB");
+    await treatments.complete(anna, first, "2026-11-01");
+    expect(await treatments.reschedule(anna, first, "2026-11-20")).toBe("done");
+    expect(await treatments.remove(anna, first)).toBe("done");
+    expect(await treatments.find(anna, first)).toMatchObject({ done: true, dueAt: "2026-11-01" });
+  });
+
+  it("US-BEH-01 P-04 another account neither moves nor deletes: both look unknown", async () => {
+    const [first] = await course("Fremd DB");
+    expect(await treatments.reschedule(ben, first, "2026-11-20")).toBe("unknown");
+    expect(await treatments.remove(ben, first)).toBe("unknown");
+    expect(await treatments.find(anna, first)).toMatchObject({ dueAt: "2026-11-01" });
+    await treatments.complete(anna, first, "2026-11-01");
+    // A done one of another account looks unknown too: its state does not leak.
+    expect(await treatments.reschedule(ben, first, "2026-11-20")).toBe("unknown");
+    expect(await treatments.remove(ben, first)).toBe("unknown");
   });
 });
 

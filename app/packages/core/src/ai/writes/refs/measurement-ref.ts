@@ -37,14 +37,12 @@ const labelled = (m: MeasurementItem): Named => {
 
 /**
  * Only a whole day (or the whole label of a candidate) names a measurement: a part of a date would pick one the keeper did
- * not mean (KI-R4). `next` are the values the call sets. A repeated call still names the old day after its first write moved
- * the measurement; then the one that has these values already is meant, so the key answers the first result again (FR-KI-02).
+ * not mean (KI-R4).
  */
 export function measurementRef(
   items: readonly MeasurementItem[],
   field: string,
   value: string,
-  next: { readonly date: unknown; readonly value: unknown },
 ): Result<string> {
   const all = items.map(labelled);
   const wanted = normalizeName(value);
@@ -57,11 +55,8 @@ export function measurementRef(
   if (first && hits.length === 1) return ok(first.id);
   if (first) {
     const several = resolveName(hits, value);
-    if (several.kind === "ambiguous")
-      return failed(referenceError(several, field, "measurement.not_found"));
+    if (several.kind === "ambiguous") return failed(referenceError(several, field, NOT_FOUND));
   }
-  const moved = items.filter((m) => m.date === next.date && m.value === next.value);
-  if (!isId(value) && moved[0] && moved.length === 1) return ok(moved[0].id);
   const nearest = isId(value) ? [] : nearestNames(all, wanted);
   return failed(referenceError({ kind: "none", nearest }, field, NOT_FOUND));
 }

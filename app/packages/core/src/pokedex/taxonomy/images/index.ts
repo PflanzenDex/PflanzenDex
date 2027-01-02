@@ -8,5 +8,5 @@ export type {
   ImageReport,
   ImageStatus,
 } from "./backfill";
-export { imageLicenseOf } from "./license";
+export { commonsLicenseName, imageLicenseOf } from "./license";
 export { IMAGE_BACKFILL_BATCH } from "./window";

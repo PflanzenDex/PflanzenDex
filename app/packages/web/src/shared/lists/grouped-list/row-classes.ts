@@ -27,6 +27,10 @@ export const OBJECT_TEXT = "grow basis-[calc(56px_+_10rem)]";
 export const HEADING_TEXT = "grow basis-32";
 /** An action beside a row: it keeps its size and sits at the trailing edge of its own line when the row wraps. */
 export const ROW_ACTION = "ml-auto max-w-full shrink-0";
+/** The boxes of an object row and of its loading shape, which is as tall as the loaded row (DS-52, US-QS-14). */
+export const OBJECT_BOX = "flex min-w-0 flex-wrap items-stretch text-card-foreground";
+export const OBJECT_TEXT_BOX = `flex min-w-0 ${OBJECT_TEXT}`;
+export const OBJECT_ACTION_BOX = `flex items-center py-1 pr-3 flat:pl-2 flat:pr-0 ${ROW_ACTION}`;
 
 /** A row's own box: at least 44 px high, 12 px above and below, 16 px at the sides (SG-SHAPE-07, SG-TOUCH-01). */
 export const ROW =

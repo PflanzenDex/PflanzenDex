@@ -9,7 +9,7 @@ import {
 import { FriendsPostgres, SharingPostgres } from "@pflanzendex/db";
 import type { Context } from "hono";
 import type { Pool } from "pg";
-import { errorBody, statusFor, type AuthEnv } from "../../kernel";
+import { errorBody, imageBody, imageFailure, statusFor, type AuthEnv } from "../../kernel";
 import { forFriend, sharingPorts } from "./wiring";
 
 /**
@@ -19,10 +19,8 @@ import { forFriend, sharingPorts } from "./wiring";
  * browser after the keeper withdrew it, against "withdrawing takes effect at once" (P-05).
  */
 function sendPhoto(c: Context<AuthEnv>, r: Result<SharedPhotoFile>) {
-  if (!r.ok) return c.json(errorBody(r.error), statusFor(r.error));
-  return c.body(r.value.bytes as unknown as ArrayBuffer, 200, {
-    "content-type": r.value.contentType,
-  });
+  if (!r.ok) return imageFailure(c, r.error);
+  return imageBody(c, r.value);
 }
 
 const unavailable = (c: Context<AuthEnv>) => {

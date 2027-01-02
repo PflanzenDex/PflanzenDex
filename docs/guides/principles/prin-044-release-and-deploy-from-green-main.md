@@ -19,8 +19,8 @@ Number of releases created from a commit without a successful CI run on `main`, 
 
 ## Gate
 
-`.github/workflows/release.yml` runs semantic-release only after a successful `CI` run of a push to `main`; `.github/workflows/deploy.yml` is started by hand and refuses `prod` unless the commit is a stable release tag on `main`.
+`.github/workflows/release.yml` runs semantic-release only after a successful `CI` run of a push to `main`; `.github/workflows/deploy.yml` refuses `prod` unless the commit is a stable release tag on `main`.
 
 ## Evidence
 
-The release workflow checks the conclusion of the CI run it follows; the deploy workflow checks the tag and the branch with its own script. Deploys are started by hand (E-14), so the refusal is the only automatic check there.
+The release workflow checks the conclusion of the CI run it follows; the deploy workflow checks the tag and the branch with its own script. A production deploy is started by hand (E-14; only the test environment deploys by itself, TE-23), so the refusal is the only automatic check there.

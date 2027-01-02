@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Master realm hardening (TE-03, #758): turns on brute-force protection in Keycloak's master realm, idempotently.
 # The master realm is blocked on the public name, but every container on the stack network reaches Keycloak directly.
-# deploy.sh calls this after Keycloak is healthy. It signs in as the bootstrap admin with the credentials the keycloak
+# remote-deploy.sh calls this in the jobs phase. It signs in as the bootstrap admin with the credentials the keycloak
 # container already has (KC_BOOTSTRAP_ADMIN_*), so no password passes through the host's shell.
 # The handover to a named admin (runbook "Master realm and admin handover") deletes the bootstrap admin. Keycloak then
 # rejects its sign-in with `Invalid user credentials [invalid_grant]` (Keycloak 26.8.1, measured for #1461): only that

@@ -15,10 +15,10 @@ function Probe() {
   return null;
 }
 
-function setup(entry: string, view: "plants" | "species", potLabels = true) {
+function setup(entry: string, view: "plants" | "species", potLabels = true, batchActions = true) {
   render(
     <MemoryRouter initialEntries={[entry]}>
-      <FeaturesProvider features={{ pot_labels: potLabels }}>
+      <FeaturesProvider features={{ pot_labels: potLabels, batch_actions: batchActions }}>
         <Probe />
         <ViewMenu view={view} />
       </FeaturesProvider>
@@ -70,7 +70,7 @@ describe("US-QS-32 · SG-HEAD-05 the menu Ansicht of the plants", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("US-QS-32 after a separator come the secondary lists: the archive, the management and the labels", async () => {
+  it("US-QS-32 after a separator come the secondary lists: the archive, the management, the labels and the log for several plants", async () => {
     const { open } = setup("/collection?view=plants", "plants");
     const { menu } = await open();
     expect(within(menu).getAllByRole("separator")).toHaveLength(1);
@@ -79,7 +79,22 @@ describe("US-QS-32 · SG-HEAD-05 the menu Ansicht of the plants", () => {
       "Archiv",
       "Standorte und Lichtzonen verwalten",
       "Etiketten drucken",
+      "Mehrere eintragen",
     ]);
+  });
+
+  it("US-BES-20 Mehrere eintragen leads to the page of the log for several plants", async () => {
+    const { open } = setup("/collection?view=plants", "plants");
+    const { user, menu } = await open();
+    await user.click(within(menu).getByRole("menuitem", { name: "Mehrere eintragen" }));
+    expect(seen.pathname).toBe("/collection/batch");
+  });
+
+  it("US-BES-20 the menu offers no log for several plants with the keeper switch off (P-12)", async () => {
+    const { open } = setup("/collection?view=plants", "plants", true, false);
+    const { menu } = await open();
+    expect(within(menu).queryByRole("menuitem", { name: "Mehrere eintragen" })).toBeNull();
+    expect(within(menu).getByRole("menuitem", { name: "Etiketten drucken" })).toBeTruthy();
   });
 
   it("US-BES-07 the archive stays in the menu and opens its page (issue 1855)", async () => {
@@ -104,6 +119,16 @@ describe("US-QS-32 · SG-HEAD-05 the menu Ansicht of the plants", () => {
       within(menu).getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
     );
     expect(seen.search).toBe("?view=plants&group=location&manage=locations");
+  });
+
+  it("US-PHA-03 beside a species page the management opens on that address (issue 3477)", async () => {
+    const { open } = setup("/collection/species/a1?view=plants", "plants");
+    const { user, menu } = await open();
+    await user.click(
+      within(menu).getByRole("menuitem", { name: "Standorte und Lichtzonen verwalten" }),
+    );
+    expect(seen.pathname).toBe("/collection/species/a1");
+    expect(seen.search).toBe("?view=plants&manage=locations");
   });
 
   it("US-BES-17 Etiketten drucken leads to the print of the pot labels", async () => {

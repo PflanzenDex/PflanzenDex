@@ -1,11 +1,12 @@
 import * as React from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { FailureReportContext } from "@/shared/patterns/elements/empty-state/empty-state.report";
 import { useFailureReports } from "@/shared/patterns/elements/empty-state/empty-state.frame";
 import { PageSections } from "@/shared/patterns/layout/page-sections/page-sections";
+import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
 import { dropLayerParts } from "../use-layer.history";
 import { PageSlot } from "./page-slot/page-slot";
 import { useSheetHold } from "./layer-host.requests";
@@ -95,11 +96,16 @@ export const SheetNoticeContext = React.createContext<
  */
 function UnknownSheet({ sheet }: { sheet: string }) {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
   const noticeOf = React.useContext(SheetNoticeContext);
   const close = () => {
     const next = new URLSearchParams(params);
     dropLayerParts(next);
-    setParams(next, { replace: true, state: { keepFocus: true } });
+    // `?tab=` is the page's own here (a plant, a species, the devices): closing the notice keeps what the page shows.
+    const tab = params.get("tab");
+    if (tab !== null) next.set("tab", tab);
+    // The page keeps its place beside its list (`besideList`), if it had one: only the focus is new here.
+    setParams(next, { replace: true, state: keptFocus(state) });
   };
   // A locked function says so in its own words, with the way to its lock page; any other address gets the plain notice.
   const own = noticeOf?.(sheet) ?? null;

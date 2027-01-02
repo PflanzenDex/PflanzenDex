@@ -6,12 +6,14 @@ import {
   PlantGrowth,
   PlantGrowthPage,
   PlantGrowthSkeleton,
-  PlantHistory,
+  VariegationWarningGate,
 } from "@/care";
 import { GrowthSince } from "@/achievements";
 import { WaterAction } from "@/monitoring";
+import { SourceLink } from "@/pokedex";
 import { ContextHint, prefetchHints } from "@/app/flows";
 import type { QueryClient } from "@/shared/data";
+import { SourceLinkContext } from "@/shared/patterns/elements/source-links/source-link-context";
 
 type Token = () => Promise<string | undefined>;
 
@@ -41,14 +43,30 @@ export function plantSlots(api: string, token: Token, client: QueryClient): Plan
     // The growth line keeps its place while its chunk loads (US-QS-32, issue 2318).
     growthFallback: (label) => <PlantGrowthSkeleton label={label} />,
     history: (card, ctx) => (
-      <PlantCourse api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
+      <PlantCourse
+        api={api}
+        token={token}
+        specimenId={card.id}
+        variegated={card.variegated === true}
+        onMeasure={ctx.measure}
+      />
+    ),
+    // The warnings of a variegated plant above "Überblick" and "Verlauf" (US-VAR-08); the tabs ask only for such a plant.
+    warning: (card, content) => (
+      <SourceLinkContext.Provider value={SourceLink}>
+        <VariegationWarningGate api={api} token={token} specimenId={card.id}>
+          {content}
+        </VariegationWarningGate>
+      </SourceLinkContext.Provider>
     ),
     // The page "Verlauf" (`?page=verlauf`): the growth line, the curve and the readings; "Messen" of its empty state is the page's (US-QS-32).
     course: (card, ctx) => (
       <PlantGrowthPage api={api} token={token} specimenId={card.id} onMeasure={ctx.measure} />
     ),
-    // The page of an archived plant shows the same measurements and photos, read-only: no "Messen", no entry of its own (US-QS-32, issue 1912).
-    archivedHistory: (entry) => <PlantHistory api={api} token={token} specimenId={entry.id} />,
+    // The page of an archived plant shows the same measurements, photos and variegation events, read-only: no "Messen", no entry of its own (US-QS-32, US-VAR-07, issue 1912).
+    archivedHistory: (entry) => (
+      <PlantCourse api={api} token={token} specimenId={entry.id} archived />
+    ),
     // A cutting has no care phase (FR-PHA-04): its tab leaves the section out instead of offering a step that cannot give one.
     care: (card) => (
       <PlantCare

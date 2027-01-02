@@ -100,6 +100,7 @@ const TEXT_PAIRS: [string, string][] = [
   ["secondary-foreground", "secondary"],
   ["muted-foreground", "background"],
   ["muted-foreground", "muted"],
+  ["muted-foreground", "card"], // SG-BTN-05: the text of a disabled button without a fill, on a card or sheet
   ["accent-foreground", "accent"],
   ["destructive-foreground", "destructive"],
   ["warning-foreground", "warning"],

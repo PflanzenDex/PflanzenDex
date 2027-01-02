@@ -102,10 +102,16 @@ export function clientAuthentication(
       return c.json({ error: { code: "not_signed_in" } }, 401, {
         "WWW-Authenticate": challenge(opt.metadataUrl),
       });
-    const name = typeof claims["client_name"] === "string" ? claims["client_name"] : clientId;
+    // The token names no client: the name comes from what the client states over MCP (US-KI-07, issue 3397).
     const r = await authorizeClient(
       { connections: opt.connections },
-      { userId: id, clientId, clientName: name, scope: claims["scope"], needs, now: clock() },
+      {
+        userId: id,
+        clientId,
+        scope: claims["scope"],
+        needs,
+        now: clock(),
+      },
     );
     if (!r.ok) {
       const headers =

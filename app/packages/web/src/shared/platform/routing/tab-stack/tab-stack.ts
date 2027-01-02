@@ -1,5 +1,7 @@
 import { useLocation, useNavigate, type NavigateFunction } from "react-router";
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
+import { keptFocus } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { quietFrom } from "@/shared/platform/routing/route-focus/quiet-steps";
 
 /**
  * The history of the app keeps one rule (SG-NAV-05, US-QS-32): "Heute" is the first entry, and the start page of every other
@@ -40,6 +42,15 @@ export function planTabSwitch(here: Here, to: string): TabStep {
   return "rebuild";
 }
 
+/**
+ * The history state of the entry that a change of mode puts in the place of the shown one (SG-NAV-05): the focus stays on the
+ * switch, and the tab keeps its own entry above "Heute". The flags of the step that showed the entry do not stay.
+ */
+export const modeChangeState = (state: unknown) => ({
+  ...keptFocus(state),
+  ...(isAboveHome(state) ? { [ABOVE_HOME]: true } : {}),
+});
+
 /** The path of an address, without its search and hash. */
 const pathOf = (address: string): string => address.split(/[?#]/, 1)[0] ?? address;
 
@@ -65,6 +76,34 @@ export const isPlainClick = (event: {
 let walking: string | null = null;
 export const walkingTo = (): string | null => walking;
 
+/**
+ * A switch of the tab can take several steps of the history: the walk back to "Heute", the tab on top of it and the pages it
+ * brings back. The keeper sees one change, so the router draws none of these steps while the switch is open, and shows the
+ * last one when it is over (SG-NAV-03, SG-MOTION-09, issue 3425).
+ */
+let switching = false;
+let over: (() => void) | null = null;
+export const isSwitching = (): boolean => switching;
+
+/** The router asks to be told when a switch is over, until it calls the returned function. */
+export function onSwitchOver(listener: () => void): () => void {
+  over = listener;
+  return () => {
+    if (over === listener) over = null;
+  };
+}
+
+/** Takes the last steps of a switch and ends it. A step that throws still ends it, so the screen is never held for good. */
+function finishSwitch(steps: () => void): void {
+  switching = true;
+  try {
+    steps();
+  } finally {
+    switching = false;
+    over?.();
+  }
+}
+
 /** The tab to build on top of "Heute": the address of its start page, the state of its entry and a step on top of it. */
 type Target = {
   to: string;
@@ -80,20 +119,25 @@ type Target = {
 function rebuild(navigate: NavigateFunction, idx: number, { to, state, then }: Target): void {
   if (walking !== null) return;
   const home = pathOf(to) === HOME;
-  const arrive = () => {
-    if (window.location.pathname !== HOME) void navigate(HOME, { replace: true });
-    if (!home) void navigate(to, { state });
+  const open = () => {
+    void navigate(to, { state });
     then?.();
   };
+  const arrive = () =>
+    finishSwitch(() => {
+      if (window.location.pathname !== HOME) void navigate(HOME, { replace: true });
+      if (home) then?.();
+      else open();
+    });
   if (idx === 0) return arrive();
   walking = pathOf(to);
+  switching = true;
   const done = (popped: boolean) => {
     window.removeEventListener("popstate", onPop);
     window.clearTimeout(timer);
     walking = null;
     if (popped) return arrive();
-    void navigate(to, { state });
-    then?.();
+    finishSwitch(open);
   };
   const onPop = () => done(true);
   const timer = window.setTimeout(() => done(false), REBUILD_WAIT_MS);
@@ -104,7 +148,8 @@ function rebuild(navigate: NavigateFunction, idx: number, { to, state, then }: T
 /**
  * The switch of a tab (SG-NAV-05, SG-NAV-03): `to` is the address of the tab's start page, `extra` the history state it carries
  * (`keepFocus`), `then` a step on top of it (the page a tab brings back), run once the start page's entry is there. The step
- * comes from `planTabSwitch`; the entry that a tab owns above "Heute" holds `ABOVE_HOME`.
+ * comes from `planTabSwitch`; the entry that a tab owns above "Heute" holds `ABOVE_HOME`. However many steps it takes, the
+ * screen changes once (`isSwitching`).
  */
 export function useTabSwitch(): (
   to: string,
@@ -112,17 +157,22 @@ export function useTabSwitch(): (
   then?: () => void,
 ) => void {
   const navigate = useNavigate();
-  const { pathname, state } = useLocation();
+  const { pathname, state, key } = useLocation();
   return (to, extra = {}, then) => {
     const idx = historyIdx();
     const home = pathOf(to) === HOME;
     const step = planTabSwitch({ idx, pathname, state }, pathOf(to));
     const own = idx === undefined || home ? extra : { ...extra, [ABOVE_HOME]: true };
     const carried = Object.keys(own).length > 0 ? own : undefined;
+    // "Heute" keeps the entry it was opened with, which cannot take `keepFocus`: the step from this page is listed as quiet
+    // instead, so the focus stays on the tab there too (SG-NAV-03).
+    if (home && step === "rebuild" && extra["keepFocus"] === true) quietFrom(key);
     // "back" is a walk of one entry: it is waited for like the rebuild.
     if (step === "back" || step === "rebuild")
       return rebuild(navigate, idx ?? 0, { to, state: carried, then });
-    void navigate(to, { state: carried, replace: step === "replace" });
-    then?.();
+    finishSwitch(() => {
+      void navigate(to, { state: carried, replace: step === "replace" });
+      then?.();
+    });
   };
 }

@@ -312,6 +312,35 @@ test("US-QG-06: a nightly job cut by its time limit is reported too, and every n
   }
 });
 
+/** The nightly jobs that `report` does not wait for, each with the reason why its failure needs no line of its own. */
+const NOT_REPORTED = {
+  "e2e-compare": "writes the job summary of e2e only; e2e itself is reported",
+  "a11y-shard": "nightly-a11y waits for it and turns red with it",
+  "a11y-conformance": "nightly-a11y waits for it and turns red with it",
+  "nightly-a11y-report": "the warning tier: its counts go to an issue of their own",
+  report: "the reporting job itself",
+};
+
+test("US-QG-06: every nightly job is reported or left out with a reason (#1671)", () => {
+  const nightly = readFileSync(path.join(REPO, ".github/workflows/nightly.yml"), "utf8");
+  const jobs = [...nightly.slice(nightly.indexOf("\njobs:\n")).matchAll(/^ {2}([\w-]+):/gm)].map(
+    (match) => match[1],
+  );
+  assert.ok(jobs.includes("suite") && jobs.includes("report"), "the jobs of the nightly are read");
+  // A new job belongs into `needs` of `report` (with its line there) or into NOT_REPORTED with a reason.
+  assert.deepEqual(
+    [...reportNeeds(nightly), ...Object.keys(NOT_REPORTED)].sort(),
+    [...jobs].sort(),
+  );
+});
+
+test("US-QG-06: nightly-a11y, which the report waits for, needs its shards and the conformance run (#1671)", () => {
+  const nightly = readFileSync(path.join(REPO, ".github/workflows/nightly.yml"), "utf8");
+  const job = nightly.slice(nightly.indexOf("\n  nightly-a11y:\n"));
+  const needs = job.match(/\n {4}needs:\s+\[([^\]]+)\]/)[1].match(/[\w-]+/g);
+  assert.deepEqual([...needs].sort(), ["a11y-conformance", "a11y-shard"]);
+});
+
 test("US-QG-06: the two CI calls of the list are Make targets, declared in .PHONY, and take their input from the environment", () => {
   const makefile = readFileSync(path.join(REPO, "Makefile"), "utf8");
   assert.match(

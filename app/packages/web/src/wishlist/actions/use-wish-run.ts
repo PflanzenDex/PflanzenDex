@@ -65,7 +65,7 @@ type Action = "buy" | "discard" | "reopen" | `zone:${string}`;
  * One write on a wish (US-WUN-03, US-WUN-05): the answer of the server becomes the outcome shown (P-09, P-10), except for a
  * discard, whose result is its held row (SG-FEED-01). Resolves with whether the write worked, so a page can leave once it did.
  */
-export function useWishRun(token: Token, onWritten: () => void, onRun: () => void) {
+export function useWishRun(token: Token, onWritten: () => void, onRun: (id: string) => void) {
   const write = useWriteAction(token, onWritten);
   const [done, setDone] = useState<Outcome | null>(null);
   const run = async (
@@ -74,7 +74,7 @@ export function useWishRun(token: Token, onWritten: () => void, onRun: () => voi
     action: Action,
     after?: () => void,
   ): Promise<boolean> => {
-    onRun();
+    onRun(c.id);
     let ok = false;
     await write.run(
       async (tok, o) => {

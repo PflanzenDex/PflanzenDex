@@ -1,17 +1,12 @@
 // The names the inbox shows for a drafted write of the care (US-KI-09, US-KI-14): the treatment a tick-off names, where a
 // confirmed care phase move takes each plant, and the measurement a correction changes, as it stands now.
 import type { AiDraft } from "../drafts";
-import type { MeasurementItem } from "./refs/measurement-ref";
+import type { AddedNameSource } from "./added-draft-names";
 import type { TreatmentItem, TreatmentPort } from "./refs/treatment-ref";
 import { COMPLETE_WRITE, CORRECT_WRITE, MOVE_WRITE } from "./specs/care-write-specs";
 
 export interface CareNameSource {
   readonly treatments: Pick<TreatmentPort, "findMany">;
-  /** The measurements of each named specimen of the account; a foreign specimen is missing (P-04). */
-  measured(
-    userId: string,
-    specimenIds: readonly string[],
-  ): Promise<ReadonlyMap<string, readonly MeasurementItem[]>>;
   /** The target location of each plant with a care phase on the local calendar date `day`; `null` = unknown (US-PHA-03). */
   moveTargets(userId: string, day: string): Promise<ReadonlyMap<string, string | null>>;
 }
@@ -37,19 +32,20 @@ const isOpenCorrection = (d: AiDraft) => d.type === CORRECT_WRITE && d.status ==
  * (US-WAC-08, KI-R3); `null` = not at this plant of the account (P-04, P-08). One read for all of them (NFR-12).
  */
 export async function withCorrected(
-  source: Pick<CareNameSource, "measured">,
+  source: Pick<AddedNameSource, "measurementsById">,
   userId: string,
   drafts: Drafts,
   storedId: StoredId,
 ): Promise<Drafts> {
-  const held = drafts.filter(isOpenCorrection).map((d) => contentOf(d).specimenId);
+  const held = drafts.filter(isOpenCorrection).map((d) => contentOf(d).measurementId);
   const ids = [...new Set(held.flatMap((id) => storedId(id) ?? []))];
-  const rows = ids.length > 0 ? await source.measured(userId, ids) : null;
+  const rows = ids.length > 0 ? await source.measurementsById(userId, ids) : [];
   return drafts.map((d) => {
     if (!isOpenCorrection(d)) return d;
     const { specimenId, measurementId } = contentOf(d);
-    const own = rows?.get(storedId(specimenId) ?? "") ?? [];
-    const found = own.find((m) => m.id === storedId(measurementId));
+    const found = rows.find(
+      (m) => m.id === storedId(measurementId) && m.specimenId === storedId(specimenId),
+    );
     return { ...d, measurement: found ? { date: found.date, value: found.value } : null };
   });
 }

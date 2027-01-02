@@ -6,6 +6,7 @@ import type { AiDraft, DraftStore } from "../drafts";
 import { mayCall, type AiRights } from "../rights";
 import type { AiLogStore } from "../status";
 import { checkClientText } from "./client-text";
+import type { DecisionPreviewSource } from "./decision-preview";
 
 /**
  * The stream request as the route has read and checked it (US-ENT-12): the page size and the Latin names of the cards
@@ -19,7 +20,7 @@ export interface DiscoverStreamOptions {
 }
 
 /** The discover operations behind a port, so `ai` does not depend on the module `discover`. */
-export interface DiscoverSource {
+export interface DiscoverSource extends DecisionPreviewSource {
   suggestions(
     userId: string,
     timeZone: string,

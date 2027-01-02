@@ -11,6 +11,12 @@ export const TreatmentsPage = lazyPage(() =>
     default: m.TreatmentsPage,
   })),
 );
+/** The stack "Behandlungen" of "Heute": the list and the page of one treatment, `/today/treatments/<id>` (US-BEH-01). */
+export const TreatmentStack = lazyPage(() =>
+  import("./treatments/treatment-stack/treatment-stack").then((m) => ({
+    default: m.TreatmentStack,
+  })),
+);
 /** The layer "Behandlung planen" above "Heute" (`?sheet=plan`, US-QS-18); it loads its plants only while open. */
 export const PlanLayer = lazyPage(() =>
   import("./treatments/planning/plan-layer/plan-layer").then((m) => ({
@@ -20,13 +26,18 @@ export const PlanLayer = lazyPage(() =>
 export const PlantGrowth = lazyPage(() =>
   import("./plant-detail/plant-growth/plant-growth").then((m) => ({ default: m.PlantGrowth })),
 );
-/** The tab "Verlauf" of a plant: the measurements, and the leaf log behind the switch "Messungen | Blätter" (US-WAC-07). */
+/**
+ * The tab "Verlauf" of a plant: the measurements, and behind a switch the leaf log (US-WAC-07) and the variegation events
+ * (US-VAR-07). With `archived` it is the read-only history on the page of an archived plant (US-QS-32, issue 1912).
+ */
 export const PlantCourse = lazyPage(() =>
   import("./plant-course/plant-course").then((m) => ({ default: m.PlantCourse })),
 );
-/** The measurements and photos of a plant as a read-only list, newest first, with no action: the history on the page of an archived plant (US-QS-32, issue 1912). */
-export const PlantHistory = lazyPage(() =>
-  import("./plant-detail/plant-history/plant-history").then((m) => ({ default: m.PlantHistory })),
+/** The warnings of a variegated plant above a part of its page (US-VAR-08), read with its events. */
+export const VariegationWarningGate = lazyPage(() =>
+  import("./plant-variegation/variegation-warning/variegation-warning").then((m) => ({
+    default: m.VariegationWarningGate,
+  })),
 );
 /** The page "Verlauf" of a plant (`?page=verlauf`): the growth line, the curve and the readings (US-QS-32, F-0204). */
 export const PlantGrowthPage = lazyPage(() =>
@@ -39,6 +50,8 @@ export const PlantCare = lazyPage(() =>
 );
 // The skeleton of the open treatments in the shape of two entries, the layer's skeleton on "Heute" (US-QS-14, issue 1697).
 export { OpenTreatmentsSkeleton } from "./treatments/open-treatments/open-treatments.skeleton";
+// The page of one treatment while its chunk or its list loads: the fallback of its route and of its lazy part (US-QS-14).
+export { TreatmentPageSkeleton } from "./treatments/treatment-page/treatment-page.skeleton";
 // The growth line while its chunk loads, in the height of the loaded line: the fallback of the growth slot (US-QS-32, issue 2318).
 export { PlantGrowthSkeleton } from "./plant-detail/plant-growth/plant-growth.skeleton";
 // The sections of "Pflege" while their chunk loads, in the boxes of the part's loading state: the fallback of the care slot (US-QS-14, issue 1646).
@@ -49,3 +62,5 @@ export { useOpenCount } from "./shared/api/open-count/open-count";
 export { loadMeasurementView } from "./shared/api/measurements-api";
 // The query key of the open treatments and the treatments of the account: a write of them changes "Heute" (SG-FEED-01).
 export { TREATMENTS } from "./shared/api/query-keys";
+// The German names of the variegation events, for the history a friend sees of a shared plant (US-VAR-07, US-SOZ-04).
+export { VARIEGATION_TYPE_NAME } from "./shared/text";

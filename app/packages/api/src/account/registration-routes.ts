@@ -2,7 +2,7 @@ import { registerWithInvitation } from "@pflanzendex/core";
 import { AccessPostgres, registrationInvitationOnly } from "@pflanzendex/db";
 import { Hono } from "hono";
 import type { Pool } from "pg";
-import { errorBody, rateLimited, redeemGate, statusFor } from "../kernel";
+import { body, errorBody, rateLimited, redeemGate, statusFor } from "../kernel";
 import { notSignedIn, verifiedIdentity } from "./auth/middleware";
 import type { TokenVerifier } from "./auth/token";
 
@@ -39,9 +39,8 @@ export function registrationRoutes(
     if (!identity) return notSignedIn(c);
     const wait = redeem?.(identity.subject, c.req.header("X-Forwarded-For"));
     if (wait !== undefined) return rateLimited(c, wait);
-    const given: unknown = await c.req.json().catch(() => null);
-    const code =
-      given && typeof given === "object" ? (given as Record<string, unknown>)["code"] : undefined;
+    // The one field of the body is `code` (US-ACC-05); any other name is refused before the code is checked.
+    const code = (await body(c, ["code"]))["code"];
     const r = await register({ subject: identity.subject, code });
     return r.ok ? c.json(r.value) : c.json(errorBody(r.error), statusFor(r.error));
   });

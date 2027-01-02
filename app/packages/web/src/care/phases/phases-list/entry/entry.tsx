@@ -13,6 +13,8 @@ import { useObjectPhoto } from "@/shared/lists/object-row/use-object-photo";
 import type { PhotoAccess } from "@/shared/platform/browser/use-stored-photo";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { plantAddress } from "@/shared/patterns/navigation/navigation/navigation";
+import { pushedState } from "@/shared/patterns/navigation/pushed-page/pushed-page.state";
+import { walkRowId, walkState } from "@/shared/patterns/navigation/walk/walk-order";
 import { plantNameText } from "@/shared/species-name/species-name";
 import { PHASE_TEXT, locationText, nextChangeText } from "../../../shared/text";
 import { needsSwitch, switchedText } from "../../phase-groups";
@@ -105,8 +107,10 @@ function CompactEntry(props: {
   access: PhotoAccess | undefined;
   /** `false` where the row already shows its plant (the plant's own care part): the row then opens nothing. */
   opens: boolean;
+  /** The ids of the list as it shows them (US-QS-34): the opened page walks them. */
+  order: readonly string[] | undefined;
 }) {
-  const { row: z, locations } = props;
+  const { row: z, locations, order } = props;
   const [ref, src] = useObjectPhoto(props.access, z.photo?.url);
   const status = phaseStatus(z);
   const moves = needsSwitch(z);
@@ -130,6 +134,9 @@ function CompactEntry(props: {
   return (
     <>
       <ObjectRow
+        {...(order
+          ? { id: walkRowId(z.specimenId), linkState: walkState(order, pushedState()) }
+          : {})}
         rootRef={ref}
         src={src}
         title={z.marker || plantNameText(z.name, z.speciesLatinName)}
@@ -145,7 +152,7 @@ function CompactEntry(props: {
             // The chip and the action share one line; the line wraps at large text, so the row keeps its full width (issue 2150).
             <ControlRow>
               {hints}
-              <LocateAction row={z} opens={props.opens} />
+              <LocateAction row={z} opens={props.opens} order={order} />
             </ControlRow>
           ) : (
             hints
@@ -167,6 +174,8 @@ export function Entry(props: {
   access?: PhotoAccess | undefined;
   /** A bare row opens its plant unless the host already shows that plant (`false`, the plant's own care part). */
   opens?: boolean | undefined;
+  /** The order of the bare rows of a list, for the page a row opens (US-QS-34). */
+  order?: readonly string[] | undefined;
 }) {
   if (props.bare)
     return (
@@ -177,6 +186,7 @@ export function Entry(props: {
         onConfirm={props.onConfirm}
         access={props.access}
         opens={props.opens !== false}
+        order={props.order}
       />
     );
   return (

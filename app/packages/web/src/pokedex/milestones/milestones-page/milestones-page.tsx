@@ -30,6 +30,7 @@ export function MilestonesPage(props: { api: string; token: () => Promise<string
         load={loadMine}
         loadingText={ui("loading")}
         loadingFallback={skeleton}
+        skeletonAtOnce
       >
         {(ownership: Ownership) => (
           <LoadFrame
@@ -39,6 +40,7 @@ export function MilestonesPage(props: { api: string; token: () => Promise<string
             staleTime={SCREEN_STALE_TIME}
             loadingText={ui("loading")}
             loadingFallback={skeleton}
+            skeletonAtOnce
           >
             {(tree: PokedexTree | null) => (
               <Milestones

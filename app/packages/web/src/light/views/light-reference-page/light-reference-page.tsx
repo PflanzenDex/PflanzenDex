@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
 import { SegmentedControl } from "@/shared/patterns/elements/segmented-control/segmented-control";
+import { SectionSwipe } from "@/shared/patterns/elements/side-swipe/section-swipe/section-swipe";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { useLightReferenceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
@@ -65,23 +66,25 @@ function Parts(props: { value: Loaded; derive: Derive; onRetry: () => void }) {
         value={topic}
         onChange={setTopic}
       />
-      {topic === "overview" && (
-        <OverviewSection overview={props.value.overview} onRetry={props.onRetry} />
-      )}
-      {topic === "rules" && <RulesView zones={props.value.zones} />}
-      {topic === "derive" && (
-        <section aria-labelledby="assignment" className="min-w-0">
-          <Stack>
-            <h2 id="assignment" className="text-base font-semibold">
-              {t("derive.title")}
-            </h2>
-            <MoreHelp className="text-sm text-muted-foreground" more={t("derive.more")}>
-              {t("derive.text")}
-            </MoreHelp>
-            <DerivationForm onDerive={props.derive} />
-          </Stack>
-        </section>
-      )}
+      <SectionSwipe>
+        {topic === "overview" && (
+          <OverviewSection overview={props.value.overview} onRetry={props.onRetry} />
+        )}
+        {topic === "rules" && <RulesView zones={props.value.zones} />}
+        {topic === "derive" && (
+          <section aria-labelledby="assignment" className="min-w-0">
+            <Stack>
+              <h2 id="assignment" className="text-base font-semibold">
+                {t("derive.title")}
+              </h2>
+              <MoreHelp className="text-sm text-muted-foreground" more={t("derive.more")}>
+                {t("derive.text")}
+              </MoreHelp>
+              <DerivationForm onDerive={props.derive} />
+            </Stack>
+          </section>
+        )}
+      </SectionSwipe>
     </Stack>
   );
 }

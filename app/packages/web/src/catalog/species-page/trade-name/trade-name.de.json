@@ -1,0 +1,19 @@
+{
+  "action": "Handelsnamen vorschlagen",
+  "layer": "Neuer Name",
+  "form.label": "Handelsnamen vorschlagen",
+  "name": "Handelsname",
+  "name.required": "Gib den Handelsnamen ein.",
+  "name.letters": "Der Name braucht mindestens einen Buchstaben oder eine Ziffer.",
+  "reason": "Woher kennst du den Namen?",
+  "reason.help": "Zum Beispiel Shop oder Webseite.",
+  "reason.required": "Sag, woher du den Namen kennst.",
+  "submit": "Sichern",
+  "submitName": "Vorschlag sichern",
+  "sent": "Vorschlag gesichert. Er wartet auf Prüfung.",
+  "list": "Deine Namensvorschläge",
+  "open": "Wartet auf Prüfung",
+  "rejected": "Zurückgewiesen",
+  "failed": "Deine Vorschläge konnten nicht geladen werden.",
+  "retry": "Erneut laden"
+}

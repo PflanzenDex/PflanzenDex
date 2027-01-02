@@ -14,7 +14,7 @@ import { dateText, valueText } from "@/shared/lib/format";
 import { texts } from "@/shared/lib/text-rules/texts";
 import table from "../ai.de.json";
 import type { AiDraftRow } from "../api/connections-api";
-import { unquoted } from "./drafts-section.client-text";
+import { isolated, isolatedName, unquoted } from "./drafts-section.client-text";
 import { zoneText } from "./drafts-section.places";
 
 const ui = texts(table);
@@ -25,7 +25,15 @@ const QUALITY_TEXT: Record<string, string> = {
   conspicuous: ui("drafts.quality.conspicuous"),
 };
 /** A judged quality; one without a text here shows as it is, so no value is hidden. */
-export const qualityText = (quality: unknown) => QUALITY_TEXT[String(quality)] ?? String(quality);
+const qualityText = (quality: unknown) => QUALITY_TEXT[String(quality)] ?? String(quality);
+
+/** The photo assessment names the measurement it judges, `null` = not in the account (P-04, issue 3410). */
+const assessed = (c: PlantContent, { measurement: m }: AiDraftRow): Values => [
+  m
+    ? ui("drafts.assessed.measurement", { value: valueText(m.value), date: dateText(m.date) })
+    : ui("drafts.assessed.unknown"),
+  Boolean(c.quality) && qualityText(c.quality),
+];
 
 interface PlantContent {
   readonly marker?: unknown;
@@ -42,17 +50,17 @@ interface PlantContent {
 type Values = readonly (string | false)[];
 
 const day = (value: unknown) => typeof value === "string" && value !== "" && dateText(value);
-const locationName = (d: AiDraftRow) => d.locationName ?? ui("drafts.location.unknown");
+const locationName = (d: AiDraftRow) => isolatedName(d.locationName, ui("drafts.location.unknown"));
 
 /** `null` or nothing takes the own light zone away; the one of the location applies again (US-LIC-02). */
 const ownZone = (c: PlantContent, d: AiDraftRow) => {
   if ((c.lightZoneId ?? null) === null) return ui("drafts.plant.zoneNone");
-  return d.lightZoneName ? zoneLabel(d.lightZoneName) : ui("drafts.lightZone.unknown");
+  return d.lightZoneName ? isolated(zoneLabel(d.lightZoneName)) : ui("drafts.lightZone.unknown");
 };
 
 /** A repot without a pot takes the plant out of the one it sits in; without a day the pot stays as it is (US-BES-19). */
 const potText = (c: PlantContent, d: AiDraftRow) => {
-  if (c.potId) return d.potName ?? ui("drafts.plant.potUnknown");
+  if (c.potId) return isolatedName(d.potName, ui("drafts.plant.potUnknown"));
   return Boolean(c.date ?? c.timeZone) && ui("drafts.plant.potNone");
 };
 
@@ -64,7 +72,7 @@ const newPlant = (c: PlantContent, d: AiDraftRow): Values => {
     catchDate && ui("drafts.plant.catchDate", { date: catchDate }),
     Boolean(c.locationId) &&
       (d.locationName
-        ? ui("drafts.plant.location", { name: d.locationName })
+        ? ui("drafts.plant.location", { name: isolated(d.locationName) })
         : ui("drafts.location.unknown")),
     Boolean(c.lightZoneId) && zoneText(d),
   ];
@@ -84,6 +92,7 @@ const VALUES: Readonly<Record<string, (c: PlantContent, d: AiDraftRow) => Values
   [SPECIMEN_ZONE_WRITE]: (c, d) => [ownZone(c, d)],
   [REPOT_WRITE]: (c, d) => [day(c.date), potText(c, d)],
   [MEASUREMENT_WRITE]: measurement,
+  photo_assessment: assessed,
 };
 
 /** The name of the plant or species a draft is about, followed by every value the draft sets. */

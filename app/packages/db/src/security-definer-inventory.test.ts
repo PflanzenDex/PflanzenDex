@@ -33,9 +33,33 @@ const REGISTER: Record<string, readonly [Status, string]> = {
     "gated",
     "operator check in the function; counts other keepers' references of one species through the owner-only policies take_back_count, scoped by the transaction setting app.take_back_species (aggregate, no rows leave it; migrations 0011 and 0012)",
   ],
+  catalog_merge_entries: [
+    "gated",
+    "reviewer check in the function; writes catalog rows of the two cultivar entries of one merge, and their review cases and corrections through owner policies that require is_reviewer() (migration 0048)",
+  ],
+  collection_merge_entry: [
+    "gated",
+    "reviewer; the owner-only policies entry_merge open the plants and care profiles of the two entries of one merge, scoped by the transaction settings app.merge_from and app.merge_into; returns nothing (policies of migration 0049, function of 0052)",
+  ],
+  wishlist_merge_entry: [
+    "gated",
+    "reviewer; the owner-only policies entry_merge open only the wishes and postponements that name one of the two entries, scoped by app.merge_wish_keys; returns nothing (policies of migration 0050, function of 0053)",
+  ],
+  ai_merge_entry: [
+    "gated",
+    "reviewer, after a recorded merge; the owner-only policy entry_merge opens only open or expired drafts that hold a term of the merge, scoped by app.merge_terms; returns nothing (migration 0051)",
+  ],
   catalog_repropose: [
     "gated",
-    "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013)",
+    "the caller's own rejected species only: the function checks the case owner against current_account() and the status, then moves the case back, in place, and writes the history row; the owner-only policies repropose_species and repropose_names are scoped by the transaction setting app.repropose (migration 0013); migrations 0014 and 0060 replace the function and keep the trade names of the entry with their sources (US-VAR-01)",
+  ],
+  review_move_trade_names: [
+    "gated",
+    "reviewer check in the function; moves the trade names of one merged proposal to its target, scoped by the transaction settings app.trade_from and app.trade_into and by the merged_into of the case, through the owner-only policy trade_move that requires is_reviewer() (migration 0061)",
+  ],
+  catalog_link_parent: [
+    "gated",
+    "reviewer check in the function; sets the parent species of the cultivar behind one review case, found by its id, and reads only catalog rows with an explicit status (migration 0043)",
   ],
   invitation_required: ["gated", "one global setting row"],
   set_invitation_only: ["gated", "operator"],
@@ -107,6 +131,11 @@ const REGISTER: Record<string, readonly [Status, string]> = {
   reject_catalog_correction: ["gated", "reviewer"],
   revert_catalog_field: ["gated", "reviewer"],
   open_correction_id: ["gated", "open corrections of a published species, id only"],
+  open_trade_correction_id: ["gated", "open trade-name proposal of a published species, id only"],
+  open_trade_name_duplicates: [
+    "gated",
+    "reviewer check in the function; ids and Latin names of other approved entries that hold the name of an open trade-name proposal (migration 0058)",
+  ],
   open_catalog_corrections: ["gated", "reviewer"],
   catalog_correction_vote_guard: ["scoped", "votes of new.account_id"],
   vote_catalog_correction: ["scoped", "own vote"],

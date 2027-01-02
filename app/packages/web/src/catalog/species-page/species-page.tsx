@@ -1,26 +1,24 @@
-import { useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { LayerSheet, useLayer } from "@/shared/patterns/responsive/layer-sheet/layer-sheet";
 import { useLeaveLayerFor } from "@/shared/patterns/responsive/layer-sheet/use-layer.leave-for";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
-import { useOpenPage, useParentBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { useOpenPage } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { walkState } from "@/shared/patterns/navigation/walk/walk-order";
+import { WalkArea } from "@/shared/patterns/navigation/walk/walk-area/walk-area";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import { refusalText } from "@/shared/lib/error-text";
 import type { ApiError } from "../../shared/data";
-import { useSearch, useSearchText, useSend, useShownProfile } from "../species-hooks";
+import { useSearch, useSearchText, useSend } from "../species-hooks";
 import { useCatalogFilters } from "../search-view/search-filters/search-filters";
-import { SpeciesProfile } from "../profile-view/profile-view";
 import { SpeciesSearch } from "../search-view/search-view";
 import { ProposalForm } from "../proposal/proposal-form/proposal-form";
-import { ProfileSkeleton } from "../profile-view/profile-view.skeleton";
 import { PANE_CARD } from "@/shared/patterns/responsive/layer-sheet/layer-host/page-slot/pane-classes";
 import { PROFILE_PAGE } from "../profile-view/profile-card";
-import { ProfileError } from "./profile-error/profile-error";
 import { careSheetSearch, isCarePage } from "./care-page/care-address";
-import { CareOpener, CarePage } from "./care-page/care-page";
-import { useSpeciesTab } from "./use-species-tab";
-import { ReproposeLayer, SavedNotes, profileActions } from "./repropose/repropose";
+import { CarePage } from "./care-page/care-page";
+import { PROPOSAL_SAVED, ProfilePage } from "./species-page.view";
+import { useSpeciesWalk } from "./species-page.walk";
 import type { SpeciesPageProps } from "./species-page.props";
 import table from "./species-page.de.json";
 
@@ -28,8 +26,6 @@ const t = texts(table);
 
 /** The layer with the proposal form (`?sheet=propose`, US-QS-21). */
 const PROPOSE_LAYER = "propose";
-/** History state of the page that a saved proposal opened: it says so in one line, until the keeper leaves the page (US-QS-32). */
-const PROPOSAL_SAVED = "proposalSaved";
 
 function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
   return (
@@ -44,9 +40,10 @@ function SearchFailure(props: { error: ApiError; onRetry: () => void }) {
 
 /**
  * The search of the catalog (US-BES-01, US-QS-21): a hit opens the species page of "Entdecken" as a page of its own, pushed on
- * the catalog, so Back and the chevron return to the same search (US-QS-32, SG-NAV-04). The proposal layer is left by
- * replacing its entry with the page, so Back never returns to the form; over the guard of typed input it closes first
- * (`useLeaveLayerFor`).
+ * the catalog, so Back and the chevron return to the same search (US-QS-32, SG-NAV-04). A hit of the list passes the order of
+ * the list, so its page can step to the neighbours (US-QS-34); a species that the proposal opens belongs to no list. The
+ * proposal layer is left by replacing its entry with the page, so Back never returns to the form; over the guard of typed
+ * input it closes first (`useLeaveLayerFor`).
  */
 function CatalogSearch(props: SpeciesPageProps) {
   const [searchText, setSearchText] = useSearchText(props.initialSearch);
@@ -57,14 +54,15 @@ function CatalogSearch(props: SpeciesPageProps) {
   const openPage = useOpenPage();
   const leaveProposal = useLeaveLayerFor(PROPOSE_LAYER);
   // A page opened from the proposal layer takes the place of the layer's entry, so Back never returns to the form.
-  const open = (id: string, saved = false) =>
+  const open = (id: string, state?: Record<string, unknown>) =>
     leaveProposal((overPage) =>
       openPage("discover", "species", id, {
-        ...(saved ? { state: { [PROPOSAL_SAVED]: true } } : {}),
+        ...(state ? { state } : {}),
         ...(overPage ? { replace: false } : {}),
       }),
     );
-  const send = useSend(props.api, props.token, (id) => open(id, true));
+  const send = useSend(props.api, props.token, (id) => open(id, { [PROPOSAL_SAVED]: true }));
+  const openHit = (id: string) => open(id, walkState(search.hit.map((hit) => hit.id)));
   return (
     <Stack fill>
       {search.error && <SearchFailure error={search.error} onRetry={search.retry} />}
@@ -75,7 +73,7 @@ function CatalogSearch(props: SpeciesPageProps) {
         loading={search.loading}
         failed={search.error !== null}
         onSearch={setSearchText}
-        onOpen={open}
+        onOpen={openHit}
         onPropose={() => propose.openLayer()}
         embedded={props.embedded}
         quickFilters={props.quickFilters}
@@ -85,7 +83,7 @@ function CatalogSearch(props: SpeciesPageProps) {
             start={searchText}
             {...(props.proposalZone === undefined ? {} : { startZone: props.proposalZone })}
             onSend={send}
-            onExisting={open}
+            onExisting={(id) => open(id)}
           />
         </LayerSheet>
       </SpeciesSearch>
@@ -94,75 +92,25 @@ function CatalogSearch(props: SpeciesPageProps) {
 }
 
 /**
- * The species page, pushed in the stack of its tab (US-QS-32, SG-NAV-04): the profile of the species the address names, with
- * the chevron of the tab as its way back. A species that cannot be read shows its error with a link to that tab, never a
- * silent fall back to the search (SG-NAV-09, P-10). In the side pane (`embedded`) the profile has a title bar of its own:
- * the lines of the page then stand in the region under the bar.
- */
-function ProfilePage(props: SpeciesPageProps & { openId: string }) {
-  const shown = useShownProfile(props.api, props.token, props.openId, props.parts);
-  const { onBack, label, parent } = useParentBack(props.tab ?? "discover", "species");
-  const fresh = (useLocation().state as Record<string, unknown> | null)?.[PROPOSAL_SAVED] === true;
-  const [again, setAgain] = useState<"sent" | "left" | null>(null);
-  const shownTab = useSpeciesTab();
-  const { species } = shown;
-  const pane = props.embedded === true;
-  const notes = <SavedNotes saved={fresh ? t("proposalSaved") : null} again={again} />;
-  return (
-    <Stack fill>
-      {!pane && notes}
-      {shown.waiting && (
-        <ProfileSkeleton
-          pane={pane}
-          picture={props.profilePicture !== undefined}
-          {...(pane ? { notice: notes } : {})}
-        />
-      )}
-      {shown.error && (
-        <ProfileError error={shown.error} pane={pane} notes={notes} label={label} parent={parent} />
-      )}
-      {species && (
-        <>
-          <SpeciesProfile
-            species={species}
-            {...profileActions(species, props.onChoose)}
-            back={{ label, onBack }}
-            embedded={props.embedded}
-            picture={props.profilePicture}
-            parts={props.parts}
-            shownTab={shownTab}
-            {...(pane ? { notice: notes } : {})}
-            edit={props.profileSection && <CareOpener />}
-          />
-          <ReproposeLayer
-            api={props.api}
-            token={props.token}
-            species={species}
-            tab={props.tab ?? "discover"}
-            onSaved={() => setAgain("sent")}
-            onLeft={() => setAgain("left")}
-          />
-        </>
-      )}
-    </Stack>
-  );
-}
-
-/**
  * An address that names a species: its page, or above it the page of my care profile (`?page=`). The address of the former
- * sheet leads there (US-QS-32, Q-98).
+ * sheet leads there (US-QS-32, Q-98). The walk to the neighbours stays over the pages, which are built anew for each species
+ * (US-QS-34).
  */
 function NamedSpecies(props: SpeciesPageProps & { openId: string }) {
   const { search, state } = useLocation();
+  const walk = useSpeciesWalk(props);
   const careSheet = careSheetSearch(search);
   if (careSheet !== null) return <Navigate to={{ search: careSheet }} state={state} replace />;
   const section = props.profileSection;
-  if (section && isCarePage(search)) return <CarePage {...props} section={section} />;
+  if (section && isCarePage(search))
+    return <CarePage key={props.openId} {...props} section={section} />;
   // The profile in the side pane is a card without padding: its title bar and its region carry their own (DS-59).
   return (
-    <div className={props.embedded === true ? PANE_CARD : PROFILE_PAGE}>
-      <ProfilePage {...props} />
-    </div>
+    <WalkArea walk={walk}>
+      <div className={props.embedded === true ? PANE_CARD : PROFILE_PAGE}>
+        <ProfilePage key={props.openId} {...props} walk={walk} />
+      </div>
+    </WalkArea>
   );
 }
 

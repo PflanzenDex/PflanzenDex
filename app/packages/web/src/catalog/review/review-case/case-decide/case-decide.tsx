@@ -90,8 +90,8 @@ function Readiness(props: { entry: ReviewEntry; id: string }) {
   );
 }
 
-/** The reason field of "Zurückweisen": free text the creator sees (US-BES-10). */
-function ReasonField(props: { value: string; onChange: (value: string) => void }) {
+/** The reason field of "Zurückweisen": free text the creator sees (US-BES-10, US-VAR-01). */
+export function ReasonField(props: { value: string; onChange: (value: string) => void }) {
   const field = useId();
   return (
     <Stack dense>

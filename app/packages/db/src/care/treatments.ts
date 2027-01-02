@@ -1,14 +1,12 @@
 import type { Pool } from "pg";
 import { withAccount } from "../kernel/index.ts";
 import { readGrouped } from "./group-rows.ts";
+import { removeTreatment, rescheduleTreatment } from "./treatment-edit.ts";
+import { COLUMNS } from "./treatment-sql.ts";
 
 // The shapes are the types of `core` (type-only import through its public entry, AB-2).
 import type { CompleteOutcome, TreatmentRow, TreatmentValues } from "@pflanzendex/core";
 export type { CompleteOutcome, TreatmentRow, TreatmentValues };
-
-// Dates come back as text (the driver would build a `Date` in the server's time zone, NFR-08).
-const COLUMNS = `id, specimen_id as "specimenId", reason, agent, to_char(due_at, 'YYYY-MM-DD') as "dueAt", done,
-  to_char(done_at, 'YYYY-MM-DD') as "doneAt", course_id as "courseId"`;
 
 const FOREIGN_KEY = "23503";
 
@@ -92,10 +90,6 @@ export class TreatmentsPostgres {
   }
 
   /**
-   * Clears done and the done date of one treatment (US-QS-32, the undo of "Erledigt"). The table keeps both together
-   * (`done = (done_at is not null)`). An open treatment comes back unchanged; a foreign or unknown ID is `unknown`.
-   */
-  /**
    * Clears done and the done date of one treatment, only while its done date is `doneOn` (US-QS-32, the undo of "Erledigt"):
    * the UPDATE is the check, so a row that moved on is not overwritten. An open treatment answers its row; a foreign or
    * unknown ID is `unknown`; a tick-off of another day is `not_reopenable`.
@@ -118,6 +112,16 @@ export class TreatmentsPostgres {
       if (!row) return "unknown";
       return row.done ? "not_reopenable" : row;
     });
+  }
+
+  /** Moves the date of one open treatment (US-BEH-01). */
+  reschedule(userId: string, id: string, dueAt: string) {
+    return rescheduleTreatment(this.pool, userId, id, dueAt);
+  }
+
+  /** Deletes one open treatment (US-BEH-01). */
+  remove(userId: string, id: string) {
+    return removeTreatment(this.pool, userId, id);
   }
 
   /** Done treatments of one specimen, latest done date first (history, US-BEH-03). */

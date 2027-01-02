@@ -1,6 +1,7 @@
 // The leaf log of one plant (US-WAC-07): derived on every read, never stored (P-01). The leaves come newest first; the
 // count and the comparison are computed from them.
 import type { SpecimenStore } from "../../collection";
+import { isId } from "../../kernel";
 import { compareLeaves } from "./comparison";
 import type { LeafLogView, LeafStore } from "./types";
 
@@ -21,7 +22,8 @@ export async function leafLogView(
   userId: string,
   specimenId: string,
 ): Promise<LeafLogView | null> {
-  const specimen = await deps.specimens.find(userId, specimenId);
+  if (!isId(specimenId)) return null;
+  const specimen = await deps.specimens.find(userId, specimenId.toLowerCase());
   if (!specimen) return null;
   const keeperOff = await deps.keeperOff(userId);
   const leaves = await deps.leaves.list(userId, specimen.id);

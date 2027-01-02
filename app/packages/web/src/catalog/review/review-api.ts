@@ -2,6 +2,7 @@ import type {
   ApprovalUse,
   DecidedList,
   MergeOutcome,
+  MergePreview,
   ReviewCase,
   ReviewList,
 } from "@pflanzendex/core";
@@ -52,6 +53,33 @@ export async function mergeProposal(
   return r.ok ? { ok: true, value: r.value as MergeOutcome } : r;
 }
 
+/** The two cultivar entries a merge would join and how much moves (US-VAR-03); reviewers and operators only. */
+export function loadMergePreview(
+  api: string,
+  token: string,
+  { fromId, intoId }: EntryPair,
+  fetchFn: FetchFn = fetch,
+): Promise<Response<MergePreview>> {
+  const query = new URLSearchParams({ fromId, intoId }).toString();
+  return call<MergePreview>(fetchFn, `${api}/review/merge-preview?${query}`, token);
+}
+
+/** The two entries of a merge: `fromId` goes, `intoId` stays. */
+export type EntryPair = { fromId: string; intoId: string };
+
+/** Merges the entry `fromId` into `intoId` for good (US-VAR-03): `confirm` says the reviewer saw both and what moves. */
+export async function mergeEntries(
+  api: string,
+  token: string,
+  pair: EntryPair,
+  options: WriteOptions,
+): Promise<Response<unknown>> {
+  return createWrite(api, token, options)("POST", "/review/merge-entries", {
+    ...pair,
+    confirm: true,
+  });
+}
+
 /** The decided cases for "Entschieden", newest decision first (US-BES-10, Q-160); reviewers and operators only. */
 export function loadDecided(
   api: string,
@@ -87,9 +115,19 @@ const count = (value: unknown): number =>
  * Null when the error carries no counts: the case then says only that others use the species.
  */
 export function approvalUse(error: ApiError): ApprovalUse | null {
+  const first = refusalFacts(error);
+  if (first === null) return null;
+  return { specimens: count(first.specimens), careProfiles: count(first.careProfiles) };
+}
+
+/** The number of approved cultivars a refused take-back names (US-VAR-03); null when the error carries none. */
+export function linkedCultivars(error: ApiError): number | null {
+  const first = refusalFacts(error);
+  return first === null || typeof first.cultivars !== "number" ? null : first.cultivars;
+}
+
+function refusalFacts(error: ApiError): Record<string, unknown> | null {
   const data: unknown = error.data;
   const first: unknown = Array.isArray(data) ? data[0] : data;
-  if (typeof first !== "object" || first === null) return null;
-  const { specimens, careProfiles } = first as Record<string, unknown>;
-  return { specimens: count(specimens), careProfiles: count(careProfiles) };
+  return typeof first !== "object" || first === null ? null : (first as Record<string, unknown>);
 }

@@ -4,6 +4,11 @@
 # never restored. PRs read the cache of their base branch, which `deps-cache.yml` fills on `dev`.
 name: Set up the app
 description: Node from .nvmrc and app dependencies, with the node_modules cache
+inputs:
+  cache:
+    # A job that releases or holds a writing token sets "false" (issue 3500): any job on `dev` can write to the cache.
+    description: Whether node_modules is restored from and saved to the Actions cache ("true" or "false")
+    default: "true"
 runs:
   using: composite
   steps:
@@ -14,6 +19,7 @@ runs:
     - run: npm install -g "pnpm@$(node -p "require('./app/package.json').packageManager.slice(5)")"
       shell: bash
     - uses: actions/cache@v6
+      if: inputs.cache == 'true'
       with:
         path: |
           app/node_modules

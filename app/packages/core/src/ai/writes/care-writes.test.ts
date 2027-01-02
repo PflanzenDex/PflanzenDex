@@ -13,8 +13,9 @@ import {
 import { aiAdoptDraft, aiDiscardDraft, aiDrafts } from "../drafts";
 import type { CollectionReadSource, SpecimenItem } from "../reads/types";
 import { AI_OPERATION_CLASSES } from "../rights";
+import { InMemoryIdempotencyStore } from "../../kernel/test-helpers";
 import { InMemoryAiLog, InMemoryDrafts } from "../test-helpers";
-import { DONE_ON, InMemoryTreatmentPort } from "./test-helpers";
+import { DONE_ON, InMemoryTreatmentPort, NO_CARE_NAMES } from "./test-helpers";
 import { CARE_WRITES } from "./specs/care-write-specs";
 import { CLIENT_WRITES, type ClientWrite } from "./specs/write-specs";
 import type { TreatmentItem } from "./refs/treatment-ref";
@@ -96,6 +97,7 @@ function setup(draft?: DraftForm, answer: Result<unknown> = ok({})) {
     ) as unknown as ClientWriteSource,
     drafts: new InMemoryDrafts(),
     log: new InMemoryAiLog(),
+    idempotency: new InMemoryIdempotencyStore(),
     treatments: new InMemoryTreatmentPort(TREATMENTS),
     watering: { lastWatered: async () => new Map<string, string>() },
   };
@@ -250,9 +252,9 @@ describe("US-KI-14 US-KI-09 drafts of the care", () => {
         drafts: deps.drafts,
         plants: {
           ...source,
+          ...NO_CARE_NAMES,
           pots: async () => [],
           treatments: deps.treatments,
-          measured: async () => new Map(),
           moveTargets: async (_u, day) => {
             asked.push(day);
             return new Map([

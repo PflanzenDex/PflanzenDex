@@ -131,6 +131,39 @@ export async function loadOpenTreatments(
 }
 
 /**
+ * Moves one open date (US-BEH-01): only this treatment, the other dates of a course stay. A past day is allowed, as when
+ * planning. The repeat-guard key is the caller's (`options.key`, US-QS-03).
+ */
+export async function rescheduleTreatment(
+  api: string,
+  token: string,
+  to: { id: string; date: string },
+  options: WriteOptions,
+): Promise<Response<TreatmentRow>> {
+  const r = await createWrite(api, token, options)(
+    "PUT",
+    `/treatments/${encodeURIComponent(to.id)}/date`,
+    { date: to.date },
+  );
+  return r.ok ? { ok: true, value: (r.value as { treatment: TreatmentRow }).treatment } : r;
+}
+
+/** Deletes one open date (US-BEH-01). There is no undo on the server: the caller holds the request back (US-QS-32). */
+export async function deleteTreatment(
+  api: string,
+  token: string,
+  id: string,
+  options: WriteOptions,
+): Promise<Response<{ treatmentId: string }>> {
+  const r = await createWrite(
+    api,
+    token,
+    options,
+  )("DELETE", `/treatments/${encodeURIComponent(id)}`);
+  return r.ok ? { ok: true, value: r.value as { treatmentId: string } } : r;
+}
+
+/**
  * The undo of "Erledigt" (US-QS-32): opens the treatment again when it was ticked off today in the device's time zone
  * (NFR-08); a tick-off of another day is refused by its code. The repeat-guard key is the caller's (`options.key`, US-QS-03).
  */

@@ -76,10 +76,13 @@ afterAll(async () => {
   }
 });
 
-/** An approved species whose German name is "Alt" (created by the keeper, approved by the operator). */
-async function approvedSpecies(name: string): Promise<string> {
+/**
+ * An approved species whose German name is "Alt" (created by the keeper, approved by the operator). A quoted part behind
+ * the Latin name makes it a cultivar (US-VAR-01).
+ */
+async function approvedSpecies(name: string, quoted = ""): Promise<string> {
   const created = await call(subKeeper, "POST", "/species", {
-    latinName: `Corrx ${name}${run}`,
+    latinName: `Corrx ${name}${run}${quoted}`,
     germanName: "Alt",
     difficulty: 2,
     standardLevel: 3,
@@ -260,6 +263,47 @@ describe("US-BES-16 corrections over HTTP", () => {
     expect(
       (await call(subKeeper, "GET", `/catalog/history/${randomUUID()}/wateringHint`)).status,
     ).toBe(400);
+  });
+});
+
+describe("US-VAR-01 a trade name over HTTP", () => {
+  const proposeName = (speciesId: string, value: string) =>
+    call(subKeeper, "POST", "/catalog/corrections", {
+      speciesId,
+      field: "tradeName",
+      value,
+      reason: "Gärtnerei-Etikett",
+    });
+
+  it("US-VAR-01 a proposed trade name is stored open; accepting it for a second entry is 409 name_taken", async () => {
+    await approvedSpecies("trade"); // the species that the approval of its cultivars links to
+    const [first, second] = [
+      await approvedSpecies("trade", " 'Albo'"),
+      await approvedSpecies("trade", " 'Aurea'"),
+    ];
+    const name = `Fol ${run}`;
+    const one = await proposeName(first, name);
+    expect(one).toMatchObject({
+      status: 201,
+      body: { status: "open", field: "tradeName", proposedValue: name, oldValue: null },
+    });
+    const two = await proposeName(second, name);
+    expect(two.status).toBe(201);
+
+    const accept = (id: unknown) =>
+      call(subOperator, "POST", `/catalog/corrections/${String(id)}/accept`);
+    expect(await accept(one.body["id"])).toMatchObject({
+      status: 200,
+      body: { status: "accepted" },
+    });
+    expect(await accept(two.body["id"])).toMatchObject({
+      status: 409,
+      body: { error: { code: "correction.name_taken" } },
+    });
+    const mine = await call(subKeeper, "GET", "/catalog/corrections/mine");
+    expect(mine.body.find((c: { id: string }) => c.id === two.body["id"])).toMatchObject({
+      status: "open",
+    });
   });
 });
 

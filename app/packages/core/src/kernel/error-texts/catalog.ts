@@ -24,6 +24,20 @@ export const REVIEW_ERROR_TEXTS = {
     "Der Vorschlag konnte für das Zusammenführen gerade nicht gesperrt werden. Es wurde nichts geändert; versuche es gleich noch einmal.",
   "review.name_approved":
     "Diesen lateinischen Namen gibt es schon freigegeben. Führe den Vorschlag mit der vorhandenen Art zusammen.",
+  "review.species_missing":
+    "Die Art zu dieser Sorte ist noch nicht freigegeben. Gib zuerst die Art frei, dann die Sorte. Es wurde nichts geändert.",
+  "review.approval_linked":
+    "Auf diese Art verweisen freigegebene Sorteneinträge. Die Freigabe bleibt bestehen; nichts wurde geändert.",
+  "review.merge_same_entry":
+    "Das ist zweimal derselbe Eintrag. Wähle zwei verschiedene Sorten; es wurde nichts geändert.",
+  "review.entry_not_mergeable":
+    "Zusammenführen lassen sich nur zwei freigegebene Sorteneinträge. Wähle beide neu aus; es wurde nichts geändert.",
+  "review.merge_species_differ":
+    "Die beiden Einträge gehören zu verschiedenen Arten und lassen sich nicht zusammenführen. Es wurde nichts geändert.",
+  "review.merge_other_direction":
+    "Nur der Eintrag, der aufgeht, hat eine Art. Führe die beiden andersherum zusammen, damit die Art erhalten bleibt. Es wurde nichts geändert.",
+  "review.entry_merge_conflict":
+    "Die Einträge ließen sich gerade nicht zusammenführen, weil sich gleichzeitig Daten geändert haben. Es wurde nichts geändert; versuche es gleich noch einmal.",
 } as const;
 
 export const CORRECTION_ERROR_TEXTS = {
@@ -34,6 +48,8 @@ export const CORRECTION_ERROR_TEXTS = {
     "Der Katalog hat diesen Wert schon. Schlage einen anderen Wert vor oder lass es, wie es ist.",
   "correction.duplicate_open":
     "Diesen Wert hat schon jemand vorgeschlagen und er ist noch in Prüfung. Es wurde nichts doppelt angelegt.",
+  "correction.name_taken":
+    "Diesen Namen führt schon ein anderer Eintrag im Katalog. Der Vorschlag bleibt offen und es wurde nichts geändert. Lehne ihn mit einer Begründung ab.",
   "correction.version_not_found":
     "Diese Version des Feldes gibt es nicht. Öffne den Verlauf und wähle eine vorhandene Version.",
   "correction.unchanged":

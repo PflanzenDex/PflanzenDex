@@ -5,7 +5,9 @@ import { Button } from "@/shared/ui/button";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
-import { PageHeader } from "@/shared/patterns/navigation/page-header/page-header";
+import type { PageTab } from "@/shared/patterns/navigation/pushed-page/pushed-page";
+import { CultivarInfo, type TradeNameSlot } from "./cultivar-info/cultivar-info";
+import { PageHeader, type PageActions } from "@/shared/patterns/navigation/page-header/page-header";
 import { PaneRegion } from "@/shared/patterns/responsive/layer-sheet/layer-host/layer-pane/pane-region/pane-region";
 import { ScientificLine } from "@/shared/species-name/species-name";
 import { speciesLines } from "@/shared/species-name/species-name.lines";
@@ -24,13 +26,15 @@ import table from "./profile-view.de.json";
 const t = texts(table);
 
 /** The level of the species name: the one h1 of a page of its own, an h2 in the pane beside a list (DS-59). */
-const headingOf = (embedded: boolean | undefined): "h1" | "h2" => (embedded ? "h2" : "h1");
+export const headingOf = (embedded: boolean | undefined): "h1" | "h2" => (embedded ? "h2" : "h1");
 
 type ProfileProps = {
   species: SpeciesView;
   onChoose?: () => void;
   /** The chevron of the page: it names the tab the page was opened from and goes where system Back goes (US-QS-32, SG-NAV-05). */
   back?: { label: string; onBack: () => void };
+  /** The items of the header's bar, such as the steps to the neighbours (US-QS-34). */
+  actions?: PageActions;
   /** Beside a list, in the side pane, the profile has a title bar of its own and its name is an h2 (US-QS-14, US-QS-32, DS-59). */
   embedded?: boolean | undefined;
   /** What other modules add: the keeper's catch, the actions, the care values and the source links (US-POK-09). */
@@ -48,6 +52,10 @@ type ProfileProps = {
   picture?: ((species: Species) => ReactNode) | undefined;
   /** The tab that shows and how another is chosen (`ProfileTabs`). */
   shownTab?: { value: string; choose: (value: string) => void } | undefined;
+  /** The tab of the app the page stands in, "discover" by default: the link to the species of a cultivar stays in it. */
+  tab?: PageTab | undefined;
+  /** The trade-name proposals of an approved cultivar entry (US-VAR-01); the page builds them, because they open a layer. */
+  tradeNames?: TradeNameSlot | undefined;
 };
 
 /**
@@ -130,6 +138,7 @@ function Heading(props: ProfileProps & { bar: boolean }) {
       heading={headingOf(props.embedded)}
       title={speciesLines(props.species.latinName, props.species.germanName).title}
       {...(props.back ? { back: props.back } : {})}
+      {...(props.actions ? { actions: props.actions } : {})}
       {...(props.bar ? { bar: true } : {})}
     />
   );
@@ -160,6 +169,7 @@ export function SpeciesProfile(props: ProfileProps) {
               scientific={props.species.latinName}
               german={props.species.germanName}
             />
+            <CultivarInfo {...props} />
             {keeper}
             <Identity {...props} />
             <Actions {...props} />
@@ -175,6 +185,7 @@ export function SpeciesProfile(props: ProfileProps) {
         <Stack dense>
           <Heading {...props} bar={false} />
           <ScientificLine scientific={props.species.latinName} german={props.species.germanName} />
+          <CultivarInfo {...props} />
           {keeper}
           <Identity {...props} />
         </Stack>

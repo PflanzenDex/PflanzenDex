@@ -66,6 +66,25 @@ describe("US-QS-03 the repeat guard in the database names a conflict", () => {
     });
   });
 
+  it("US-QS-03 issue 3406 a key cut off while running is free after its time, a finished one never", async () => {
+    const guard = new IdempotencyPostgres(pool, { runningSeconds: 60 });
+    const [cut, done] = [randomUUID(), randomUUID()];
+    for (const key of [cut, done]) await guard.begin(s(anna, key), "a");
+    await guard.complete(s(anna, done), { id: 1 });
+    expect(await guard.begin(s(anna, cut), "a")).toEqual({ kind: "running" });
+    await withAccount(pool, anna, (c) =>
+      c.query(
+        "update idempotency set created_at = now() - interval '61 seconds' where key = any($1)",
+        [[cut, done]],
+      ),
+    );
+    expect(await new IdempotencyPostgres(pool).begin(s(anna, cut), "a")).toEqual({
+      kind: "running",
+    });
+    expect(await guard.begin(s(anna, cut), "a")).toEqual({ kind: "fresh" });
+    expect(await guard.begin(s(anna, done), "a")).toEqual({ kind: "repeat", result: { id: 1 } });
+  });
+
   it("US-QS-03 a released key is fresh again, whatever its input", async () => {
     const idem = new IdempotencyPostgres(pool);
     const key = randomUUID();

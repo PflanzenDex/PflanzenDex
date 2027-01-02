@@ -24,7 +24,7 @@ export type SearchInputProps = Omit<InputProps, "type" | "value" | "defaultValue
   /** Called by the clear button. Set the value to "" here; the field takes the focus back by itself. */
   onClear: () => void;
   /** The keyboard shortcut that focuses this field (US-QS-11): shown on desktop while the field is empty, and announced. */
-  keyHint?: { visible: string; aria: string } | undefined;
+  keyHint?: { visible?: string; aria: string } | undefined;
 };
 
 /**
@@ -41,7 +41,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     const setRef = React.useMemo(() => mergeRefs(inner, ref), [ref]);
     // The end of the field is reserved while the clear button or the key hint is there.
     // The key hint shows only from md (768 px), so below it an empty field keeps the full width for the placeholder.
-    const room = disabled ? "none" : value !== "" ? "end" : keyHint ? "hint" : "none";
+    const room = disabled ? "none" : value !== "" ? "end" : keyHint?.visible ? "hint" : "none";
     return (
       <div className={cn("relative", className)}>
         {/* Decorative: the field's accessible name is the label (SG-ICON-02). 20 px in a field (SG-ICON-01). */}
@@ -65,7 +65,7 @@ const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             endRoom({ room }),
           )}
         />
-        {keyHint && value === "" && !disabled && (
+        {keyHint?.visible && value === "" && !disabled && (
           <kbd
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 right-3 hidden items-center font-mono text-sm text-muted-foreground md:flex"

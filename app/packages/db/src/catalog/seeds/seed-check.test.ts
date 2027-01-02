@@ -209,8 +209,11 @@ describe("US-BES-12 the seed switch", () => {
 });
 
 describe("US-BES-12 the seed folder of the repository", () => {
+  // The committed folder holds the cited sources of issue 3439, read on 2026-12-31: the check day must not be before them.
+  const FOLDER_DAY = "2026-12-31";
+
   it("US-BES-12 the committed seed files pass the check (the CI check of the seeds)", async () => {
     const files = await readSeedFolder(SEED_FOLDER.pathname);
-    expect(checkSeedFolder(files, TODAY).issues).toEqual([]);
+    expect(checkSeedFolder(files, FOLDER_DAY).issues).toEqual([]);
   });
 });

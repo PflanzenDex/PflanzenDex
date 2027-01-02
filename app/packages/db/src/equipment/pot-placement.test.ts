@@ -26,8 +26,8 @@ beforeAll(async () => {
   specimens = new SpecimenPostgres(pool);
   repots = new RepotPostgres(pool);
   units = new PotRepotPostgres(pool);
-  const { createFixtureSpeciesAt } = await import("../fixtures.ts");
-  species = await createFixtureSpeciesAt();
+  const { createFixtureReviewedSpeciesAt } = await import("../fixtures.ts");
+  species = await createFixtureReviewedSpeciesAt();
   for (const id of [anna, ben])
     await withAccount(pool, id, (c) => c.query("insert into account (id) values ($1)", [id]));
 });

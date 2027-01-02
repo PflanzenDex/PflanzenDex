@@ -1,11 +1,14 @@
 import type { AppError, ErrorCode } from "@pflanzendex/core";
+import { CARE_STATUS } from "./error-http-care";
 import { SWAP_STATUS } from "./error-http-swap";
 type Status = 400 | 401 | 403 | 404 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504;
 
 // Stable mapping of error code -> HTTP status (FR-QG-11). Unknown codes are a server error, never a success.
 const STATUS: Partial<Record<ErrorCode, Status>> = {
   ...SWAP_STATUS,
+  ...CARE_STATUS,
   "input.invalid": 400,
+  "input.too_large": 413,
   "idempotency.key_missing": 400,
   "import.file_unreadable": 400,
   "import.no_species_column": 400,
@@ -49,14 +52,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "specimen.not_found": 404,
   "treatment.not_found": 404,
   "treatment.not_reopenable": 409,
-  "measurement.exists": 409,
-  "measurement.not_found": 404,
-  "measurement.photo_not_found": 404,
-  "measurement.photo_exists": 409,
-  "leaf.not_found": 404,
-  "leaf.date_in_future": 400,
-  "leaf.size_invalid": 400,
-  "leaf.note_invalid": 400,
+  "treatment.already_done": 409,
   "media.not_found": 404,
   "media.too_large": 413,
   "media.type_unsupported": 415,
@@ -69,6 +65,7 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "correction.decided": 409,
   "correction.no_change": 409,
   "correction.duplicate_open": 409,
+  "correction.name_taken": 409,
   "correction.unchanged": 409,
   "correction.own_vote": 409,
   "correction.no_value": 409,
@@ -82,8 +79,15 @@ const STATUS: Partial<Record<ErrorCode, Status>> = {
   "review.creator_missing": 409,
   "review.approval_incomplete": 409,
   "review.name_approved": 409,
+  "review.species_missing": 409,
   "review.merge_target_invalid": 409,
   "review.merge_conflict": 409,
+  "review.approval_linked": 409,
+  "review.merge_same_entry": 400,
+  "review.entry_not_mergeable": 409,
+  "review.merge_species_differ": 409,
+  "review.merge_other_direction": 409,
+  "review.entry_merge_conflict": 409,
   "species.duplicate": 409,
   "specimen.name_taken": 409,
   "pokedex.not_caught": 409,
