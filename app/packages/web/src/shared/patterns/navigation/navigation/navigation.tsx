@@ -2,7 +2,7 @@ import { texts } from "@/shared/lib/text-rules/texts";
 import { DISPLAY_NAME, pageTitle } from "../nav-item";
 import { entryTitle, todaySectionTitle } from "./nav-list/nav-list";
 import { PATHS, type View } from "./paths";
-import { MATCH_HELP_PATH, isExchangePath, isMatchCardPath } from "./friends-address";
+import { MATCH_PAGE_TITLES, isExchangePath, isMatchCardPath } from "./friends-address";
 import { COLLECTION_CARD_BASE, DISCOVER_CARD_BASE } from "./card-address";
 import { COLLECTION_DEVICE_BASE, COLLECTION_DEVICES_PATH } from "./device-address";
 import { COLLECTION_PROFILE_BASE, PROFILE_BASE } from "./species-address";
@@ -170,7 +170,7 @@ const FIXED_TITLES: Readonly<Record<string, Parameters<typeof ui>[0]>> = {
   [MATCH_PATH]: "title.match",
   [ARCHIVE_PATH]: "title.archive",
   [COLLECTION_DEVICES_PATH]: "title.devices",
-  [MATCH_HELP_PATH]: "title.matchHelp",
+  ...MATCH_PAGE_TITLES,
   ...READ_PAGE_TITLES,
   ...TOPIC_PAGE_TITLES,
 };

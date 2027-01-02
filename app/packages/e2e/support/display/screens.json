@@ -404,6 +404,16 @@
     "title": "So funktionieren Anfragen"
   },
   {
+    "id": "friends-match-answers",
+    "account": "test2",
+    "path": "/friends/match/answers",
+    "kind": "overview",
+    "state": "many",
+    "tab": "friends",
+    "parent": "/friends/match",
+    "title": "Später und abgelehnt"
+  },
+  {
     "id": "friends-match-card-page",
     "account": "test3",
     "path": "/friends/match",

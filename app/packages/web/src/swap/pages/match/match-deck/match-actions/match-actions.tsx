@@ -1,20 +1,18 @@
 import { MATCH_ANSWERS, type EmptyReason, type MatchCard as Card } from "@pflanzendex/core";
-import type { ReactNode } from "react";
+import { Undo2 } from "lucide-react";
+import type { Ref } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "@/shared/patterns/elements/empty-state/empty-state";
+import { MATCH_ANSWERS_PATH } from "@/shared/patterns/navigation/navigation/friends-address";
 import {
   EXCHANGE_PATH,
-  MATCH_PATH,
   PATHS,
   WISHLIST_MODE_ADDRESS,
 } from "@/shared/patterns/navigation/navigation/navigation";
 import { Button } from "@/shared/ui/button";
 import { NetworkSlot } from "@/shared/ui/button.network-gate";
 import { DecisionRow } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row";
-import { overCardSurface } from "@/shared/patterns/elements/swipe-card/over-card/over-card";
-import { cn } from "@/shared/lib/utils";
 import { texts } from "@/shared/lib/text-rules/texts";
-import { LINE_HIT } from "@/shared/feedback/line-hit";
 import { ControlRow } from "@/shared/patterns/layout/control-row/control-row";
 import { Stack } from "@/shared/patterns/layout/stack/stack";
 import table from "../../../../swap.de.json";
@@ -82,12 +80,12 @@ const EMPTY_TEXT: Record<EmptyReason, EmptyText> = {
     action: t("match.empty.allRequested.action"),
     href: `${EXCHANGE_PATH}?part=requests`,
   },
-  // US-TAU-07: no card is left because my No or Later holds the rest; the next step is the deck with its lists (P-09).
+  // US-TAU-07: no card is left because my No or Later holds the rest; the next step is the page of the lists (P-09).
   all_answered: {
     title: t("match.empty.allAnswered.title"),
     description: t("match.empty.allAnswered.description"),
     action: t("match.empty.allAnswered.action"),
-    href: MATCH_PATH,
+    href: MATCH_ANSWERS_PATH,
   },
 };
 /** The empty deck names the reason and the next step (US-TAU-07, P-09); one filled action, the other ways stay as text links. */
@@ -123,49 +121,24 @@ export function Empty(props: { reason?: EmptyReason | null }) {
   );
 }
 /**
- * "Rückgängig" of the last "Ablehnen" or "Später" (US-TAU-02). While a card is shown it lies over the top of the card (`over`,
- * `OverCard`), where the answered card stood, together with the notice of that answer ("Abgelehnt: …"), so the answer takes no
- * room and moves nothing (issue 3072); after the last card it stands in the flow. The notice is the live region on its own, so
- * the message is announced without the button. The button stands in the line of the text: its 44 px target takes no height of
- * its own.
+ * The undo of a Yes, for the 8 s until the friend can see the request (US-TAU-02, SG-FEED-03): an icon button in the bar of the
+ * page, so no line lies over a card and nothing moves (issue 3316). It takes no room for its offline reason: screen readers hear
+ * it, sighted keepers read it at the decision buttons.
  */
-export function UndoButton(props: {
-  onClick: () => void;
-  over?: boolean;
-  /** The notice of the answer, shown with the button over the card. */
-  notice?: ReactNode;
-}) {
-  if (props.over !== true) {
-    return (
-      <div className="text-center">
-        <NetworkSlot className="block">
-          <Button variant="plain" size="touch" needsNetwork onClick={props.onClick}>
-            {t("match.undo")}
-          </Button>
-        </NetworkSlot>
-      </div>
-    );
-  }
+export function UndoYesButton(props: { onClick: () => void; ref?: Ref<HTMLButtonElement> }) {
   return (
-    <div className={cn("py-3 text-center text-sm", overCardSurface)}>
-      {props.notice != null && (
-        <>
-          <p role="status" className="m-0 inline">
-            {props.notice}
-          </p>{" "}
-        </>
-      )}
-      <NetworkSlot className="block">
-        <Button
-          variant="plain"
-          size="sm"
-          needsNetwork
-          className={cn(LINE_HIT, "px-2 align-middle font-semibold")}
-          onClick={props.onClick}
-        >
-          {t("match.undo")}
-        </Button>
-      </NetworkSlot>
-    </div>
+    <NetworkSlot visible={false}>
+      <Button
+        ref={props.ref}
+        type="button"
+        variant="plain"
+        size="icon"
+        needsNetwork
+        aria-label={t("match.undo.aria")}
+        onClick={props.onClick}
+      >
+        <Undo2 aria-hidden="true" className="size-5" />
+      </Button>
+    </NetworkSlot>
   );
 }

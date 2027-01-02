@@ -79,7 +79,7 @@ function server(
   const posts: string[] = [];
   const answers: string[] = [];
   const bodies: string[] = [];
-  /** The paths of "Rückgängig" on a Yes (DELETE …/yes) and the Idempotency-Key each one carried (US-TAU-02, US-QS-03). */
+  /** The paths of the undo of a Yes (DELETE …/yes) and the Idempotency-Key each one carried (US-TAU-02, US-QS-03). */
   const undone: string[] = [];
   const undoKeys: (string | null)[] = [];
   vi.stubGlobal(
@@ -119,18 +119,23 @@ const open = (calm = false) =>
   );
 const current = () => screen.findByRole("article");
 const press = (name: RegExp | string) => userEvent.click(screen.getByRole("button", { name }));
-/** The reserved line of the decision row, the one place of the result of a Yes (US-TAU-02, SG-FEED-03). */
-const resultLine = () => document.querySelector<HTMLElement>("[data-result-line]");
-const resultText = () => plain(resultLine()?.textContent);
-/** `el` lies over the card: its holder is absolute at the top of the relative wrapper that holds the card. */
-const isOverCard = (el: Element | null | undefined) => {
-  const holder = el?.parentElement;
-  return (
-    holder?.classList.contains("absolute") === true &&
-    holder.classList.contains("top-2") &&
-    holder.parentElement?.classList.contains("relative") === true &&
-    holder.parentElement.querySelector("article") !== null
+/** The button in the header that takes the last Yes back for 8 s (US-TAU-02, issue 3316). */
+const undoButton = () => screen.queryByRole("button", { name: "Anfrage zurücknehmen" });
+/** The counter row leads to the page "Später und abgelehnt" (US-TAU-06). */
+const openLists = () => userEvent.click(screen.getByRole("link", { name: "Später und abgelehnt" }));
+/** The chevron of that page goes back to the deck. */
+const backToDeck = () =>
+  userEvent.click(screen.getByRole("button", { name: "Zurück zu Passende Angebote" }));
+/** Opens the deck inside the shared announcer; the result is what a screen reader hears. */
+const openAnnounced = () => {
+  const view = render(
+    <MemoryRouter>
+      <AnnouncerProvider>
+        <MatchPage api="http://api" token={token} />
+      </AnnouncerProvider>
+    </MemoryRouter>,
   );
+  return () => view.container.querySelector("[aria-live='polite'].sr-only")?.textContent;
 };
 
 /** A drag from one x to another on the current card; the threshold is 120 px at the width below (US-TAU-02). */
@@ -233,9 +238,9 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect([...posts]).toEqual(["/exchange/match/o1/yes"]);
     expect(posts.bodies.map((b) => JSON.parse(b))).toEqual([{}]);
-    // The result is the line "Angefragt · Rückgängig", not a status text above the card (US-TAU-02, SG-FEED-02).
+    // No status text above or over the card: the header has the way back (US-TAU-02, SG-FEED-02).
     expect(screen.queryByRole("status")).toBeNull();
-    expect(resultLine()?.textContent).toContain("Angefragt");
+    expect(undoButton()).not.toBeNull();
   });
 
   it("US-TAU-03 an offer that is already requested says so and moves on", async () => {
@@ -258,6 +263,7 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     expect(await screen.findByText("Schon angefragt: Echte Aloe 1.")).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect(posts.answers).toEqual(["PUT o1 no"]);
+    await openLists();
     expect(screen.getByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Abgelehnt/ })).toBeNull();
   });
@@ -266,6 +272,7 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     server([card(2)], undefined, [entry(1, "later", "requested")]);
     open();
     await current();
+    await openLists();
     const section = within(screen.getByRole("region", { name: listName("Später ansehen", 1) }));
     expect(section.getByText("Schon angefragt, du findest sie unter Anfragen.")).toBeTruthy();
     expect(section.getByRole("link", { name: /^Anfrage ansehen/ }).getAttribute("href")).toBe(
@@ -277,17 +284,20 @@ describe("US-TAU-03 Yes asks for the offer", () => {
     server([card(1), card(2)], async () =>
       response(404, { error: { code: "offer.not_found", text: "x" } }),
     );
-    open();
+    const heard = openAnnounced();
     await current();
     await press(/^Anfragen:/);
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
-    const notice = screen.getByRole("status").textContent ?? "";
+    const general =
+      "Nicht mehr verfügbar: Das Angebot wurde zurückgezogen oder vergeben, oder die Freundschaft endete.";
+    await waitFor(() => expect(heard()).toContain(general));
+    const notice = heard() ?? "";
     expect(notice).toContain("Echte Aloe 1");
-    expect(notice).toContain(
-      "Nicht mehr verfügbar: Das Angebot wurde zurückgezogen oder vergeben, oder die Freundschaft endete.",
-    );
     expect(notice).not.toContain("Angefragt");
     expect(notice).not.toContain("übergeben");
+    // The same text stands above the next card, once and without a second live region.
+    expect(screen.getByText(notice, { selector: "p" })).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("US-TAU-03 any other refusal stays visible and the card stays", async () => {
@@ -315,9 +325,8 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     await current();
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    expect(screen.getByRole("status").textContent).toBe(
-      "Abgelehnt: Echte Aloe 1. Der Freund erfährt davon nichts.",
-    );
+    // No line lies over or above the next card: the result is announced only (issue 3316).
+    expect(screen.queryByRole("status")).toBeNull();
     await press(/^Später/);
     expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(endCounts()).toBe("1 für später · 1 abgelehnt");
@@ -338,21 +347,62 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     expect(screen.getByRole("heading", { name: "Echte Aloe 1", hidden: true })).toBeTruthy();
   });
 
-  it("US-TAU-02 Rückgängig takes back the stored Ablehnen", async () => {
-    const posts = server([card(1), card(2)]);
+  it("US-TAU-02 after Ablehnen or Später no line lies over the cards and the deck offers no undo", async () => {
+    const posts = server([card(1), card(2), card(3)]);
     open();
     await current();
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await press("Rückgängig");
-    expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
-    expect(posts.answers).toEqual(["PUT o1 no", "DELETE o1"]);
+    await press(/^Später/);
+    await screen.findByRole("heading", { name: "Echte Aloe 3" });
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Rückgängig|zurücknehmen/ })).toBeNull();
+    expect(posts.answers).toEqual(["PUT o1 no", "PUT o2 later"]);
+  });
+
+  it("US-TAU-02 SG-FEED-02 a screen reader hears the result of each decision: Ablehnen, Später and Anfragen", async () => {
+    server([card(1), card(2), card(3), card(4)]);
+    const heard = openAnnounced();
+    await current();
+    await press(/^Ablehnen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await waitFor(() =>
+      expect(heard()).toBe("Abgelehnt: Echte Aloe 1. Der Freund erfährt davon nichts."),
+    );
+    await press(/^Später/);
+    await screen.findByRole("heading", { name: "Echte Aloe 3" });
+    await waitFor(() =>
+      expect(heard()).toBe("Später: Echte Aloe 2. Du findest die Karte unter „Später ansehen“."),
+    );
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 4" });
+    await waitFor(() =>
+      expect(heard()).toBe(
+        "Angefragt: Echte Aloe 3 von Ben3. Unter Anfragen kannst du sie verfolgen.",
+      ),
+    );
+  });
+
+  it("US-TAU-01 US-TAU-06 the page of the deck carries no list below the card; the counter row leads to the lists", async () => {
+    server([card(2)], undefined, [entry(1, "later"), entry(3, "no")]);
+    open();
+    await current();
+    expect(screen.queryByRole("region", { name: /^Später ansehen|^Abgelehnt/ })).toBeNull();
+    await openLists();
+    expect(screen.getByRole("heading", { name: "Später und abgelehnt" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Echte Aloe 2" })).toBeNull();
+    expect(screen.getByRole("region", { name: listName("Später ansehen", 1) })).toBeTruthy();
+    expect(screen.getByRole("region", { name: listName("Abgelehnt", 1) })).toBeTruthy();
+    await backToDeck();
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /^Später ansehen|^Abgelehnt/ })).toBeNull();
   });
 
   it("US-TAU-02 P-10 cards answered with Später earlier are findable in their own section and can be shown again", async () => {
     server([card(2)], undefined, [entry(1, "later")]);
     open();
     await current();
+    await openLists();
     const section = within(screen.getByRole("region", { name: listName("Später ansehen", 1) }));
     expect(
       section.getByText(answerLine("Echte Aloe 1 (Aloe vera 1) von Ben1 · 12.10.2026")),
@@ -366,24 +416,30 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     open();
     expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(endCounts()).toBe("1 für später");
-    // One action under one name (issue 2769 item 7, SG-COPY-03): the end card carries it, the list below leaves its copy out, and
-    // no button reads like the heading of the list.
+    // One action under one name (issue 2769 item 7, SG-COPY-03): the end card carries it, and no button reads like the heading
+    // of the list; the lists are on their own page, which the end card links to (US-TAU-06).
     expect(screen.getAllByRole("button", { name: "Diese Karten jetzt ansehen" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Später ansehen" })).toBeNull();
+    expect(screen.queryByRole("region", { name: /^Später ansehen/ })).toBeNull();
+    await openLists();
     expect(screen.getByRole("region", { name: listName("Später ansehen", 1) })).toBeTruthy();
   });
 
-  it("US-QS-32 issue 2769 item 2 with only declined answers the end card has no button that changes nothing: the list is below it and offers 'Wieder ansehen'", async () => {
+  it("US-QS-32 issue 2769 item 2 with only declined answers the end card leads to the page of the lists, which offers 'Wieder ansehen'", async () => {
     server([], undefined, [entry(1, "no"), entry(2, "no")]);
     open();
     expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     expect(endCounts()).toBe("2 abgelehnt");
-    expect(screen.queryByRole("button", { name: "Abgelehnte ansehen" })).toBeNull();
+    // One way to that page under one name (SG-COPY-03): the button of the end card, no second link below it.
+    expect(screen.queryByRole("link", { name: "Später und abgelehnt" })).toBeNull();
+    await userEvent.click(screen.getByRole("link", { name: "Abgelehnte ansehen" }));
     const declined = within(screen.getByRole("region", { name: listName("Abgelehnt", 2) }));
     expect(declined.getAllByRole("button", { name: /^Wieder ansehen/ })).toHaveLength(2);
     await userEvent.click(
       declined.getAllByRole("button", { name: /^Wieder ansehen/ })[0] as HTMLElement,
     );
+    await screen.findByRole("region", { name: listName("Abgelehnt", 1) });
+    await backToDeck();
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
   });
 
@@ -391,6 +447,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     const posts = server([card(2)], undefined, [entry(1, "no"), entry(3, "later")]);
     open();
     await current();
+    await openLists();
     const declined = within(screen.getByRole("region", { name: listName("Abgelehnt", 1) }));
     expect(
       declined.getByText(answerLine("Echte Aloe 1 (Aloe vera 1) von Ben1 · 12.10.2026")),
@@ -403,6 +460,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     await userEvent.click(declined.getByRole("button", { name: /^Wieder ansehen/ }));
     expect(await screen.findByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(posts.answers).toEqual(["DELETE o1"]);
+    await backToDeck();
     await press(/^Ablehnen:/);
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
   });
@@ -414,6 +472,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     ]);
     open();
     await current();
+    await openLists();
     expect(screen.getByText(/Nicht mehr verfügbar/)).toBeTruthy();
     expect(screen.getByText(/Wunsch erledigt/)).toBeTruthy();
     await userEvent.click(
@@ -428,6 +487,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     server([card(2)]);
     open();
     await current();
+    await openLists();
     expect(screen.getByText("Mit „Später“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(screen.getByText("Mit „Ablehnen“ legst du eine Karte hier ab.")).toBeTruthy();
     expect(screen.queryByRole("region", { name: /^Später ansehen|^Abgelehnt/ })).toBeNull();
@@ -451,7 +511,7 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     expect(posts.bodies.map((b) => JSON.parse(b))).toEqual([{}]);
     expect(document.body.textContent).not.toMatch(/anfragen: Echte Aloe|Abbrechen/);
     expect(screen.queryByRole("button", { name: "Abbrechen" })).toBeNull();
-    expect(resultText()).toBe("Angefragt · Rückgängig");
+    expect(undoButton()).not.toBeNull();
   });
 
   it("US-TAU-02 a swipe shorter than 40 percent of the card width decides nothing", async () => {
@@ -471,13 +531,12 @@ describe("US-TAU-02 answering with buttons and swipe, stored privately", () => {
     expect([...posts]).toEqual([]);
   });
 
-  it("US-TAU-02 Rückgängig brings the card back to its place", async () => {
+  it("US-TAU-02 the taken-back Yes brings the card back to its place", async () => {
     server([card(1), card(2)]);
     open();
-    await current();
-    await press(/^Ablehnen:/);
+    await swipe(50, 250);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
     expect((await movingLayer()).style.getPropertyValue("--swipe-x")).toBe("0px");
   });
@@ -517,66 +576,51 @@ const BOTH = {
 const bothCard = (n: number) =>
   card(n, { reasons: [{ kind: "wishlist", species: `Aloe vera ${n}`, reasoning: null }, BOTH] });
 
-describe("US-TAU-06 · SC 2.4.3 removing the last entry of a list keeps the focus in the deck (issue 3241)", () => {
-  it("US-TAU-06 removing the last entry of Später ansehen moves the focus to the next control, the Abgelehnt entry", async () => {
-    const posts = server([], undefined, [
-      entry(1, "later", "unavailable"),
-      entry(2, "no", "unavailable"),
-    ]);
+describe("US-TAU-06 · SC 2.4.3 removing the last entry of a list keeps the focus on the page of the lists (issue 3241)", () => {
+  const remove = (n: number) => `Aus der Liste entfernen: Echte Aloe ${n} von Ben${n}`;
+  /** No card is left: the end card leads to the page of the lists, by its link or by its one action. */
+  const openOnLists = async (entries: unknown[]) => {
+    const posts = server([], undefined, entries);
     open();
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
     await userEvent.click(
-      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
+      screen.getByRole("link", { name: /^(Später und abgelehnt|Abgelehnte ansehen)$/ }),
     );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
-      ),
-    );
-    expect(posts.answers).toEqual(["DELETE o1"]);
-  });
+    return posts;
+  };
+  const both = () => [entry(1, "later", "unavailable"), entry(2, "no", "unavailable")];
 
-  it("US-TAU-06 removing the last entry of Abgelehnt moves the focus to the next control, the Später ansehen entry", async () => {
-    const posts = server([], undefined, [
-      entry(1, "later", "unavailable"),
-      entry(2, "no", "unavailable"),
-    ]);
-    open();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
-      ),
-    );
-    expect(posts.answers).toEqual(["DELETE o2"]);
-  });
+  it.each([
+    ["Später ansehen", 1, 2],
+    ["Abgelehnt", 2, 1],
+  ])(
+    "US-TAU-06 removing the last entry of %s moves the focus to the next control, the entry of the other list",
+    async (_list, gone, left) => {
+      const posts = await openOnLists(both());
+      await userEvent.click(screen.getByRole("button", { name: remove(gone) }));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: remove(left) })),
+      );
+      expect(posts.answers).toEqual([`DELETE o${gone}`]);
+    },
+  );
 
-  it("US-TAU-06 removing the very last entry, of Später ansehen, moves the focus to the end card's action, never to the body", async () => {
-    const posts = server([], undefined, [entry(1, "later", "unavailable")]);
-    open();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 1 von Ben1" }),
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Anfragen ansehen" })),
-    );
-    expect(document.activeElement).not.toBe(document.body);
-    expect(posts.answers).toEqual(["DELETE o1"]);
-  });
-
-  it("US-TAU-06 removing the very last entry, of Abgelehnt, moves the focus to the end card's action, never to the body", async () => {
-    const posts = server([], undefined, [entry(2, "no", "unavailable")]);
-    open();
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Aus der Liste entfernen: Echte Aloe 2 von Ben2" }),
-    );
-    await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("link", { name: "Anfragen ansehen" })),
-    );
-    expect(document.activeElement).not.toBe(document.body);
-    expect(posts.answers).toEqual(["DELETE o2"]);
-  });
+  it.each([
+    ["Später ansehen", "later" as const, 1],
+    ["Abgelehnt", "no" as const, 2],
+  ])(
+    "US-TAU-06 removing the very last entry, of %s, moves the focus to the title of the page, never to the body",
+    async (_list, answer, n) => {
+      const posts = await openOnLists([entry(n, answer, "unavailable")]);
+      await userEvent.click(screen.getByRole("button", { name: remove(n) }));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          screen.getByRole("heading", { name: "Später und abgelehnt" }),
+        ),
+      );
+      expect(posts.answers).toEqual([`DELETE o${n}`]);
+    },
+  );
 });
 
 describe("US-TAU-05 fits both ways in the web app", () => {
@@ -609,7 +653,7 @@ describe("US-TAU-05 fits both ways in the web app", () => {
     expect([...posts]).toEqual(["/exchange/match/o1/yes"]);
     expect(posts.bodies.map((b) => JSON.parse(b))).toEqual([{ counterSpecimenId: "spec-mine" }]);
     expect(screen.queryByText(/Gegengabe|Mit Echeverie anfragen|Ohne Gegengabe/)).toBeNull();
-    expect(resultText()).toBe("Angefragt · Rückgängig");
+    expect(undoButton()).not.toBeNull();
   });
 
   it("US-TAU-05 FR-TAU-03 a swipe to the right on such a card sends at once with the counter-offer", async () => {
@@ -621,13 +665,13 @@ describe("US-TAU-05 fits both ways in the web app", () => {
     expect(screen.queryByText(/Gegengabe/)).toBeNull();
   });
 
-  it("US-TAU-05 Rückgängig on such a card takes the whole request back, and the card is the same one again", async () => {
+  it("US-TAU-05 the undo of such a Yes takes the whole request back, and the card is the same one again", async () => {
     const posts = server([bothCard(1), card(2)]);
     open();
     await current();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
     expect(posts.undone).toEqual(["/exchange/match/o1/yes"]);
     expect(screen.getByText("Passt in beide Richtungen")).toBeTruthy();
@@ -642,8 +686,8 @@ describe("US-TAU-07 empty states and calm mode", () => {
     ["no_match", /passt kein Angebot/, "Tauschbörse öffnen", "/friends/exchange"],
     // US-TAU-03: every matching offer has my open request; the link opens the requests part, not the offers.
     ["all_requested", /hast du angefragt/, "Anfragen ansehen", "/friends/exchange?part=requests"],
-    // US-TAU-07: no card is left because my No or Later holds the rest; the link opens the deck with its lists.
-    ["all_answered", /Für jetzt durch/, "Später ansehen", "/friends/match"],
+    // US-TAU-07: no card is left because my No or Later holds the rest; the link opens the page of the lists.
+    ["all_answered", /Für jetzt durch/, "Listen ansehen", "/friends/match/answers"],
   ])(
     "US-TAU-07 P-09 an empty deck (%s) names the reason and the next step",
     async (reason, text, label, href) => {
@@ -938,7 +982,7 @@ describe("US-QS-32 · SG-TYPE-04 at 200 % text the match deck scrolls as a whole
 });
 
 describe("US-QS-32 · SG-BTN-01 the match deck has three button styles and no outline", () => {
-  it("US-QS-32 · SG-BTN-02 the decision row has one filled 'Anfragen', a tinted 'Später' and a plain 'Ablehnen', and 'Rückgängig' is plain", async () => {
+  it("US-QS-32 · SG-BTN-02 the decision row has one filled 'Anfragen', a tinted 'Später' and a plain 'Ablehnen', and the undo of a Yes is plain", async () => {
     server([card(1), card(2)]);
     open();
     await current();
@@ -950,9 +994,9 @@ describe("US-QS-32 · SG-BTN-01 the match deck has three button styles and no ou
     expect(isFilled(yes)).toBe(true);
     expect([no, later, yes].some(hasOwnBorder)).toBe(false);
     expect(filledIn(document.body)).toEqual([yes]);
-    await press(/^Ablehnen:/);
+    await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    const undo = screen.getByRole("button", { name: "Rückgängig" });
+    const undo = screen.getByRole("button", { name: "Anfrage zurücknehmen" });
     expect(isPlain(undo)).toBe(true);
     expect(hasOwnBorder(undo)).toBe(false);
   });
@@ -966,6 +1010,7 @@ describe("US-QS-32 · SG-BTN-01 the match deck has three button styles and no ou
     ]);
     open();
     await current();
+    await openLists();
     const lists = [
       within(screen.getByRole("region", { name: /^Später ansehen/ })),
       within(screen.getByRole("region", { name: /^Abgelehnt/ })),
@@ -986,8 +1031,7 @@ describe("US-QS-32 · SG-BTN-01 the match deck has three button styles and no ou
   });
 });
 
-describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefragt · Rückgängig' for 8 s (issue 2768, SG-FEED-03)", () => {
-  const undoButton = () => screen.queryByRole("button", { name: "Rückgängig" });
+describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the undo of a Yes: a button in the header for 8 s (issue 3316, SG-FEED-03)", () => {
   /** The test clock runs on, so the waits of the test library still end; `advance` jumps the window. */
   const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
   /** Answers the first card with Anfragen and waits for the next one. */
@@ -997,101 +1041,46 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
   };
 
-  it("US-TAU-02 SG-FEED-05 the line reserves no room: it lies over the top of the card, empty until the Yes, and the Yes moves nothing", async () => {
-    server([card(1), card(2)]);
-    open();
-    const article = await current();
-    const line = resultLine() as HTMLElement;
-    expect(line).not.toBeNull();
-    expect(line.textContent).toBe("");
-    expect(line.className).not.toContain("min-h");
-    expect(isOverCard(line)).toBe(true);
-    const yes = screen.getByRole("button", { name: /^Anfragen:/ });
-    const row = yes.closest("[data-decision-row]") as HTMLElement;
-    // Over the card, not in the pinned row: neither the stack nor the row covers it (NFR-13).
-    expect(row.contains(line)).toBe(false);
-    expect(row.className).toContain("tall-window:sticky");
-    expect(article.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(line.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    // The same element holds the result: it was there, empty, and now takes a card surface.
-    expect(resultLine()).toBe(line);
-    expect(line.className).not.toContain("min-h");
-    expect(line.className).toContain("bg-card");
-  });
-
-  it.each([
-    [/^Ablehnen:/, "Abgelehnt: Echte Aloe 1. Der Freund erfährt davon nichts."],
-    [/^Später:/, "Später: Echte Aloe 1. Du findest die Karte unter „Später ansehen“."],
-  ])(
-    "US-TAU-02 SG-FEED-05 after %s the message and its Rückgängig lie together over the next card and take no room of the deck (issue 3072)",
-    async (answer, message) => {
-      server([card(1), card(2)]);
-      open();
-      await current();
-      await press(answer);
-      const article = await screen.findByRole("article");
-      await screen.findByRole("heading", { name: "Echte Aloe 2" });
-      const undo = screen.getByRole("button", { name: "Rückgängig" });
-      const status = screen.getByRole("status");
-      // The live region holds the message alone; the button is not announced with it (SG-FEED-04).
-      expect(status.textContent).toBe(message);
-      expect(status.parentElement).toBe(undo.parentElement);
-      expect(isOverCard(undo.parentElement)).toBe(true);
-      expect(undo.parentElement?.className).toContain("bg-card");
-      expect(undo.closest("[data-decision-row]")).toBeNull();
-      expect(undo.className).toContain("min-h-[44px]");
-      // Tab reaches Rückgängig after the card and before the decision buttons.
-      const yes = screen.getByRole("button", { name: /^Anfragen:/ });
-      expect(article.compareDocumentPosition(undo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(undo.compareDocumentPosition(yes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    },
-  );
-
-  it("US-TAU-02 SG-FEED-05 the Yes of the last card stands in the flow under the end card and keeps its room, so the lists do not move when the window ends", async () => {
-    server([card(1)]);
+  it("US-TAU-02 there is no undo button before a Yes, and none after Ablehnen or Später", async () => {
+    server([card(1), card(2), card(3)]);
     open();
     await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Für jetzt durch" });
-    expect(isOverCard(resultLine())).toBe(false);
-    expect(resultLine()?.className).toContain("min-h-11");
-    expect(resultLine()?.className).not.toContain("bg-card");
+    expect(undoButton()).toBeNull();
+    await press(/^Ablehnen:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await press(/^Später:/);
+    await screen.findByRole("heading", { name: "Echte Aloe 3" });
+    expect(undoButton()).toBeNull();
   });
 
-  it("US-TAU-02 after Anfragen the line says 'Angefragt · Rückgängig' and the Yes sends exactly once", async () => {
+  it("US-TAU-01 SG-FEED-05 the button stands in the header, not over the cards, and the Yes adds no line to the deck", async () => {
+    server([card(1), card(2)]);
+    open();
+    await askFirst();
+    expect(undoButton()?.closest("[data-page-header]")).not.toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("US-TAU-02 after Anfragen the header has the undo and the Yes sends exactly once", async () => {
     const posts = server([card(1), card(2)]);
     open();
     await askFirst();
-    expect(resultText()).toBe("Angefragt · Rückgängig");
     expect(undoButton()).not.toBeNull();
     expect([...posts]).toEqual(["/exchange/match/o1/yes"]);
   });
 
-  it("US-TAU-02 US-QS-10 SG-FEED-04 the result is told once to the shared live region, with the next step; the line itself is no live region", async () => {
+  it("US-TAU-02 US-QS-10 SG-FEED-04 the result of a Yes is told once to the shared live region, with the next step", async () => {
     server([card(1), card(2)]);
-    const { container } = render(
-      <MemoryRouter>
-        <AnnouncerProvider>
-          <MatchPage api="http://api" token={token} />
-        </AnnouncerProvider>
-      </MemoryRouter>,
-    );
-    await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    const region = () => container.querySelector("[aria-live='polite'].sr-only")?.textContent;
+    const heard = openAnnounced();
+    await askFirst();
     await waitFor(() =>
-      expect(region()).toBe(
+      expect(heard()).toBe(
         "Angefragt: Echte Aloe 1 von Ben1. Unter Anfragen kannst du sie verfolgen.",
       ),
     );
-    expect(resultLine()?.matches("[aria-live], [role]")).toBe(false);
-    expect(resultLine()?.querySelector("[aria-live], [role]")).toBeNull();
   });
 
-  it("US-TAU-02 SG-TOUCH-01 the Rückgängig of the line is a plain button of at least 44 px without a border, and the line holds only it", async () => {
+  it("US-TAU-02 SG-TOUCH-01 SG-ICON-02 the undo is a plain icon button of at least 44 px with a German name", async () => {
     server([card(1), card(2)]);
     open();
     await askFirst();
@@ -1102,21 +1091,20 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(undo.className).toContain("min-w-[44px]");
     expect(isPlain(undo)).toBe(true);
     expect(hasOwnBorder(undo)).toBe(false);
-    expect(undo.closest("[data-result-line]")).toBe(resultLine());
-    expect(screen.getAllByRole("button", { name: "Rückgängig" })).toHaveLength(1);
+    expect(undo.textContent).toBe("");
+    expect(undo.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("US-TAU-03 a tap on Rückgängig deletes the request with its own Idempotency-Key and puts the card back into the deck", async () => {
+  it("US-TAU-03 a tap on the undo deletes the request with its own Idempotency-Key and puts the card back into the deck", async () => {
     const posts = server([card(1), card(2)]);
     open();
     await askFirst();
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
     expect(screen.getByText("Karte 1 von 2")).toBeTruthy();
     expect(posts.undone).toEqual(["/exchange/match/o1/yes"]);
     expect(posts.undoKeys[0]).toBeTruthy();
     expect(undoButton()).toBeNull();
-    expect(resultText()).toBe("");
     // Taken back, the request is not counted: the end card names the two declined cards only.
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
@@ -1125,17 +1113,16 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(endCounts()).toBe("2 abgelehnt");
   });
 
-  it("US-TAU-03 P-10 an answer that comes too late shows the text of the closed window and keeps the next card; the Rückgängig is gone", async () => {
+  it("US-TAU-03 P-10 an answer that comes too late shows the text of the closed window and keeps the next card; the button is gone", async () => {
     server([card(1), card(2)], undefined, [], undefined, async () =>
       response(409, { error: { code: "swap.undo_window_closed", text: "x" } }),
     );
     open();
     await askFirst();
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByText(/schon bei deinem Freund angekommen/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Echte Aloe 2", hidden: true })).toBeTruthy();
     expect(undoButton()).toBeNull();
-    expect(resultText()).toBe("");
   });
 
   it("US-TAU-03 P-10 a request that does not exist any more says so", async () => {
@@ -1144,7 +1131,7 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     );
     open();
     await askFirst();
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(
       await screen.findByText(
         "Diese Anfrage gibt es nicht. Sieh in der Tauschbörse unter „Anfragen“ nach.",
@@ -1154,13 +1141,13 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     expect(undoButton()).toBeNull();
   });
 
-  it("US-TAU-06 P-10 a refused Rückgängig comes as its own card on the next one, and the row has Weiter alone", async () => {
+  it("US-TAU-06 P-10 a refused undo comes as its own card on the next one, and the row has Weiter alone", async () => {
     server([card(1), card(2)], undefined, [], undefined, async () =>
       response(404, { error: { code: "swap.not_found", text: "x" } }),
     );
     open();
     await askFirst();
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Diese Anfrage gibt es nicht.");
     // It is a card of the stack, not a message over the row, and it takes the focus (issue 3228).
@@ -1229,76 +1216,64 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
   });
 
   it.each([
-    ["Anfragen", /^Anfragen:/, "swap.not_found", /Diese Anfrage gibt es nicht\./],
-    ["Ablehnen", /^Ablehnen:/, "server.unknown", /Fehler aufgetreten/],
+    ["swap.not_found", /Diese Anfrage gibt es nicht\./],
+    ["swap.undo_window_closed", /schon bei deinem Freund angekommen/],
   ])(
-    "US-TAU-02 P-10 a Rückgängig of %s refused at the end of the deck shows the reason as an alert (issue 3020)",
-    async (_label, action, code, reason) => {
-      const refused = async () => response(404, { error: { code, text: "x" } });
-      server(
-        [card(1)],
-        undefined,
-        [],
-        async (_id, method) =>
-          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
-        refused,
+    "US-TAU-02 P-10 an undo refused with %s at the end of the deck shows the reason as an alert (issue 3020)",
+    async (code, reason) => {
+      server([card(1)], undefined, [], undefined, async () =>
+        response(404, { error: { code, text: "x" } }),
       );
       open();
       await current();
-      await press(action);
+      await press(/^Anfragen:/);
       await screen.findByRole("heading", { name: "Für jetzt durch" });
       expect(screen.queryByRole("alert")).toBeNull();
-      await press("Rückgängig");
+      await press("Anfrage zurücknehmen");
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).toMatch(reason);
       expect(screen.getByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
     },
   );
 
-  it("US-TAU-02 SG-FEED-03 the line and its Rückgängig go after 8 s, the card shows again and the request stays", async () => {
+  it("US-TAU-02 SG-FEED-03 the button goes after 8 s and the request stays", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const posts = server([card(1), card(2)]);
     open();
     await askFirst();
-    const line = resultLine();
     await advance(UNDO_MS - 500);
     expect(undoButton()).not.toBeNull();
     await advance(1000);
     expect(undoButton()).toBeNull();
-    expect(resultText()).toBe("");
-    expect(resultLine()).toBe(line);
-    expect(line?.className).not.toContain("bg-card");
     expect([...posts]).toEqual(["/exchange/match/o1/yes"]);
     expect(posts.undone).toEqual([]);
   });
 
-  it("US-TAU-02 the next answer replaces the line: a No on the next card leaves its own Rückgängig only, and the Yes before it stays", async () => {
+  it("US-TAU-02 the undo stays when the next cards are answered, and it brings back the card of the Yes it belongs to", async () => {
     const posts = server([card(1), card(2), card(3)]);
     open();
     await askFirst();
     await press(/^Ablehnen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 3" });
-    expect(resultText()).toBe("");
-    expect(screen.getAllByRole("button", { name: "Rückgängig" })).toHaveLength(1);
-    await press("Rückgängig");
-    expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
-    expect(posts.answers).toEqual(["PUT o2 no", "DELETE o2"]);
-    expect(posts.undone).toEqual([]);
+    await press("Anfrage zurücknehmen");
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    expect(screen.getByText("Karte 2 von 3")).toBeTruthy();
+    expect(posts.undone).toEqual(["/exchange/match/o1/yes"]);
+    expect(posts.answers).toEqual(["PUT o2 no"]);
   });
 
-  it("US-TAU-02 a second Yes in the window takes over the line: Rückgängig takes back that request only", async () => {
+  it("US-TAU-02 a second Yes in the window takes over the button: it takes back that request only", async () => {
     const posts = server([card(1), card(2), card(3)]);
     open();
     await askFirst();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 3" });
-    expect(resultText()).toBe("Angefragt · Rückgängig");
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 2" })).toBeTruthy();
     expect(posts.undone).toEqual(["/exchange/match/o2/yes"]);
   });
 
-  it("US-TAU-03 an offer that was requested already says so in the status and offers no Rückgängig, because nothing was written", async () => {
+  it("US-TAU-03 an offer that was requested already says so above the card and offers no undo, because nothing was written", async () => {
     server([card(1), card(2)], async () =>
       response(201, { outcome: "already_requested", swapId: null }),
     );
@@ -1307,32 +1282,29 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
     await press(/^Anfragen:/);
     expect(await screen.findByText("Schon angefragt: Echte Aloe 1.")).toBeTruthy();
     expect(undoButton()).toBeNull();
-    expect(resultText()).toBe("");
   });
 
-  it("US-TAU-02 at the end of the deck the Yes of the last card keeps its line and Rückgängig brings the card back", async () => {
+  it("US-TAU-02 at the end of the deck the Yes of the last card keeps the button, which brings the card back", async () => {
     const posts = server([card(1)]);
     open();
     await current();
     await press(/^Anfragen:/);
     expect(await screen.findByRole("heading", { name: "Für jetzt durch" })).toBeTruthy();
-    expect(resultText()).toBe("Angefragt · Rückgängig");
-    expect(screen.getAllByRole("button", { name: "Rückgängig" })).toHaveLength(1);
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
     expect(posts.undone).toEqual(["/exchange/match/o1/yes"]);
   });
 
-  it("US-TAU-02 the keyboard reaches Rückgängig after the card and before the decision buttons, and Enter takes the request back", async () => {
+  it("US-TAU-02 the keyboard reaches the undo in the header before the decision buttons, and Enter takes the request back", async () => {
     const posts = server([card(1), card(2)]);
     open();
     await askFirst();
     const undo = undoButton() as HTMLElement;
     const next = screen.getByRole("button", { name: /^Ablehnen:/ });
     expect(undo.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    // The deck moves the focus to the badge in an effect: wait for it, or it takes the focus from the button before Enter.
-    const badge = within(resultLine() as HTMLElement).getByText("Angefragt");
-    await waitFor(() => expect(document.activeElement).toBe(badge));
+    // The deck moves the focus to the next card in an effect: wait for it, or it takes the focus from the button before Enter.
+    const heading = screen.getByRole("heading", { name: "Echte Aloe 2" });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     undo.focus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(posts.undone).toEqual(["/exchange/match/o1/yes"]));
@@ -1341,67 +1313,40 @@ describe("US-TAU-02 · US-TAU-03 · US-TAU-05 the result line of a Yes: 'Angefra
 
 describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-BASE-01, issue 3034)", () => {
   const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-  /** The badge "Angefragt" of the result line (the text of the line next to "Rückgängig"). */
-  const badge = () => within(resultLine() as HTMLElement).getByText("Angefragt");
   const heading = (name: string) => screen.getByRole("heading", { name });
-
-  it("US-TAU-02 SG-BASE-01 after Anfragen the focus lands on the badge 'Angefragt' of the line, not on the heading of the next card", async () => {
-    server([card(1), card(2)]);
-    open();
+  /** Anfragen on the first card; the next card stands. */
+  const askFirst = async () => {
     await current();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    expect(resultText()).toBe("Angefragt · Rückgängig");
-    // The focus moves in an effect after the card is shown: wait for it, do not read it at once.
-    await waitFor(() => expect(document.activeElement).toBe(badge()));
-    expect(document.activeElement).not.toBe(heading("Echte Aloe 2"));
-    // The badge takes the focus by script only: it is no stop of the keyboard walk (tabindex -1).
-    expect(badge().getAttribute("tabindex")).toBe("-1");
-  });
+  };
 
-  it("US-TAU-02 SG-BASE-01 from the badge the next Tab stop is Rückgängig, then the decision buttons", async () => {
-    server([card(1), card(2)]);
-    open();
-    await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    // Tab starts from the badge: wait for the focus to be on it, or the Tab starts from the body.
-    await waitFor(() => expect(document.activeElement).toBe(badge()));
-    await userEvent.tab();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
-    for (const name of [/^Anfragen:/, /^Ablehnen:/, /^Später:/]) {
-      await userEvent.tab();
-      expect(document.activeElement).toBe(screen.getByRole("button", { name }));
-    }
-  });
+  it.each([
+    ["Anfragen", /^Anfragen:/],
+    ["Ablehnen", /^Ablehnen:/],
+    ["Später", /^Später:/],
+  ])(
+    "US-TAU-02 SC 2.4.3 after %s the focus goes to the heading of the next card",
+    async (_label, answer) => {
+      server([card(1), card(2)]);
+      open();
+      await current();
+      await press(answer);
+      const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
+      await waitFor(() => expect(document.activeElement).toBe(next));
+    },
+  );
 
-  it("US-TAU-02 SG-BASE-01 a swipe to the right puts the focus on the badge too", async () => {
-    server([card(1), card(2)]);
-    open();
-    await swipe(50, 250);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await waitFor(() => expect(document.activeElement).toBe(badge()));
-  });
-
-  it("US-TAU-02 SG-BASE-01 the Yes of the last card puts the focus on the badge below 'Für jetzt durch'", async () => {
+  it("US-TAU-02 SG-BASE-01 the Yes of the last card puts the focus on 'Für jetzt durch'", async () => {
     server([card(1)]);
     open();
     await current();
     await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Für jetzt durch" });
-    await waitFor(() => expect(document.activeElement).toBe(badge()));
+    const end = await screen.findByRole("heading", { name: "Für jetzt durch" });
+    await waitFor(() => expect(document.activeElement).toBe(end));
   });
 
-  it("US-TAU-02 SC 2.4.3 an answer that is no new request keeps the focus on the heading of the next card", async () => {
-    server([card(1), card(2)]);
-    open();
-    await current();
-    await press(/^Ablehnen:/);
-    const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await waitFor(() => expect(document.activeElement).toBe(next));
-  });
-
-  it("US-TAU-03 SC 2.4.3 an offer that was requested already has no line: the focus goes to the heading of the next card", async () => {
+  it("US-TAU-03 SC 2.4.3 an offer that was requested already keeps the focus on the heading of the next card", async () => {
     server([card(1), card(2)], async () =>
       response(201, { outcome: "already_requested", swapId: null }),
     );
@@ -1409,33 +1354,29 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     await current();
     await press(/^Anfragen:/);
     const next = await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    expect(resultText()).toBe("");
     await waitFor(() => expect(document.activeElement).toBe(next));
   });
 
-  it("US-TAU-02 SG-BASE-01 Rückgängig brings the card back and the focus to its heading", async () => {
+  it("US-TAU-02 SG-BASE-01 the undo brings the card back and the focus to its heading", async () => {
     server([card(1), card(2)]);
     open();
-    await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await press("Rückgängig");
+    await askFirst();
+    await press("Anfrage zurücknehmen");
     const back = await screen.findByRole("heading", { name: "Echte Aloe 1" });
-    expect(document.activeElement).toBe(back);
+    await waitFor(() => expect(document.activeElement).toBe(back));
   });
 
   it("US-TAU-02 SG-BASE-01 when the 8 s window ends under the focus, the focus moves to the heading of the card and never falls to the body", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     server([card(1), card(2)]);
     open();
-    await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    // The fake clock holds back the effects of React: run them before the focus is read.
+    await askFirst();
+    // The fake clock holds back the effects of React: run them before the focus is moved.
     await advance(0);
-    expect(document.activeElement).toBe(badge());
+    undoButton()?.focus();
+    expect(document.activeElement).toBe(undoButton());
     await advance(UNDO_MS + 500);
-    expect(resultText()).toBe("");
+    expect(undoButton()).toBeNull();
     expect(document.activeElement).toBe(heading("Echte Aloe 2"));
   });
 
@@ -1443,14 +1384,12 @@ describe("US-TAU-02 · US-QS-32 the focus after an answer of the match deck (SG-
     vi.useFakeTimers({ shouldAdvanceTime: true });
     server([card(1), card(2)]);
     open();
-    await current();
-    await press(/^Anfragen:/);
-    await screen.findByRole("heading", { name: "Echte Aloe 2" });
+    await askFirst();
     await advance(0);
     const no = screen.getByRole("button", { name: /^Ablehnen:/ });
     no.focus();
     await advance(UNDO_MS + 500);
-    expect(resultText()).toBe("");
+    expect(undoButton()).toBeNull();
     expect(document.activeElement).toBe(no);
   });
 });
@@ -1466,74 +1405,47 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
   });
   const refused = async () => response(500, { error: { code: "server.unknown", text: "x" } });
 
-  /** A final refusal of "Rückgängig" (issue 3248): the button leaves with it, and the focus goes to the error. */
+  /** A final refusal of the undo (issue 3248): the button leaves with it, and the focus goes to the error. */
   const gone = (code: string) => async () => response(404, { error: { code, text: "x" } });
 
-  it("US-TAU-02 US-QS-14 after a refused Rückgängig in the middle of the deck the focus is on the error, not on the page", async () => {
+  it("US-TAU-02 US-QS-14 after a refused undo in the middle of the deck the focus is on the error, not on the page", async () => {
     server([card(1), card(2)], undefined, [], undefined, gone("swap.not_found"));
     open();
     await current();
     await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-    await press("Rückgängig");
+    await press("Anfrage zurücknehmen");
     const alert = await screen.findByRole("alert");
-    expect(document.activeElement).toBe(alert);
+    await waitFor(() => expect(document.activeElement).toBe(alert));
   });
 
-  it.each([
-    ["Anfragen", /^Anfragen:/],
-    ["Ablehnen", /^Ablehnen:/],
-  ])(
-    "US-TAU-02 US-QS-14 after a refused Rückgängig of %s at the end of the deck the focus is on the error, not on the page",
-    async (_label, action) => {
-      server(
-        [card(1)],
-        undefined,
-        [],
-        async (_id, method) =>
-          method === "DELETE"
-            ? gone("offer.not_found")()
-            : response(200, { answeredOn: "2026-10-18" }),
-        gone("swap.not_found"),
-      );
-      open();
-      await current();
-      await press(action);
-      await screen.findByRole("heading", { name: "Für jetzt durch" });
-      await press("Rückgängig");
-      const alert = await screen.findByRole("alert");
-      expect(document.activeElement).toBe(alert);
-    },
-  );
+  it("US-TAU-02 US-QS-14 after a refused undo at the end of the deck the focus is on the error, not on the page", async () => {
+    server([card(1)], undefined, [], undefined, gone("swap.not_found"));
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
+    await press("Anfrage zurücknehmen");
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(document.activeElement).toBe(alert));
+  });
 
-  it.each([
-    ["Anfragen", /^Anfragen:/],
-    ["Ablehnen", /^Ablehnen:/],
-  ])(
-    "US-TAU-02 US-QS-14 after a Rückgängig of %s a second try can pass, its button stays and keeps the focus (issue 3248)",
-    async (_label, action) => {
-      server(
-        [card(1)],
-        undefined,
-        [],
-        async (_id, method) =>
-          method === "DELETE" ? refused() : response(200, { answeredOn: "2026-10-18" }),
-        refused,
-      );
-      open();
-      await current();
-      await press(action);
-      await screen.findByRole("heading", { name: "Für jetzt durch" });
-      await press("Rückgängig");
-      await screen.findByRole("alert");
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Rückgängig" }));
-    },
-  );
+  it("US-TAU-02 US-QS-14 after an undo a second try can pass, its button stays and keeps the focus (issue 3248)", async () => {
+    server([card(1)], undefined, [], undefined, refused);
+    open();
+    await current();
+    await press(/^Anfragen:/);
+    await screen.findByRole("heading", { name: "Für jetzt durch" });
+    await press("Anfrage zurücknehmen");
+    await screen.findByRole("alert");
+    expect(document.activeElement).toBe(undoButton());
+  });
 
   it("US-TAU-02 P-10 the same refusal again is a new alert that comes into view again", async () => {
     server([], undefined, [entry(1, "no", "unavailable")], refused);
     open();
-    await userEvent.click(await screen.findByRole("button", { name: /^Aus der Liste entfernen/ }));
+    await userEvent.click(await screen.findByRole("link", { name: "Abgelehnte ansehen" }));
+    await press(/^Aus der Liste entfernen/);
     const first = await screen.findByRole("alert");
     expect(scrolled).toHaveBeenCalledTimes(1);
     await press(/^Aus der Liste entfernen/);
@@ -1548,9 +1460,8 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
       fail ? refused() : response(200, { undone: true }),
     );
     open();
-    await userEvent.click(
-      await screen.findByRole("button", { name: /^Aus der Liste entfernen: Echte Aloe 1/ }),
-    );
+    await userEvent.click(await screen.findByRole("link", { name: "Abgelehnte ansehen" }));
+    await press(/^Aus der Liste entfernen: Echte Aloe 1/);
     await screen.findByRole("alert");
     fail = false;
     await press(/^Aus der Liste entfernen: Echte Aloe 2/);
@@ -1561,72 +1472,28 @@ describe("US-TAU-02 · US-QS-14 · P-10 issue 3228 what a refused write of the d
   });
 });
 
-describe("US-QS-32 · US-TAU-02 a Rückgängig refused for good ends the line, another failure keeps it (issue 3248)", () => {
-  const undoButton = () => screen.queryByRole("button", { name: "Rückgängig" });
-  /** `DELETE …/answer` or `DELETE …/yes`: the first try gets no answer from the server, the second one succeeds. */
-  const unreachableOnce = () => {
+describe("US-QS-32 · US-TAU-02 an undo refused for good takes the button away, another failure keeps it (issue 3248)", () => {
+  it("US-QS-32 · US-TAU-02 an undo the server does not answer keeps the button, and the next try takes the Yes back", async () => {
     let tries = 0;
-    return async () =>
+    server([card(1), card(2)], undefined, [], undefined, async () =>
       tries++ === 0
         ? Promise.reject(new TypeError("Failed to fetch"))
-        : response(200, { undone: true });
-  };
-  const answered = async (name: RegExp) => {
+        : response(200, { undone: true }),
+    );
+    open();
     await current();
-    await press(name);
+    await press(/^Anfragen:/);
     await screen.findByRole("heading", { name: "Echte Aloe 2" });
-  };
-
-  it.each([
-    ["Anfragen", /^Anfragen:/],
-    ["Ablehnen", /^Ablehnen:/],
-    ["Später", /^Später:/],
-  ])(
-    "US-QS-32 · US-TAU-02 after %s, a Rückgängig the server does not answer keeps the line, and the next try takes it back",
-    async (_label, action) => {
-      const down = unreachableOnce();
-      server(
-        [card(1), card(2)],
-        undefined,
-        [],
-        async (_id, method) =>
-          method === "DELETE" ? down() : response(200, { answeredOn: "2026-10-18" }),
-        down,
-      );
-      open();
-      await answered(action);
-      await press("Rückgängig");
-      expect((await screen.findByRole("alert")).textContent).toContain(
-        errorText("network.not_reachable"),
-      );
-      expect(undoButton()).not.toBeNull();
-      await press("Rückgängig");
-      expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
-      expect(screen.queryByRole("alert")).toBeNull();
-      expect(undoButton()).toBeNull();
-    },
-  );
-
-  it.each([
-    ["Ablehnen", /^Ablehnen:/],
-    ["Später", /^Später:/],
-  ])(
-    "US-QS-32 · US-TAU-02 after %s, an answer that is gone for good ends the line with the refusal",
-    async (_label, action) => {
-      server([card(1), card(2)], undefined, [], async (_id, method) =>
-        method === "DELETE"
-          ? response(404, { error: { code: "offer.not_found", text: "x" } })
-          : response(200, { answeredOn: "2026-10-18" }),
-      );
-      open();
-      await answered(action);
-      await press("Rückgängig");
-      expect((await screen.findByRole("alert")).textContent).toContain(
-        errorText("offer.not_found"),
-      );
-      expect(undoButton()).toBeNull();
-    },
-  );
+    await press("Anfrage zurücknehmen");
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      errorText("network.not_reachable"),
+    );
+    expect(undoButton()).not.toBeNull();
+    await press("Anfrage zurücknehmen");
+    expect(await screen.findByRole("heading", { name: "Echte Aloe 1" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(undoButton()).toBeNull();
+  });
 });
 
 describe("US-QS-30 · US-TAU-02 offline the match deck writes nothing", () => {
@@ -1652,16 +1519,16 @@ describe("US-QS-30 · US-TAU-02 offline the match deck writes nothing", () => {
     expect(posts.answers).toEqual(["PUT o1 no"]);
   });
 
-  it("US-QS-30 · offline 'Rückgängig' of an answer says why and takes nothing back", async () => {
+  it("US-QS-30 · offline the undo of a Yes says why and takes nothing back", async () => {
     const posts = server([card(1), card(2)]);
     open();
     await current();
-    await press(/^Ablehnen:/);
-    const undo = await screen.findByRole("button", { name: "Rückgängig" });
+    await press(/^Anfragen:/);
+    const undo = await screen.findByRole("button", { name: "Anfrage zurücknehmen" });
     goOffline();
     expectInactiveOffline(undo);
     await userEvent.click(undo);
-    expect(posts.answers).toEqual(["PUT o1 no"]);
+    expect(posts.undone).toEqual([]);
     goOnline();
     expect(undo.hasAttribute("aria-disabled")).toBe(false);
   });

@@ -93,11 +93,6 @@ const BOX = "rounded-lg border border-border p-3";
 
 interface Handlers {
   readonly busy: boolean;
-  /**
-   * Whether the list carries the action "Diese Karten jetzt ansehen". The end card carries that one action itself while nothing
-   * is requested, so it is left out here and no second button has the same job (issue 2769 item 7); the default is to show it.
-   */
-  readonly laterAction?: boolean;
   readonly onShowLater: () => void;
   readonly onReconsider: (offerId: string) => void;
   readonly onRemove: (offerId: string) => void;
@@ -123,7 +118,7 @@ function LaterList(props: Handlers & { rows: readonly MatchEntry[] }) {
             ))}
           </ul>
         </NetworkSlot>
-        {(props.laterAction ?? true) && rows.some((e) => e.card) && (
+        {rows.some((e) => e.card) && (
           <Button variant="tinted" size="touch" onClick={props.onShowLater}>
             {t("match.later.showNow")}
           </Button>
@@ -164,10 +159,10 @@ function DeclinedList(props: Handlers & { rows: readonly MatchEntry[] }) {
 }
 
 /**
- * The private lists "Später ansehen" and "Abgelehnt" (US-TAU-06, P-10): every answer stays findable with its date, an
- * offer that ended is marked and removed only by the keeper, and an empty list is one quiet line (F-0280) that names the button
- * which puts a card there (P-09); the help page of the deck says what "Später" and "Ablehnen" do. The giver sees none of it
- * (FR-TAU-02). The end card has no button that leads to "Abgelehnt": the list is in view below it (issue 2769 item 2).
+ * The private lists "Später ansehen" and "Abgelehnt" (US-TAU-06, P-10), on their own page below the deck, so the deck does not
+ * scroll (issue 3316, SG-NAV-04): every answer stays findable with its date, an offer that ended is marked and removed only by
+ * the keeper, and an empty list is one quiet line (F-0280) that names the button which puts a card there (P-09); the help page of
+ * the deck says what "Später" and "Ablehnen" do. The giver sees none of it (FR-TAU-02).
  */
 export function AnswerLists(props: Handlers & { entries: readonly MatchEntry[] }) {
   return (

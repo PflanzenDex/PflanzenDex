@@ -1,12 +1,15 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useLocation } from "react-router";
-import { EXCHANGE_PATH } from "@/shared/patterns/navigation/navigation/navigation";
+import { EXCHANGE_PATH, MATCH_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   isMatchCardPath,
+  MATCH_ANSWERS_PATH,
   matchCardIdOfPath,
 } from "@/shared/patterns/navigation/navigation/friends-address";
 import { FullView } from "@/shared/patterns/navigation/full-view/full-view";
 import { BarYield } from "@/shared/patterns/navigation/page-header/app-bar-slot/app-bar-slot.yield";
+import type { PageActions } from "@/shared/patterns/navigation/page-header/page-header";
+import { usePlaceBack } from "@/shared/patterns/navigation/pushed-page/pushed-page";
 import { entityKey, type Response, useRepeatKey } from "../../../shared/data";
 import { texts } from "@/shared/lib/text-rules/texts";
 import { LoadFrame } from "@/shared/patterns/states/request-state/load-frame/load-frame";
@@ -102,14 +105,20 @@ function DeckView(props: PageProps) {
   const withNote = props.noteHost ?? NO_NOTE;
   const load = useCallback((tk: string) => loadMatchDeck(api, tk), [api]);
   const { yes, answer, undo, undoRequest } = useWrites(api, token);
+  // The lists "Später ansehen" and "Abgelehnt" are a page of the deck (US-TAU-06): the same view, so the deck stays as it is.
+  const onAnswers = useLocation().pathname === MATCH_ANSWERS_PATH;
+  const toDeck = usePlaceBack(t("entry.back", { title: t("match.title") }), MATCH_PATH);
+  // What the deck puts in the top bar: the undo of the last "Anfragen" for its 8 s (US-TAU-02).
+  const [actions, setActions] = useState<PageActions | null>(null);
   return (
     // One screen (US-QS-15, DS-61): the deck fills the frame, so the card takes the free height and the page does not scroll;
     // at a large text size the frame scrolls inside itself (issue 2421).
     <div className="flex min-h-0 min-w-0 flex-col">
       <FullView
         headingId="match-page-title"
-        title={t("match.title")}
-        back={{ label: t("match.back"), to: EXCHANGE_PATH }}
+        title={onAnswers ? t("match.answers.title") : t("match.title")}
+        back={onAnswers ? toDeck : { label: t("match.back"), to: EXCHANGE_PATH }}
+        {...(actions ? { actions } : {})}
       >
         {/* The host asks for the note while the deck loads, so the two requests run side by side (US-TAU-02). */}
         {withNote(({ note, decided }) => (
@@ -134,6 +143,9 @@ function DeckView(props: PageProps) {
                 onAnswer={answer}
                 onUndo={undo}
                 onUndoYes={undoRequest}
+                report={setActions}
+                answersOpen={onAnswers}
+                onDeck={toDeck.onBack}
               />
             )}
           </LoadFrame>
@@ -150,11 +162,14 @@ function DeckView(props: PageProps) {
  *
  * "Mehr" of a card opens the details as a page of its own, `/friends/match/card/<offerId>` (`MatchCardPage`, US-QS-32, issue 2931), as
  * the collector card does. Both addresses show this one component, so the deck stays mounted while the page shows: the card the
- * keeper stands on, the answers of this visit and the 8 s of "Rückgängig" live in the deck (`useDeck`, its timers) and in a
+ * keeper stands on, the answers of this visit and the 8 s of the undo button live in the deck (`useDeck`, its timers) and in a
  * query that is not kept after it closes (`fresh`), so a deck that unmounts under the page would lose all three, and Back would
  * lead to a first card. The deck is hidden (`hidden`, `BarYield`: its header leaves the top bar to the page) and comes back
  * as it was, which is why the match deck keeps no stack outside the view as "Entdecken" does: that one comes back from a
  * stack it kept, this one never leaves. The page comes first in the document, so the first heading of the view is the page's.
+ *
+ * `/friends/match/answers` is the page of the two private lists (US-TAU-06): the same deck view under its own title, with the
+ * way back to the cards, so the stack does not scroll (issue 3316).
  */
 export function MatchPage(props: PageProps) {
   const { pathname } = useLocation();

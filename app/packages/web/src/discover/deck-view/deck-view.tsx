@@ -4,6 +4,7 @@ import {
   RefusalRow,
   useRefusal,
 } from "@/shared/patterns/elements/swipe-card/refusal-card/refusal-card";
+import { useFitScreen } from "@/shared/patterns/elements/swipe-card/use-fit-screen";
 import {
   RequestState,
   type RequestStatus,
@@ -17,8 +18,7 @@ import table from "../discover.de.json";
 import { DiscoverPageSkeleton } from "../discover-page/discover-page.skeleton";
 import type { StackState } from "../stack/stack-types";
 import { useStack, type StackSource } from "../stack/use-stack";
-import { DecisionLine } from "./decision-line/decision-line";
-import { Actions, DeckEmpty, PassAction, ZoneNotice } from "./deck-states/deck-states";
+import { Actions, DeckEmpty, ZoneNotice } from "./deck-states/deck-states";
 import { Stack as CardStack } from "./deck-stack/deck-stack";
 import type { Front } from "./deck-stack/front";
 import { useDeck } from "./use-deck";
@@ -55,11 +55,10 @@ function useOnDecided(confirmed: number, onDecided: (() => void) | undefined) {
   }, [confirmed, onDecided]);
 }
 
-/** The top card with the cards below it and the buttons; the summary card has its one button (US-ENT-12). */
+/** The top card with the cards below it and the buttons (US-ENT-12). */
 function Cards(props: {
   deck: ReturnType<typeof useDeck>;
   front: Front;
-  state: StackState;
   large: boolean;
   refusal: ReturnType<typeof useRefusal>;
 }) {
@@ -69,21 +68,16 @@ function Cards(props: {
       <Stack dense fill>
         <CardStack
           front={front}
-          seen={props.state.seen}
-          saved={props.state.saved}
           enterFrom={deck.enterFrom}
           titleRef={deck.title}
           onSwipe={deck.fly}
           onExited={deck.exited}
           large={large}
-          line={<DecisionLine result={deck.result} onUndo={deck.takeBack} over />}
           refusal={refusal}
         />
         {refusal.refusal !== null ? (
           // "Weiter" alone while the refusal lies on the card, so nothing decides the covered card.
           <RefusalRow state={refusal} />
-        ) : front.card === undefined ? (
-          <PassAction onPass={deck.pass} />
         ) : (
           <>
             <p className="sr-only">{t("deck.hint")}</p>
@@ -95,29 +89,10 @@ function Cards(props: {
   );
 }
 
-/** With no card to lie on, the result of the last decision and its error stand under what is shown (F-0231). */
-function WithoutCard(props: {
-  result: ReturnType<typeof useDeck>["result"];
-  onUndo: () => void;
-  state: StackState;
-}) {
-  const { result, state } = props;
-  return (
-    <>
-      {result && <DecisionLine result={result} onUndo={props.onUndo} />}
-      {state.error !== null && (
-        <Banner key={state.refusals} {...REFUSAL} variant="error">
-          {state.error}
-        </Banner>
-      )}
-    </>
-  );
-}
-
 /**
- * The stack of suggestions (US-ENT-01, US-ENT-12): one card on top, the arrow keys and Backspace while the stack has the focus
- * (US-ENT-10). A decision moves on at once and is written behind it; a "Wünschen" or "Kein Interesse" can be taken back with
- * "Rückgängig" (US-ENT-04).
+ * The stack of suggestions (US-ENT-01, US-ENT-12): one card on top and the arrow keys while the stack has the focus
+ * (US-ENT-10). A decision moves on at once and is written behind it; nothing lies over the next card, there is no undo, and
+ * on a phone the page does not scroll.
  */
 export function DeckView(
   props: StackSource & {
@@ -129,20 +104,20 @@ export function DeckView(
 ) {
   const { store, state } = useStack(props);
   const deck = useDeck(store, state);
-  const { front, result, takeBack } = deck;
+  const { front } = deck;
   useOnDecided(state.confirmed, props.onDecided);
   // Kept current, as the decision row is: a text size set while the stack is open lays it out again (issue 2622, US-QS-32).
   const large = useLargeText();
+  const fit = useFitScreen<HTMLDivElement>();
   // A refused write lies on the card as its own card until the keeper passes it (US-ENT-12).
   const refusal = useRefusal(
     state.error === null ? null : { id: state.refusals, text: state.error },
     store.dismissError,
   );
-  const onKeyDown = useDeckKeys({
-    // The arrows pass the refusal while it lies on the card, and decide the card otherwise.
-    onFly: front === null ? undefined : refusal.refusal !== null ? refusal.fly : deck.fly,
-    onUndo: result?.undoable ? takeBack : undefined,
-  });
+  // The arrows pass the refusal while it lies on the card, and decide the card otherwise.
+  const onKeyDown = useDeckKeys(
+    front === null ? undefined : refusal.refusal !== null ? refusal.fly : deck.fly,
+  );
   return (
     <Stack dense fill>
       {state.zoneFilter !== null && (front !== null || state.empty === null) && (
@@ -150,7 +125,7 @@ export function DeckView(
       )}
       {/* The note stands above the stack, not in it: the keys act on the card and its buttons, never on the note's close icon. */}
       {front !== null && props.note}
-      <div className="contents" onKeyDown={onKeyDown}>
+      <div ref={fit} className="group/fit contents" onKeyDown={onKeyDown}>
         <RequestState
           status={statusOf(state, front)}
           onRetry={store.refill}
@@ -162,10 +137,15 @@ export function DeckView(
               <DeckEmpty empty={state.empty} filter={state.zoneFilter} titleRef={deck.title} />
             )
           ) : (
-            <Cards deck={deck} front={front} state={state} large={large} refusal={refusal} />
+            <Cards deck={deck} front={front} large={large} refusal={refusal} />
           )}
         </RequestState>
-        {front === null && <WithoutCard result={result} onUndo={takeBack} state={state} />}
+        {/* With no card to lie on, the error of the last decision stands under what is shown (F-0231). */}
+        {front === null && state.error !== null && (
+          <Banner key={state.refusals} {...REFUSAL} variant="error">
+            {state.error}
+          </Banner>
+        )}
       </div>
     </Stack>
   );

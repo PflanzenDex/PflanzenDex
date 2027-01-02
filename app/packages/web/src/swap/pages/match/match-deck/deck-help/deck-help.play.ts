@@ -80,13 +80,18 @@ function clearance(a: Box, b: Box): number {
 }
 
 /**
- * The info link of the deck, focused with the keyboard ring: the whole 44 px target and the whole ring stand inside the window
- * that shows (the frame of the page and every box that clips), and the ring keeps `MIN_CLEAR` px to the counter text and to the
- * card (the drag strip at its top edge). The play waits until the deck follows the text size `size` (`waitForTextSize`).
+ * A link in the counter row of the deck (the help, or the way to the lists, by its accessible name `label`), focused with the
+ * keyboard ring: the whole 44 px target and the whole ring stand inside the window that shows (the frame of the page and every
+ * box that clips), and the ring keeps `MIN_CLEAR` px to the counter text and to the card (the drag strip at its top edge). The
+ * play waits until the deck follows the text size `size` (`waitForTextSize`).
  */
-export async function judgeInfoButton(canvas: HTMLElement, size: TextSize): Promise<void> {
+export async function judgeInfoButton(
+  canvas: HTMLElement,
+  size: TextSize,
+  label = t("deck.helpButton"),
+): Promise<void> {
   const button = must(
-    canvas.querySelector<HTMLElement>(`[aria-label="${t("deck.helpButton")}"]`),
+    canvas.querySelector<HTMLElement>(`[aria-label="${label}"]`),
     "the info button of the deck",
   );
   if (!hasLayout(button)) return;

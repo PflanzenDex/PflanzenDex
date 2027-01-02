@@ -4,8 +4,6 @@ import type { SwipeDirection } from "@/shared/patterns/elements/swipe-card/swipe
 
 /** Cards in hand: the one on top and two below it (US-ENT-12, a starting value). */
 export const STACK_SIZE = 3;
-/** Decisions between two summary cards (US-ENT-12, a starting value). */
-export const BREAK_AFTER = 10;
 
 export type Verdict = "yes" | "no" | "later";
 
@@ -16,25 +14,18 @@ export const SIDE_OF = {
   later: "up",
 } as const satisfies Record<Verdict, SwipeDirection>;
 
-/** A decision of the keeper: the card, what was said and the break it was counted in. */
+/** A decision of the keeper: the card, what was said and its place in the order of decisions. */
 export interface Entry {
   readonly seq: number;
   readonly card: Suggestion;
   readonly verdict: Verdict;
-  readonly round: number;
 }
 
 export interface StackState {
-  /** The cards in hand, front first. A held card never changes its place but for a refused write or "Rückgängig". */
+  /** The cards in hand, front first. A held card never changes its place but for a refused write. */
   readonly held: readonly Suggestion[];
   /** Decisions whose write has not been answered yet, oldest first. */
   readonly pending: readonly Entry[];
-  /** Decisions since the last summary card, and how many of them are "Wünschen". */
-  readonly seen: number;
-  readonly saved: number;
-  readonly round: number;
-  /** The decision "Rückgängig" takes back; null when the last one wrote nothing that can be taken back. */
-  readonly taken: Entry | null;
   readonly zoneFilter: ZoneFilter | null;
   readonly empty: NoSuggestions | null;
   readonly reading: boolean;
@@ -50,19 +41,11 @@ export interface StackState {
   readonly back: ReadonlyMap<string, number>;
   /** Decisions the server has confirmed; a host can tell a new one from it. */
   readonly confirmed: number;
-  /** The decisions whose write was refused, or whose "Rückgängig" was refused for good: their result line ends. */
-  readonly voided: ReadonlySet<number>;
-  /** The decision "Rückgängig" has just taken back. */
-  readonly undoneSeq: number | null;
 }
 
 export const startState = (cards: readonly Suggestion[]): StackState => ({
   held: cards,
   pending: [],
-  seen: 0,
-  saved: 0,
-  round: 0,
-  taken: null,
   zoneFilter: null,
   empty: null,
   reading: false,
@@ -73,6 +56,4 @@ export const startState = (cards: readonly Suggestion[]): StackState => ({
   returned: null,
   back: new Map(),
   confirmed: 0,
-  voided: new Set(),
-  undoneSeq: null,
 });

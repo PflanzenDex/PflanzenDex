@@ -1,4 +1,4 @@
-import type { DecideResult, SuggestionPage, UndoDecisionResult } from "@pflanzendex/core";
+import type { DecideResult, SuggestionPage } from "@pflanzendex/core";
 import {
   call,
   createWrite,
@@ -49,15 +49,4 @@ export async function decideSuggestion(
     timeZone: currentTimeZone(),
   });
   return r.ok ? { ok: true, value: r.value as DecideResult } : r;
-}
-
-/** "Rückgängig" on a card (US-ENT-04): the server takes back the account's last Yes or No, and only that one. */
-export async function undoSuggestionDecision(
-  api: string,
-  token: string,
-  species: string,
-  options: WriteOptions,
-): Promise<Response<UndoDecisionResult>> {
-  const r = await createWrite(api, token, options)("POST", "/discover/decisions/undo", { species });
-  return r.ok ? { ok: true, value: r.value as UndoDecisionResult } : r;
 }

@@ -1,19 +1,16 @@
 import { texts } from "@/shared/lib/text-rules/texts";
 import { check, hasLayout, must, waitUntil } from "@/shared/testing/story-frame/story-play";
 import { boxOf, settle, type Box } from "@/shared/testing/story-frame/table-measure";
-import {
-  judgeCardAboveRow,
-  judgeRowUnderCard,
-} from "@/shared/patterns/elements/swipe-card/decision-row/decision-row.measure";
+import { judgeRowUnderCard } from "@/shared/patterns/elements/swipe-card/decision-row/decision-row.measure";
 import table from "../../../../swap.de.json";
 import { OWNER } from "./deck-fit.frame";
 
 const t = texts(table);
 
-// What the play of the card of the match deck judges (US-QS-15, US-TAU-01, SG-TYPE-04, issue 2637): at 200 % text the card keeps
-// the height of its content and the frame scrolls, instead of the card shrinking under its own text; at the normal text size the
-// card takes the free height of the one-screen frame. It reads the real layout; jsdom has none, so the play returns before its
-// first measure there.
+// What the plays of the card of the match deck judge (US-QS-15, US-TAU-01, SG-TYPE-04, issue 2637): the card is as high as its
+// content, and at 200 % text it keeps that height and the page scrolls, instead of the card shrinking under its own text. What a
+// phone shows without scrolling is judged in `deck-no-scroll.play.ts`. The plays read the real layout; jsdom has none, so they
+// return before their first measure there.
 
 export type TextSize = "normal" | "large";
 
@@ -132,19 +129,6 @@ export async function judgeDeckFit(canvas: HTMLElement, size: TextSize): Promise
     `the deck is no scroll region: the page scrolls as one view (text ${size})`,
   );
   if (size === "normal") judgeRowUnderCard(card, row, "(text normal)");
-}
-
-/**
- * A short phone window (US-QS-15, issue 3072): the picture of the card is lower, so the names, the friend, the reason and the
- * facts stand above the pinned decision row at the top of the page.
- */
-export async function judgeShortWindow(canvas: HTMLElement): Promise<void> {
-  const first = must(canvas.querySelector(CARD), "the card of the deck");
-  if (!hasLayout(first)) return;
-  await waitForTextSize(canvas, "normal");
-  await settle();
-  const { card, row } = partsOf(canvas);
-  judgeCardAboveRow(card, row);
 }
 
 /**

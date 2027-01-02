@@ -22,38 +22,51 @@ const no = (card: MatchCard) => ({
   type: "no" as const,
   card,
   answeredOn: "2026-10-18",
-  notice: "n",
 });
 const later = (card: MatchCard) => ({
   type: "later" as const,
   card,
   answeredOn: "2026-10-18",
-  notice: "l",
 });
+const ids = (cards: readonly MatchCard[]) => cards.map((x) => x.offerId);
 
 describe("US-TAU-02 deck state", () => {
-  it("US-TAU-02 Nein and Später move on, create entries and can be taken back", () => {
+  it("US-TAU-02 Nein and Später move on, create entries and leave no line over a card", () => {
     let s = initialDeck([c("a"), c("b"), c("c")]);
     s = deckReducer(s, no(c("a")));
     s = deckReducer(s, later(c("b")));
-    expect([s.pos, countOf(s, "no"), countOf(s, "later"), s.last]).toEqual([2, 1, 1, "later"]);
-    s = deckReducer(s, { type: "undo" });
-    expect([s.pos, countOf(s, "no"), countOf(s, "later"), s.last]).toEqual([1, 1, 0, null]);
+    expect([s.pos, countOf(s, "no"), countOf(s, "later"), s.notice]).toEqual([2, 1, 1, null]);
   });
 
-  it("US-TAU-02 US-TAU-03 a Yes that wrote the request can be taken back, and the take-back leaves no request counted", () => {
+  it("US-TAU-02 US-TAU-03 a taken-back Yes puts its card in front and leaves no request counted", () => {
     let s = initialDeck([c("a"), c("b")], [], 4);
     s = deckReducer(s, { type: "yes", offerId: "a", notice: null });
-    expect([s.pos, s.requested, s.last, s.notice]).toEqual([1, 5, "yes", null]);
-    s = deckReducer(s, { type: "undo" });
-    expect([s.pos, s.requested, s.last]).toEqual([0, 4, null]);
+    expect([s.pos, s.requested, s.notice]).toEqual([1, 5, null]);
+    s = deckReducer(s, { type: "undo", card: c("a") });
+    expect([s.pos, s.requested, ids(s.round)]).toEqual([0, 4, ["a", "b"]]);
   });
 
-  it("US-TAU-03 a Yes that found the request already open writes nothing: it shows its notice and has nothing to take back", () => {
+  it("US-TAU-02 the card of a Yes is the card in front again also after further answers", () => {
+    let s = initialDeck([c("a"), c("b"), c("c")]);
+    s = deckReducer(s, { type: "yes", offerId: "a", notice: null });
+    s = deckReducer(s, no(c("b")));
+    s = deckReducer(s, { type: "undo", card: c("a") });
+    expect([ids(s.round), s.pos, countOf(s, "no")]).toEqual([["b", "a", "c"], 1, 1]);
+  });
+
+  it("US-TAU-02 the card of a Yes comes back after the Later cards started a new round", () => {
+    let s = initialDeck([c("a"), c("b")]);
+    s = deckReducer(s, { type: "yes", offerId: "a", notice: null });
+    s = deckReducer(s, later(c("b")));
+    s = deckReducer(s, { type: "again" });
+    s = deckReducer(s, { type: "undo", card: c("a") });
+    expect([ids(s.round), s.pos, s.requested]).toEqual([["a", "b"], 0, 0]);
+  });
+
+  it("US-TAU-03 a Yes that found the request already open shows its notice and counts the request", () => {
     let s = initialDeck([c("a"), c("b")]);
     s = deckReducer(s, { type: "yes", offerId: "a", notice: "Schon angefragt" });
-    expect([s.requested, s.last, s.notice]).toEqual([1, null, "Schon angefragt"]);
-    expect(deckReducer(s, { type: "undo" })).toBe(s);
+    expect([s.requested, s.notice]).toEqual([1, "Schon angefragt"]);
   });
 
   it("US-TAU-03 a refusal keeps the card and shows the error; an unavailable offer moves on", () => {
@@ -64,14 +77,11 @@ describe("US-TAU-02 deck state", () => {
     expect([s.pos, s.error, s.notice]).toEqual([1, null, "weg"]);
   });
 
-  it("US-TAU-02 a refusal after Ablehnen takes the notice and its Rückgängig together; a notice with no way back stays", () => {
+  it("US-TAU-02 a refusal keeps the notice, which lies over no card", () => {
     let s = initialDeck([c("a"), c("b"), c("c")]);
     s = deckReducer(s, { type: "gone", notice: "weg" });
     s = deckReducer(s, { type: "refused", error: "x" });
     expect([s.notice, s.error]).toEqual(["weg", "x"]);
-    s = deckReducer(s, { type: "no", card: c("b"), answeredOn: "2026-12-22", notice: "Abgelehnt" });
-    s = deckReducer(s, { type: "refused", error: "y" });
-    expect([s.notice, s.last, s.error]).toEqual([null, null, "y"]);
   });
 
   it("US-TAU-06 passing the refusal card takes the message away and changes nothing else", () => {

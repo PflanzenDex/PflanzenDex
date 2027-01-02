@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { texts } from "@/shared/lib/text-rules/texts";
 import { withRouter } from "@/shared/testing/story-frame/story-frame";
+import table from "../../../../swap.de.json";
 import { atLargeText, FramedDeck } from "../deck-fit/deck-fit.frame";
 import { judgeInfoButton } from "./deck-help.play";
 
@@ -20,6 +22,13 @@ type Story = StoryObj<typeof meta>;
 export const InfoButtonInFrame: Story = {
   render: () => <FramedDeck />,
   play: async ({ canvasElement }) => judgeInfoButton(canvasElement, "normal"),
+};
+
+// The way to the lists stands at the other end of the same row, as large and as clear (US-TAU-06, issue 3316).
+export const AnswersButtonInFrame: Story = {
+  render: () => <FramedDeck />,
+  play: async ({ canvasElement }) =>
+    judgeInfoButton(canvasElement, "normal", texts(table)("match.answers.title")),
 };
 
 // At 200 % text (set before the deck mounts; the deck follows a few frames later, issue 2617): the play waits for the follow, then

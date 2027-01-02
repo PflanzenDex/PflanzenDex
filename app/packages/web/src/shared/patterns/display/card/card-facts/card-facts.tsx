@@ -61,10 +61,17 @@ export function Difficulty({ level }: { level: number }) {
  * The two facts of a card front, the ones that decide the swipe (US-QS-32): the light zone
  * as "Lichtzone N", then the difficulty as its stars and "Mittel". "Lichtzone N" is the form of a card, where no label stands beside
  * the value; elsewhere a zone reads "Zone <n>" (SG-FMT-04). An unknown value says "unbekannt" and never shows a star or a
- * number (P-08).
+ * number (P-08). Where both are unknown, one chip names both: two long chips take two rows on a phone of 360 px, and a card of
+ * a swipe deck has no room for them (US-ENT-01, issue 3316).
  */
 export function CardFacts(props: { lightZone: number | null; difficulty: number | null }) {
   const { lightZone, difficulty } = props;
+  if (lightZone === null && difficulty === null)
+    return (
+      <FactList>
+        <Fact>{t("bothUnknown")}</Fact>
+      </FactList>
+    );
   return (
     <FactList>
       <Fact>{lightZone === null ? t("zoneUnknown") : t("zone", { zone: lightZone })}</Fact>

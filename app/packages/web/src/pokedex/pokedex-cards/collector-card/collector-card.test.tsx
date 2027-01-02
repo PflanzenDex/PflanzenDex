@@ -155,8 +155,7 @@ describe("US-POK-01 collector card", () => {
     const { sheet } = showMore(
       card({ genusSpeciesCount: null, difficulty: null, lightZone: null, germanName: null }),
     );
-    expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
-    expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
+    expect(screen.getByText("Lichtzone und Schwierigkeit unbekannt")).toBeTruthy();
     expect(factRows(sheet)).toEqual(expect.arrayContaining(["Gattung unbekannt"]));
     // No fold hides a row any more: each unknown value stands in its row, and no line asks the keeper to add it (US-QS-24).
     expect(sheet.queryByText(/Angaben? fehlen?/)).toBeNull();
@@ -547,7 +546,8 @@ describe("US-QS-32 · SG-PHOTO-01 the collector card shows its picture in a 4:3 
     const { container } = show(card());
     expect(boxOf(container).className).toContain("w-full");
     expect(boxOf(container).className).not.toContain("dvh");
-    expect(boxOf(container).className).not.toContain("mx-auto");
+    // Only a fitted swipe deck sets the greatest width; the collector card has none.
+    expect(container.querySelector('[style*="--picture-max"]')).toBeNull();
   });
 
   it("US-POK-01 no picture is shown in grey: an uncaught card has no photo, a caught one shows it in colour", () => {

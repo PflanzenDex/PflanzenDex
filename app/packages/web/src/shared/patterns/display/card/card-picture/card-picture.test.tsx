@@ -29,7 +29,7 @@ describe("US-QS-32 · SG-PHOTO-01 the box is the full width of the card and no h
     const { container } = render(<CardPicture src="https://example.org/a.jpg" alt="Bild" />);
     const box = container.querySelector("figure")?.firstElementChild as HTMLElement;
     expect(box.className).toContain("w-full");
-    expect(box.className).not.toMatch(/dvh|vh|mx-auto|min\(/);
+    expect(box.className).not.toMatch(/dvh|vh|min\(/);
   });
 });
 
@@ -45,29 +45,41 @@ describe("US-QS-32 · SG-PHOTO-01 the 4:3 box keeps its ratio when the card is s
   });
 });
 
-describe("US-QS-15 · SG-PHOTO-01 on a short phone window the picture of a deck card gets lower (issue 3072)", () => {
-  const boxOf = (container: HTMLElement) =>
-    container.querySelector("figure")?.firstElementChild as HTMLElement;
-  const SHORT = "[@media(max-height:779px)_and_(max-width:639px)]:";
-
-  it("US-QS-15 · SG-PHOTO-01 with a short reserve the box stays 4:3, is centred and never narrower than 7.5 rem, on a phone window lower than 780 px only", () => {
-    const { container } = render(<CardPicture src={null} alt="Bild" shortReserve="34rem" />);
-    const box = boxOf(container);
+describe("US-ENT-01 · US-TAU-01 · SG-PHOTO-01 a fitted deck can lower the picture (issue 3316)", () => {
+  it("US-ENT-01 the box takes its greatest width only from --picture-max of an ancestor, stays 4:3 and is centred", () => {
+    const { container } = render(<CardPicture src={null} alt="Bild" />);
+    const box = container.querySelector("figure")?.firstElementChild as HTMLElement;
     const classes = box.className.split(" ");
     expect(classes).toContain("aspect-[4/3]");
     expect(classes).toContain("w-full");
-    const capped = classes.filter((c) => /mx-auto|max-w-/.test(c));
-    expect(capped).toEqual([
-      `${SHORT}mx-auto`,
-      `${SHORT}max-w-[max(7.5rem,calc((100svh_-_var(--short-rest))*4/3))]`,
+    expect(classes.filter((c) => /mx-auto|max-w-/.test(c))).toEqual([
+      "mx-auto",
+      "max-w-(--picture-max)",
     ]);
-    expect(box.getAttribute("style")).toContain("--short-rest: 34rem");
+    expect(box.hasAttribute("style")).toBe(false);
+  });
+});
+
+describe("US-ENT-01 · US-TAU-01 · SG-PHOTO-03 a tight deck puts the credit beside the picture (issue 3316)", () => {
+  const partsWith = (credit?: string) => {
+    const { container } = render(<CardPicture src={null} alt="Bild" credit={credit} />);
+    const figure = container.querySelector("figure") as HTMLElement;
+    return { figure, box: figure.firstElementChild as HTMLElement };
+  };
+
+  it("US-TAU-01 with a credit the figure turns into one row in a tight deck, and the credit may wrap beside the box", () => {
+    const { figure, box } = partsWith("Bild: Wikipedia (CC BY-SA)");
+    expect(figure.className).toContain("group-data-[tight]/fit:flex-row");
+    expect(box.className).toContain("group-data-[tight]/fit:mx-0");
+    expect(figure.querySelector("figcaption")?.className).toContain(
+      "group-data-[tight]/fit:shrink",
+    );
   });
 
-  it("US-QS-15 · SG-PHOTO-01 without a short reserve the box is the full width of its card at every window", () => {
-    const { container } = render(<CardPicture src={null} alt="Bild" />);
-    expect(boxOf(container).className).not.toMatch(/svh|max-w-|mx-auto/);
-    expect(boxOf(container).hasAttribute("style")).toBe(false);
+  it("US-TAU-01 without a credit the picture stays centred in a tight deck too", () => {
+    const { figure, box } = partsWith();
+    expect(figure.className).not.toContain("flex-row");
+    expect(box.className).not.toContain("mx-0");
   });
 });
 

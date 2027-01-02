@@ -13,6 +13,7 @@ import {
 import { EXCHANGE_PATH, MATCH_PATH } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   EXCHANGE_ENTRIES,
+  MATCH_ANSWERS_PATH,
   MATCH_CARD_PATTERN,
   MATCH_HELP_PATH,
   exchangeEntryPattern,
@@ -44,9 +45,10 @@ function ExchangeEntryRoute(props: { api: string; token: Token; entry: ExchangeE
 }
 
 /**
- * The routes of the exchange, its entry pages, the match deck, the page of a match card and the help of the deck, behind the lock
- * page of "swapping" (US-SOZ-08, US-TAU-01, US-QS-32). The deck and the page of its card render the same element, so the deck
- * stays mounted while the page of "Mehr" shows (`MatchPage`): its position and the 8 s of "Rückgängig" survive Back (issue 2931).
+ * The routes of the exchange, its entry pages, the match deck, the pages of a match card and of the private lists, and the help
+ * of the deck, behind the lock page of "swapping" (US-SOZ-08, US-TAU-01, US-TAU-06, US-QS-32). The deck and the two pages above
+ * it render the same element, so the deck stays mounted while they show (`MatchPage`): its position and the 8 s undo of a Yes
+ * survive Back (issue 2931).
  */
 export function exchangeRoutes(
   api: string,
@@ -72,6 +74,7 @@ export function exchangeRoutes(
     )),
     <Route key="match" path={MATCH_PATH} element={match} />,
     <Route key="match-card" path={MATCH_CARD_PATTERN} element={match} />,
+    <Route key="match-answers" path={MATCH_ANSWERS_PATH} element={match} />,
     <Route key="match-help" path={MATCH_HELP_PATH} element={page("swapping", <MatchHelpPage />)} />,
   ];
 }

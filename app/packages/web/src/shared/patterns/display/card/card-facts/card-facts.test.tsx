@@ -50,12 +50,27 @@ describe("US-QS-32 the facts of a card front: the light zone, then the difficult
     expect(document.querySelector("[aria-label]")).toBeNull();
   });
 
-  it("US-QS-32 · P-08 an unknown value says 'unbekannt' and shows no star and no number", () => {
+  it("US-QS-32 · US-ENT-01 · P-08 both facts unknown are one chip that names both, so they cost one row (issue 3316)", () => {
     render(<CardFacts lightZone={null} difficulty={null} />);
-    expect(screen.getByText("Lichtzone unbekannt")).toBeTruthy();
-    expect(screen.getByText("Schwierigkeit unbekannt")).toBeTruthy();
+    const items = within(screen.getByRole("list")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      "Lichtzone und Schwierigkeit unbekannt",
+    ]);
     expect(drawn()).toEqual({ filled: 0, outline: 0 });
   });
+
+  it.each([
+    [null, 2, ["Lichtzone unbekannt", "Mittel"]],
+    [3, null, ["Lichtzone 3", "Schwierigkeit unbekannt"]],
+  ] as const)(
+    "US-QS-32 · P-08 one unknown fact (zone %s, difficulty %s) keeps a chip of its own",
+    (lightZone, difficulty, texts) => {
+      render(<CardFacts lightZone={lightZone} difficulty={difficulty} />);
+      const items = within(screen.getByRole("list")).getAllByRole("listitem");
+      expect(items).toHaveLength(2);
+      for (const [i, text] of texts.entries()) expect(items[i]?.textContent).toContain(text);
+    },
+  );
 
   it("US-QS-32 · SG-TYPE-04 a fact may wrap inside the card at large text (no nowrap, never wider than the card)", () => {
     render(<CardFacts lightZone={2} difficulty={2} />);

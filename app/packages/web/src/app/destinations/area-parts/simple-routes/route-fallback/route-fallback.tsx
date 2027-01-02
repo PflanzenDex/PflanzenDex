@@ -26,6 +26,7 @@ import {
 } from "@/shared/patterns/navigation/navigation/navigation";
 import {
   EXCHANGE_ENTRIES,
+  MATCH_ANSWERS_PATH,
   MATCH_HELP_PATH,
   isExchangePath,
   isMatchCardPath,
@@ -129,8 +130,9 @@ function linkedFallback(pathname: string): ReactNode | undefined {
 /** The fallback of the addresses that name a page or a section below a tab or "Konto". */
 function belowFallback(pathname: string, discover: DiscoverList): ReactNode | undefined {
   if (isExchangePath(pathname) || isMatchCardPath(pathname)) return exchangeFallback(pathname);
-  // The help is part of the routes; anything it waits for shows the generic page skeleton of the boundary (US-QS-32).
-  if (pathname === MATCH_HELP_PATH) return undefined;
+  // The help and the private lists of the deck are part of the routes; anything they wait for shows the generic page skeleton
+  // of the boundary (US-QS-32).
+  if (pathname === MATCH_HELP_PATH || pathname === MATCH_ANSWERS_PATH) return undefined;
   if (pathname.startsWith(`${PATHS.friends}/`)) return <FriendCollectionRouteSkeleton />;
   const kind = pushedPageKindOf(pathname);
   if (kind !== null) return PUSHED[kind]?.(pathname, discover);
