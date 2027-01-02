@@ -1,8 +1,10 @@
 import {
+  treatmentDelete,
   treatmentDoneList,
   treatmentHistory,
   treatmentOpenList,
   treatmentReopen,
+  treatmentReschedule,
 } from "@pflanzendex/core";
 import { IdempotencyPostgres, SpecimenPostgres, TreatmentsPostgres } from "@pflanzendex/db";
 import { Hono } from "hono";
@@ -19,9 +21,29 @@ export type TreatmentOptions = {
 };
 
 /**
- * Treatments (US-BEH-01, US-BEH-02, US-BEH-03). Writing goes only through `treatment.plan` and `treatment.complete`
- * (P-03, with `Idempotency-Key`); a foreign or unknown specimen or treatment looks the same: 404, and nothing is
- * written (P-04). The list of open treatments, the history per specimen and the done treatments of all plants
+ * Moving the date of one planned treatment and deleting it (US-BEH-01). The app only: neither operation is released to
+ * the AI interface.
+ */
+function bindEdits(routes: Hono<AuthEnv>, pool: Pool) {
+  const edits = {
+    treatments: new TreatmentsPostgres(pool),
+    specimens: new SpecimenPostgres(pool),
+  };
+  const deps = { idempotency: new IdempotencyPostgres(pool) };
+  const reschedule = treatmentReschedule(edits);
+  const remove = treatmentDelete(edits);
+  routes.put("/treatments/:id/date", async (c) =>
+    write(c, deps, reschedule, { input: { ...(await body(c)), id: c.req.param("id") } }),
+  );
+  routes.delete("/treatments/:id", async (c) =>
+    write(c, deps, remove, { input: { id: c.req.param("id") } }),
+  );
+}
+
+/**
+ * Treatments (US-BEH-01, US-BEH-02, US-BEH-03). Writing goes only through the operations of `core` (`treatment.plan`,
+ * `treatment.complete`, …; P-03, with `Idempotency-Key`); a foreign or unknown specimen or treatment looks the same:
+ * 404, and nothing is written (P-04). The list of open treatments, the history per specimen and the done treatments of all plants
  * (`GET /treatments/done`, the segment "Erledigt" of the page "Behandlungen") are read only and derived on every
  * request; `timeZone` (IANA name) decides what "today" is (NFR-08).
  */
@@ -68,5 +90,6 @@ export function treatmentRoutes(pool: Pool, opt: TreatmentOptions = {}): Hono<Au
   routes.post("/treatments", async (c) =>
     write(c, deps, plan, { input: await body(c, plan), success: 201 }),
   );
+  bindEdits(routes, pool);
   return routes;
 }

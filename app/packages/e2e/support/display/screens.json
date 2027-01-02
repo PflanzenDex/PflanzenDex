@@ -568,6 +568,34 @@
     "title": "Behandlung"
   },
   {
+    "id": "today-treatment",
+    "account": "test2",
+    "path": "/today/treatments",
+    "kind": "overview",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today/treatments",
+    "steps": [{ "css": "main a[href^=\"/today/treatments/\"]", "nth": 0 }],
+    "route": "/today/treatments/:id",
+    "title": "Behandlung"
+  },
+  {
+    "id": "today-treatment-sheet-move",
+    "account": "test2",
+    "path": "/today/treatments",
+    "kind": "sheet",
+    "state": "many",
+    "tab": "today",
+    "parent": "/today/treatments/*",
+    "steps": [
+      { "css": "main a[href^=\"/today/treatments/\"]", "nth": 0 },
+      { "role": "button", "name": "Verschieben" }
+    ],
+    "route": "/today/treatments/:id",
+    "layerFile": "care/treatments/treatment-page/move-treatment/move-treatment.tsx",
+    "title": "Termin"
+  },
+  {
     "id": "collection-view-species-sort-difficulty",
     "account": "test2",
     "path": "/collection?view=species&sort=difficulty",

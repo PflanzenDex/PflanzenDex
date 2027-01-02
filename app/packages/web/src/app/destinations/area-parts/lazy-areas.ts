@@ -9,7 +9,7 @@ import { PATHS } from "@/shared/patterns/navigation/navigation/navigation";
 import { AddPlant, TodayIntro } from "@/app/flows";
 import { CollectionPage, HintsPage } from "@/collection";
 import { DiscoverPage } from "@/discover";
-import { PlanLayer, TreatmentsPage } from "@/care";
+import { PlanLayer, TreatmentsPage, TreatmentStack } from "@/care";
 import { WateringList } from "@/monitoring";
 import { TodayPage } from "@/today";
 import { FriendsBanner, FriendsNewsTile, FriendsPage } from "@/social";
@@ -60,6 +60,7 @@ function destinationPages(): Record<PreloadKey, readonly Preloadable[]> {
       FriendsBanner,
       FriendsNewsTile,
       TreatmentsPage,
+      TreatmentStack,
       PlanLayer,
       WateringList,
       HintsPage,

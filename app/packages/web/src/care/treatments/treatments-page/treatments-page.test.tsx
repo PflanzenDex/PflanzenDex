@@ -188,7 +188,14 @@ describe("US-BEH-01 Seite Behandlung planen", () => {
     expect((screen.getByLabelText("Abstand") as HTMLInputElement).value).toBe("7");
     await user.click(screen.getByRole("button", { name: "Kur planen" }));
     expect((await screen.findByRole("status")).textContent).toContain("3 Termine");
-    expect(posts[0]?.body).toMatchObject({ count: 3, intervalDays: 7 });
+    // Only fields the server knows: a write with an unknown field is refused (issue 2089).
+    expect(posts[0]?.body).toEqual({
+      specimenIds: ["e1"],
+      reason: "Wollläuse",
+      date: "2026-10-10",
+      count: 3,
+      intervalDays: 7,
+    });
   });
 
   it("US-BEH-01 a refusal of the server stays visible with its text and keeps the input (P-10)", async () => {

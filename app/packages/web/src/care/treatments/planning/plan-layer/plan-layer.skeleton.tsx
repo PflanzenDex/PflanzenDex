@@ -9,8 +9,8 @@ import { PlanBar } from "./plan-form/plan-form";
 /** Rows enough to reach past the lower edge of a phone's sheet and of a dialog (starting value, assumption). */
 const ROWS = 8;
 
-/** A filter of the plant choice: the line of its name and its box, both a `label` like the field they stand for. */
-function FilterSkeleton() {
+/** A field of the form: the line of its name and its box, both a `label` like the field they stand for. */
+function FieldSkeleton() {
   return (
     <Stack dense>
       <label className="block">
@@ -24,22 +24,29 @@ function FilterSkeleton() {
 }
 
 /**
- * The loading shape of "Behandlung planen" (DS-52, US-QS-14): the bar with the save disabled, the two parts, the search and
- * the location filter and rows of plants, so the layer keeps its height when the plants arrive. The filters and the rows
- * are `label`s like the real fields and `CheckRow`s: a sheet ends so no control is cut (SG-SHEET-02), and with the same
- * controls in the same places it ends at the same edge as with the real content.
+ * The loading shape of "Behandlung planen" (DS-52, US-QS-14): the bar with the save disabled, reason, agent and date, the
+ * course box, the search and the location filter, the line of the chosen plants and rows of plants, so the layer keeps its
+ * height when the plants arrive. The fields and the rows are `label`s like the real ones: a sheet ends so no control is cut
+ * (SG-SHEET-02), and with the same controls in the same places it ends at the same edge as with the real content.
  */
 export function PlanSheetSkeleton({ label }: { label: string }) {
   return (
     <SkeletonGroup label={label} className="min-w-0">
       <PlanBar disabled />
       <Stack>
-        <Skeleton className="h-13 w-full rounded-pill" />
+        <FieldSkeleton />
+        <FieldSkeleton />
+        <FieldSkeleton />
+        <label className="flex min-h-[44px] items-center gap-3">
+          <Skeleton className="size-5 shrink-0 rounded-sm" />
+          <SkeletonLine className="w-3/5" />
+        </label>
         <Stack dense>
           <Columns kind="fields">
-            <FilterSkeleton />
-            <FilterSkeleton />
+            <FieldSkeleton />
+            <FieldSkeleton />
           </Columns>
+          <SkeletonLine className="w-2/5 text-sm" />
           <ul aria-hidden="true" className={OBJECT_GROUP}>
             {Array.from({ length: ROWS }, (_, i) => (
               <li key={i} className="min-w-0">

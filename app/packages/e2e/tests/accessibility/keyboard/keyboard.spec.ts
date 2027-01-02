@@ -137,19 +137,14 @@ test.describe("US-QS-08 keyboard-only everyday flows: treatment and location", (
     await press(page, page.getByRole("link", { name: /^\d+ Behandlung(en)?$/ }));
     await press(page, page.getByRole("button", { name: "Behandlung planen" }).first());
     const plan = page.getByRole("form", { name: /Behandlung planen/ });
-    // The only plant is chosen already (F-0101): Space unchecks it, a second Space checks it again.
-    await expect(plan.getByRole("checkbox").first()).toBeChecked();
-    await press(page, plan.getByRole("checkbox").first(), "Space");
-    await press(page, plan.getByRole("checkbox").first(), "Space");
-    await expect(plan.getByRole("checkbox").first()).toBeChecked();
-    // The reason sits in the part "Termin" of the plan; "Pflanzen" is the other part (US-BEH-01).
-    await press(
-      page,
-      plan
-        .getByRole("group", { name: "Teile der Behandlung" })
-        .getByRole("button", { name: "Termin" }),
-    );
+    // One form (US-BEH-01, Q-61): the reason first, the plants below it.
     await typeInto(page, plan.getByLabel(/^Grund/), "Wollläuse");
+    // The only plant is chosen already (F-0101): Space unchecks it, a second Space checks it again.
+    const plant = plan.getByRole("grid", { name: "Pflanzen" }).getByRole("checkbox").first();
+    await expect(plant).toBeChecked();
+    await press(page, plant, "Space");
+    await press(page, plant, "Space");
+    await expect(plant).toBeChecked();
     // The save button is the layer's one primary action in its footer, outside the form element (US-QS-21).
     await press(page, page.getByRole("button", { name: "Behandlung sichern" }));
     const done = page.getByRole("button", { name: /^Wollläuse bei .* als erledigt abhaken$/ });

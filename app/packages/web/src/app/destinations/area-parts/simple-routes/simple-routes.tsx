@@ -15,6 +15,7 @@ import {
 import {
   FRIENDS_PAGES,
   PATHS,
+  TODAY_SECTION,
   TODAY_SECTIONS,
   friendsPageAddress,
   todayAddress,
@@ -39,12 +40,23 @@ const NO_ACCESS: Partial<Record<View, string>> = {
 
 /**
  * The lists of "Heute" are pages of its stack (US-QS-18, DS-58): one route per list, all with the one element of "Heute", so the
- * overview keeps its state beside the page. An unknown name below `/today` is no route and gets the not-found view (F-0103).
+ * overview keeps its state beside the page; the page of one treatment lies below its list (US-BEH-01). An unknown name below
+ * `/today` is no route and gets the not-found view (F-0103).
  */
 export function todaySectionRoutes(today: ReactElement) {
-  return TODAY_SECTIONS.map((section) => (
-    <Route key={section} path={todayAddress(section)} element={today} />
-  ));
+  const treatment = (
+    <Route
+      key="treatment"
+      path={`${todayAddress(TODAY_SECTION.treatments)}/:treatmentId`}
+      element={today}
+    />
+  );
+  return [
+    ...TODAY_SECTIONS.map((section) => (
+      <Route key={section} path={todayAddress(section)} element={today} />
+    )),
+    treatment,
+  ];
 }
 
 /**

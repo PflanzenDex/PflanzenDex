@@ -11,94 +11,156 @@ const SPECIMENS = [
   { id: "s1", name: "Aloe", location: "Fenster" },
   { id: "s2", name: "Monstera", location: "Balkon" },
 ];
+const MANY = [
+  ...SPECIMENS,
+  { id: "s3", name: "Efeu", location: "Bad" },
+  { id: "s4", name: "Farn", location: "Bad" },
+  { id: "s5", name: "Ginkgo", location: "Balkon" },
+];
+
+type List = readonly (typeof SPECIMENS)[number][];
+const onSend = vi.fn(async () => true);
+const show = (specimens: List = SPECIMENS, plant?: string) =>
+  render(
+    <MemoryRouter>
+      <PlanForm
+        specimens={specimens}
+        {...(plant ? { plant } : {})}
+        running={false}
+        onSend={onSend}
+      />
+    </MemoryRouter>,
+  );
 
 function submitPlan() {
   fireEvent.submit(screen.getByRole("form", { name: "Behandlung planen" }));
 }
+const box = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
+/** The one line above the list: the chosen plants by name, or what is wrong with the choice (Q-62). */
+const line = (text: string) =>
+  screen.getByText((_, element) => element?.tagName === "P" && element.textContent === text);
+const before = (first: Element, second: Element) =>
+  Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-describe("US-BEH-01 the plan form marks the segments of a refused send (US-QS-32 · F-0106)", () => {
-  it("US-QS-32 · F-0106 a refused send marks both segments with their counts, the messages stay at their fields, and the first segment with an error opens with its focus", async () => {
-    const onSend = vi.fn(async () => true);
-    render(
-      <MemoryRouter>
-        <PlanForm specimens={SPECIMENS} running={false} onSend={onSend} />
-      </MemoryRouter>,
-    );
+const NO_REASON = "Nenne einen Grund, zum Beispiel Wollläuse.";
+const NO_PLANT = "Wähle mindestens eine Pflanze.";
+
+describe("US-BEH-01 · US-QS-32 the plan is one form (Q-61)", () => {
+  it("US-BEH-01 · US-QS-32 no segments: Grund, Mittel, Datum, the course, then the plants, in this order", () => {
+    show();
+    expect(screen.queryByRole("button", { name: /^Termin/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Pflanzen/ })).toBeNull();
+    const fields = [
+      screen.getByLabelText(/^Grund/),
+      screen.getByLabelText(/^Mittel/),
+      screen.getByLabelText(/^Datum/),
+      screen.getByRole("checkbox", { name: "Kur planen (mehrere Termine)" }),
+      box(/^Aloe/),
+    ];
+    fields.slice(1).forEach((field, i) => expect(before(fields[i] as Element, field)).toBe(true));
+  });
+
+  it("US-BEH-01 · US-QS-32 a refused send shows every error at its field in the same round, the course ones too, and the reason takes the focus (SG-FORM-05)", async () => {
+    onSend.mockClear();
+    show();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Kur planen (mehrere Termine)" }));
+    await userEvent.clear(screen.getByLabelText(/^Anzahl/));
+    await userEvent.clear(screen.getByLabelText(/^Abstand/));
     submitPlan();
-    expect(
-      await screen.findByRole("button", { name: "Pflanzen (0), 1 Angabe fehlt" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Termin, 1 Angabe fehlt" })).toBeTruthy();
-    expect(
-      screen
-        .getByRole("button", { name: "Pflanzen (0), 1 Angabe fehlt" })
-        .getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(screen.getByText("Wähle mindestens eine Pflanze.")).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole("checkbox")[0]));
+    expect(await screen.findByText(NO_REASON)).toBeTruthy();
+    expect(screen.getByText(NO_PLANT)).toBeTruthy();
+    expect(screen.getByText(/^Die Anzahl der Termine ist eine ganze Zahl/)).toBeTruthy();
+    expect(screen.getByText(/^Der Abstand ist eine ganze Zahl/)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Grund/)));
     expect(onSend).not.toHaveBeenCalled();
   });
 
-  it("US-QS-32 · F-0106 a plant chosen and the reason missing: only the term is marked, and the reason takes the focus", async () => {
-    const onSend = vi.fn(async () => true);
-    render(
-      <MemoryRouter>
-        <PlanForm specimens={SPECIMENS} running={false} onSend={onSend} />
-      </MemoryRouter>,
-    );
-    await userEvent.click(screen.getByRole("checkbox", { name: /^Aloe/ }));
+  it("US-BEH-01 · US-QS-32 with the reason given, the count is the next invalid field before the plants", async () => {
+    show();
+    await userEvent.type(screen.getByLabelText(/^Grund/), "Wollläuse");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Kur planen (mehrere Termine)" }));
+    await userEvent.clear(screen.getByLabelText(/^Anzahl/));
     submitPlan();
-    expect(await screen.findByRole("button", { name: "Termin, 1 Angabe fehlt" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pflanzen (1)" })).toBeTruthy();
-    // The text is committed before the view moves and the reason takes the focus, one commit later: wait for the focus.
-    await waitFor(() => expect(screen.getByLabelText(/Grund/)).toBe(document.activeElement));
-    expect(screen.getByText("Nenne einen Grund, zum Beispiel Wollläuse.")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText(/Grund/), "Wollläuse");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Termin" })).toBeTruthy());
-    expect(onSend).not.toHaveBeenCalled();
+    expect(await screen.findByText(NO_PLANT)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Anzahl/)));
+  });
+
+  it("US-BEH-01 · US-QS-32 with only the plant missing, the first plant takes the focus; a tick clears its message", async () => {
+    show();
+    await userEvent.type(screen.getByLabelText(/^Grund/), "Wollläuse");
+    submitPlan();
+    expect(await screen.findByText(NO_PLANT)).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(box(/^Aloe/)));
+    await userEvent.click(box(/^Aloe/));
+    await waitFor(() => expect(screen.queryByText(NO_PLANT)).toBeNull());
+    expect(line("Gewählt: Aloe")).toBeTruthy();
+  });
+});
+
+describe("US-BEH-01 · US-QS-32 the chosen plants by name (Q-62)", () => {
+  it("US-BEH-01 none, then the names as they are ticked, above the list, which keeps its order", async () => {
+    show(MANY);
+    expect(line("Noch keine Pflanze gewählt")).toBeTruthy();
+    const order = () =>
+      screen
+        .getAllByRole("checkbox")
+        .slice(1)
+        .map((b) => b.closest("label"));
+    const rows = order();
+    await userEvent.click(box(/^Ginkgo/));
+    expect(line("Gewählt: Ginkgo")).toBeTruthy();
+    await userEvent.click(box(/^Monstera/));
+    expect(line("Gewählt: Monstera und Ginkgo")).toBeTruthy();
+    expect(before(line("Gewählt: Monstera und Ginkgo"), box(/^Aloe/))).toBe(true);
+    expect(order()).toEqual(rows);
+  });
+
+  it("US-BEH-01 three are named, a longer choice names two and counts the rest", async () => {
+    show(MANY);
+    for (const name of [/^Aloe/, /^Monstera/, /^Efeu/]) await userEvent.click(box(name));
+    expect(line("Gewählt: Aloe, Monstera und Efeu")).toBeTruthy();
+    for (const name of [/^Farn/, /^Ginkgo/]) await userEvent.click(box(name));
+    expect(line("Gewählt: Aloe, Monstera und 3 weitere")).toBeTruthy();
+  });
+
+  it("US-BEH-01 long names that do not fit one line: one is named and the rest counted, so no chosen plant is cut away", async () => {
+    const long = ["Adiantum raddianum", "Aglaonema commutatum", "Echinocactus grusonii"].map(
+      (name, i) => ({ id: `l${i}`, name, location: "Bad" }),
+    );
+    show(long);
+    await userEvent.click(box(/^Adiantum/));
+    await userEvent.click(box(/^Aglaonema/));
+    expect(line("Gewählt: Adiantum raddianum und 1 weitere")).toBeTruthy();
+    await userEvent.click(box(/^Echinocactus/));
+    expect(line("Gewählt: Adiantum raddianum und 2 weitere")).toBeTruthy();
   });
 });
 
 describe("US-BEH-01 · F-0101 the plan form with one plant", () => {
-  it("US-BEH-01 · F-0101 with only one plant the plant is chosen already: the count says 1 and no tick is needed", () => {
-    render(
-      <MemoryRouter>
-        <PlanForm
-          specimens={[SPECIMENS[0] as never]}
-          running={false}
-          onSend={vi.fn(async () => true)}
-        />
-      </MemoryRouter>,
-    );
-    expect((screen.getByRole("checkbox", { name: /^Aloe/ }) as HTMLInputElement).checked).toBe(
-      true,
-    );
-    expect(screen.getByRole("button", { name: "Pflanzen (1)" })).toBeTruthy();
+  it("US-BEH-01 · F-0101 with only one plant the plant is chosen already and named: no tick is needed", () => {
+    show([SPECIMENS[0] as never]);
+    expect(box(/^Aloe/).checked).toBe(true);
+    expect(line("Gewählt: Aloe")).toBeTruthy();
   });
 
   it("US-BEH-01 · F-0101 with two plants none is chosen", () => {
-    render(
-      <MemoryRouter>
-        <PlanForm specimens={SPECIMENS} running={false} onSend={vi.fn(async () => true)} />
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole("button", { name: "Pflanzen (0)" })).toBeTruthy();
+    show();
+    expect(line("Noch keine Pflanze gewählt")).toBeTruthy();
   });
 });
 
 describe("US-QS-04 the plan form with the plant a hint names", () => {
-  const form = (specimens: readonly (typeof SPECIMENS)[number][]) => (
+  const form = (specimens: List) => (
     <MemoryRouter>
       <PlanForm specimens={specimens} plant="s2" running={false} onSend={vi.fn(async () => true)} />
     </MemoryRouter>
   );
   const [ALOE, MONSTERA] = SPECIMENS as [(typeof SPECIMENS)[0], (typeof SPECIMENS)[0]];
-  const box = (name: RegExp) => screen.getByRole<HTMLInputElement>("checkbox", { name });
 
   it("US-QS-04 the only listed plant is not chosen when the hint names another one", () => {
     render(form([ALOE]));
     expect(box(/^Aloe/).checked).toBe(false);
-    expect(screen.getByRole("button", { name: "Pflanzen (0)" })).toBeTruthy();
+    expect(line("Noch keine Pflanze gewählt")).toBeTruthy();
   });
 
   it("US-QS-04 the named plant is ticked and listed first when it arrives with a later answer", async () => {
@@ -106,7 +168,8 @@ describe("US-QS-04 the plan form with the plant a hint names", () => {
     rerender(form([ALOE, MONSTERA]));
     await waitFor(() => expect(box(/^Monstera/).checked).toBe(true));
     expect(box(/^Aloe/).checked).toBe(false);
-    expect(screen.getAllByRole("checkbox")[0]).toBe(box(/^Monstera/));
+    expect(screen.getAllByRole("checkbox")[1]).toBe(box(/^Monstera/));
+    expect(line("Gewählt: Monstera")).toBeTruthy();
   });
 
   it("US-QS-04 a late named plant keeps the keeper's own choice, and an unticked one stays unticked", async () => {

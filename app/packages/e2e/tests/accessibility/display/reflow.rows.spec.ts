@@ -54,7 +54,10 @@ function rowFits(page: Page, kind: "object" | "box"): Promise<RowFit[]> {
     // An element of the other view of the sheet is not shown and has no box.
     const shown = (list: Element[]) => list.filter((el) => el.getBoundingClientRect().width > 0);
     if (kind === "box") {
-      const labels = document.querySelectorAll("[role=dialog] label:has(input[type=checkbox])");
+      // Only the rows of the plant list: the course box of the same form is no picker row.
+      const labels = document.querySelectorAll(
+        "[role=dialog] [role=grid] label:has(input[type=checkbox])",
+      );
       return shown(Array.from(labels)).map((label) => {
         const [text, box, row] = [
           label.querySelector(":scope > span > span > span:nth-of-type(2)"),

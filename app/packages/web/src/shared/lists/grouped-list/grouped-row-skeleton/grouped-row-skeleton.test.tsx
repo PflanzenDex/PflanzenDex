@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { composeStories, setProjectAnnotations } from "@storybook/react-vite";
-import { cleanup, render } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { act, cleanup, render } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import preview from "../../../../../.storybook/preview";
+import { LOADING_LINE_MS } from "@/shared/patterns/states/skeleton-line/skeleton-line";
 import { GROUP } from "../group-classes";
 import { unmountStoryRuns } from "@/shared/testing/story-teardown/story-teardown";
 import { setViewportWidth } from "@/shared/testing/viewport-mock";
@@ -34,6 +35,18 @@ describe("US-QS-15 · SG-STATE-02 the loading row of a group", () => {
     const { container } = render(<GroupedRowSkeleton plain dense />);
     expect(container.querySelectorAll("[data-skeleton-line]")).toHaveLength(1);
     expect(container.querySelector("li > div")?.className).toContain("py-2");
+  });
+
+  it("US-QS-32 SG-STATE-02 · rows of text without a chevron say in their first line that the wait is long", () => {
+    vi.useFakeTimers();
+    const { container } = render(<GroupedRowSkeleton rows={3} lines={1} loadingLine />);
+    act(() => {
+      vi.advanceTimersByTime(LOADING_LINE_MS);
+    });
+    expect(container.querySelectorAll("[data-loading-line]")).toHaveLength(1);
+    expect(container.querySelector("li [data-loading-line]")?.textContent).toBe("Lädt …");
+    expect(container.querySelector(".rounded-full")).toBeNull();
+    vi.useRealTimers();
   });
 
   it("US-QS-15 SG-SHAPE-03 · more rows stand in the one group, parted by hairlines", () => {

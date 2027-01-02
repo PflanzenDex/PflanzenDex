@@ -1,5 +1,10 @@
 import { PATHS } from "@/shared/patterns/navigation/navigation/paths";
 import {
+  TODAY_SECTION,
+  todayAddress,
+  treatmentIdOf,
+} from "@/shared/patterns/navigation/navigation/today-sections";
+import {
   START_MODES,
   isActivePath,
 } from "@/shared/patterns/navigation/navigation/reselect-link/reselect-link";
@@ -16,11 +21,17 @@ const ACCOUNT_PAGES: readonly string[] = [PATHS.review, PATHS.operator];
 /**
  * The entries a restore builds above "Heute", the first entry (SG-NAV-05, US-QS-32): a start page of a tab is one entry above
  * it; any other page has the start page of its tab below it, so the chevron and system Back of that page lead there, and one
- * more Back leads to "Heute". A list of "Heute" lies directly on it. `address` is a place of the app (`isRestorable`).
+ * more Back leads to "Heute". A list of "Heute" lies directly on it, the page of a treatment on the list "Behandlungen".
+ * `address` is a place of the app (`isRestorable`).
  */
 export function restoreStack(address: string): StackEntry[] {
   const pathname = address.split(/[?#]/, 1)[0] ?? address;
   if (pathname === PATHS.today) return [];
+  if (treatmentIdOf(pathname) !== null)
+    return [todayAddress(TODAY_SECTION.treatments), address].map((to) => ({
+      to,
+      state: pushedState(),
+    }));
   const tab = ACCOUNT_PAGES.includes(pathname)
     ? "account"
     : TABS.find((name) => isActivePath(pathname, PATHS[name]));

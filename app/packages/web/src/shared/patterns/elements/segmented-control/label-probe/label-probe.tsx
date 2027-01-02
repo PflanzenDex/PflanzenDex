@@ -77,9 +77,8 @@ export function useStacked(active: boolean, labels: string) {
 export function LabelProbe<V extends string>(props: {
   probeRef: RefObject<HTMLDivElement | null>;
   options: readonly SegmentedOption<V>[];
-  alerts?: Readonly<Partial<Record<V, string | undefined>>> | undefined;
 }) {
-  const { options, alerts } = props;
+  const { options } = props;
   const short = options.some((o) => o.shortLabel !== undefined);
   const copy = (o: SegmentedOption<V>, label: string, isShort: boolean) => (
     <span
@@ -88,7 +87,6 @@ export function LabelProbe<V extends string>(props: {
       data-short={isShort ? "" : undefined}
     >
       <span data-label={label} className="before:content-[attr(data-label)]" />
-      {alerts?.[o.value] ? <span className="inline-block size-4" /> : null}
       {o.keyHint ? (
         <span
           data-label={o.keyHint.visible}

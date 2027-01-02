@@ -9,21 +9,16 @@ import { Label } from "@/shared/ui/label";
 import { CheckRow } from "@/shared/lists/check-row/check-row";
 import { OBJECT_GROUP } from "@/shared/lists/grouped-list/group-classes";
 import { ScrollEntries } from "@/shared/patterns/responsive/entry-list/paging/scroll-entries/scroll-entries";
-import { useIsMd } from "@/shared/platform/browser/use-breakpoint";
 import { texts } from "@/shared/lib/text-rules/texts";
 import type { TreatableSpecimen } from "../../../../shared/api/treatments-api";
 import type { TreatmentFields } from "../../../../shared/schemas";
+import { ChosenPlants } from "../chosen-plants/chosen-plants";
 import table from "../plan-layer.de.json";
 
 const ui = texts(table);
 
 /** The value of the location filter for plants without a location (P-08); no real location has this name. */
 const UNKNOWN_PLACE = "__unknown__";
-/**
- * Plants per page of the choice (starting values, assumption; US-QS-15): three on a phone (owner decision 2026-11-20,
- * FX-24: the layer fits 360 x 640), six from 768 px.
- */
-const PICK_PAGE_SIZE = { phone: 3, md: 6 } as const;
 /** Search and location filter show only above this many plants (F-0101, starting value, assumption): a short list needs neither. */
 const FILTER_ABOVE = 8;
 
@@ -95,12 +90,11 @@ function PickFilters(props: {
   );
 }
 
-/** The rows of the shown plants in pages; the choice lives in the form field and survives the pages. */
+/** The rows of the shown plants as one scrolling list (SG-LIST-01); the choice lives in the form field. */
 function PickList(props: {
   field: Field;
   invalid: boolean;
   shown: readonly TreatableSpecimen[];
-  pageSize: number;
   resetKey: string;
   focusRef?: MutableRefObject<HTMLInputElement | null>;
 }) {
@@ -114,7 +108,8 @@ function PickList(props: {
   return (
     <ScrollEntries
       items={props.shown}
-      pageSize={props.pageSize}
+      // Nothing is asked for past the plants at hand: the whole list scrolls with the sheet.
+      pageSize={props.shown.length}
       label={ui("pick.label")}
       resetKey={props.resetKey}
       getKey={(s) => s.id}
@@ -139,20 +134,20 @@ function PickList(props: {
 }
 
 /**
- * The plants to plan for, as a search, a location filter (both only above 8 plants, F-0101) and pages of rows with a check
- * mark (F-0109; US-BEH-01, US-QS-15). The choice is kept across pages; a changed search or location starts at page 1 and says when nothing matches (P-09). It writes the
- * form field `specimenIds`, the same field as the plant layer's form.
+ * The plants to plan for (F-0109; US-BEH-01): a search and a location filter (both only above 8 plants, F-0101), the
+ * chosen plants by name (Q-62) and one scrolling list of rows with a check mark. The choice is kept across searches; a
+ * search or location that matches nothing says so (P-09). It writes the form field `specimenIds`, the same field as the
+ * plant layer's form.
  */
 export function SpecimenPicker(props: {
   control: Control<TreatmentFields>;
   specimens: readonly TreatableSpecimen[];
-  /** Receives the first checkbox of the first page, so a refused choice can move the focus there. */
+  /** Receives the first checkbox of the list, so a refused choice can move the focus there. */
   focusRef?: MutableRefObject<HTMLInputElement | null>;
 }) {
   const { control, specimens } = props;
   const [query, setQuery] = useState("");
   const [place, setPlace] = useState("");
-  const pageSize = useIsMd() ? PICK_PAGE_SIZE.md : PICK_PAGE_SIZE.phone;
   const shown = shownPlants(specimens, query, place);
   return (
     <FormField
@@ -169,17 +164,20 @@ export function SpecimenPicker(props: {
               onPlace={setPlace}
             />
           )}
+          {fieldState.error ? (
+            <FormMessage />
+          ) : (
+            <ChosenPlants
+              names={specimens.filter((s) => field.value.includes(s.id)).map((s) => s.name)}
+            />
+          )}
           <PickList
             field={field}
             invalid={Boolean(fieldState.error)}
             shown={shown}
-            pageSize={pageSize}
             resetKey={`${query}|${place}`}
             {...(props.focusRef ? { focusRef: props.focusRef } : {})}
           />
-          <div className="min-h-5">
-            <FormMessage />
-          </div>
         </FormItem>
       )}
     />
